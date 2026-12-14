@@ -382,6 +382,95 @@ def icf_member(checker,obj,index,name,sym,root,selection,candidates,verify=True)
  if pm[1] not in unit_scopes(checker):return None
  return target,(checker.verify(index,target,kind='fold-member') if verify else None)
 
+def _icf_relocation_key(obj,section,index):
+ """A relocation target as /OPT:ICF compares it: a static symbol of the relocated section itself (a jump table's or
+ a local branch's $L label) by its offset in that section; an external symbol by its name (one external name is one
+ definition in the link); any other static symbol (a $S/$SG constant, a section symbol) by the exact section and
+ offset it names. Static names are local to the object and repeat, so two statics with one name in different
+ sections are different targets."""
+ s=obj.symbols[index]
+ if s.get('section')==section and s.get('storage')==3:return ('self',s['value'])
+ if s.get('storage')==2:return ('symbol',s.get('name'))
+ return ('static',s.get('section'),s.get('value'),s.get('storage'))
+
+# Associative sections that never reach the image: VC7.1's CodeView records, which carry IMAGE_SCN_MEM_DISCARDABLE
+# (0x02000000) or IMAGE_SCN_LNK_REMOVE (0x800). Any other associative section (an EH funclet, .xdata, a section that
+# merely starts with ".debug") keeps the parent from being an image-invisible fold candidate.
+ICF_DEBUG_SECTIONS=frozenset(('.debug$S','.debug$T','.debug$P','.debug$F'))
+def _associative_descendants(obj,sec):
+ """Every section whose associative chain leads to SEC (children, their children, ...)."""
+ out=set();frontier={sec}
+ while frontier:
+  found={child for child,parent in obj.assoc.items() if parent in frontier and child not in out and child!=sec}
+  out|=found;frontier=found
+ return out
+def _only_debug_descendants(obj,sec):
+ for child in _associative_descendants(obj,sec):
+  s=obj.sections[child-1]
+  if s['name'] not in ICF_DEBUG_SECTIONS or not s['characteristics']&(0x02000000|0x800):return False
+ return True
+
+def icf_identical(obj,a,b):
+ """True when the compiled symbols A and B (object indices) are each the only function of a whole section with no
+ associative sections but discardable CodeView records anywhere in their associative trees (ICF_DEBUG_SECTIONS, which
+ never reach the image; an EH funclet, .xdata or any other section refuses), and
+ those two sections are what /OPT:ICF folds: equal characteristics, equal raw bytes
+ (relocated fields hold their addends), and the same relocations at the same offsets, each of the same type and with
+ the same target (_icf_relocation_key: a target inside the section itself by its offset there, an external by name, any
+ other static by its exact section and offset)."""
+ sa,sb=obj.symbols[a]['section'],obj.symbols[b]['section']
+ if sa<=0 or sb<=0 or sa==sb:return False
+ for idx,sec in ((a,sa),(b,sb)):
+  if obj.root(sec)!=sec or not whole_section(obj,obj.symbols[idx],sec):return False
+  if not _only_debug_descendants(obj,sec):return False
+ x,y=obj.sections[sa-1],obj.sections[sb-1]
+ if x['characteristics']!=y['characteristics'] or x['raw_size']!=y['raw_size'] or not x['raw_size']:return False
+ if obj.bytes((sa,0),x['raw_size'])!=obj.bytes((sb,0),y['raw_size']):return False
+ ra=[(o,k,_icf_relocation_key(obj,sa,i)) for o,k,i in obj.relocs((sa,0),x['raw_size'])]
+ rb=[(o,k,_icf_relocation_key(obj,sb,i)) for o,k,i in obj.relocs((sb,0),y['raw_size'])]
+ return sorted(ra)==sorted(rb)
+
+def icf_sibling(checker,obj,index,name,sym,root,selection,candidates):
+ """hcanim.cpp: two different functions of one unit, add_channel(TimeCodedMotionChannelClass *) and
+ add_channel(AdaptiveDeltaMotionChannelClass *), each its own NODUPLICATES COMDAT, whose bodies are identical; the
+ linker's /OPT:ICF kept one copy for both (map role icf_fold). This unit's emitted row at that address already pairs
+ one of them; the other is an extra with no row of its own. It is accepted (no credit) only when every link holds:
+ (a) it is an external plain member (not a template, operator, compiler-local, anonymous or placeholder name), the
+ one function of a whole NODUPLICATES section; (b) its one map candidate is an icf_fold row with a fold group, in this
+ unit's own object, that lists this exact name (the ledger records the fold); (c) this unit's finalized
+ verdict pairs that row with a different compiled symbol the row also lists as a proven MATCH (equal bytes AND a
+ relocation walk that ended MATCH: checker.proven_paired, set by the judge after every row's walk; a byte-only pairing
+ does not count), that sibling holds a hard binding to the address, and the two compiled sections are ICF-identical
+ (icf_identical); (d) a proven walk of this unit holds a hard (never soft) binding of this symbol to that address, so
+ retail's own operands send this unit's references to the folded copy; and (e) its body and relocations verify at that
+ address as an ordinary code target. Returns (target, check) or None when any link is missing (the caller keeps its
+ refusal)."""
+ if selection!=1 or sym.get('storage')!=2 or not whole_section(obj,sym,root):return None
+ if compiler_local(name) or plain_member(name) is None:return None
+ if len(candidates)!=1:return None
+ target=next(iter(candidates));row=checker.rows.get(target) or {}
+ if row.get('role')!='icf_fold' or not row.get('fold_group'):return None
+ names=row.get('accepted_names') or ()
+ if name not in names:return None
+ oid=(checker.unit or {}).get('object_id')
+ if not oid or oid=='unknown' or checker.object_of(row)!=oid:return None
+ # Only the finalized proven pairing counts; a missing attribute (no finalized verdict) refuses.
+ sibling=(getattr(checker,'proven_paired',None) or {}).get(target)
+ if not sibling or sibling==name or sibling not in names:return None
+ if (getattr(checker,'paired',None) or {}).get(target)!=sibling:return None
+ try:other=obj.index(sibling)
+ except ValueError:return None
+ if obj.comdat.get(obj.symbols[other]['section'])!=1 or not icf_identical(obj,index,other):return None
+ soft=getattr(checker,'soft',None)
+ if soft is None:return None
+ if checker.bindings.get(other)!=target or other in soft:return None
+ if checker.bindings.get(index)!=target or index in soft:return None
+ check=checker.verify(index,target)
+ # verify() may have touched bindings; the sibling and this symbol must still be hard-bound to the fold.
+ if index in checker.soft or other in checker.soft or checker.bindings.get(other)!=target:return None
+ if checker.bindings.get(index)!=target:return None
+ return target,check
+
 def _codegen_profile(source_text):
  """(eff_opt, eff_arch, eff_tune, extra_codegen) from a TU's // cl* lines relative to BASE (-O1 -arch:SSE -G7)."""
  if not source_text:return ('-o1','-arch:sse','-g7',False)
@@ -462,11 +551,15 @@ def _classify_extras_once(checker,kept,extras):
     # A known counterpart which differs must never slip through the unreferenced case.
     if not selectable_copy(obj,sym,root,selection):
      member=icf_member(checker,obj,index,name,sym,root,selection,candidates)
+     classification='extra_icf_member'
+     if member is None:
+      member=icf_sibling(checker,obj,index,name,sym,root,selection,candidates);classification='extra_icf_sibling'
      if member is None:raise ValueError('retail duplicate is not a selectable COMDAT copy')
      target,check=member
      record.update(retail_rva='0x%08X'%target,retail_names=checker.rows[target]['accepted_names'],relocation_check=check)
      if check['status']!='MATCH':raise ValueError('ICF fold member at 0x%X but %s: %s'%(target,check['status'],check.get('why','')))
-     record['classification']='extra_icf_member';accepted.append(record);continue
+     if classification=='extra_icf_sibling':record.update(icf_sibling_of=checker.proven_paired[target],credited=False)
+     record['classification']=classification;accepted.append(record);continue
     bound=checker.bindings.get(index)
     if bound is not None:candidates&={bound}
     if len(candidates)!=1:raise ValueError('retail duplicate identity has multiple/contradictory locations')

@@ -1234,6 +1234,10 @@ def _judge_tu_pinned(job,tu,led):
                 else:blockers.append(row['rva']+' has ambiguous/missing COFF position')
         if [v for _,v in order]!=sorted(v for _,v in order):blockers.append('compiled owned function order differs from retail RVA order')
         paired_symbols={r['symbol'] for r in owned_out+expected if r.get('symbol')}
+        if checker is not None:
+            # Finalized pairings: equal bytes AND a relocation walk that ended MATCH (not the pre-walk byte pairing).
+            checker.proven_paired={int(r['rva'],16):r['symbol'] for r in owned_out+expected
+                                   if r.get('symbol') and r['status']=='MATCH' and r.get('relocation_check',{}).get('status')=='MATCH'}
         extras=sorted(set(model.code_symbols())-paired_symbols)
         accepted_extras,rejected_extras=classify_extras(checker,paired_symbols,extras)
         if rejected_extras:blockers.append(extra_blocker(rejected_extras))

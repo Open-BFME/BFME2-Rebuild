@@ -66,14 +66,15 @@ def build_coff_obj(sections_spec, externs=()):
     sections_spec: list of dicts:
         - name: COFF section name (default '.text')
         - symbol: defined code symbol name
-        - symbols: optional list of (name, value) in place of `symbol`, emitted in this order
+        - symbols: optional list of (name, value) or (name, value, storage, type) in place of `symbol`, in this order
         - data: bytes
         - selection: COMDAT selection (0=non-COMDAT, 1=NODUPLICATES, 2=ANY, 5=ASSOCIATIVE)
         - assoc_section: 1-based section index when selection == 5
         - storage: COFF storage class (default 2=EXTERNAL; use 3=STATIC for $L)
         - symbol_type: COFF symbol type (default 0x20=function; use 0 for data such as $T)
         - characteristics: section flags without the COMDAT bit (default 0x60000020=code)
-        - relocs: list of (offset, reloc_type, target_symbol_name)
+        - relocs: list of (offset, reloc_type, target) where target is a symbol name, or (name, section_index) for a
+          symbol whose name repeats in several sections (object-local statics such as $S1)
     externs: iterable of undefined external symbol names referenced by relocations.
     """
     string_table = bytearray(4)
@@ -113,15 +114,20 @@ def build_coff_obj(sections_spec, externs=()):
             struct.pack_into("<h", aux, 12, assoc_sec)
             aux[14] = selection
             sym_records.append(bytes(aux))
-        for sym_name, value in spec.get("symbols", [(spec.get("symbol"), 0)]):
+        for entry in spec.get("symbols", [(spec.get("symbol"), 0)]):
+            # (name, value) uses the section's storage/type; (name, value, storage, type) sets them per symbol.
+            sym_name, value = entry[0], entry[1]
+            sym_storage = entry[2] if len(entry) > 2 else spec.get("storage", 2)   # EXTERNAL (2) or STATIC (3)
+            sym_type = entry[3] if len(entry) > 3 else spec.get("symbol_type", 0x20)  # function unless set otherwise
             sym_index[sym_name] = len(sym_records)
+            sym_index[(sym_name, idx)] = len(sym_records)
             sym_records.append(struct.pack(
                 "<8sIhHBB",
                 encode_name(sym_name),
                 value,
                 idx,
-                spec.get("symbol_type", 0x20),  # function type unless the spec says otherwise
-                spec.get("storage", 2), # EXTERNAL (2) or STATIC (3)
+                sym_type,
+                sym_storage,
                 0,
             ))
 
@@ -1179,6 +1185,251 @@ class ComdatPairingTests(unittest.TestCase):
                     self.assertEqual(exp_by_rva[rva]["status"], "MISSING", exp_by_rva[rva])
                 self.assertNotIn(stray, {r.get("symbol") for r in res["expected"] + res["rows"]})
 
+    # hcanim.cpp: two functions of one unit with identical bodies, folded by /OPT:ICF into one retail copy.
+    ICF_A = "?add_channel@Fixture@@AAEXPAVTimeCoded@@@Z"
+    ICF_B = "?add_channel@Fixture@@AAEXPAVAdaptive@@@Z"
+    ICF_HELPER = "?Helper@@YAXXZ"
+
+    def _icf_sibling_fixture(self, *, listed, fold_object=None):
+        tu = "src/Code/Libraries/Source/WWVegas/WW3D2/hcanim_fixture.cpp"
+        oid, helper_oid = "O00005000", "O00005200"
+        rva_caller, rva_fold, rva_helper = 0x00005000, 0x00005100, 0x00005200
+        call = lambda at, to: b"\xe8" + struct.pack("<I", (to - (at + 5)) & 0xFFFFFFFF)
+        caller_retail = call(rva_caller, rva_fold) + call(rva_caller + 5, rva_fold) + b"\xc3"
+        fold_retail = bytes.fromhex("8b44240450") + call(rva_fold + 5, rva_helper) + bytes.fromhex("59c20400")
+        pe = make_pe_layout(rva_caller, [(rva_caller, caller_retail), (rva_fold, fold_retail), (rva_helper, b"\xc3")])
+        rows = [
+            make_row(rva_caller, len(caller_retail), "owned", "?Load@Fixture@@QAEXXZ", oid),
+            make_row(rva_fold, len(fold_retail), "icf_fold", self.ICF_A, fold_object or oid,
+                     accepted=sorted(listed), fold_group="F%08X" % rva_fold),
+            make_row(rva_helper, 1, "owned", self.ICF_HELPER, helper_oid),
+        ]
+        objects = [
+            {"object_id": oid, "tu": tu, "text_ranges": "0x%08X-0x%08X" % (rva_caller, rva_fold + len(fold_retail))},
+            {"object_id": helper_oid, "tu": "src/unk/%s.cpp" % helper_oid,
+             "text_ranges": "0x%08X-0x%08X" % (rva_helper, rva_helper + 1)},
+        ]
+        if fold_object:
+            objects.append({"object_id": fold_object, "tu": "src/unk/%s.cpp" % fold_object,
+                            "text_ranges": "0x%08X-0x%08X" % (rva_fold, rva_fold + len(fold_retail))})
+        source = f"// FUNCTION: BFME2 0x{rva_caller:08X} size={len(caller_retail)}\n"
+        return {"tu": tu, "oid": oid, "pe": pe, "rows": rows, "objects": objects, "source": source,
+                "rva_caller": rva_caller, "rva_fold": rva_fold}
+
+    def _icf_sibling_object(self, *, b_target=None, b_calls=True, b_assoc=None):
+        body = bytes.fromhex("8b44240450e80000000059c20400")
+        sections = [
+            {"symbol": "?Load@Fixture@@QAEXXZ", "data": bytes.fromhex("e800000000e800000000c3"), "selection": 1,
+             "relocs": [(1, 20, self.ICF_A), (6, 20, self.ICF_B if b_calls else self.ICF_A)]},
+            {"symbol": self.ICF_A, "data": body, "selection": 1, "relocs": [(6, 20, self.ICF_HELPER)]},
+            {"symbol": self.ICF_B, "data": body, "selection": 1, "relocs": [(6, 20, b_target or self.ICF_HELPER)]},
+        ]
+        if b_assoc:
+            sections.append({"name": b_assoc, "symbols": [], "data": b"\x00" * 8, "selection": 5, "assoc_section": 3,
+                             "characteristics": 0x40300040})
+        externs = [self.ICF_HELPER] + ([b_target] if b_target else [])
+        return build_coff_obj(sections, externs=externs)
+
+    def _run_icf_sibling(self, fx, head_obj):
+        out = {}
+        for variant, judge in self.judges.items():
+            base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=fx["rows"],
+                                         pe_bytes=fx["pe"], obj_bytes=build_coff_obj([]),
+                                         source_text=fx["source"], objects=fx["objects"])
+            head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=fx["rows"],
+                                         pe_bytes=fx["pe"], obj_bytes=head_obj,
+                                         source_text=fx["source"], objects=fx["objects"])
+            _, rules, _ = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
+            out[variant] = (head_res, rules)
+        return out
+
+    def test_icf_sibling_same_unit_listed_fold_accepted(self):
+        fx = self._icf_sibling_fixture(listed=[self.ICF_A, self.ICF_B])
+        for variant, (res, rules) in self._run_icf_sibling(fx, self._icf_sibling_object()).items():
+            with self.subTest(variant=variant):
+                row = {int(r["rva"], 16): r for r in res["rows"]}[fx["rva_caller"]]
+                self.assertEqual((row["status"], row["proof"]), ("MATCH", "proven"))
+                fold = {int(r["rva"], 16): r for r in res["expected"]}[fx["rva_fold"]]
+                self.assertEqual(fold["status"], "MATCH")
+                self.assertEqual(res["rejected_extras"], [])
+                extra, = [e for e in res["accepted_extras"] if e["symbol"] in (self.ICF_A, self.ICF_B)]
+                self.assertEqual(extra["classification"], "extra_icf_sibling")
+                self.assertEqual(extra["icf_sibling_of"], fold["symbol"])
+                self.assertNotEqual(extra["symbol"], fold["symbol"])
+                self.assertFalse(extra["credited"])
+                self.assertEqual(extra["relocation_check"]["status"], "MATCH")
+                self.assertNotIn("unexpected-code", rules)
+
+    def test_icf_sibling_unlisted_name_still_rejected(self):
+        # The map names only one member of the fold: the other name stays unproven and its definition is refused.
+        fx = self._icf_sibling_fixture(listed=[self.ICF_A])
+        for variant, (res, rules) in self._run_icf_sibling(fx, self._icf_sibling_object()).items():
+            with self.subTest(variant=variant):
+                self.assertEqual([e["symbol"] for e in res["rejected_extras"]], [self.ICF_B])
+                row = {int(r["rva"], 16): r for r in res["rows"]}[fx["rva_caller"]]
+                self.assertIn("fold name absent from map", row["relocation_check"]["why"])
+                self.assertIn("unexpected-code", rules)
+
+    def test_icf_sibling_different_relocation_target_rejected(self):
+        # Equal bytes but a different callee: not what /OPT:ICF folds, whatever the names say.
+        fx = self._icf_sibling_fixture(listed=[self.ICF_A, self.ICF_B])
+        head_obj = self._icf_sibling_object(b_target="?Other@@YAXXZ")
+        for variant, (res, rules) in self._run_icf_sibling(fx, head_obj).items():
+            with self.subTest(variant=variant):
+                self.assertIn(self.ICF_B, [e["symbol"] for e in res["rejected_extras"]])
+                self.assertNotIn("extra_icf_sibling", [e["classification"] for e in res["accepted_extras"]])
+                self.assertIn("unexpected-code", rules)
+
+    def test_icf_sibling_with_eh_associative_section_rejected(self):
+        fx = self._icf_sibling_fixture(listed=[self.ICF_A, self.ICF_B])
+        head_obj = self._icf_sibling_object(b_assoc=".xdata$x")
+        for variant, (res, rules) in self._run_icf_sibling(fx, head_obj).items():
+            with self.subTest(variant=variant):
+                self.assertNotIn("extra_icf_sibling", [e["classification"] for e in res["accepted_extras"]])
+                self.assertIn("unexpected-code", rules)
+
+    def test_icf_sibling_without_retail_binding_rejected(self):
+        # Nothing this unit keeps calls the second member: no retail operand shows where it went.
+        fx = self._icf_sibling_fixture(listed=[self.ICF_A, self.ICF_B])
+        head_obj = self._icf_sibling_object(b_calls=False)
+        for variant, (res, rules) in self._run_icf_sibling(fx, head_obj).items():
+            with self.subTest(variant=variant):
+                self.assertNotIn("extra_icf_sibling", [e["classification"] for e in res["accepted_extras"]])
+                self.assertTrue(res["rejected_extras"])
+                self.assertIn("unexpected-code", rules)
+
+    def test_icf_sibling_fold_row_of_another_object_rejected(self):
+        # A fold kept in another object is icf_member's case; overloads of one member never pass its respelling guard.
+        fx = self._icf_sibling_fixture(listed=[self.ICF_A, self.ICF_B], fold_object="O00005800")
+        for variant, (res, rules) in self._run_icf_sibling(fx, self._icf_sibling_object()).items():
+            with self.subTest(variant=variant):
+                self.assertNotIn("extra_icf_sibling", [e["classification"] for e in res["accepted_extras"]])
+                self.assertNotIn("extra_icf_member", [e["classification"] for e in res["accepted_extras"]])
+                self.assertIn("unexpected-code", rules)
+
+    def test_icf_identical_compares_labels_by_offset_and_others_by_name(self):
+        judge = self.judges["tools"]
+        policy = judge.classify_extras.__globals__
+        body = bytes.fromhex("ff2485") + b"\x00" * 4 + bytes.fromhex("c3c3") + b"\x00" * 8
+
+        def section(name, labels, table, *, target=None):
+            syms = [(name, 0, 2, 0x20)] + [(lbl, off, 3, 0) for lbl, off in labels]
+            relocs = [(3, 6, table)] + ([(11, 6, labels[0][0])] if target is None else [(11, 6, target)])
+            return {"symbols": syms, "data": body, "selection": 1, "relocs": relocs}
+
+        def check(a_spec, b_spec, extra=(), externs=()):
+            path = self.tmp / ("icf_%s.obj" % hashlib.sha256(repr((a_spec, b_spec, extra)).encode()).hexdigest()[:10])
+            path.write_bytes(build_coff_obj([a_spec, b_spec, *extra], externs=externs))
+            obj = judge.coff(path)
+            return policy["icf_identical"](obj, obj.index(a_spec["symbols"][0][0]), obj.index(b_spec["symbols"][0][0]))
+
+        a = section("?f@C@@AAEXH@Z", [("$L1", 7), ("$L2", 8)], "$L2")
+        same = section("?f@C@@AAEXN@Z", [("$L9", 7), ("$L8", 8)], "$L8")       # other names, same offsets
+        moved = section("?f@C@@AAEXN@Z", [("$L9", 8), ("$L8", 7)], "$L8")      # table entry at another offset
+        named = section("?f@C@@AAEXN@Z", [("$L9", 7), ("$L8", 8)], "$L8", target="?g@@YAXXZ")
+        self.assertTrue(check(a, same))
+        self.assertFalse(check(a, moved))
+        self.assertFalse(check(a, named, externs=["?g@@YAXXZ"]))
+        debug = {"name": ".debug$F", "symbols": [], "data": b"\x00" * 16, "selection": 5, "assoc_section": 2,
+                 "characteristics": 0x42100040}
+        funclet = {"name": ".text$x", "symbols": [], "data": b"\xc3", "selection": 5, "assoc_section": 2}
+        self.assertTrue(check(a, same, extra=[debug]))
+        self.assertFalse(check(a, same, extra=[funclet]))
+
+    def _icf_check(self, specs, a, b, externs=()):
+        judge = self.judges["tools"]
+        policy = judge.classify_extras.__globals__
+        path = self.tmp / ("icf2_%s.obj" % hashlib.sha256(repr((specs, a, b)).encode()).hexdigest()[:12])
+        path.write_bytes(build_coff_obj(specs, externs=externs))
+        obj = judge.coff(path)
+        return policy["icf_identical"](obj, obj.index(a), obj.index(b))
+
+    def test_astra_icf_identical_distinct_static_targets_refused(self):
+        # Astra: two object-local statics both named $S1, in sections 3 and 4 with different contents, are different
+        # relocation targets; equal names must not make the two functions ICF-identical.
+        load = bytes.fromhex("a100000000c3")   # mov eax, [$S1]; ret
+        fa, fb = "?f@C@@AAEXH@Z", "?f@C@@AAEXN@Z"
+
+        def specs(b_target_section):
+            return [
+                {"symbol": fa, "data": load, "selection": 1, "relocs": [(1, 6, ("$S1", 3))]},
+                {"symbol": fb, "data": load, "selection": 1, "relocs": [(1, 6, ("$S1", b_target_section))]},
+                {"name": ".rdata", "symbol": "$S1", "data": bytes.fromhex("01010101"), "storage": 3,
+                 "symbol_type": 0, "characteristics": 0x40300040},
+                {"name": ".rdata", "symbol": "$S1", "data": bytes.fromhex("02020202"), "storage": 3,
+                 "symbol_type": 0, "characteristics": 0x40300040},
+            ]
+        self.assertFalse(self._icf_check(specs(4), fa, fb))
+        self.assertTrue(self._icf_check(specs(3), fa, fb))     # the exact same section and offset
+
+    def test_astra_icf_identical_associative_tree_refused(self):
+        body = bytes.fromhex("33c0c3")
+        fa, fb = "?f@C@@AAEXH@Z", "?f@C@@AAEXN@Z"
+
+        def specs(*assoc):
+            out = [{"symbol": fa, "data": body, "selection": 1}, {"symbol": fb, "data": body, "selection": 1}]
+            for name, parent, chars in assoc:
+                out.append({"name": name, "symbols": [], "data": bytes(8), "selection": 5,
+                            "assoc_section": parent, "characteristics": chars})
+            return out
+        discard, plain = 0x42100040, 0x40300040
+        self.assertTrue(self._icf_check(specs(), fa, fb))
+        self.assertTrue(self._icf_check(specs((".debug$S", 2, discard)), fa, fb))
+        self.assertTrue(self._icf_check(specs((".debug$S", 2, plain | 0x800)), fa, fb))   # IMAGE_SCN_LNK_REMOVE
+        # A name that merely starts with .debug, without the discardable/remove flag: refused.
+        self.assertFalse(self._icf_check(specs((".debugX", 2, plain)), fa, fb))
+        self.assertFalse(self._icf_check(specs((".debugX", 2, discard)), fa, fb))
+        self.assertFalse(self._icf_check(specs((".debug$S", 2, plain)), fa, fb))
+        # Transitive: a discardable .debug$F whose own associative child is an EH funclet or a non-debug section.
+        self.assertFalse(self._icf_check(specs((".debug$F", 2, discard), (".text$x", 3, 0x60000020)), fa, fb))
+        self.assertFalse(self._icf_check(specs((".debug$F", 2, discard), (".debugX", 3, plain)), fa, fb))
+        self.assertTrue(self._icf_check(specs((".debug$F", 2, discard), (".debug$S", 3, discard)), fa, fb))
+
+    def test_icf_sibling_requires_finalized_proven_pair_and_hard_bindings(self):
+        judge = self.judges["tools"]
+        policy = judge.classify_extras.__globals__
+        fx = self._icf_sibling_fixture(listed=[self.ICF_A, self.ICF_B])
+        path = self.tmp / "icf_sibling_direct.obj"
+        path.write_bytes(self._icf_sibling_object())
+        obj = judge.coff(path)
+        ia, ib = obj.index(self.ICF_A), obj.index(self.ICF_B)
+        target = fx["rva_fold"]
+        rows = {int(r["rva"], 16): r for r in fx["rows"]}
+        sym = obj.symbols[ib]
+        root = obj.root(sym["section"])
+
+        def run(**over):
+            checker = types.SimpleNamespace(rows=rows, unit=fx["objects"][0], object_of=lambda row: row["object"],
+                                            paired={target: self.ICF_A}, proven_paired={target: self.ICF_A},
+                                            bindings={ia: target, ib: target}, soft=set(),
+                                            verify=lambda index, rva: {"status": "MATCH", "proofs": []})
+            for key, value in over.items():
+                if value is None:
+                    delattr(checker, key)
+                else:
+                    setattr(checker, key, value)
+            return policy["icf_sibling"](checker, obj, ib, self.ICF_B, sym, root, obj.comdat.get(root, 0), {target})
+
+        self.assertEqual(run(), (target, {"status": "MATCH", "proofs": []}))
+        self.assertIsNone(run(proven_paired=None))                 # no finalized verdict
+        self.assertIsNone(run(proven_paired={}))                   # byte pairing only, its walk did not end MATCH
+        self.assertIsNone(run(paired={}, proven_paired={target: self.ICF_A}))
+        self.assertIsNone(run(soft={ib}))                          # this symbol only soft-bound
+        self.assertIsNone(run(soft={ia}))                          # the sibling only soft-bound
+        self.assertIsNone(run(soft=None))
+        self.assertIsNone(run(bindings={ib: target}))              # sibling not bound to the fold
+        self.assertIsNone(run(bindings={ia: target}))              # this symbol not bound by a proven walk
+
+        def rebinding_verify(bindings, index):
+            # A walk that drops one binding: whatever verify() reports, the fold no longer holds both symbols.
+            def verify(i, rva):
+                bindings.pop(index)
+                return {"status": "MATCH", "proofs": []}
+            return verify
+        for dropped in (ia, ib):
+            with self.subTest(dropped=dropped):
+                bindings = {ia: target, ib: target}
+                self.assertIsNone(run(bindings=bindings, verify=rebinding_verify(bindings, dropped)))
     def test_checker_pin_matches_verdict_digest(self):
         """PIN['checker'] must equal checker_identity.verdict_digest(tools/judge), not checker_digest."""
         repo = Path(__file__).resolve().parents[3]
