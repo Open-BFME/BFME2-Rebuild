@@ -724,8 +724,9 @@ class HostPairTests(unittest.TestCase):
 
             # A Windows path is kept as it is, with no WSL call.
             seen.clear()
-            env = backends.windows_demangler_environment({"BFME_JUDGE_DEMANGLER": str(share)}, run=run)
-            self.assertEqual((env["BFME_JUDGE_DEMANGLER"], seen), (str(share), []))
+            windows = r"C:\toolchain\demangle.exe"
+            env = backends.windows_demangler_environment({"BFME_JUDGE_DEMANGLER": windows}, run=run)
+            self.assertEqual((env["BFME_JUDGE_DEMANGLER"], seen), (windows, []))
 
     @staticmethod
     def _capture(function, *args):
