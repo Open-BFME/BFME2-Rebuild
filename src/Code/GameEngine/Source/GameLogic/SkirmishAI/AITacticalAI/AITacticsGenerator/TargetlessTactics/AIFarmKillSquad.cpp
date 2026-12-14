@@ -51,7 +51,7 @@ void AIFarmKillSquad::cleanUp()
 }
 
 // FUNCTION: BFME2 0x005ACDA9 size=13 name=?rva005ACDA9@AITactic@@QAE_NXZ evidence=?:placeholder tier=A
-Bool AITactic::hasNoTeam()
+Bool AIFarmKillSquad::hasNoTeam()
 {
 	return rva004ECECD(0) == 0;
 }
