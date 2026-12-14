@@ -3,7 +3,7 @@
 // Target facts (retail game.dat, RVAs; table addresses are VAs):
 //  - Constructor 0x0051A78E (one argument for _bfme_AptGameWindow's constructor 0x0051268C), deleting destructor 0x00518AE9, tables VA
 //    0x00866698 (primary) and 0x00866694 (AptCallbackHost secondary). SIZE 0x324 (screen factory 0x002D205F). The screen instance is
-//    the map's g_Va00A04908.
+//    s_instance (the constructor sets it, the destructor clears it).
 //  - Members: +0x27C an int, +0x280..+0x284 five flag bytes (zeroed by the constructor; OpenScreen 0x005185D8 stores its four bool
 //    arguments into +0x280/+0x282 (the second), +0x283 (the first), +0x281 (the third) and +0x284 (the fourth)), +0x288 a 0x14-byte
 //    container (constructor 0x0043FE13), +0x29C sixteen zeroed bytes, +0x2AC..+0x30F ints, +0x310 the selected detail level (-1 when
@@ -21,6 +21,8 @@ class AptOptions : public _bfme_AptGameWindow
 public:
 	AptOptions(void *);								// 0x0051A78E
 	virtual ~AptOptions();							// 0x00518AE9
+
+	static AptOptions *s_instance;					// The open screen (zero while it is closed)
 
 	void AdvancedOptionNum(int, char *, bool);		// Formats the enum row's count into the text unless quiet
 	static void OpenScreen(bool, bool, bool, bool);
