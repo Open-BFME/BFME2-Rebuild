@@ -154,7 +154,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 4
       matrix:
         batch: '${{ fromJSON(needs.plan.outputs.batches) }}'
     permissions:
@@ -223,6 +223,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           test -z "${BFME_STATE_TOKEN:-}${GITHUB_TOKEN:-}"
+          if ! [[ "$STATE_WORKERS" =~ ^[12]$ ]]; then echo "::error::expected BFME_STATE_COMPILE_WORKERS to be 1 or 2; found '$STATE_WORKERS'"; exit 1; fi
           env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C             GITHUB_SHA="$GITHUB_SHA" TMPDIR="$RUNNER_TEMP" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS="$STATE_WORKERS"             python3 -B ci/managed-state/compare_main.py "$RUNNER_TEMP/state-input/state-plan.json"               "$BATCH" "$RUNNER_TEMP/state-shard-$BATCH.json" "$RUNNER_TEMP/base-shard-$BATCH.json"
       - name: Check current main before retaining shard results
         env:

@@ -14,7 +14,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: bfme-heavy-boat-full
+  group: "${{ (github.event.schedule == '47 19 * * *' || inputs.fold_game_result) && 'nightly-fold-in' || 'bfme-heavy-boat-full' }}"
   cancel-in-progress: false
 
 env:
@@ -108,6 +108,7 @@ jobs:
           set -euo pipefail
           test -z "${GITHUB_TOKEN:-}"
           if ! [[ "$SHARD" =~ ^[0-9]+$ ]] || (( SHARD < 0 || SHARD >= SHARDS )); then echo "::error::expected a shard number 0 to $((SHARDS - 1)); found '$SHARD'"; exit 1; fi
+          if ! [[ "$NIGHTLY_WORKERS" =~ ^[12]$ ]]; then echo "::error::expected BFME_NIGHTLY_COMPILE_WORKERS to be 1 or 2; found '$NIGHTLY_WORKERS'"; exit 1; fi
           env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS="$NIGHTLY_WORKERS" python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
       - name: Save this shard's objects and verdicts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

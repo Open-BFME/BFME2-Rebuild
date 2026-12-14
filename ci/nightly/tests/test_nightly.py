@@ -546,8 +546,10 @@ class Linking(unittest.TestCase):
         crons = re.findall(r"cron: '([^']+)'", text)
         self.assertEqual(len(crons), 2)
         compile_cron, fold_cron = crons
-        self.assertEqual(text.count(f"github.event.schedule != '{fold_cron}'"), 2)
-        self.assertEqual(text.count(f"github.event.schedule == '{fold_cron}'"), 1)
+        jobs_text = text.split("\njobs:", 1)[1]
+        self.assertEqual(jobs_text.count(f"github.event.schedule != '{fold_cron}'"), 2)
+        self.assertEqual(jobs_text.count(f"github.event.schedule == '{fold_cron}'"), 1)
+        self.assertIn("nightly-fold-in", text.split("\njobs:", 1)[0])
         self.assertNotIn(f"'{compile_cron}' ||", text)
         self.assertEqual(text.count("ci/nightly/link_census.py"), 1)
         self.assertEqual(text.count('--link "$RUNNER_TEMP/link.json"'), 1)
