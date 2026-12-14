@@ -69,6 +69,7 @@ public:
 	virtual bool Cast_Ray(RayCollisionTestClass &raytest);
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const;
 	virtual void Get_Obj_Space_Bounding_Box(AABoxClass &box) const;
+	virtual void On_Frame_Update();
 
 	virtual void ReleaseResources(void);
 	virtual void ReAcquireResources(void);
@@ -84,7 +85,7 @@ public:
 	virtual void vslot137(Int value);
 	virtual void reset();
 	virtual void vslot139(Bool flag);
-	virtual void vslot140(void *quad) = 0;
+	virtual void vslot140(IRegion2D *region) = 0;
 	virtual void vslot141(const void *view, AABoxClass *box) = 0;
 	virtual Bool vslot142(Int value);
 	virtual void vslot143();
@@ -182,7 +183,8 @@ public:
 	UnsignedByte m_unk0x37D5[3];
 	Real m_minHeight;			// lowest height sample (Get_Obj_Space_Bounding_Box)
 	Real m_maxHeight;			// highest height sample (Get_Obj_Space_Bounding_Box)
-	UnsignedByte m_unk0x37E0[4];
+	Bool m_unk0x37E0;		// FlatHeightMapRenderObjClass::doPartialUpdate passes it to each tile it updates
+	UnsignedByte m_unk0x37E1[3];
 	Real m_transparentWaterDepth;
 	Real m_minWaterOpacity;
 	std::vector<bool> m_showAsVisibleCliff;
