@@ -57,6 +57,28 @@ struct SubObjectVisibility
 	Byte m_unk0x05[0x13];	// 0x05
 };
 
+struct BfmeThingVKEBlock
+{
+	Int m_words[16];
+};
+
+// A particle record of the scripted model draw (0x58 bytes), held by one of the draw's script event records: a
+// name, a flag, four words and a 64-byte block that holds the particle system template name. The draw copies it
+// before it resolves the template.
+struct BfmeThingVKE
+{
+	BfmeThingVKE(const BfmeThingVKE &other);
+
+	AsciiString m_name;			// +0x00
+	Bool m_unk0x04;
+	Int m_unk0x08;
+	Int m_unk0x0C;
+	Int m_unk0x10;
+	Int m_unk0x14;
+	BfmeThingVKEBlock m_block;	// +0x18
+};
+typedef char BfmeThingVKESize[(sizeof(BfmeThingVKE) == 0x58) ? 1 : -1];
+
 class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
 {
 public:
