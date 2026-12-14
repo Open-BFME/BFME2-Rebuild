@@ -90,7 +90,11 @@ public:
 	}
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	Bool getTessellationState(Int xIndex, Int yIndex) const;
+	void setTessellationState(Int xIndex, Int yIndex, Bool value);
+	void clearTessellationState();
 	Bool getCliffState(Int xIndex, Int yIndex) const;
+	Bool isCliffMappedTexture(Int xIndex, Int yIndex);
 	Bool setDrawOrg(Int xOrg, Int yOrg);
 	void getUVForNdx(Int tileNdx, Real *minU, Real *minV, Real *maxU, Real *maxV, Bool fullTile);
 	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
