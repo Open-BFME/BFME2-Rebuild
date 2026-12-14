@@ -917,8 +917,9 @@ def foreign_method_lines(ctx):
     edited = set(ctx.edits)
     raw = {path: [ratchets.member_definitions(source) for source in (edit.old, edit.new)]
            for path, edit in units.items()}
-    index = ctx.snapshot(sorted({name for sides in raw.values() for side in sides
-                                 for name in ratchets.first_qualifiers(side)}))
+    index = ctx.index
+    index.move(ctx.base, aliases={name for sides in raw.values() for side in sides
+                                  for name in ratchets.first_qualifiers(side)})
     base_aliases = {name: next(iter(paths.values())) for name, paths in index.aliases.items()
                     if len(set(paths.values())) == 1}
     new_aliases = {**{name: target for name, paths in index.aliases.items() for path, target in paths.items()
@@ -1285,6 +1286,16 @@ def _needle_matcher(needles):
     return lambda path, text: any(word in text for word in needles)
 
 
+def _alias_matcher(names):
+    """Match a file that may typedef one of NAMES: typedef ... Name;. A file without one has no alias of
+    them, so it can stay deferred for every other lookup."""
+    if not names:
+        return lambda path, text: False
+    words = b'|'.join(re.escape(name.encode('utf-8')) for name in sorted(names))
+    pattern = re.compile(rb'\btypedef\b[^;{}]*?\b(?:' + words + rb')\s*;')
+    return lambda path, text: b'typedef' in text and pattern.search(text) is not None
+
+
 def _include_matcher(deleted):
     """Defer files only when their literal includes cannot resolve to a deleted header."""
     leaves = {posixpath.basename(path) for path in deleted}
@@ -1432,13 +1443,18 @@ class Index:
                     continue
             self.change(path, entry)
 
-    def move(self, revision, names=None, *, deleted=None):
-        """Cover requested identifiers or deleted includes, or materialize the whole tree."""
+    def move(self, revision, names=None, *, deleted=None, aliases=None):
+        """Cover requested identifiers or deleted includes, or materialize the whole tree. ALIASES covers
+        only the class typedefs of those names, a far narrower search than the names themselves."""
         try:
-            # If both dimensions are requested, materialize the union conservatively.
-            needles = self._needles(names) if not deleted else None
-            matcher = (_include_matcher(deleted) if deleted and names is None
-                       else _needle_matcher(needles))
+            if aliases is not None:
+                needles = {b''}
+                matcher = _alias_matcher(aliases)
+            else:
+                # If both dimensions are requested, materialize the union conservatively.
+                needles = self._needles(names) if not deleted else None
+                matcher = (_include_matcher(deleted) if deleted and names is None
+                           else _needle_matcher(needles))
             if self.revision is None:
                 self._populate(revision, matcher)
             else:
@@ -1451,7 +1467,7 @@ class Index:
                         if matcher is None or matcher(path, text):
                             self.change(path, entry)
             self.revision = revision
-            if needles:
+            if needles and aliases is None:
                 self._searched.update(needles)
         except Exception:
             # A failed delta must not leave partially updated facts eligible for reuse.
