@@ -53,6 +53,10 @@ Bool Rva000B2CBDGet();
 #include "Common/KindOf.h"
 #include "GameClient/View.h"
 #include "Common/GameLOD.h"
+#include "WWMath/OBBoxClass.h"
+#include "Common/GlobalData.h"
+#include "GameLogic/TerrainLogic.h"
+#include "Common/Geometry.h"
 
 #define PI 3.14159265359f
 #define TWO_PI 6.28318530718f
@@ -60,6 +64,12 @@ Bool Rva000B2CBDGet();
 #include <string.h>
 // The HLod animation modes by value, as buildPlayingAnimationStringInfo prints them.
 static const char *animationModeNames[] = { "MANUAL", "LOOP", "ONCE", "LOOP_PINGPONG", "PLAY_TO_FRAME", "LOOP_BACKWARDS", "ONCE_BACKWARDS", NULL };
+extern Real MSEC_PER_LOGICFRAME_REAL;
+
+static __forceinline void preMulTransform(Matrix3D &self, const Matrix3D &that)
+{
+	self.mul(that, self);
+}
 // FUNCTION: BFME2 0x000B2B3B size=7 name=?get@LivingWorldBuildPlotIconSubObject@@UBEHXZ evidence=X:proven (vtable) tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x000B2B42 size=58 name=?Rva000B2B42Clamp@@YAXPAH0H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 void Rva000B2B42Clamp(Int *start, Int *count, Int limit)
@@ -329,6 +339,21 @@ void W3DScriptedModelDraw::setSelectable(Bool selectable)
 // FUNCTION: BFME2 0x000B34D8 size=151 name=?clientOnly_getRenderObjInfo@Rva000B34D8@@UAE_NPAVVector3@@PAMPAURva000B34D8Out30@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B356F size=218 name=?rva000B356F@Rva000B356F@@QAE_NPAVOBBoxClass@@@Z evidence=?:placeholder tier=A
+Bool W3DScriptedModelDraw::clientOnly_getRenderObjBoundBox(OBBoxClass *boundingBox) const
+{
+	if (!m_renderObject)
+		return false;
+
+	AABoxClass aabox;
+	m_renderObject->Get_Obj_Space_Bounding_Box(aabox);
+
+	Matrix3D tm = m_renderObject->Get_Transform();
+
+	OBBoxClass box0(aabox.Center, aabox.Extent);
+	OBBoxClass::Transform(tm, box0, boundingBox);
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x000B3649 size=133 name=?rva000B3649@Rva000B3649@@QAE_NHPAURva000B3649Out@@@Z evidence=?:placeholder tier=A
 Bool W3DScriptedModelDraw::getCurrentWorldspaceClientBonePositions(const char *boneName, Matrix3D &transform) const
@@ -345,6 +370,11 @@ Bool W3DScriptedModelDraw::getCurrentWorldspaceClientBonePositions(const char *b
 // FUNCTION: BFME2 0x000B36CE size=111 name=?Rva000B36CECountSharedEdges@@YAHHHPBURva000B36CEPackedEntry@@HPBH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B373D size=60 name=?setDuration@Rva000B373D@@QAEXI@Z evidence=?:placeholder tier=A
+void W3DScriptedModelDraw::setAnimationLoopDuration(UnsignedInt numFrames)
+{
+	Real desiredDurationInMsec = ceilf(numFrames * MSEC_PER_LOGICFRAME_REAL);
+	setCurAnimDurationInMsec(desiredDurationInMsec);
+}
 
 // FUNCTION: BFME2 0x000B377E size=114 name=?setPauseAnimation@W3DModelDraw@@UAEX_N@Z evidence=N:ledger tier=A
 void W3DScriptedModelDraw::setPauseAnimation(Bool pauseAnim)
@@ -774,6 +804,60 @@ const AsciiString &ModelSMConditionInfo::getModelName() const
 // FUNCTION: BFME2 0x000B51DA size=243 name=?rva000B51DA@W3DModelDraw@@UAEXI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B52CD size=1145 name=?getCurrentBonePositions@W3DModelDraw@@UBEHPBDHPAVCoord3D@@PAVMatrix3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Int W3DScriptedModelDraw::getCurrentBonePositions(const char *boneNamePrefix, Int startIndex, Coord3D *positions,
+	Matrix3D *transforms, Int maxBones) const
+{
+	const Int MAX_BONE_GET = 64;
+	static Matrix3D tmpMtx[MAX_BONE_GET];
+
+	if (maxBones > MAX_BONE_GET)
+		maxBones = MAX_BONE_GET;
+
+	if (transforms == NULL)
+		transforms = tmpMtx;
+
+	if (!m_renderObject)
+		return 0;
+
+	Matrix3D originalTransform = m_renderObject->Get_Transform();
+	Matrix3D inverse;
+	originalTransform.Get_Orthogonal_Inverse(inverse);
+
+	Int posCount = 0;
+	Int endIndex = (startIndex == 0) ? 0 : 99;
+	char buffer[256];
+	for (Int i = startIndex; i <= endIndex; ++i)
+	{
+		if (i == 0)
+			strcpy(buffer, boneNamePrefix);
+		else
+			sprintf(buffer, "%s%02d", boneNamePrefix, i);
+
+		Int boneIndex = m_renderObject->Get_Bone_Index(buffer);
+		if (boneIndex == 0)
+			break;
+
+		transforms[posCount] = m_renderObject->Get_Bone_Transform(boneIndex);
+		preMulTransform(transforms[posCount], inverse);
+
+		++posCount;
+		if (posCount >= maxBones)
+			break;
+	}
+
+	if (positions && transforms)
+	{
+		for (Int j = 0; j < posCount; ++j)
+		{
+			Vector3 pos = transforms[j].Get_Translation();
+			positions[j].x = pos.X;
+			positions[j].y = pos.Y;
+			positions[j].z = pos.Z;
+		}
+	}
+
+	return posCount;
+}
 
 // FUNCTION: BFME2 0x000B5746 size=8 name=?rva000B5746@Rva000B5746@@QAEPAXABVModelConditionFlags@@@Z evidence=?:placeholder tier=A
 
@@ -971,7 +1055,27 @@ void W3DScriptedModelDraw::rva000B5FE6()
 		m_renderObject->Set_Collision_Type(0, true);
 }
 
+// Shadow type bits from the INI bit list: the five volume-shadow bits and the two volume-or-decal bits.
+static const UnsignedShort SHADOW_VOLUME_BITS = 0x0386;
+static const UnsignedShort SHADOW_VOLUME_OR_DECAL_BITS = 0xC000;
+
 // FUNCTION: BFME2 0x000B61AB size=168 name=?rva000B61AB@W3DScriptedModelDraw@@UAEMXZ evidence=?:placeholder tier=A
+Real W3DScriptedModelDraw::vslot50()
+{
+	Object *obj = getDrawable()->getObject();
+	const ThingTemplate *tmplate = getDrawable()->getTemplate();
+	if (obj && obj->getTemplate()->isKindOf(KINDOF_SHRUBBERY))
+		return getDrawable()->getGeometryInfo()->getMaxHeightAbovePosition() * 4.0f;
+
+	if ((!((tmplate->m_shadow & SHADOW_VOLUME_BITS)
+		|| ((tmplate->m_shadow & SHADOW_VOLUME_OR_DECAL_BITS) && TheWritableGlobalData->m_useShadowVolumes)))
+		|| !m_shadowEnabled)
+		return 0.0f;
+
+	Coord3D pos = *getDrawable()->rva00276470();
+	Real heightAboveGround = pos.z - TheTerrainLogic->getGroundHeight(pos.x, pos.y);
+	return (getDrawable()->getGeometryInfo()->getMaxHeightAbovePosition() + heightAboveGround) * 2.0f;
+}
 
 // FUNCTION: BFME2 0x000B6253 size=129 name=?rva000B6253@Rva000B6253@@QAEPAV1@HIIIII@Z evidence=?:placeholder tier=A
 ModelConditionFlags::ModelConditionFlags(InitType, UnsignedInt a, UnsignedInt b, UnsignedInt c, UnsignedInt d, UnsignedInt e)
@@ -1268,6 +1372,23 @@ void W3DScriptedModelDraw::preloadAssets()
 // FUNCTION: BFME2 0x000B7E8B size=121 name=?turretNamesDiffer@@YA_NPBUModelConditionInfo@@0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000B7F04 size=228 name=?clientOnly_getRenderObjBoneTransform@Rva000B7F04@@QAE_NPBVAsciiString@@PAVMatrix3D@@@Z evidence=?:placeholder tier=A
+Bool W3DScriptedModelDraw::clientOnly_getRenderObjBoneTransform(const AsciiString &boneName, Matrix3D *set) const
+{
+	if (!m_renderObject)
+		return false;
+
+	Int idx = m_renderObject->Get_Bone_Index(boneName.str());
+	if (idx == 0)
+	{
+		set->Make_Identity();
+		return false;
+	}
+	else
+	{
+		*set = m_renderObject->Get_Bone_Transform(idx);
+		return true;
+	}
+}
 
 // FUNCTION: BFME2 0x000B7FE8 size=730 name=?reactToTransformChange@W3DModelDraw@@UAEXPBVMatrix3D@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
