@@ -25,6 +25,7 @@
 #include "GameLogic/AIPathfind.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Object.h"
+#include "GameClient/Drawable.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/Module/CastleMemberBehavior.h"
 #include "GameLogic/Module/CastleMemberBehaviorModuleData.h"
@@ -785,6 +786,33 @@ void CastleBehavior::rva0039792B()
 }
 
 // FUNCTION: BFME2 0x003979FB size=264 name=?rva003979FB@Rva003979FB@@QAEXPBH0@Z evidence=?:placeholder
+void CastleBehavior::setModelConditionStateOnCastle(const ModelConditionFlags &clearFlags, const ModelConditionFlags &setFlags)
+{
+	static NameKeyType memberKey = TheNameKeyGenerator->nameToKey("CastleMemberBehavior");
+	Object *keep = TheGameLogic->findObjectByID(m_38);
+	if (keep)
+	{
+		keep->rva0028CFB2(clearFlags, setFlags);
+		keep->getDrawable()->rva00274176(false);
+		BehaviorModule *module = keep->findUpdateModule(memberKey);
+		CastleMemberBehavior *member = static_cast<CastleMemberBehavior *>(module);
+		if (member)
+			member->onModelConditionsChanged(clearFlags, setFlags);
+	}
+	for (UnsignedInt i = 0; i < m_5C.size(); ++i)
+	{
+		Object *obj = TheGameLogic->findObjectByID(m_5C[i]);
+		if (obj)
+		{
+			obj->rva0028CFB2(clearFlags, setFlags);
+			obj->getDrawable()->rva00274176(false);
+			BehaviorModule *module = obj->findUpdateModule(memberKey);
+			CastleMemberBehavior *member = static_cast<CastleMemberBehavior *>(module);
+			if (member)
+				member->onModelConditionsChanged(clearFlags, setFlags);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00397B03 size=134 name=?rva00397B03@CastleBehavior@@QAEXW4ObjectStatusTypes@@_N@Z evidence=?:placeholder
 void CastleBehavior::rva00397B03(ObjectStatusTypes status, Bool set)
@@ -895,6 +923,23 @@ Bool CastleBehavior::isPlayerAllowedToPackOrUnpack(Player *player, Int castleTyp
 }
 
 // FUNCTION: BFME2 0x00397FEB size=212 name=?rva00397FEB@@YAPAXPAXI0H@Z evidence=?:placeholder
+Object *CastleBehavior::buildOnFoundation(ObjectID keepID, ObjectID foundationID, const ThingTemplate *tmpl, Bool force)
+{
+	Object *foundationObj = TheGameLogic->findObjectByID(foundationID);
+	if (foundationObj && !foundationObj->getTemplate()->isKindOf(KINDOF_WALL_UPGRADE))
+	{
+		static NameKeyType memberKey = TheNameKeyGenerator->nameToKey("CastleMemberBehavior");
+		BehaviorModule *module = foundationObj->findUpdateModule(memberKey);
+		CastleMemberBehavior *member = static_cast<CastleMemberBehavior *>(module);
+		if (force || !member || member->m_14 == INVALID_ID || !member->checkValid())
+		{
+			FoundationAIUpdateInterface *foundation = foundationObj->rva0028BCF4();
+			if (foundation && !foundation->hasBuilder())
+				return foundation->rva00456134(foundationObj, tmpl, foundationObj->getPosition(), 0.0f, foundationObj->getControllingPlayer(), force);
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x003980BF size=156 name=?rva003980BF@Rva003980BF@@QAEPAXPAXHH@Z evidence=?:placeholder
 Object *CastleBehavior::buildOnFoundationIndex(const ThingTemplate *tmpl, Int index, Bool force)
