@@ -7,7 +7,6 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
 #include "GameLogic/SkirmishAI/AITargetHeuristicExpansionBase.h"
-#include "GameLogic/ArmySwapView.h"
 #include "GameLogic/LivingWorldRegionManager.h"
 #include "GameLogic/LivingWorldRegionBonusRule.h"
 #include "GameLogic/LivingWorldBattle.h"
