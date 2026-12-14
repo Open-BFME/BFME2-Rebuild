@@ -87,6 +87,29 @@ static inline bool Equal_Material(const VertexMaterialClass *first, const Vertex
 }
 
 // FUNCTION: BFME2 0x00143970 size=155 name=?Rva00143970Find@@YAPAVRva00143970Node@@PAV1@PAX@Z evidence=?:placeholder tier=B hypothesis:Z
+MeshClass *Find_Mesh_For_Model(RenderObjClass *robj, MeshModelClass *model)
+{
+	if (!robj || !model) {
+		return NULL;
+	}
+	if (robj->Class_ID() == 0) {
+		MeshClass *mesh = robj->_bfme_ro_v3();
+		if (mesh->Peek_Model() == model) {
+			return mesh;
+		}
+	}
+	for (int i = 0; i < robj->Get_Num_Sub_Objects(); ++i) {
+		RenderObjClass *sub = robj->Get_Sub_Object(i);
+		MeshClass *found = Find_Mesh_For_Model(sub, model);
+		if (sub) {
+			sub->Release_Ref();
+		}
+		if (found) {
+			return found;
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00143A20 size=75 name=?Check_If_Mesh_Fits@DX8RigidFVFCategoryContainer@@UAE_NPAVMeshModelClass@@@Z evidence=N:ledger tier=A
 bool DX8RigidFVFCategoryContainer::Check_If_Mesh_Fits(MeshModelClass *mmc)
