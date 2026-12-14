@@ -42,13 +42,21 @@
 #include "GameClient/Display.h"
 #include "GameClient/View.h"
 #include "GameClient/Image.h"
+#include "GameClient/Anim2D.h"
 #include "GameClient/Anim2DCollection.h"
+#include "GameClient/DrawGroupInfo.h"
 #include "Common/DynamicAudioEventInfo.h"
 #include <string.h>
 #include "GameClient/DrawableLocoInfo.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/WallUpgradeUpdate.h"
+#include "Common/Geometry.h"
+#include "Common/Player.h"
+#include "Common/Team.h"
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -93,7 +101,27 @@ static const Image *s_emptyContainer;
 // FUNCTION: BFME2 0x0026FFF7 size=23 name=?get@Rva0026FFF7@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0027000E size=23 name=?rva0027000E@Rva0027000E@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00270041 size=43 name=?rva00270041@Rva00270025@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void DrawableIconInfo::clear()
+{
+	for (Int i = ICON_FIRST; i < MAX_ICONS; ++i)
+	{
+		if (m_icon[i])
+			::delete m_icon[i];
+		m_icon[i] = NULL;
+		m_keepTillFrame[i] = 0;
+	}
+}
+
 // FUNCTION: BFME2 0x0027006C size=44 name=?rva0027006C@Rva00270025@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void DrawableIconInfo::killIcon(DrawableIconType icon)
+{
+	if (m_icon[icon])
+	{
+		::delete m_icon[icon];
+		m_icon[icon] = NULL;
+		m_keepTillFrame[icon] = 0;
+	}
+}
 // FUNCTION: BFME2 0x00270158 size=7 name=?apply@Rva00270158DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027015F size=8 name=?drawableIconIndexToName@@YAPBDH@Z evidence=N:ledger tier=A
@@ -1572,20 +1600,219 @@ void Drawable::rva00273686(Bool value)
 }
 
 // FUNCTION: BFME2 0x002736A8 size=18 name=?rva002736A8@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::clearEmoticon()
+{
+	if (m_unk0x354)
+		m_unk0x354->killIcon(ICON_EMOTICON);
+}
 
 // FUNCTION: BFME2 0x00273755 size=179 name=?rva00273755@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::drawEmoticon()
+{
+	if (m_unk0x354 && getIconInfo()->m_icon[ICON_EMOTICON])
+	{
+		UnsignedInt now = TheGameLogic->getFrame();
+		if (getIconInfo()->m_keepTillFrame[ICON_EMOTICON] >= now)
+		{
+			Int boxWidth = m_unk0x460.hi.x - m_unk0x460.lo.x;
+			Int iconWidth = getIconInfo()->m_icon[ICON_EMOTICON]->getCurrentFrameWidth();
+			Int iconHeight = getIconInfo()->m_icon[ICON_EMOTICON]->getCurrentFrameHeight();
+			Int x = m_unk0x460.lo.x + boxWidth * 0.5f - iconWidth * 0.5f;
+			Int y = m_unk0x460.hi.y - iconHeight;
+			getIconInfo()->m_icon[ICON_EMOTICON]->drawQueued(x, y, iconWidth, iconHeight);
+		}
+		else
+		{
+			clearEmoticon();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00273808 size=457 name=?drawAmmo@Drawable@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002739D1 size=630 name=?rva002739D1@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::drawBattlePlans()
+{
+	Object *obj = getObject();
+	if (!obj)
+		return;
+
+	Player *player = obj->getControllingPlayer();
+	if (player && player->getNumBattlePlansActive() > 0 && player->doesObjectQualifyForBattlePlan(obj))
+	{
+		if (player->getBattlePlanCount(1))
+		{
+			if (!getIconInfo()->m_icon[ICON_BATTLEPLAN_BOMBARD])
+				getIconInfo()->m_icon[ICON_BATTLEPLAN_BOMBARD] = new Anim2D(s_animationTemplates[ICON_BATTLEPLAN_BOMBARD], TheAnim2DCollection);
+
+			Int frameWidth = getIconInfo()->m_icon[ICON_BATTLEPLAN_BOMBARD]->getCurrentFrameWidth();
+			Int frameHeight = getIconInfo()->m_icon[ICON_BATTLEPLAN_BOMBARD]->getCurrentFrameHeight();
+			ICoord2D screen;
+			screen.x = m_unk0x460.lo.x;
+			screen.y = m_unk0x460.lo.y + frameHeight;
+			getIconInfo()->m_icon[ICON_BATTLEPLAN_BOMBARD]->drawQueued(screen.x, screen.y, frameWidth, frameHeight);
+		}
+		else if (m_unk0x354)
+		{
+			m_unk0x354->killIcon(ICON_BATTLEPLAN_BOMBARD);
+		}
+
+		if (player->getBattlePlanCount(2))
+		{
+			if (!getIconInfo()->m_icon[ICON_BATTLEPLAN_HOLDTHELINE])
+				getIconInfo()->m_icon[ICON_BATTLEPLAN_HOLDTHELINE] = new Anim2D(s_animationTemplates[ICON_BATTLEPLAN_HOLDTHELINE], TheAnim2DCollection);
+
+			Int frameWidth = getIconInfo()->m_icon[ICON_BATTLEPLAN_HOLDTHELINE]->getCurrentFrameWidth();
+			Int frameHeight = getIconInfo()->m_icon[ICON_BATTLEPLAN_HOLDTHELINE]->getCurrentFrameHeight();
+			ICoord2D screen;
+			screen.x = m_unk0x460.lo.x;
+			screen.y = m_unk0x460.lo.y + frameHeight;
+			getIconInfo()->m_icon[ICON_BATTLEPLAN_HOLDTHELINE]->drawQueued(screen.x + frameWidth, screen.y, frameWidth, frameHeight);
+		}
+		else if (m_unk0x354)
+		{
+			m_unk0x354->killIcon(ICON_BATTLEPLAN_HOLDTHELINE);
+		}
+
+		if (player->getBattlePlanCount(3))
+		{
+			if (!getIconInfo()->m_icon[ICON_BATTLEPLAN_SEEKANDDESTROY])
+				getIconInfo()->m_icon[ICON_BATTLEPLAN_SEEKANDDESTROY] = new Anim2D(s_animationTemplates[ICON_BATTLEPLAN_SEEKANDDESTROY], TheAnim2DCollection);
+
+			Int frameWidth = getIconInfo()->m_icon[ICON_BATTLEPLAN_SEEKANDDESTROY]->getCurrentFrameWidth();
+			Int frameHeight = getIconInfo()->m_icon[ICON_BATTLEPLAN_SEEKANDDESTROY]->getCurrentFrameHeight();
+			ICoord2D screen;
+			screen.x = m_unk0x460.lo.x;
+			screen.y = m_unk0x460.lo.y + frameHeight;
+			getIconInfo()->m_icon[ICON_BATTLEPLAN_SEEKANDDESTROY]->drawQueued(screen.x + (frameWidth * 2), screen.y, frameWidth, frameHeight);
+		}
+		else if (m_unk0x354)
+		{
+			m_unk0x354->killIcon(ICON_BATTLEPLAN_SEEKANDDESTROY);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00273C47 size=392 name=?rva00273C47@Rva00273C47Host@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::drawUIText()
+{
+	Object *obj = getObject();
+	if (!obj)
+		return;
+
+	Player *owner = obj->getControllingPlayer();
+	Int groupNum = owner->getSquadNumberForObject(obj);
+	Int color = TheDrawGroupInfo->m_usePlayerColor ? owner->getPlayerColor() : TheDrawGroupInfo->m_colorForText;
+
+	if (groupNum > -1 && groupNum < 10)
+	{
+		Drawable *draw;
+		if (obj->isKindOf(KINDOF_HORDE) && obj->getContain())
+		{
+			HordeContainInterface *horde = obj->getContain()->getHordeContainInterface();
+			if (!horde)
+				return;
+			Object *banner = horde->rva0046D372();
+			if (!banner)
+				banner = horde->rva0046D27A();
+			if (!banner)
+				return;
+			draw = banner->getDrawable();
+		}
+		else
+		{
+			if (obj->getContainedBy() && obj->getContainedBy()->isKindOf(KINDOF_HORDE))
+				return;
+			draw = this;
+		}
+
+		if (!draw)
+			return;
+
+		Int xPos = draw->m_unk0x460.lo.x;
+		Int yPos = draw->m_unk0x460.lo.y;
+
+		if (TheDrawGroupInfo->m_usingPixelOffsetX)
+			xPos += TheDrawGroupInfo->m_pixelOffsetX;
+		else
+		{
+			const IRegion2D *box = &m_unk0x460;
+			xPos += (box->hi.x - box->lo.x) * TheDrawGroupInfo->m_percentOffsetX;
+		}
+
+		if (TheDrawGroupInfo->m_usingPixelOffsetY)
+			yPos += TheDrawGroupInfo->m_pixelOffsetY;
+		else
+			yPos += (m_unk0x460.hi.y - m_unk0x460.lo.y) * TheDrawGroupInfo->m_percentOffsetY;
+
+		DisplayString *ds = TheDisplayStringManager->getGroupNumeralString(groupNum);
+		Int width, height;
+		ds->getSize(&width, &height);
+		xPos -= width;
+		yPos -= height;
+
+		ds->setColors(color, TheDrawGroupInfo->m_colorForTextDropShadow);
+		ds->draw(xPos, yPos, TheDrawGroupInfo->m_dropShadowOffsetX, TheDrawGroupInfo->m_dropShadowOffsetY);
+	}
+}
 
 // FUNCTION: BFME2 0x00273DCF size=421 name=?rva00273DCF@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00273F74 size=427 name=?rva00273F74@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::drawEnthusiastic()
+{
+	const Object *obj = getObject();
+	if (obj->testWeaponBonusCondition(8))
+	{
+		DrawableIconType iconIndex = ICON_ENTHUSIASTIC;
+		if (obj->testWeaponBonusCondition(15))
+			iconIndex = ICON_SUBLIMINAL;
+
+		if (getIconInfo()->m_icon[iconIndex] == NULL)
+			getIconInfo()->m_icon[iconIndex] = new Anim2D(s_animationTemplates[iconIndex], TheAnim2DCollection);
+
+		if (getIconInfo()->m_icon[iconIndex] != NULL)
+		{
+			Int barWidth = m_unk0x460.hi.x - m_unk0x460.lo.x;
+			Real scale;
+			if (isKindOf(KINDOF_STRUCTURE) || isKindOf(KINDOF_HUGE_VEHICLE))
+				scale = 1.0f;
+			else if (isKindOf(KINDOF_CAVALRY))
+				scale = 0.75f;
+			else
+				scale = 0.5f;
+
+			Int frameWidth = (Int)(getIconInfo()->m_icon[iconIndex]->getCurrentFrameWidth() * scale);
+			Int frameHeight = (Int)(getIconInfo()->m_icon[iconIndex]->getCurrentFrameHeight() * scale);
+
+			ICoord2D screen;
+			screen.x = (Int)(m_unk0x460.lo.x + (barWidth * 0.25f) - (frameWidth * 0.5f));
+			screen.y = m_unk0x460.hi.y;
+			getIconInfo()->m_icon[iconIndex]->drawQueued(screen.x, screen.y, frameWidth, frameHeight);
+		}
+	}
+	else
+	{
+		if (m_unk0x354)
+			m_unk0x354->killIcon(ICON_ENTHUSIASTIC);
+		if (m_unk0x354)
+			m_unk0x354->killIcon(ICON_SUBLIMINAL);
+	}
+}
 
 // FUNCTION: BFME2 0x0027411F size=87 name=?rva0027411F@Drawable@@QAEXPAXM@Z evidence=?:placeholder tier=A
+void Drawable::drawHealthBar(const ICoord2D *offset, Real ratio)
+{
+	const Object *obj = getObject();
+	if (!obj)
+		return;
+	if (obj->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		drawChargeBar(&m_unk0x460, offset, ratio);
+	else if (obj->isKindOf(KINDOF_STRUCTURE))
+		drawTallBar(&m_unk0x460, offset, ratio);
+	else
+		drawShortBar(&m_unk0x460, offset, ratio);
+}
 
 // FUNCTION: BFME2 0x00274176 size=104 name=?rva00274176@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
 
@@ -1943,6 +2170,89 @@ void Drawable::onUnselected()
 // FUNCTION: BFME2 0x00275F3F size=220 name=?rva00275F3F@Rva00275F3FHost@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027601B size=472 name=?rva0027601B@Rva0027601BHost@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::drawHealthBar()
+{
+	if (!TheWritableGlobalData->m_showObjectHealth)
+		return;
+
+	Bool selected = isSelected();
+	if (!selected)
+	{
+		Object *obj = getObject();
+		if (obj && obj->getContainedBy() && obj->getContainedBy()->isKindOf(KINDOF_HORDE))
+		{
+			Drawable *hordeDraw = obj->getContainedBy()->getDrawable();
+			if (hordeDraw && hordeDraw->isSelected())
+				selected = true;
+		}
+	}
+
+	if (!selected)
+	{
+		if (!TheInGameUI)
+			return;
+		DrawableID id = m_id;
+		if (TheInGameUI->getMousedOverDrawableID() != id)
+			return;
+	}
+
+	Object *obj = getObject();
+	if (!obj)
+		return;
+
+	if (obj->rva0028F518())
+	{
+		Player *localPlayer = ThePlayerList->getLocalPlayer();
+		Team *team = obj->getTeam();
+		if (localPlayer && team && localPlayer->isPlayerActive())
+		{
+			if (team->getRelationship(localPlayer->getDefaultTeam()) != ALLIES)
+				return;
+		}
+	}
+
+	if (!obj->isKindOf(KINDOF_HERO)
+		&& !obj->isKindOf(KINDOF_MONSTER)
+		&& !obj->isKindOf(KINDOF_MACHINE)
+		&& !obj->isKindOf(KINDOF_MINE)
+		&& !obj->isKindOf(KINDOF_STRUCTURE)
+		&& !obj->isKindOf(KINDOF_HAS_HEALTH_BAR))
+	{
+		if (!TheWritableGlobalData->m_unk0x9BE[0]
+			|| (!obj->isKindOf(KINDOF_INFANTRY) && !obj->isKindOf(KINDOF_CAVALRY)))
+		{
+			return;
+		}
+	}
+
+	if (obj->isKindOf(KINDOF_WALL_UPGRADE))
+	{
+		WallUpgradeUpdate *wall = WallUpgradeUpdate::rva004AB1F5(obj);
+		if (wall && !static_cast<WallUpgradeUpdateInterface24 *>(wall)->rva004AB3AE())
+			return;
+	}
+
+	if (obj->isKindOf(KINDOF_DEFENSIVE_WALL) && !obj->isKindOf(KINDOF_HAS_HEALTH_BAR))
+		return;
+	if (obj->isKindOf(KINDOF_UNATTACKABLE))
+		return;
+	if (obj->isKindOf(KINDOF_ROCK_VENDOR))
+		return;
+	if (obj->isKindOf(KINDOF_HORDE))
+		return;
+
+	BodyModuleInterface *body = obj->getBodyModule();
+	Real maxHealth = body->getMaxHealth();
+	if (maxHealth == 0.0f)
+		return;
+
+	ICoord2D offset = { 0, 0 };
+	Real health = body->getHealth();
+	if (health == 0.0f)
+		return;
+
+	drawHealthBar(&offset, health / maxHealth);
+}
 
 // FUNCTION: BFME2 0x002761F3 size=48 name=?rva002761F3@Drawable@@QAEXPBH0@Z evidence=?:placeholder tier=A
 
@@ -2111,7 +2421,26 @@ void Drawable::friend_clearSelected()
 
 // FUNCTION: BFME2 0x00276CFB size=2162 name=?calcPhysicsXformWheels@Drawable@@IAEXPBVLocomotor@@AAUPhysicsXformInfo@1@@Z evidence=N:ledger tier=A
 
+extern Bool Rva00275D9FGet(const BitFlags<591> *flags);
+
 // FUNCTION: BFME2 0x0027756D size=92 name=?rva0027756D@Drawable@@QAE?AVRva002390CB@@H@Z evidence=?:placeholder tier=A
+Rva002390CB Drawable::rva0027756D(Int damageState)
+{
+	if (damageState != BODY_RUBBLE && Rva00275D9FGet(&m_conditionFlags))
+		return getSoundMoveLoopDamaged();
+
+	switch (damageState)
+	{
+	case BODY_DAMAGED:
+		return getSoundAmbient();
+	case BODY_REALLYDAMAGED:
+		return getSoundAmbientDamaged();
+	case BODY_RUBBLE:
+		return getSoundAmbientReallyDamaged();
+	default:
+		return getSoundMoveLoopDamaged();
+	}
+}
 
 // FUNCTION: BFME2 0x002775C9 size=160 name=?rva002775C9@Drawable@@QAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 void Drawable::rva002775C9(Coord3D *pos)
@@ -2138,6 +2467,34 @@ void Drawable::rva002775C9(Coord3D *pos)
 // FUNCTION: BFME2 0x002779CE size=628 name=?drawConstructPercent@Rva002779CEHost@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00277C42 size=370 name=?rva00277C42@Rva00277C42Host@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::drawCaption()
+{
+	if (!m_captionDisplayString)
+		return;
+
+	ICoord2D screen;
+	Coord3D pos;
+	const GeometryInfo *geom = getGeometryInfo();
+	const_cast<GeometryInfo *>(geom)->getLocalCenter(&pos);
+	const Coord3D *drawPos = rva00276470();
+	pos.x += drawPos->x;
+	pos.y += drawPos->y;
+	pos.z += drawPos->z;
+
+	TheTacticalView->worldToScreenTriReturn(&pos, &screen);
+	screen.x -= m_captionDisplayString->getWidth() / 2;
+
+	Int width, height;
+	m_captionDisplayString->getSize(&width, &height);
+	Int xPos = screen.x - 1;
+	Int yPos = screen.y - 1;
+
+	TheDisplay->drawFillRect(xPos, yPos, width + 2, height + 2, GameMakeColor(0, 0, 0, 125));
+	TheDisplay->drawOpenRect(xPos, yPos, width + 2, height + 2, 1.0f, GameMakeColor(20, 20, 20, 255));
+
+	m_captionDisplayString->setColors(TheInGameUI->m_drawableCaptionColor, GameMakeColor(0, 0, 0, 255));
+	m_captionDisplayString->draw(screen.x, screen.y, 1, 1);
+}
 
 // FUNCTION: BFME2 0x00277DB4 size=688 name=?drawVeterancy@Drawable@@QAEX_NH@Z evidence=N:ledger tier=A
 void Drawable::drawVeterancy(Bool evil, Int level)
@@ -2218,6 +2575,16 @@ void Drawable::rva002781DA(AudioEventInfoRef info)
 // FUNCTION: BFME2 0x00278440 size=111 name=?rva00278440@Rva00278440Host@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002784AF size=60 name=?rva002784AF@Rva002784AFHost@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::rva002784AF()
+{
+	if (m_unk0x43D[10] && m_unk0x43D[11] && m_unk0x43D[13])
+	{
+		BodyDamageType damageState = BODY_PRISTINE;
+		if (m_object)
+			damageState = m_object->getBodyModule()->getDamageState();
+		rva00278440(damageState);
+	}
+}
 
 // FUNCTION: BFME2 0x002784EB size=235 name=?rva002784EB@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -2422,6 +2789,37 @@ void Drawable::friend_setSelected()
 }
 
 // FUNCTION: BFME2 0x002796D9 size=114 name=?drawIconLayer@Rva002796D9Host@@QAEXH@Z evidence=?:placeholder tier=A
+void Drawable::drawIconLayer(Int layer)
+{
+	switch (layer)
+	{
+	case 0:
+		drawHealthBar();
+		drawEmoticon();
+		drawCaption();
+		drawConstructPercent();
+		break;
+	case 1:
+		drawEnthusiastic();
+		drawDisabled();
+		drawAmmo();
+		rva00277669();
+		break;
+	case 2:
+		rva00279074();
+		break;
+	case 3:
+		drawUIText();
+		break;
+	case 4:
+		return;
+	case 5:
+		rva002778E1();
+		break;
+	default:
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x0027974B size=76 name=?rva0027974B@Rva0027974B@@QAEXXZ evidence=?:placeholder tier=A
 
