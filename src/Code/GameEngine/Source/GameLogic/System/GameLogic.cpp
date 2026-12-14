@@ -236,6 +236,13 @@ void checkForDuplicateColors(GameInfo *game)
 // FUNCTION: BFME2 0x0023E628 size=396 name=?rva0023E628@GameLogic@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0023E7B4 size=37 name=?rva0023E7B4@Rva0023E7B4@@QAEPAXG@Z evidence=?:placeholder tier=A
+ObjectTOCEntry *GameLogic::findTOCEntryById(UnsignedShort id)
+{
+	for (ObjectTOCList::iterator it = m_objectTOC.begin(); it != m_objectTOC.end(); ++it)
+		if ((*it).id == id)
+			return &(*it);
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0023E7D9 size=97 name=?rva0023E7D9@Rva0023E7D9@@QAEXXZ evidence=?:placeholder tier=A
 
