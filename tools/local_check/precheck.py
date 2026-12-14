@@ -50,6 +50,10 @@ NARROW_UNITS = 8
 LEDGER_FILES = ("map.json", "header_manifest.json", "symbols.json")
 RETAIL_SHA256 = "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640"
 HOST_ENV = ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "DISPLAY", "XDG_RUNTIME_DIR", "JUDGE_WORKERS", "JUDGE_CACHE")
+# Native Windows processes (python, git, cl.exe) also need the Windows session variables.
+WINDOWS_HOST_ENV = ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE",
+                    "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "NUMBER_OF_PROCESSORS",
+                    "PROCESSOR_ARCHITECTURE", "USERNAME")
 WINE_BOOT_TIMEOUT = 600
 PREFIX_LOCK_TIMEOUT = 900
 
@@ -273,6 +277,8 @@ class JudgeRunner:
         self.backend, self.config, self.repo, self.image, self.run = backend, config, Path(repo), image, run
         self.git_dir = git_common_dir(repo)
         self.retail = self.repo / "baseline/game.dat"
+        # host on Windows: judge.py runs cl.exe directly (no Wine prefix) and the pinned demangler through WSL.
+        self.native_windows = os.name == "nt"
 
     TU_FILE_THRESHOLD = 32
 
@@ -292,8 +298,12 @@ class JudgeRunner:
 
     def _host_env(self):
         state = Path(os.environ.get("BFME_JUDGE_STATE", Path.home() / ".cache/bfme2-judge"))
-        env = {k: os.environ[k] for k in HOST_ENV if k in os.environ}
+        names = HOST_ENV + (WINDOWS_HOST_ENV if self.native_windows else ())
+        env = {k: os.environ[k] for k in names if k in os.environ}
         env.update(backends.judge_environment(self.config, repo_git_dir=self.git_dir, retail=self.retail, state=state))
+        if self.native_windows:
+            backends.windows_demangler_environment(env, run=self.run)
+            return env
         self._initialize_wine(env)
         return env
 

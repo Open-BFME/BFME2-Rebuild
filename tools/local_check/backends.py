@@ -1,7 +1,8 @@
 """How the local pre-check runs the judge and the compiler on each host.
 
 Judge backends (full Boat-equivalent comparison through tools/judge/bin/judge.py):
-  host    Linux (or WSL itself) with Wine on PATH, the documented tools/README.md setup.
+  host    Linux (or WSL itself) with Wine on PATH, the documented tools/README.md setup; or native
+          Windows, where judge.py runs cl.exe directly and the pinned Linux demangler through WSL.
   wsl     Windows: the same judge inside WSL, reading this checkout through /mnt/<drive>.
   docker  Any host: tools/local_check/Dockerfile (Ubuntu 24.04 + the Boat Wine pin), with the
           verified VC7.1 root, the support checkout and the Git directory mounted read-only.
@@ -10,9 +11,9 @@ Compiler backends (compile-only smoke check, no byte comparison):
   native  Windows: cl.exe runs directly, no Wine.
   wine    Linux: wine cl.exe, the Boat command line.
 
-The judge itself is POSIX-only (fcntl locks, /proc/meminfo, fork workers), so native
-Windows runs compile only. Every judge backend can copy its COFF objects to a host
-directory (judge.py --obj-dir), which ObjectReader reads on any host.
+On native Windows the judge uses msvcrt locks and thread workers (one judgment at a time, only
+the cl.exe processes overlap) instead of fcntl and fork. Every judge backend can copy its COFF
+objects to a host directory (judge.py --obj-dir), which ObjectReader reads on any host.
 Both compiler backends build their flags with the
 judge's own rule functions, read from tools/judge/bin/judge.py (load_judge_rules),
 so no compile rule is restated here.
@@ -87,6 +88,26 @@ def judge_environment(config, *, repo_git_dir, retail, state=None, convert=str):
     if state is not None:
         env["BFME_JUDGE_STATE"] = convert(state)
         env["BFME_JUDGE_WINEPREFIX"] = convert(Path(state) / "wine")
+    return env
+
+
+def windows_demangler_environment(env, *, run=subprocess.run, wsl="wsl.exe"):
+    """Native Windows host judge: a toolchain.json demangler recorded as a WSL (POSIX) path becomes its
+    \\wsl.localhost share path, which judge.py hashes from Windows and runs through WSL. If WSL cannot name it,
+    the pin is dropped and judge.py uses the bundled tools/judge/bin/demangle (also through WSL)."""
+    path = env.get("BFME_JUDGE_DEMANGLER")
+    if not path or not path.startswith("/"):
+        return env
+    try:
+        done = run([wsl, "-e", "wslpath", "-w", path], capture_output=True, text=True, timeout=60)
+        share = (done.stdout or "").strip() if done.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        share = ""
+    if share and Path(share).is_file():
+        env["BFME_JUDGE_DEMANGLER"] = share
+    else:
+        env.pop("BFME_JUDGE_DEMANGLER", None)
+        env.pop("BFME_EXPECTED_DEMANGLER_SHA256", None)
     return env
 
 

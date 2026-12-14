@@ -556,7 +556,7 @@ class ComdatPairingTests(unittest.TestCase):
                          "set VC71_CL and VC71_LINK to the VC 7.1 executable paths")
     def test_vc71_link_select_any_order(self):
         cl, link = os.environ["VC71_CL"], os.environ["VC71_LINK"]
-        judge = self.judges["nt2"]
+        judge = self.judges["tools"]
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             def tool(exe, *args):
@@ -1491,6 +1491,117 @@ class ComdatPairingTests(unittest.TestCase):
         res = fake_judge.ledger(Path("nonexistent-job"), verified_blobs={"config/map.json": (1, "abc")})
         self.assertEqual(res, {"ok": True})
         self.assertEqual(called["verified_blobs"], {"config/map.json": (1, "abc")})
+
+
+def similarity_fixture(seed, n_rows=24, n_symbols=40):
+    """A TU where nothing pairs exactly or by name: owned and comdat rows with real, family-sharing and placeholder
+    names, own-body and select-any symbols (live and dead, some named by another object's rows), all derived from
+    the rows' bytes so many pairs clear the 30% similarity floor."""
+    import random
+    rnd = random.Random(seed)
+    oid, tu = "O00002000", f"src/Test/Similarity{seed}.cpp"
+    classes = ["Foo", "Bar", "Baz"]
+    rows, chunks, retail = [], [], []
+    for i in range(n_rows):
+        rva = 0x2000 + i * 0x80
+        size = rnd.randint(12, 64)
+        data = bytes(rnd.choice(b"\x8b\x55\x89\xe5\x50\xc3\x33\xc0\x6a\x00\xe8\x90") for _ in range(size))
+        cls = rnd.choice(classes)
+        kind = rnd.random()
+        if kind < 0.25:
+            name = f"?rva{rva:08X}@{cls}@@QAEXXZ"                                  # placeholder name
+        elif kind < 0.6:
+            name = f"?m{i % 5}@{cls}@@QAEHXZ"                                       # shares a member family
+        else:
+            name = f"?ledger{i}@{cls}@@QAEXXZ"
+        role = "comdat" if rnd.random() < 0.3 else "owned"
+        rows.append(make_row(rva, size, role, name, oid))
+        chunks.append((rva, data))
+        retail.append(data)
+    def mutate(data):
+        out = bytearray(data)
+        for _ in range(rnd.randint(0, max(1, len(out) // 3))):
+            out[rnd.randrange(len(out))] = rnd.randrange(256)
+        if rnd.random() < 0.3:
+            out += bytes(rnd.randrange(256) for _ in range(rnd.randint(1, 12)))
+        return bytes(out)
+    specs, own_names = [], []
+    for j in range(n_symbols):
+        cls = rnd.choice(classes)
+        kind = rnd.random()
+        name = (f"?m{j % 5}@{cls}@@QBEHXZ" if kind < 0.4 else
+                f"?ledger{rnd.randrange(n_rows)}@{cls}@@QAEXXZ" if kind < 0.5 else f"?sym{j}@{cls}@@QAEXXZ")
+        if any(s["symbol"] == name for s in specs):
+            name = f"?dup{j}@{cls}@@QAEXXZ"
+        select_any = rnd.random() < 0.45
+        specs.append({"symbol": name, "data": mutate(rnd.choice(retail)), "selection": 2 if select_any else 1})
+        if not select_any:
+            own_names.append(name)
+    # Own bodies call some select-any symbols (live); the rest stay unreferenced (dead).
+    selectable = [s["symbol"] for s in specs if s["selection"] == 2]
+    for spec in specs:
+        if spec["selection"] == 1 and selectable and len(spec["data"]) >= 9 and rnd.random() < 0.6:
+            spec["relocs"] = [(1, 20, rnd.choice(selectable))]
+    # Another object's rows name some selectable symbols (known elsewhere).
+    other = [make_row(0x9000 + k * 0x40, 8, "comdat", name, "O00009000")
+             for k, name in enumerate(rnd.sample(selectable, min(3, len(selectable))))]
+    objects = [{"object_id": oid, "tu": tu}, {"object_id": "O00009000", "tu": "src/Test/Elsewhere.cpp"}]
+    source = "".join(f"// FUNCTION: BFME2 {r['rva']}\n" for r in rows)
+    return oid, tu, rows + other, objects, make_pe_layout(0x2000, chunks), build_coff_obj(specs), source
+
+
+class SimilarityPrefilterTests(unittest.TestCase):
+    """The fast similarity pass (judge.FAST_SIMILARITY) scores only pairs similarity_candidate can still accept and
+    computes a ratio only for a pair the greedy order reaches with both sides free. Its verdicts, pairings and PARTIAL
+    scores must equal those of the original pass, which scores every role-compatible pair and sorts them."""
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory(prefix="bfme-prefilter-test-")
+        cls.tmp = Path(cls._tmp.name)
+        cls.judge = load_judge_module(cls.tmp, "tools")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def judged(self, fixture, prefilter):
+        judge = self.judge
+        oid, tu, rows, objects, pe, obj, source = fixture
+        ratios = []
+        real = judge.difflib.SequenceMatcher
+        class Counting(real):
+            def ratio(self):
+                ratios.append(1)
+                return super().ratio()
+        saved = judge.FAST_SIMILARITY
+        judge.FAST_SIMILARITY = prefilter
+        judge.difflib.SequenceMatcher = Counting
+        try:
+            result, _ = run_judge_case(judge, self.tmp / ("on" if prefilter else "off"), tu=tu, object_id=oid,
+                                       rows=rows, pe_bytes=pe, obj_bytes=obj, source_text=source, objects=objects)
+        finally:
+            judge.difflib.SequenceMatcher = real
+            judge.FAST_SIMILARITY = saved
+        result = json.loads(json.dumps(result))
+        for key in ("compile_s", "check_s"):
+            result.pop(key, None)
+        return result, len(ratios)
+
+    def test_fast_similarity_keeps_every_verdict(self):
+        saved = 0
+        partials = 0
+        shapes = [(seed, 24, 40) for seed in range(12)] + [(100 + seed, 48, 90) for seed in range(3)]
+        for seed, n_rows, n_symbols in shapes:
+            with self.subTest(seed=seed):
+                fixture = similarity_fixture(seed, n_rows=n_rows, n_symbols=n_symbols)
+                full, full_ratios = self.judged(fixture, False)
+                fast, fast_ratios = self.judged(fixture, True)
+                self.assertEqual(fast, full)
+                self.assertLessEqual(fast_ratios, full_ratios)
+                saved += full_ratios - fast_ratios
+                partials += sum(r["status"] == "PARTIAL" for r in fast["rows"])
+        self.assertGreater(partials, 0, "fixtures must exercise similarity pairing")
+        self.assertGreater(saved, 0, "the fast pass must skip ratios the greedy pass never needs")
 
 
 if __name__ == "__main__":

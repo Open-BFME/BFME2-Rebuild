@@ -14,7 +14,8 @@ GENERATED_DESCRIPTIONS=('??__E','??__F')
 def compiler_local(name):return bool(name) and COMPILER_LOCAL.fullmatch(name) is not None
 # The demangler is the retained LLVM helper; failed/unsupported signatures never establish a fold.
 # The demangler binary path is supplied by the local checker settings.
-import atexit,hashlib,os,select
+import atexit,hashlib,os,select,threading,queue
+from pathlib import PureWindowsPath
 from checker_configuration import DEMANGLER
 
 _DEMANGLE_PROC=None
@@ -43,9 +44,33 @@ def _close_demangler():
 
 atexit.register(_close_demangler)
 
+def _windows_elf_argv(exe):
+ """Native Windows cannot execute the pinned Linux ELF demangler; WSL runs that same verified file. A path on a
+ WSL distribution's share (wsl.localhost or wsl$) runs in that distribution, a drive path through /mnt/<drive>.
+ Native Windows executables, and every POSIX host, run directly."""
+ try:
+  with open(exe,'rb') as stream:magic=stream.read(4)
+ except OSError:
+  return None
+ if magic!=b'\x7fELF':return None
+ w=PureWindowsPath(exe)
+ if w.drive.startswith('\\\\'):
+  host,_,distro=w.drive.lstrip('\\').partition('\\')
+  if host.lower() not in ('wsl$','wsl.localhost') or not distro:
+   raise RuntimeError('demangler unavailable: %s (not a WSL path)'%exe)
+  return ['wsl.exe','-d',distro,'-e','/'+'/'.join(w.parts[1:])]
+ if not w.drive:raise RuntimeError('demangler unavailable: %s (expected an absolute path)'%exe)
+ return ['wsl.exe','-e','/mnt/'+w.drive[0].lower()+'/'+'/'.join(w.parts[1:])]
+
+def _demangler_argv(exe):
+ if os.name=='nt':
+  wsl=_windows_elf_argv(exe)
+  if wsl is not None:return wsl
+ return [exe]
+
 def _demangle_oneshot(exe,name):
  try:
-  p=subprocess.run([exe],input=name+'\n',text=True,capture_output=True,timeout=10,check=True)
+  p=subprocess.run(_demangler_argv(exe),input=name+'\n',text=True,capture_output=True,timeout=10 if os.name!='nt' else 60,check=True)
  except OSError as error:
   raise RuntimeError('demangler unavailable: %s (%s)'%(exe,error)) from error
  except subprocess.SubprocessError as error:
@@ -106,6 +131,7 @@ def verify_demangler(expected_sha256=None):
  if _VERIFIED_DEMANGLER!=identity:
   # Binary path or bytes changed: drop memoized symbols and restart any persistent worker.
   _close_demangler()
+  _close_nt_pipe()
   _DEMANGLE_STREAM_OK=None
   demangle.cache_clear()
   sample=demangle('?f@@YAXXZ')
@@ -114,11 +140,69 @@ def verify_demangler(expected_sha256=None):
   _VERIFIED_DEMANGLER=identity
  return digest
 
+_NT_LOCK=threading.Lock()
+_NT_PIPE=None   # (exe, Popen, queue of stdout lines)
+
+def _close_nt_pipe():
+ global _NT_PIPE
+ pipe,_NT_PIPE=_NT_PIPE,None
+ if pipe is not None:
+  proc=pipe[1]
+  for stream in (proc.stdin,proc.stdout):
+   try:stream.close()
+   except OSError:pass
+  try:proc.kill()
+  except OSError:pass
+  try:proc.wait(timeout=5)
+  except Exception:pass
+
+atexit.register(_close_nt_pipe)
+
+def _demangle_pipe_nt(exe,name):
+ """Windows has no select() on pipes: one persistent demangler with a reader thread, the same one-line protocol as
+ _demangle_stream, serialized for threaded workers. Binary pipes keep the line ending a bare LF."""
+ global _NT_PIPE,_DEMANGLE_STREAM_OK
+ with _NT_LOCK:
+  if _NT_PIPE is not None and (_NT_PIPE[0]!=exe or _NT_PIPE[1].poll() is not None):
+   _close_nt_pipe()
+  if _NT_PIPE is None:
+   try:proc=subprocess.Popen(_demangler_argv(exe),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,bufsize=0)
+   except OSError as error:raise RuntimeError('demangler unavailable: %s (%s)'%(exe,error)) from error
+   lines=queue.Queue()
+   def pump(stream=proc.stdout,lines=lines):
+    try:
+     for line in iter(stream.readline,b''):lines.put(line)
+    except (OSError,ValueError):pass
+    lines.put(None)
+   threading.Thread(target=pump,daemon=True).start()
+   _NT_PIPE=(exe,proc,lines)
+  _exe,proc,lines=_NT_PIPE
+  try:
+   proc.stdin.write(name.encode('utf-8')+b'\n');proc.stdin.flush()
+  except OSError as error:
+   _close_nt_pipe()
+   raise RuntimeError('demangler pipe failed: %s (%s)'%(exe,error)) from error
+  try:line=lines.get(timeout=60 if _DEMANGLE_STREAM_OK is None else 10)
+  except queue.Empty:
+   _close_nt_pipe()
+   if _DEMANGLE_STREAM_OK is None:
+    _DEMANGLE_STREAM_OK=False
+    return _demangle_oneshot(exe,name)
+   raise RuntimeError('demangler timed out on %s: %s'%(name,exe))
+  if line is None:
+   rc=proc.poll();_close_nt_pipe()
+   raise RuntimeError('demangler exited unexpectedly (%s): %s'%(rc,exe))
+  _DEMANGLE_STREAM_OK=True
+  value=line.decode('utf-8','replace').strip()
+  return value if value and value!=name else None
+
 @lru_cache(maxsize=8192)
 def demangle(name):
  if not isinstance(name,str) or not name or '\n' in name or '\r' in name:
   return None
  exe=str(DEMANGLER)
+ if os.name=='nt' and _DEMANGLE_STREAM_OK is not False:
+  return _demangle_pipe_nt(exe,name)
  if _DEMANGLE_STREAM_OK is False or not hasattr(select,'select') or os.name!='posix':
   return _demangle_oneshot(exe,name)
  return _demangle_stream(exe,name)

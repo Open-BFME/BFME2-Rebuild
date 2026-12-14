@@ -10,6 +10,7 @@ taken there regardless of `exclusive=`. That is fail-safe — it serializes smal
 per-file verifies that would run concurrently on Linux, never the reverse — so a
 Windows build is correct, just less parallel across simultaneous invocations.
 """
+import errno
 import os
 import time
 
@@ -35,6 +36,30 @@ def lock(handle, *, exclusive, wait_notice=None):
         _lock_windows(handle, wait_notice)
     else:
         _lock_posix(handle, exclusive, wait_notice)
+
+
+def try_lock(handle):
+    """Take an exclusive advisory lock on `handle` without waiting: True when held, False when another holder has it.
+
+    POSIX: fcntl.flock(LOCK_EX | LOCK_NB); EACCES/EAGAIN mean contended, any other error propagates.
+    Windows: msvcrt LK_NBLCK on the first byte; EACCES/EDEADLOCK mean contended. The lock ends when the handle closes.
+    """
+    if _WINDOWS:
+        handle.seek(0)
+        try:
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, _WIN_RANGE)
+        except OSError as error:
+            if error.errno in (errno.EACCES, errno.EDEADLOCK):
+                return False
+            raise
+        return True
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        if error.errno in (errno.EACCES, errno.EAGAIN):
+            return False
+        raise
+    return True
 
 
 def unlock(handle):

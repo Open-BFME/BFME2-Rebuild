@@ -10,7 +10,7 @@ usage: judge.py REV TU [TU ...] [--diff 0xRVA] [--json] [--obj-dir DIR]
 Statuses: MATCH (masked bytes equal, same length), PARTIAL n% (best compiled symbol), MISSING, COMPILE_ERROR.
 """
 import hashlib
-import concurrent.futures, csv, difflib, json, os, re, shutil, subprocess, sys, tarfile, io, tempfile, time, uuid, pickle
+import collections, concurrent.futures, contextlib, csv, difflib, heapq, json, os, re, shutil, subprocess, sys, tarfile, io, tempfile, time, uuid, pickle
 from pathlib import Path
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
@@ -50,9 +50,12 @@ build.EXE = RETAIL
 VC = build.vc71_root()
 CL = str(VC / "Vc7" / "bin" / "cl.exe")
 WINE = shutil.which("wine")
+# Native Windows runs cl.exe directly (no Wine, no Z: mapping) and judges with threads instead of fork().
+NATIVE = os.name == "nt"
 BASE = ["-nologo", "-c", "-O2", "-GR-", "-EHsc-", "-O1", "-arch:SSE", "-G7", "-DNDEBUG", "-MD", "-EHsc", "-Gy"]
 ALLOWED = re.compile(r"^[-/](O[12bdgistxy][0-9-]*|Ob[0-2]|Oy-?|G[3-7BRSZdrsyFfhz]-?|GS-?|Gy-?|EH[sca-]+|arch:SSE2?|Zc:[a-zA-Z]+-?|D[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_]*)?|U[A-Za-z_]+|Zp[1248]?|J|vmg|vm[bsmv]|GX-?|GF|Gm-?|MD|MT|ML)$")
 def wine_path(path):
+    if NATIVE:return str(Path(path).resolve())
     # This private prefix has a verified Z: mapping to /. Avoid a Wine process for pure path conversion.
     if (WINE_PREFIX/'dosdevices/z:').resolve()!=Path('/'):raise ValueError('gen Wine Z: mapping changed')
     return 'Z:'+str(Path(path).resolve()).replace('/','\\')
@@ -74,6 +77,16 @@ SHORTCUTS = [
 ]
 PLACEHOLDER = re.compile(r"[Rr]va[0-9A-Fa-f]{6,8}|Bfme|^\$L\d+$|^uw_|Gen_t_|_0x[0-9A-Fa-f]{6}")
 ANON = re.compile(r"\?A0x[0-9A-Fa-f]{8}")
+# The similarity pass scores only pairs similarity_candidate can still accept, lazily (tests turn it off to compare
+# with scoring every role-compatible pair).
+FAST_SIMILARITY = True
+class _Greatest:
+    """Heap entry ordered largest key first."""
+    __slots__ = ("key", "exact")
+    def __init__(self, key, exact):
+        self.key = key; self.exact = exact
+    def __lt__(self, other):
+        return self.key > other.key
 LOG = PILOT / "log" / "judge.jsonl"
 
 
@@ -488,11 +501,12 @@ def compile_tu(job, tu):
     obj.parent.mkdir(parents=True, exist_ok=True)
     for old in (obj,obj.with_suffix(obj.suffix+".compile.json")):
         old.unlink(missing_ok=True)
-    cmd = [WINE, CL] + base + ["-showIncludes"] + flags + ["-Iinclude", "-Fo" + build.wine_path(obj), tu.replace("/","\\")]
+    cmd = ([] if NATIVE else [WINE]) + [CL] + base + ["-showIncludes"] + flags + ["-Iinclude", "-Fo" + build.wine_path(obj), tu.replace("/","\\")]
     timed_out = False
     with tempfile.NamedTemporaryFile("w+", errors="replace") as log:
         try:
-            p = subprocess.run(cmd, cwd=job, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=420)
+            with _SERIAL.released():
+                p = subprocess.run(cmd, cwd=job, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=420)
             code = p.returncode
         except subprocess.TimeoutExpired:
             code = -9
@@ -503,7 +517,8 @@ def compile_tu(job, tu):
     drive_cache={}
     for raw in re.findall(r'Note: including file:\s*(.+)',out):
         raw=raw.strip().replace('\\','/')
-        if re.match(r'^[A-Za-z]:/',raw):
+        if NATIVE and re.match(r'^[A-Za-z]:/',raw):native=Path(raw)
+        elif re.match(r'^[A-Za-z]:/',raw):
             dl=raw[:2].lower()
             base_drive=drive_cache.get(dl)
             if base_drive is None:
@@ -741,14 +756,27 @@ def pilot_judge_tu(job, tu, led):
         size=function_span(MAP,rva)['size']
         info[rva] = (size, oldname, build.read_target_bytes(rva, size))
 
+    # masked() zeroes a byte only by its own position, so a symbol's whole masked body, cut to the compared length,
+    # is the same bytes as masking just that prefix; mask_like() depends only on the row's bytes and the symbol's
+    # relocation spans. Both are computed once (per symbol, per row and span set) instead of once per pair.
+    masked_full, reloc_spans, retail_masked = {}, {}, {}
+    def symbol_masks(symbol):
+        if symbol not in masked_full:
+            body, rel = bodies[symbol]
+            masked_full[symbol] = masked(body, rel, len(body))
+            reloc_spans[symbol] = tuple(sorted({(off, {1: 2, 2: 2, 10: 2}.get(t, 4)) for off, t, _s in rel if t != 0}))
+        return masked_full[symbol], reloc_spans[symbol]
     def masked_pair(rva, symbol):
         size, _, target = info[rva]
         body, rel = bodies[symbol]
         length = len(body)
         if length > size and all(x == 0xcc for x in body[size:]):
             length = size
-        mb = masked(body, rel, max(length, size))
-        return length, mb[:length], mask_like(target, mb, rel, size)
+        full, spans = symbol_masks(symbol)
+        key = (rva, spans)
+        if key not in retail_masked:
+            retail_masked[key] = mask_like(target, full, rel, size)
+        return length, full[:length], retail_masked[key]
 
     # Preserve the full exact-match pass, including relocation checks for
     # bodies that will never be considered for partial matches.
@@ -778,6 +806,29 @@ def pilot_judge_tu(job, tu, led):
             if sm.real_quick_ratio() < min_ratio or sm.quick_ratio() < min_ratio:
                 return 0.0
         return sm.ratio()
+
+    byte_counts = {}
+    def counts_of(data):
+        if data not in byte_counts:
+            byte_counts[data] = collections.Counter(data)
+        return byte_counts[data]
+    def partial_bound(rva, s, min_ratio):
+        # partial_score's filters, returning quick_ratio() (an upper bound of its ratio) where it would compute one.
+        # Both bounds use difflib's own arithmetic (_calculate_ratio: 2.0 * matches / total, 1.0 for two empty
+        # sequences): real_quick_ratio counts min(len) matches, quick_ratio the bytes the two multisets share.
+        if s in exact_of.get(rva, ()):
+            return None
+        length, compiled, retail = masked_pair(rva, s)
+        size = info[rva][0]
+        if length > 4 * size + 64 or size > 4 * length + 64:
+            return None
+        total = len(compiled) + len(retail)
+        def ratio_of(matches):
+            return 2.0 * matches / total if total else 1.0
+        if ratio_of(min(len(compiled), len(retail))) < min_ratio:
+            return None
+        bound = ratio_of(sum((counts_of(compiled) & counts_of(retail)).values()))
+        return None if bound < min_ratio else bound
 
     used, pair = set(), {}
     # 0) Compiler-generated initializers and terminators (_$E<n>, numbered afresh in every object) pair by position
@@ -1028,18 +1079,58 @@ def pilot_judge_tu(job, tu, led):
     # Positional, exact and named pairings are final. Score only remaining
     # pairs with compatible roles. Keep the global greedy order and recheck
     # EH ancestry as each partial pairing can change the available parents.
-    scores = []
+    # Only pairs similarity_candidate can still accept are scored. For a row outside the EH roles it reads only state
+    # fixed before this pass (roles, caller-bound targets, ledger names, liveness), so a pair it refuses now is refused
+    # in the greedy loop too; for an EH row only those fixed parts are tested here and the loop still rechecks the
+    # parent-dependent same_eh_root. Leaving out pairs the loop always skips keeps every pairing and score.
+    def static_candidate(rva, s):
+        if rows_index[rva]['role'] not in ('ehhandler', 'unwind', 'funclet'):
+            return similarity_candidate(rva, s)
+        if not role_compatible(rva, s):
+            return False
+        if s in elsewhere and rva not in elsewhere[s]:
+            return False
+        return own_body(s) or (not known_elsewhere(rva, s) and is_live(s))
     available = [s for s in bodies if s not in used and s not in generated]
-    for rva in info:
-        if rva not in pair:
-            for s in available:
-                if role_compatible(rva, s):
-                    score = partial_score(rva, s, min_ratio=0.30)
-                    if score >= 0.30:
-                        scores.append((score, rva, s))
-    for r, rva, s in sorted(scores, reverse=True):
-        if rva not in pair and s not in used and s not in generated and similarity_candidate(rva, s):
-            used.add(s); pair[rva] = ("PARTIAL", round(100 * r, 1), s)
+    if not FAST_SIMILARITY:
+        scores = []
+        for rva in info:
+            if rva not in pair:
+                for s in available:
+                    if role_compatible(rva, s):
+                        score = partial_score(rva, s, min_ratio=0.30)
+                        if score >= 0.30:
+                            scores.append((score, rva, s))
+        for r, rva, s in sorted(scores, reverse=True):
+            if rva not in pair and s not in used and s not in generated and similarity_candidate(rva, s):
+                used.add(s); pair[rva] = ("PARTIAL", round(100 * r, 1), s)
+    else:
+        # The same greedy pass in the same order, computing a ratio only for a pair it reaches with both sides free.
+        # quick_ratio() bounds ratio() from above (one denominator; matched bytes never exceed the shared multiset),
+        # so a heap keyed (bound or exact score, rva, symbol), largest first, yields an exact entry only once every
+        # other pair's true key is no larger: the order of sorted(scores, reverse=True). A pair whose row or symbol is
+        # taken is skipped there too (pair and used only grow), so its ratio is never needed.
+        heap = []
+        for rva in info:
+            if rva not in pair:
+                for s in available:
+                    if role_compatible(rva, s) and static_candidate(rva, s):
+                        bound = partial_bound(rva, s, 0.30)
+                        if bound is not None:
+                            heap.append(_Greatest((bound, rva, s), False))
+        heapq.heapify(heap)
+        while heap:
+            entry = heapq.heappop(heap)
+            score, rva, s = entry.key
+            if rva in pair or s in used or s in generated:
+                continue
+            if not entry.exact:
+                r = partial_score(rva, s, min_ratio=0.30)
+                if r >= 0.30:
+                    heapq.heappush(heap, _Greatest((r, rva, s), True))
+                continue
+            if similarity_candidate(rva, s):
+                used.add(s); pair[rva] = ("PARTIAL", round(100 * score, 1), s)
     names_at = ledger_names()
     # EH parents: the ledger name of each matched parent -> the symbol it compiled as
     parent_sym = {}
@@ -1122,7 +1213,7 @@ def trusted_external_header(path):
     canon=_canonical_disk_path(path) or path.resolve()
     return any(canon.is_relative_to(root) for root in _trusted_roots())
 def header_label(job,path):
-    return str(path.relative_to(job)) if path.is_relative_to(job) else str(path)
+    return path.relative_to(job).as_posix() if path.is_relative_to(job) else str(path)
 def compiler_receipt_problems(job,tu,obj,*,pinned_data=None):
     path=obj.with_suffix(obj.suffix+'.compile.json')
     if not path.exists():return ['no compiler input/object receipt; recompile this TU']
@@ -1142,7 +1233,7 @@ def compiler_receipt_problems(job,tu,obj,*,pinned_data=None):
         if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest()!=digest:problems.append('header changed since compilation: '+name)
     return problems
 def judge_tu(job,tu,led):
-    with build.pinned_object_layouts():
+    with _SERIAL, build.pinned_object_layouts():
         return _judge_tu_pinned(job,tu,led)
 def _judge_tu_pinned(job,tu,led):
     if Path(tu).is_absolute() or '..' in Path(tu).parts or not tu.startswith('src/'):
@@ -1176,7 +1267,7 @@ def _judge_tu_pinned(job,tu,led):
             res['gates'].append('external project header is not carried in the revision: '+str(hc))
         text=hc.read_text(errors='replace')
         header_texts[hc]=text
-        label=str(hc.relative_to(job_root)) if hc.is_relative_to(job_root) else str(hc)
+        label=hc.relative_to(job_root).as_posix() if hc.is_relative_to(job_root) else str(hc)
         asm_free,_asm_problems=asm_policy.strip_allowed(text,label)
         code_only=source_constructs.code_only(text)
         if source_constructs.banned(asm_free, BANNED) or any(p.search(code_only) for p,_ in SHORTCUTS):
@@ -1255,7 +1346,7 @@ def _judge_tu_pinned(job,tu,led):
         else:
             htext=header_texts.get(hc)
             if htext is not None and re.search(r'virtual\s+void\s+vfunc_0x|// - unresolved field conflicts',htext):
-                label=str(hc.relative_to(job_root)) if hc.is_relative_to(job_root) else str(hc)
+                label=hc.relative_to(job_root).as_posix() if hc.is_relative_to(job_root) else str(hc)
                 blockers.append('placeholder virtual in '+label)
     res['function_match']=sum(r['credited'] for r in owned_out)
     res['function_match_proven']=sum(r.get('proof')=='proven' for r in owned_out)
@@ -1332,6 +1423,46 @@ def show_diff(job, res_all, rva_text, led):
     print(f"{rva_text}: no compiled symbol paired with this function")
 
 
+class _ThreadSerial:
+    """Threaded workers (native Windows) share one process: everything a judgment does runs under one lock except
+    the cl.exe child process itself (compile_tu releases it), so module state (asm_policy's job, the demangler pipe,
+    MAP caches) is never touched by two judgments at once. Disabled, it is a no-op (fork workers on POSIX)."""
+    def __init__(self):
+        self.lock=None;self.local=threading.local()
+    def __enter__(self):
+        lock=self.lock
+        if lock is not None:lock.acquire()
+        self.local.held=lock
+        return self
+    def __exit__(self,*exc):
+        lock=getattr(self.local,'held',None);self.local.held=None
+        if lock is not None:lock.release()
+        return False
+    @contextlib.contextmanager
+    def released(self):
+        lock=getattr(self.local,'held',None)
+        if lock is None:
+            yield;return
+        lock.release()
+        try:yield
+        finally:lock.acquire()
+_SERIAL=_ThreadSerial()
+
+@contextlib.contextmanager
+def worker_pool(workers):
+    """fork() workers on POSIX (copy-on-write ledger); threads on Windows, which has no fork, serialized by _SERIAL."""
+    if not NATIVE:
+        import multiprocessing
+        with concurrent.futures.ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
+            yield pool
+        return
+    _SERIAL.lock=threading.Lock()
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            yield pool
+    finally:
+        _SERIAL.lock=None
+
 def judge_workers(task_count):
     try:count=int(os.environ.get('JUDGE_WORKERS','12'))
     except ValueError:raise ValueError('JUDGE_WORKERS must be a positive integer')
@@ -1345,7 +1476,7 @@ def cache_context(source,settings=None,walk=namespace):
     # WALK: namespace (every walk from scratch: the default and the end-of-run recheck) or, for the lookups of one run,
     # result_cache.remembered_namespace (one walk per root shared by the run's settings groups).
     flags,env,roots=compile_settings(source) if settings is None else settings
-    tools=[Path(CL),VC/'Vc7/bin/c1.dll',VC/'Vc7/bin/c1xx.dll',VC/'Vc7/bin/c2.dll',VC/'Common7/IDE/mspdb71.dll',VC/'Common7/IDE/msvcr71.dll',Path(WINE),Path(DEMANGLER)]
+    tools=[Path(CL),VC/'Vc7/bin/c1.dll',VC/'Vc7/bin/c1xx.dll',VC/'Vc7/bin/c2.dll',VC/'Common7/IDE/mspdb71.dll',VC/'Common7/IDE/msvcr71.dll']+([] if NATIVE else [Path(WINE)])+[Path(DEMANGLER)]
     if len(VC.parents) > 1:
         rt_dir = VC.parents[1]
         tools.extend([rt_dir/'msvcr71.dll', rt_dir/'msvcp71.dll'])
@@ -1462,11 +1593,11 @@ def run_stats(results,misses,prepare_wait,lookup_s):
     return {'cache_hits':sum(bool(r.get('cache_hit')) for r in results),'cache_misses':len(misses),'prepare_permit_wait_s':prepare_wait,'host_slots':host_slots(),'host_permit_wait_s':round(sum(r.get('host_permit_wait_s',0) for r in results if not r.get('cache_hit')),4),'cache_lookup_s':round(lookup_s,4),'workers':judge_workers(len(misses)) if misses else 0}
 
 def log_run(summary,results):
-    import fcntl
+    import portable_lock
     LOG.parent.mkdir(exist_ok=True)
     line=json.dumps({'t':time.time(),**summary,'per_tu':[{'tu':r['tu'],'functions':r['functions'],'compile_s':r['compile_s'],'cache_hit':r['cache_hit']} for r in results]})+'\n'
     with LOG.open('a') as log:
-        fcntl.flock(log,fcntl.LOCK_EX)
+        portable_lock.lock(log,exclusive=True)
         log.write(line)
         log.flush()
 
@@ -1609,8 +1740,7 @@ def _run_single_revision(rev,tus,*,argv=(),diff=None,keep_job=False,no_cache=Fal
                 _WORK_JOB=job;_WORK_LED=led;_WORK_VIEW=view;_WORK_REQUESTS=requests;_WORK_USE_CACHE=use_cache;_WORK_DEFER_STORE=use_cache
                 workers=judge_workers(len(misses))
                 if len(misses)>1:
-                    import multiprocessing
-                    with concurrent.futures.ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
+                    with worker_pool(workers) as pool:
                         for result in pool.map(judge_file,misses):found[result['tu']]=result
                 elif misses:
                     result=judge_file(misses[0]);found[result['tu']]=result
@@ -1699,8 +1829,7 @@ def _run_paired_revisions(base_rev,head_rev,tus,*,keep_job=False,no_cache=False,
             _WORK_LED=led;_WORK_PAIRED_JOBS={'base':job_b,'head':job_h}
             workers=judge_workers(len(tasks))
             if len(tasks)>1:
-                import multiprocessing
-                with concurrent.futures.ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
+                with worker_pool(workers) as pool:
                     for side,result in pool.map(judge_paired_item,tasks):
                         (found_b if side=='base' else found_h)[result['tu']]=result
             else:

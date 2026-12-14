@@ -541,10 +541,12 @@ class SetupToolchainTests(unittest.TestCase):
                 self.assertFalse(any("clone" in cmd for cmd in commands))
 
 
-def host_runner(config=None, run=subprocess.run):
-    """A host JudgeRunner that needs no Git checkout."""
+def host_runner(config=None, run=subprocess.run, native_windows=False):
+    """A host JudgeRunner that needs no Git checkout (the Wine route unless NATIVE_WINDOWS)."""
     with mock.patch.object(precheck, "git_common_dir", return_value=Path("/repo/.git")):
-        return precheck.JudgeRunner("host", config or {"roots": {"vc71": "/vc"}}, precheck.REPO_ROOT, run=run)
+        runner = precheck.JudgeRunner("host", config or {"roots": {"vc71": "/vc"}}, precheck.REPO_ROOT, run=run)
+    runner.native_windows = native_windows
+    return runner
 
 
 def booting(run, booted=None):
@@ -693,6 +695,38 @@ class HostPairTests(unittest.TestCase):
                     self.assertTrue((fresh / "wine" / ".bfme-boot-pending").is_dir())
 
 
+    def test_native_windows_host_env_needs_no_wine_and_maps_the_wsl_demangler(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            share = write(Path(scratch) / "demangle", b"\x7fELF")
+            seen = []
+
+            def run(argv, **kwargs):
+                seen.append(list(argv))
+                if argv[:3] == ["wsl.exe", "-e", "wslpath"]:
+                    return subprocess.CompletedProcess(argv, 0, stdout=str(share) + "\n")
+                raise AssertionError(f"unexpected command {argv}")
+
+            config = {"roots": {"vc71": "/vc"}, "demangler": "/home/u/.cache/bfme2-judge/demangle",
+                      "demangler_sha256": "ab" * 32}
+            with mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": str(Path(scratch) / "state")}):
+                env = host_runner(config, run=run, native_windows=True)._host_env()
+            self.assertEqual(seen, [["wsl.exe", "-e", "wslpath", "-w", "/home/u/.cache/bfme2-judge/demangle"]])
+            self.assertEqual(env["BFME_JUDGE_DEMANGLER"], str(share))
+            self.assertEqual(env["BFME_EXPECTED_DEMANGLER_SHA256"], "ab" * 32)
+
+            # WSL cannot name it: drop the pin and let judge.py use the bundled demangler.
+            def no_wsl(argv, **kwargs):
+                raise FileNotFoundError(argv[0])
+            with mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": str(Path(scratch) / "state")}):
+                env = host_runner(config, run=no_wsl, native_windows=True)._host_env()
+            self.assertNotIn("BFME_JUDGE_DEMANGLER", env)
+            self.assertNotIn("BFME_EXPECTED_DEMANGLER_SHA256", env)
+
+            # A Windows path is kept as it is, with no WSL call.
+            seen.clear()
+            env = backends.windows_demangler_environment({"BFME_JUDGE_DEMANGLER": str(share)}, run=run)
+            self.assertEqual((env["BFME_JUDGE_DEMANGLER"], seen), (str(share), []))
+
     @staticmethod
     def _capture(function, *args):
         try:
@@ -700,6 +734,28 @@ class HostPairTests(unittest.TestCase):
         except Exception as error:  # noqa: BLE001
             return error
         return None
+
+
+class PortableLockTests(unittest.TestCase):
+    """runner-tools/portable_lock.try_lock: the judge's host permits on POSIX (fcntl) and Windows (msvcrt)."""
+    def test_try_lock_is_exclusive_per_handle_and_ends_on_close(self):
+        sys.path.insert(0, str(precheck.REPO_ROOT / "tools/judge/runner-tools"))
+        try:
+            import portable_lock
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "slot"
+            first = path.open("a+")
+            second = path.open("a+")
+            try:
+                self.assertTrue(portable_lock.try_lock(first))
+                self.assertFalse(portable_lock.try_lock(second))
+                first.close()
+                self.assertTrue(portable_lock.try_lock(second))
+            finally:
+                first.close()
+                second.close()
 
 
 if __name__ == "__main__":

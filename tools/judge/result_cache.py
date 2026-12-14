@@ -6,8 +6,11 @@ the compiler's include resolution (the folded basenames of every file the compil
 submodule) and is valid only while the tree's entries under those names are unchanged. A compile error, a computed
 #include or an 8.3 (~) spelling keeps the whole file list as its scope.
 """
-import os,re,json,hashlib,subprocess,fcntl,tempfile,shutil,time
+import os,re,sys,json,hashlib,subprocess,tempfile,shutil,time
 from pathlib import Path
+_RUNNER_MODULES=str(Path(__file__).resolve().parent/'runner-tools')
+if _RUNNER_MODULES not in sys.path:sys.path.append(_RUNNER_MODULES)
+import portable_lock
 SCHEMA=2
 VOLATILE=re.compile(rb'\b__(?:DATE|TIME|TIMESTAMP)__\b|^\s*#\s*import\b',re.M)
 H=lambda value:hashlib.sha256(value).hexdigest()
@@ -554,7 +557,7 @@ class ResultCache:
   entry_key=H(encoded(entry));entry['entry_key']=entry_key;directory=self.root/'entries'/entry_key
   lockpath=self.root/'locks'/(H(encoded(request))+'.lock');lockpath.parent.mkdir(exist_ok=True)
   with lockpath.open('a+') as lock:
-   fcntl.flock(lock,fcntl.LOCK_EX);directory.mkdir(parents=True,exist_ok=True)
+   portable_lock.lock(lock,exclusive=True);directory.mkdir(parents=True,exist_ok=True)
    if obj.exists():
     temp=directory/('object.'+str(os.getpid())+'.tmp');shutil.copyfile(obj,temp);os.replace(temp,directory/'object.obj')
    atomic_json(directory/'result.json',entry)
