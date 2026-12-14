@@ -351,6 +351,33 @@ def _udt_sum_feasible(counts, diff):
     return bool((dp >> rem) & 1)
 
 
+def _forced_udt_sizes(rem, diff):
+    """Map each UDT tag in `rem` whose 4-byte-aligned positive size is uniquely determined by `diff`."""
+    if not rem:
+        return {}
+    if len(rem) == 1:
+        tag, count = next(iter(rem.items()))
+        return {tag: diff // count}
+    if diff == 4 * sum(rem.values()):
+        return {tag: 4 for tag in rem}
+    forced = {}
+    items = list(rem.items())
+    for i, (tag, count) in enumerate(items):
+        others = [c for j, (_, c) in enumerate(items) if j != i]
+        max_k = (diff - 4 * sum(others)) // (4 * count)
+        if max_k > 256:
+            continue
+        feasible_k = []
+        for k in range(1, max_k + 1):
+            if _udt_sum_feasible(others, diff - 4 * count * k):
+                feasible_k.append(k)
+                if len(feasible_k) > 1:
+                    break
+        if len(feasible_k) == 1:
+            forced[tag] = 4 * feasible_k[0]
+    return forced
+
+
 def _params_compatible_rva(conv_a, pa, conv_b, pb):
     if conv_a == "fastcall" and conv_b == "fastcall":
         if _fastcall_placement(pa) != _fastcall_placement(pb):
@@ -379,13 +406,23 @@ def _params_compatible_rva(conv_a, pa, conv_b, pb):
         return False
     if not rem_a and not rem_b:
         return stack_a == stack_b
-    if not rem_a and not _udt_sum_feasible(rem_b.values(), known_a - known_b):
-        return False
-    if not rem_b and not _udt_sum_feasible(rem_a.values(), known_b - known_a):
-        return False
-    if rem_a and rem_b:
+    forced = {}
+    if not rem_a:
+        if not _udt_sum_feasible(rem_b.values(), known_a - known_b):
+            return False
+        forced = _forced_udt_sizes(rem_b, known_a - known_b)
+    elif not rem_b:
+        if not _udt_sum_feasible(rem_a.values(), known_b - known_a):
+            return False
+        forced = _forced_udt_sizes(rem_a, known_b - known_a)
+    else:
         g = math.gcd(*(list(rem_a.values()) + list(rem_b.values())))
         if (known_b - known_a) % (4 * g) != 0:
+            return False
+    if forced:
+        sa2 = [forced.get(x, x) for x in stack_a]
+        sb2 = [forced.get(x, x) for x in stack_b]
+        if not _aligned_slots_ok(sa2, sb2) or not _aligned_slots_ok(list(reversed(sa2)), list(reversed(sb2))):
             return False
     return True
 

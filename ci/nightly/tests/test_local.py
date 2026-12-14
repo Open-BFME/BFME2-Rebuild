@@ -1207,6 +1207,9 @@ class TestAbi(unittest.TestCase):
             self.assertFalse(abi.compatible("?f@@YGXUA@@0@Z", "?f@@YGXUB@@0H@Z", ev), ev)
             self.assertFalse(abi.compatible("?f@@YAXUA@@HHHH@Z", "?f@@YAXNUA@@N@Z", ev), ev)
         self.assertFalse(abi._udt_sum_feasible([100, 101], 17200))
+        # R7 P1: forced aggregate size (2A + 4 = 12 => A = 4) exposes offset-4 int vs double mismatch
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YGXUA@@H0@Z", "?f@@YGXHN@Z", ev), ev)
         # Hidden sret bound: sret-sized difference (+4) allowed on rva/rebind, gross mismatch refused
         self.assertTrue(abi.compatible("?f@C@@QAE?AUBig@@XZ", "?f@C@@QAEPAXPAX@Z", "rva"))
         self.assertFalse(abi.compatible("?f@C@@QAE?AUBig@@HHH@Z", "?f@C@@QAEHXZ", "rva"))
