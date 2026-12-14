@@ -1567,11 +1567,6 @@ void W3DScriptedModelDraw::setTerrainDecal(TerrainDecalType type)
 // FUNCTION: BFME2 0x000BBD1C size=37 name=?write@AsciiStringPlusString@@QAEHPAD@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000BBD41 size=37 name=?write@AsciiStringPlusText@@QAEHPAD@Z evidence=N:ledger tier=A
-int AsciiStringPlusText::write(char *dst)
-{
-	int n = AsciiStringRef::write(dst);
-	return n + m_right.write(dst + n);
-}
 
 // FUNCTION: BFME2 0x000BBD66 size=25 name=?rva000BBD66@Rva000BBD66@@QAEHPAD@Z evidence=?:placeholder tier=A
 
