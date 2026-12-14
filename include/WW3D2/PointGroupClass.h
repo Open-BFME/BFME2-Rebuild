@@ -22,6 +22,8 @@ inline bool operator==(const Vector4 &a, const Vector4 &b)
 #include "WWLib/vector.h"
 
 class RenderInfoClass;
+class Vector2;
+class VertexMaterialClass;
 template <class T> class ShareBufferClass;
 
 class PointGroupClass
@@ -77,6 +79,10 @@ public:
 	void Update_Vertex_UVs(unsigned char *point_frame, int active_points, int unk);
 	void Update_Vertex_Diffuse(Vector4 *point_diffuse, int active_points);
 
+	// Build and destroy the shared orientation and frame tables, index buffers and material.
+	static void _Init();
+	static void _Shutdown();
+
 protected:
 	ShareBufferClass<Vector3> *PointLoc;				// +0x04
 	ShareBufferClass<Vector4> *PointDiffuse;			// +0x08
@@ -102,12 +108,20 @@ protected:
 	bool Billboard;										// +0x5C
 
 private:
+	// Vertex location offsets for every orientation, and UVs for every frame-table size.
+	static Vector3 _TriVertexLocationOrientationTable[256][3];
+	static Vector3 _QuadVertexLocationOrientationTable[256][4];
+	static Vector2 *_TriVertexUVFrameTable[5];
+	static Vector2 *_QuadVertexUVFrameTable[5];
+	static VertexMaterialClass *PointMaterial;
+
 	// Static arrays for intermediate calculations (never resized down, only up).
 	static VectorClass<Vector3> compressed_loc;			// point locations compressed by the APT
 	static VectorClass<Vector4> compressed_diffuse;		// point colours compressed by the APT
 	static VectorClass<float> compressed_size;			// point sizes compressed by the APT
 	static VectorClass<unsigned char> compressed_orient;	// point orientations compressed by the APT
 	static VectorClass<unsigned char> compressed_frame;	// point frames compressed by the APT
+	static VectorClass<Vector3> transformed_loc;			// transformed point locations
 };
 
 #endif
