@@ -96,6 +96,12 @@ UnsignedShort LargeGroupAudioUpdate::getUnitWeight()
 }
 
 // FUNCTION: BFME2 0x004ABAC4 size=7 name=?get@Rva004ABAC4AddDwordField@@QBEHXZ evidence=?:placeholder
+Int LargeGroupAudioUpdate::get() const
+{
+	const ModuleData *data = getModuleData();
+	const LargeGroupAudioUpdateModuleData *moduleData = static_cast<const LargeGroupAudioUpdateModuleData *>(data);
+	return (Int)moduleData->m_key;
+}
 
 // FUNCTION: BFME2 0x004ABACB size=11 name=?rva004ABACB@LargeGroupAudioUpdate@@UAE_NXZ evidence=?:placeholder
 Bool LargeGroupAudioUpdate::rva004ABACB()
