@@ -1,7 +1,7 @@
 {
   "abi.py": {
     "local_edit": "new: reads the calling convention and argument bytes of MSVC x86 decorated function names, for the name-bridge check",
-    "output_sha256": "a0ac9a5d723ada51db0c418be08ba41450a91102c3039cf45029d3ec0883363b",
+    "output_sha256": "4653767a5f014be3116859d3fbf5badfaec1a86814f1a309386bd5951c4c2a17",
     "rewrites": 0,
     "source": null,
     "source_sha256": null

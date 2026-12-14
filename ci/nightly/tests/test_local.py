@@ -1193,6 +1193,15 @@ class TestAbi(unittest.TestCase):
         for ev in ("name", "rva", "rebind"):
             self.assertFalse(abi.compatible("?f@C@@QAEXUBig@@@Z", "?f@C@@QAEXUBig@@USmall@@@Z", ev), ev)
             self.assertFalse(abi.compatible("?f@@YAXUBig@@@Z", "?f@@YGXUSmall@@@Z", ev), ev)
+        # R5 P1 #1: repeated aggregate sizes must satisfy exact integer multiple-of-4 Diophantine sum
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YIXUBig@@00@Z", "?f@@YIXNMM@Z", ev), ev)
+            self.assertFalse(abi.compatible("?f@@YIXUA@@0UB@@11@Z", "?f@@YIXNNN@Z", ev), ev)
+        # R5 P1 #2: cdecl matching aggregate prefix must not hide wider trailing arg or caller shortfall
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YAXUBig@@H@Z", "?f@@YAXUBig@@N@Z", ev), ev)
+            self.assertFalse(abi.compatible("?f@@YAXUA@@UB@@H@Z", "?f@@YAXUB@@UA@@N@Z", ev), ev)
+            self.assertFalse(abi.compatible("?f@@YAXHH@Z", "?f@@YAXUBig@@N@Z", ev), ev)
         # Hidden sret bound: sret-sized difference (+4) allowed on rva/rebind, gross mismatch refused
         self.assertTrue(abi.compatible("?f@C@@QAE?AUBig@@XZ", "?f@C@@QAEPAXPAX@Z", "rva"))
         self.assertFalse(abi.compatible("?f@C@@QAE?AUBig@@HHH@Z", "?f@C@@QAEHXZ", "rva"))

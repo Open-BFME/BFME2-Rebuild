@@ -8,6 +8,7 @@ no-argument overload) was exactly that.
 """
 
 from collections import Counter
+import math
 
 _SIZE = {c: 4 for c in "CDEFGHIJKM"}
 _SIZE.update({"N": 8, "O": 8})
@@ -305,6 +306,48 @@ def _abi_layout(conv, params):
     return None
 
 
+def _aligned_slots_ok(sa, sb):
+    """Compare stack slots wherever cumulative byte offsets are provably identical."""
+    off_a = off_b = 0
+    ua, ub = Counter(), Counter()
+    for x, y in zip(sa, sb):
+        if off_a == off_b and ua == ub:
+            if isinstance(x, int) and isinstance(y, int) and x != y:
+                return False
+        if isinstance(x, int):
+            off_a += x
+        else:
+            ua[x] += 1
+        if isinstance(y, int):
+            off_b += y
+        else:
+            ub[y] += 1
+    return True
+
+
+def _udt_sum_feasible(counts, diff):
+    """Whether positive 4-byte-aligned sizes for `counts` can sum to exactly `diff` bytes."""
+    if diff <= 0 or diff % 4 != 0:
+        return False
+    rem = diff // 4 - sum(counts)
+    if rem < 0:
+        return False
+    if rem == 0:
+        return True
+    if rem > 4096:
+        return rem % math.gcd(*counts) == 0
+    dp = 1
+    mask = (1 << (rem + 1)) - 1
+    for c in set(counts):
+        step = c
+        while step <= rem:
+            dp |= (dp << step) & mask
+            if (dp >> rem) & 1:
+                return True
+            step <<= 1
+    return bool((dp >> rem) & 1)
+
+
 def _params_compatible_rva(conv_a, pa, conv_b, pb):
     if conv_a == "fastcall" and conv_b == "fastcall":
         if _fastcall_placement(pa) != _fastcall_placement(pb):
@@ -318,30 +361,24 @@ def _params_compatible_rva(conv_a, pa, conv_b, pb):
         return False
     if pops_a != pops_b:
         return not stack_a and not stack_b
-    for x, y in zip(stack_a, stack_b):
-        if isinstance(x, int) and isinstance(y, int):
-            if x != y:
-                return False
-        else:
-            break
-    if not pops_a:
-        return len(stack_a) >= len(stack_b)
-    for x, y in zip(reversed(stack_a), reversed(stack_b)):
-        if isinstance(x, int) and isinstance(y, int):
-            if x != y:
-                return False
-        else:
-            break
+    if not _aligned_slots_ok(stack_a, stack_b):
+        return False
     udts_a = Counter(sz for sz in stack_a if isinstance(sz, str))
     udts_b = Counter(sz for sz in stack_b if isinstance(sz, str))
     rem_a, rem_b = udts_a - udts_b, udts_b - udts_a
-    if not rem_a and not rem_b:
-        return stack_a == stack_b
     known_a = sum(sz for sz in stack_a if isinstance(sz, int))
     known_b = sum(sz for sz in stack_b if isinstance(sz, int))
-    if not rem_a and known_a < known_b + 4 * sum(rem_b.values()):
+    if not pops_a:
+        if not rem_a and known_a < known_b + 4 * sum(rem_b.values()):
+            return False
+        return len(stack_a) >= len(stack_b)
+    if not _aligned_slots_ok(list(reversed(stack_a)), list(reversed(stack_b))):
         return False
-    if not rem_b and known_b < known_a + 4 * sum(rem_a.values()):
+    if not rem_a and not rem_b:
+        return stack_a == stack_b
+    if not rem_a and not _udt_sum_feasible(rem_b.values(), known_a - known_b):
+        return False
+    if not rem_b and not _udt_sum_feasible(rem_a.values(), known_b - known_a):
         return False
     return True
 
