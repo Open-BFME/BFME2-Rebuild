@@ -588,6 +588,7 @@ class NightlyParityTests(Base):
                         ["C:\\x\\batch-1\\include\\h.h"], ["/x/batch-1/include/h\u0085.h"],
                         ["/x/batch-1/include"], ["/x/batch-1/src"], ["/x/batch-1"], ["/x/batch-1/Include/h.h"],
                         ["/x/Batch-1/include/h.h"], ["/x/batch-1/foo.h"], ["/x/batch-1/include/a/batch-2/include/h.h"],
+                        ["/x/batch-1/batch-2/include/other.h"], ["/batch-1/batch-2/include/h.h"],
                         [inside, 3], [""], [[inside]], {inside: {"sha256": "0"}}):
             self.assertIsNone(read(headers), headers)
         # duplicate JSON keys in receipt objects must fail closed
