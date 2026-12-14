@@ -384,14 +384,18 @@ def icf_member(checker,obj,index,name,sym,root,selection,candidates,verify=True)
 
 def _icf_relocation_key(obj,section,index):
  """A relocation target as /OPT:ICF compares it: a static symbol of the relocated section itself (a jump table's or
- a local branch's $L label) by its offset in that section; an external symbol by its name (one external name is one
- definition in the link); any other static symbol (a $S/$SG constant, a section symbol) by the exact section and
- offset it names. Static names are local to the object and repeat, so two statics with one name in different
- sections are different targets."""
+ a local branch's $L label) by its offset in that section; an external symbol (storage 2) by its name (one external
+ name is one definition in the link); any other defined static symbol (storage 3, section > 0) by its exact section
+ and offset. Weak externals (storage 105) and all other/absolute storage classes return None (fail closed)."""
  s=obj.symbols[index]
- if s.get('section')==section and s.get('storage')==3:return ('self',s['value'])
- if s.get('storage')==2:return ('symbol',s.get('name'))
- return ('static',s.get('section'),s.get('value'),s.get('storage'))
+ st=s.get('storage');sec=s.get('section')
+ if st==2:
+  nm=s.get('name')
+  return ('symbol',nm) if nm else None
+ if st==3 and isinstance(sec,int) and sec>0:
+  if sec==section:return ('self',s['value'])
+  return ('static',sec,s['value'])
+ return None
 
 # Associative sections that never reach the image: VC7.1's CodeView records, which carry IMAGE_SCN_MEM_DISCARDABLE
 # (0x02000000) or IMAGE_SCN_LNK_REMOVE (0x800). Any other associative section (an EH funclet, .xdata, a section that
@@ -424,10 +428,11 @@ def icf_identical(obj,a,b):
   if obj.root(sec)!=sec or not whole_section(obj,obj.symbols[idx],sec):return False
   if not _only_debug_descendants(obj,sec):return False
  x,y=obj.sections[sa-1],obj.sections[sb-1]
- if x['characteristics']!=y['characteristics'] or x['raw_size']!=y['raw_size'] or not x['raw_size']:return False
+ if x['name']!=y['name'] or x['characteristics']!=y['characteristics'] or x['raw_size']!=y['raw_size'] or not x['raw_size']:return False
  if obj.bytes((sa,0),x['raw_size'])!=obj.bytes((sb,0),y['raw_size']):return False
  ra=[(o,k,_icf_relocation_key(obj,sa,i)) for o,k,i in obj.relocs((sa,0),x['raw_size'])]
  rb=[(o,k,_icf_relocation_key(obj,sb,i)) for o,k,i in obj.relocs((sb,0),y['raw_size'])]
+ if any(t is None for _,_,t in ra) or any(t is None for _,_,t in rb):return False
  return sorted(ra)==sorted(rb)
 
 def icf_sibling(checker,obj,index,name,sym,root,selection,candidates):

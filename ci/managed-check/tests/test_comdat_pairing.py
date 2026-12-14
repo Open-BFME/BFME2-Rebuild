@@ -1362,6 +1362,38 @@ class ComdatPairingTests(unittest.TestCase):
         self.assertFalse(self._icf_check(specs(4), fa, fb))
         self.assertTrue(self._icf_check(specs(3), fa, fb))     # the exact same section and offset
 
+    def test_astra_icf_identical_weak_target_and_section_name_refused(self):
+        # P1 #1: weak external relocation targets (storage class 105) must fail closed even when section/value match.
+        body = bytes.fromhex("e800000000c3")
+        fa, fb = "?f@C@@AAEXH@Z", "?f@C@@AAEXN@Z"
+        weak_specs = [
+            {"symbol": fa, "data": body, "selection": 1, "relocs": [(1, 20, "?w1@@YAXXZ")]},
+            {"symbol": fb, "data": body, "selection": 1, "relocs": [(1, 20, "?w2@@YAXXZ")]},
+        ]
+        # Construct COFF directly with storage=105 weak externals:
+        judge = self.judges["tools"]
+        policy = judge.classify_extras.__globals__
+        raw_weak = bytearray(build_coff_obj(weak_specs, externs=["?w1@@YAXXZ", "?w2@@YAXXZ"]))
+        # Patch undefined external symbol storage classes (2 -> 105) for ?w1 and ?w2
+        obj0 = judge.coff(self._write_tmp("icf_weak_probe.obj", bytes(raw_weak)))
+        sym_off = struct.unpack_from("<I", raw_weak, 8)[0]
+        for idx, s in enumerate(obj0.symbols):
+            if s.get("name") in ("?w1@@YAXXZ", "?w2@@YAXXZ"):
+                raw_weak[sym_off + idx * 18 + 16] = 105
+        obj_weak = judge.coff(self._write_tmp("icf_weak_105.obj", bytes(raw_weak)))
+        self.assertFalse(policy["icf_identical"](obj_weak, obj_weak.index(fa), obj_weak.index(fb)))
+        # P1 #2: differing output section names (.text vs .init) must be refused even with identical bytes/flags.
+        sec_specs = [
+            {"name": ".text", "symbol": fa, "data": bytes.fromhex("33c0c3"), "selection": 1},
+            {"name": ".init", "symbol": fb, "data": bytes.fromhex("33c0c3"), "selection": 1},
+        ]
+        self.assertFalse(self._icf_check(sec_specs, fa, fb))
+
+    def _write_tmp(self, name, data):
+        p = self.tmp / name
+        p.write_bytes(data)
+        return p
+
     def test_astra_icf_identical_associative_tree_refused(self):
         body = bytes.fromhex("33c0c3")
         fa, fb = "?f@C@@AAEXH@Z", "?f@C@@AAEXN@Z"
