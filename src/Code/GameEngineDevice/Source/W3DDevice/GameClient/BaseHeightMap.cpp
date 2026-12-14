@@ -50,21 +50,6 @@ void bfmeSetProjectionDepthBias(float bias);
 // FUNCTION: BFME2 0x0006652D size=7 name=?get@Rva0006652DDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00066534 size=7 name=?get@Rva00066534DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0006653B size=64 name=?rva0006653B@Rva0006653B@@QAEGHH@Z evidence=?:placeholder tier=A
-// The terrain queries in this file share the same clamped sample lookup.
-inline UnsignedShort WorldHeightMap::getClippedHeight(Int x, Int y)
-{
-	if (x < 0)
-		x = 0;
-	else if (x >= m_width)
-		x = m_width - 1;
-
-	if (y < 0)
-		y = 0;
-	else if (y >= m_height)
-		y = m_height - 1;
-
-	return m_data[x + y * m_width];
-}
 
 // FUNCTION: BFME2 0x0006657B size=17 name=?rva0006657B@Rva000664F4@@QAEXM@Z evidence=?:placeholder tier=A
 

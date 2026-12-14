@@ -56,7 +56,7 @@ private:
 
 	ShaderClass Peek_Shader(int index);
 	VertexMaterialClass *Peek_Vertex_Material(int index);
-	TextureAsset Peek_Texture_Handle(int index);
+	TextureAsset Peek_Texture_Handle(int index) { return TextureHandles[index]; }
 	TextureClass *Peek_Texture(int index);
 
 	// Legacy material support.

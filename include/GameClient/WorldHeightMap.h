@@ -74,7 +74,20 @@ public:
 	static Bool readTiles(InputStream *pStr, InputStream *pNormalStr, TileData **tiles, Int numRows);
 
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
-	UnsignedShort getClippedHeight(Int x, Int y);
+	UnsignedShort getClippedHeight(Int x, Int y)
+	{
+		if (x < 0)
+			x = 0;
+		else if (x >= m_width)
+			x = m_width - 1;
+
+		if (y < 0)
+			y = 0;
+		else if (y >= m_height)
+			y = m_height - 1;
+
+		return m_data[x + y * m_width];
+	}
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
 	Bool getCliffState(Int xIndex, Int yIndex) const;

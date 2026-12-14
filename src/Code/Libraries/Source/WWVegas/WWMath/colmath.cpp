@@ -17,14 +17,6 @@
 // Edges: left=rests-on:name right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:L, hypothesis:padding
 // FUNCTION: BFME2 0x00713ED0 size=113 name=?Transpose@Matrix3@@QBE?AV1@XZ evidence=N:ledger tier=B hypothesis:Z
-Matrix3 Matrix3::Transpose(void) const
-{
-	return Matrix3(
-		Vector3(Row[0][0], Row[1][0], Row[2][0]),
-		Vector3(Row[0][1], Row[1][1], Row[2][1]),
-		Vector3(Row[0][2], Row[1][2], Row[2][2])
-	);
-}
 
 // FUNCTION: BFME2 0x00713F50 size=137 name=??D@YA?AVVector3@@ABVMatrix3@@ABV0@@Z evidence=N:ledger tier=B hypothesis:Z
 Vector3 operator*(const Matrix3 &A, const Vector3 &v)

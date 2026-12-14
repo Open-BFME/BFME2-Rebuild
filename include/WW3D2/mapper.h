@@ -102,7 +102,8 @@ protected:
 class GridClassicEnvironmentMapperClass : public GridTextureMapperClass
 {
 public:
-	GridClassicEnvironmentMapperClass(const INIClass &ini, const char *section, unsigned int stage);
+	GridClassicEnvironmentMapperClass(const INIClass &ini, const char *section, unsigned int stage) :
+		GridTextureMapperClass(ini, section, stage) {}
 	virtual int Mapper_ID(void) const { return MAPPER_ID_GRID_CLASSIC_ENVIRONMENT; }
 	virtual TextureMapperClass *Clone(void) const;
 	virtual void Apply(int uv_array_index);
@@ -284,7 +285,7 @@ public:
 		WSEnvMapperClass(ini, section, stage) {}
 
 	virtual int Mapper_ID(void) const { return MAPPER_ID_WS_ENVIRONMENT; }
-	virtual TextureMapperClass *Clone(void) const;
+	virtual TextureMapperClass *Clone(void) const { return new WSEnvironmentMapperClass(*this); }
 	virtual void Apply(int uv_array_index);			// slot 5: 0x00185980
 };
 
@@ -338,7 +339,8 @@ class ScreenMapperClass : public LinearOffsetTextureMapperClass
 {
 public:
 	ScreenMapperClass(const Vector2 &offset_per_sec, const Vector2 &start_offset, bool clamp_fix, const Vector2 &scale, unsigned int stage);
-	ScreenMapperClass(const INIClass &ini, const char *section, unsigned int stage);
+	ScreenMapperClass(const INIClass &ini, const char *section, unsigned int stage) :
+		LinearOffsetTextureMapperClass(ini, section, stage) {}
 	ScreenMapperClass(const ScreenMapperClass &src) : LinearOffsetTextureMapperClass(src) {}
 
 	virtual int Mapper_ID(void) const { return MAPPER_ID_SCREEN; }
