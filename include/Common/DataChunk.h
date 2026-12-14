@@ -175,7 +175,7 @@ public:
 	void closeDataChunk();
 	void writeByte(UnsignedByte value);
 	void writeArrayOfBytes(char *buffer, Int length);
-	void writeAsciiString(const AsciiString &text) throw();
+	void writeAsciiString(const AsciiString &text);
 	void writeUnicodeString(UnicodeString text);
 	void writeInt(Int value);					// 0x00306CFF (folded with writeReal)
 	void writeReal(Real value);					// 0x00306CFF (folded with writeInt)
