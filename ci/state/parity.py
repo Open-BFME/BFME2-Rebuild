@@ -63,6 +63,7 @@ MAX_RECEIPT = 4 * 1024**2
 # Paths that can change every file's verdict: the ledgers, the judge, the compare engine and the original program.
 GLOBAL_PATHS = ("config/", "tools/judge/", "ci/managed-check/", "ci/managed-nt2/", "baseline/")
 RECEIPT_PATH = re.compile(r"/batch-[0-9]+/((?:src|include)/[^\\]+)\Z")
+RECEIPT_ABS_PATH = re.compile(r"^(?:/|[A-Za-z]:[/\\])")
 STATE_HISTORY = 2000
 
 
@@ -306,7 +307,11 @@ def receipt_includes(path, tu, source=None):
         names, hashes = headers, []
     else:
         return None
-    if not all(isinstance(item, str) and item for item in names + hashes):
+    if not all(isinstance(item, str) and item and item == item.strip()
+               and all(0x20 <= ord(ch) != 0x7F for ch in item)
+               and RECEIPT_ABS_PATH.match(item) for item in names):
+        return None
+    if not all(isinstance(h, str) and SHA.fullmatch(h) for h in hashes):
         return None
     if not names:
         text = source(tu) if source else None
@@ -317,7 +322,10 @@ def receipt_includes(path, tu, source=None):
     for name in names:
         match = RECEIPT_PATH.search(name)
         if match:
-            found.add(match.group(1))
+            rel = match.group(1)
+            if ".." in PurePosixPath(rel).parts:
+                return None
+            found.add(rel)
     return found
 
 
