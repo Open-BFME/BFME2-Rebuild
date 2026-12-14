@@ -439,7 +439,7 @@ class WorkflowRules(unittest.TestCase, WriteJobs):
         self.assertEqual(out_fresh["action"], "wait")
 
     def test_all_workflows_enforce_sha_pins_and_permission_boundaries(self):
-        actions_write_allowed = {"state.yml"}
+        actions_write_allowed = {"state.yml", "state-seed-refresh.yml"}
         for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
             text = path.read_text(encoding="utf-8")
             self.assertRegex(text, r"(?m)^permissions: \{\}$", path.name)
