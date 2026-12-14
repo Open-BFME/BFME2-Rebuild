@@ -78,10 +78,11 @@ seeds; both outputs must be byte-identical:
   first line of each table keeps their measurement date and revision.
 
 `draft_headers_in_use.tsv`, `draft_headers_unused.tsv` and `stand_in_types.tsv` depend on T only;
-`files.tsv` on T, L and S. To repeat a run by hand: check out M, copy `worklist/inputs/` from the
-`progress` branch, and run
+`files.tsv`, `top250_high_bytes.tsv` and `bfme2_unk_top.tsv` on T, L and S (with link and Zero Hour
+annotations from K and `unwritten.tsv` when supplied). To repeat a run by hand: check out M, copy
+`worklist/inputs/` from the `progress` branch, and run
 `python3 worklist/generate.py --root . --revision M --output OUT --unwritten inputs/unwritten.tsv --ranked inputs/ranked.tsv --verdicts inputs/verdicts.json`;
-the six tables equal those on `progress` byte for byte.
+the eight tables equal those on `progress` byte for byte.
 
 ## Alarms
 

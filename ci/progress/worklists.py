@@ -4,7 +4,8 @@
 
 The checkout must be at SHA. Inputs:
   - the source tree at SHA (Draft headers in use and unused, stand-in types);
-  - the `state` branch for SHA (per-file verdicts for files.tsv);
+  - the `state` branch for SHA (per-file verdicts and proven flags for files.tsv,
+    top250_high_bytes.tsv, and bfme2_unk_top.tsv);
   - the link input: with --link-missing (link-missing.tsv from branch nightly, written by the daily
     link census), one row per name the link still misses, with how many rebuilt objects refer to
     it; each name is mapped to the function that owns it in config/map.json at SHA and to that
@@ -35,8 +36,9 @@ DONOR = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/"
 META = re.compile(r"^# measured_utc=(\S+) revision=([0-9a-f]{7,40})")
 CENSUS = re.compile(r"^# link census of ([0-9a-f]{40}) on (\d{4}-\d\d-\d\d)\b")
 RANKED_COLUMNS = ["referrers", "state", "rva", "file", "symbol", "first_referrer"]
-OUTPUTS = ("draft_headers_in_use.tsv", "draft_headers_unused.tsv", "stand_in_types.tsv",
-           "files.tsv", "unwritten_with_zero_hour_counterpart.tsv", "link_ranked.tsv")
+OUTPUTS = ("bfme2_unk_top.tsv", "draft_headers_in_use.tsv", "draft_headers_unused.tsv",
+           "files.tsv", "link_ranked.tsv", "stand_in_types.tsv",
+           "top250_high_bytes.tsv", "unwritten_with_zero_hour_counterpart.tsv")
 
 
 def read_table(path):
@@ -116,8 +118,16 @@ def inputs(checkout, main, state_read, folder, link_missing=None):
     state = join(state_read)
     if state["sha"] != main:
         raise Refused(f"worklists: expected the state of main {main}, found the state of {state['sha']}")
-    verdicts = {"sha": main, "tus": {tu: {"rows": {hex(int(rva, 16)): value for rva, value in unit["rows"].items()}}
-                                     for tu, unit in state["tus"].items()}}
+    verdicts = {
+        "sha": main,
+        "tus": {
+            tu: {
+                "rows": {hex(int(rva, 16)): value for rva, value in unit["rows"].items()},
+                "proven": sorted(hex(int(rva, 16)) for rva in unit.get("proven", [])),
+            }
+            for tu, unit in state["tus"].items()
+        },
+    }
     (folder / "verdicts.json").write_text(json.dumps(verdicts, sort_keys=True))
     worklist = Path(checkout) / "worklist"
     counts = None

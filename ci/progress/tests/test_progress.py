@@ -2,6 +2,8 @@
 
 Run from the repository root:  python3 -B -m unittest discover -s ci/progress/tests -v
 """
+import csv
+import filecmp
 import json
 import os
 from pathlib import Path
@@ -205,6 +207,237 @@ class BranchTests(Tiny):
         again = branch.write(out, self.main, self.root, str(Path(self.tmp.name) / "r1.git"), "", out=lines.append)
         self.assertEqual(again, commits[0])
         self.assertIn("Unchanged", lines[0])
+
+
+class WorklistTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "main"
+        self.root.mkdir()
+        (self.root / "worklist").mkdir()
+        (self.root / "worklist/generate.py").write_bytes((ROOT / "worklist/generate.py").read_bytes())
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _init_repo(self, files):
+        for rel, text in files.items():
+            target = self.root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8", newline="\n")
+        git(self.root.parent, "init", "-q", "-b", "main", str(self.root))
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "fixture")
+        return git(self.root, "rev-parse", "HEAD"), git(self.root, "rev-parse", "HEAD^{tree}")
+
+    def _read_tsv(self, path):
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        return lines[0], list(csv.DictReader(lines[1:], delimiter="\t"))
+
+    def test_regenerate_writes_all_views_and_ranks_high_bytes_and_unk(self):
+        alpha = "src/Code/GameEngine/Source/Common/Alpha.cpp"
+        beta = "src/Code/GameEngine/Source/Common/Beta.cpp"
+        gamma = "src/Code/GameEngine/Source/Common/Gamma.cpp"
+        done = "src/Code/GameEngine/Source/Common/Done.cpp"
+        unk1 = "src/unk/O00001000.cpp"
+        unk2 = "src/unk/O00002000.cpp"
+        unk3 = "src/unk/O00003000.cpp"
+        donor_alpha = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/GameEngine/Source/Common/Alpha.cpp"
+        donor_gamma = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/GameEngine/Source/Common/GammaOld.cpp"
+        ledger = {
+            "objects": [
+                {"object_id": "OA", "tu": alpha},
+                {"object_id": "OB", "tu": beta},
+                {"object_id": "OG", "tu": gamma},
+                {"object_id": "OD", "tu": done},
+                {"object_id": "O1", "tu": unk1},
+                {"object_id": "O2", "tu": unk2},
+                {"object_id": "O3", "tu": unk3},
+            ],
+            "rows": [
+                {"rva": "0x00401000", "size": 100, "role": "owned", "object": "OA", "name": "?m@Alpha@@QAEXXZ"},
+                {"rva": "0x00401100", "size": 150, "role": "owned", "object": "OA", "name": "?u@Alpha@@QAEXXZ"},
+                {"rva": "0x00401200", "size": 50, "role": "owned", "object": "OA", "name": "?p@Alpha@@QAEXXZ"},
+                {"rva": "0x00402000", "size": 100, "role": "owned", "object": "OB", "name": "?m@Beta@@QAEXXZ"},
+                {"rva": "0x00402100", "size": 200, "role": "owned", "object": "OB", "name": "?u@Beta@@QAEXXZ"},
+                {"rva": "0x00403000", "size": 100, "role": "owned", "object": "OG", "name": "?u@Gamma@@QAEXXZ"},
+                {"rva": "0x00404000", "size": 100, "role": "owned", "object": "OD", "name": "?m@Done@@QAEXXZ"},
+                {"rva": "0x00501000", "size": 300, "role": "owned", "object": "O1",
+                 "name": "?Get@GeneralAllocator@Allocator@EA@@QAEHXZ"},
+                {"rva": "0x00501200", "size": 200, "role": "owned", "object": "O1",
+                 "name": "?Alloc@GeneralAllocator@Allocator@EA@@QAEPAXI@Z"},
+                {"rva": "0x00502000", "size": 200, "role": "owned", "object": "O2",
+                 "name": "?rva00502000@Rva00502000@@QAEXXZ"},
+                {"rva": "0x00503000", "size": 120, "role": "owned", "object": "O3", "name": "_VP6_DecodeFrame"},
+                {"rva": "0x00503100", "size": 30, "role": "owned", "object": "O3",
+                 "name": "?clear@?$BitFlags@$0CEP@W4ModelConditionFlagType@@@@QAEXI@Z"},
+            ],
+        }
+        files = {
+            "config/map.json": json.dumps(ledger),
+            "include/Alpha.h": "class Alpha {\npublic:\n  void m();\n  void u();\n  void p();\n};\n",
+            alpha: '#include "Alpha.h"\nvoid Alpha::m() {}\n',
+            beta: "void beta_stub() {}\n",
+            gamma: "// empty\n",
+            done: "void done_ok() {}\n",
+            unk1: "// unk1\n",
+            unk2: "// unk2\n",
+            unk3: "// unk3\n",
+            donor_alpha: "void Alpha::u() {}\n",
+            donor_gamma: "void Gamma::u() {}\n",
+            "worklist/unwritten_with_zero_hour_counterpart.tsv": (
+                "# measured_utc=2026-11-21T08:51:16Z revision=3c9a31dc20\n"
+                "rva\tfunction\towner_file\tsize_bytes\tzero_hour_file\tzero_hour_line\t"
+                "zero_hour_function\treference_kind\tlink_referrers\tready_at_snapshot\tbody_check\n"
+                f"0x00403000\tGamma::u\t{gamma}\t100\t{donor_gamma}\t1\tGamma::u\tdef\t0\tyes\tnone-found\n"
+            ),
+            "worklist/link_ranked.tsv": (
+                "# measured_utc=2026-11-21T08:43:27Z revision=b3c2c33092\n"
+                "referrers\tstate\trva\tfile\tsymbol\tfirst_referrer\tbody_check\n"
+                f"7\towned:MISSING\t0x00501000\t{unk1}\t?Get@GeneralAllocator@Allocator@EA@@QAEHXZ\t{alpha}\tnone-found\n"
+            ),
+        }
+        main_sha, tree = self._init_repo(files)
+        snap = {
+            "schema": 1, "sha": main_sha, "checker": "a" * 64,
+            "tus": {
+                alpha: {"rows": {"0x00401000": ["MATCH", 100], "0x00401100": ["MISSING", 0],
+                                 "0x00401200": ["PARTIAL", 50.0]},
+                        "proven": ["0x00401000"], "verified": False, "error": False, "gate_sha256": []},
+                beta: {"rows": {"0x00402000": ["MATCH", 100], "0x00402100": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                gamma: {"rows": {"0x00403000": ["MISSING", 0]},
+                        "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                done: {"rows": {"0x00404000": ["MATCH", 100]},
+                       "proven": ["0x00404000"], "verified": True, "error": False, "gate_sha256": []},
+                unk1: {"rows": {"0x00501000": ["MISSING", 0], "0x00501200": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                unk2: {"rows": {"0x00502000": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                unk3: {"rows": {"0x00503000": ["MISSING", 0], "0x00503100": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+            },
+        }
+        state = split(snap, tree)
+        out = Path(self.tmp.name) / "out"
+        worklists.regenerate(self.root, main_sha, state.__getitem__, out, report=lambda *_: None)
+        self.assertEqual(sorted(p.name for p in out.iterdir() if p.is_file()), sorted(worklists.OUTPUTS))
+
+        hdr_top, top_rows = self._read_tsv(out / "top250_high_bytes.tsv")
+        self.assertIn("total_unmatched_tus=6", hdr_top)
+        self.assertIn("top_unmatched_bytes=1350", hdr_top)
+        self.assertEqual(list(top_rows[0].keys()), [
+            "rank", "tu", "unmatched_bytes", "total_bytes", "matched_pct",
+            "unwritten_funcs", "largest_func_bytes", "has_zh_counterpart", "category",
+        ])
+        # Tie-break verification at 200 B: Beta (proven_gap=300) > Alpha (proven_gap=200, named) > unk2 (proven_gap=200, unk)
+        self.assertEqual([r["tu"] for r in top_rows], [unk1, beta, alpha, unk2, unk3, gamma])
+        self.assertEqual([r["rank"] for r in top_rows], ["1", "2", "3", "4", "5", "6"])
+        by_tu = {r["tu"]: r for r in top_rows}
+        self.assertEqual(by_tu[alpha]["matched_pct"], "33.3")
+        self.assertEqual(by_tu[alpha]["unwritten_funcs"], "1")
+        self.assertEqual(by_tu[alpha]["largest_func_bytes"], "150")
+        self.assertEqual(by_tu[alpha]["has_zh_counterpart"], "yes")
+        self.assertEqual(by_tu[alpha]["category"], "named")
+        self.assertEqual(by_tu[beta]["has_zh_counterpart"], "no")
+        self.assertEqual(by_tu[gamma]["has_zh_counterpart"], "yes")
+        self.assertEqual(by_tu[unk1]["category"], "unk")
+
+        hdr_unk, unk_rows = self._read_tsv(out / "bfme2_unk_top.tsv")
+        self.assertIn("total_unk_unmatched_tus=3", hdr_unk)
+        self.assertIn("top_unk_unmatched_bytes=850", hdr_unk)
+        self.assertEqual(list(unk_rows[0].keys()), [
+            "rank", "tu", "inferred_class", "unmatched_bytes", "total_bytes", "matched_pct",
+            "unwritten_funcs", "largest_func_bytes", "link_referrers_waiting", "has_zh_counterpart",
+        ])
+        self.assertEqual([r["tu"] for r in unk_rows], [unk1, unk2, unk3])
+        self.assertEqual([r["inferred_class"] for r in unk_rows],
+                         ["EA::Allocator::GeneralAllocator", "unidentified", "BitFlags"])
+        self.assertEqual([r["link_referrers_waiting"] for r in unk_rows], ["7", "0", "0"])
+
+        hdr_files, file_rows = self._read_tsv(out / "files.tsv")
+        self.assertIn("finished_files=1", hdr_files)
+        self.assertEqual(list(file_rows[0].keys()), [
+            "file", "owned_functions", "not_yet_matched", "bytes_not_yet_matched",
+            "link_referrers_waiting", "class_header", "tried_not_matching",
+        ])
+        self.assertNotIn(done, {r["file"] for r in file_rows})
+        _, link_rows = self._read_tsv(out / "link_ranked.tsv")
+        self.assertEqual(list(link_rows[0].keys()), [
+            "referrers", "state", "rva", "file", "symbol", "first_referrer", "body_check",
+        ])
+
+    def test_top250_caps_at_250_and_handles_legacy_verdicts_without_proven(self):
+        objects, rows, files, verdicts_tus = [], [], {}, {}
+        for i in range(260):
+            tu = f"src/unk/O{i:08X}.cpp"
+            oid = f"O{i:08X}"
+            rva = 0x00100000 + i * 0x10
+            objects.append({"object_id": oid, "tu": tu})
+            rows.append({"rva": f"0x{rva:08X}", "size": 100 + i, "role": "owned", "object": oid,
+                         "name": f"?rva{rva:08X}@@YAXXZ"})
+            files[tu] = "// stub\n"
+            verdicts_tus[tu] = {"rows": {hex(rva): ["MISSING", 0]}}
+        for i in range(5):
+            tu = f"src/Code/GameEngine/Source/Common/Named{i}.cpp"
+            oid = f"N{i}"
+            rva = 0x00200000 + i * 0x10
+            objects.append({"object_id": oid, "tu": tu})
+            rows.append({"rva": f"0x{rva:08X}", "size": 500 + i, "role": "owned", "object": oid,
+                         "name": f"?f@Named{i}@@QAEXXZ"})
+            files[tu] = "// stub\n"
+            verdicts_tus[tu] = {"rows": {hex(rva): ["MISSING", 0]}}
+        files["config/map.json"] = json.dumps({"objects": objects, "rows": rows})
+        main_sha, _ = self._init_repo(files)
+        verdicts_path = Path(self.tmp.name) / "verdicts.json"
+        verdicts_path.write_text(json.dumps({"sha": main_sha, "tus": verdicts_tus}), encoding="utf-8")
+
+        out1, out2 = Path(self.tmp.name) / "r1", Path(self.tmp.name) / "r2"
+        for seed, out_dir in (("0", out1), ("77777", out2)):
+            cmd = [sys.executable, "-B", str(self.root / "worklist/generate.py"),
+                   "--root", str(self.root), "--revision", main_sha,
+                   "--output", str(out_dir), "--verdicts", str(verdicts_path)]
+            subprocess.run(cmd, check=True, env=os.environ | {"PYTHONHASHSEED": seed})
+        for name in ("files.tsv", "top250_high_bytes.tsv", "bfme2_unk_top.tsv"):
+            self.assertTrue(filecmp.cmp(out1 / name, out2 / name, shallow=False), f"{name} differed")
+
+        hdr_top, top_rows = self._read_tsv(out1 / "top250_high_bytes.tsv")
+        self.assertIn("total_unmatched_tus=265", hdr_top)
+        self.assertEqual(len(top_rows), 250)
+        self.assertEqual(top_rows[0]["tu"], "src/Code/GameEngine/Source/Common/Named4.cpp")
+
+        hdr_unk, unk_rows = self._read_tsv(out1 / "bfme2_unk_top.tsv")
+        self.assertIn("total_unk_unmatched_tus=260", hdr_unk)
+        self.assertEqual(len(unk_rows), 250)
+        self.assertEqual(unk_rows[0]["tu"], f"src/unk/O{259:08X}.cpp")
+
+    def test_extract_symbol_scope_and_infer_primary_class(self):
+        sys.path.insert(0, str(ROOT / "worklist"))
+        try:
+            import generate as wl_gen  # noqa: E402
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(wl_gen.extract_symbol_scope("?Get@GeneralAllocator@Allocator@EA@@QAEHXZ"),
+                         "EA::Allocator::GeneralAllocator")
+        self.assertEqual(wl_gen.extract_symbol_scope("??0SegLineRendererClass@@QAE@XZ"), "SegLineRendererClass")
+        self.assertEqual(wl_gen.extract_symbol_scope("??_GFoo@@UAEPAXI@Z"), "Foo")
+        self.assertEqual(wl_gen.extract_symbol_scope("?clear@?$BitFlags@$0CEP@W4ModelConditionFlagType@@@@QAEXI@Z"),
+                         "BitFlags")
+        self.assertIsNone(wl_gen.extract_symbol_scope("??0LineSegment@?7??RenderStreak@Streak@@QAEXXZ@QAE@XZ"))
+        self.assertIsNone(wl_gen.extract_symbol_scope("__imp__CreateFileA@28"))
+
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 100, "name": "?rva00001000@Rva00001000@@QAEXXZ"},
+            {"size": 50, "name": "?f@Gen006E2310@@QAEXXZ"},
+        ]), "unidentified")
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 100, "name": "?a@ZClass@@QAEXXZ"},
+            {"size": 100, "name": "?a@AClass@@QAEXXZ"},
+        ]), "AClass")
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 120, "name": "_VP6_CreatePBInstance"},
+            {"size": 30, "name": "_OtherFunc"},
+        ]), "VP6_*")
 
 
 class WorkflowRules(unittest.TestCase):

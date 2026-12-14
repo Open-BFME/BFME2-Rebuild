@@ -12,11 +12,11 @@ rows say what the check found in `body_check`:
   owner-file-missing  the owning file named by the report is no longer in the
                       checkout; find the current owner first
 
-The file view (files.tsv) lists every source file that still has owned
-functions to finish: how many it owns, how many are not yet credited MATCH
-(from the dated verdict input), their bytes, how many link referrers wait on
-them, and whether the file's class already has a real header. Finishing a
-file is the preferred unit of work.
+The file views list source files that still have owned functions to finish:
+  files.tsv             every unfinished file, closest to finished first
+  top250_high_bytes.tsv top 250 unfinished TUs by unmatched bytes descending
+  bfme2_unk_top.tsv     top 250 unfinished src/unk/ TUs by unmatched bytes
+                        descending, annotated with inferred primary class/prefix
 
 The stand-in list (stand_in_types.tsv) names declarations in ordinary
 headers (not Draft, not upstream libraries) whose return or parameter type is
@@ -41,6 +41,10 @@ import re
 import subprocess
 
 DONOR = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code"
+TOP_LIMIT = 250
+PLACEHOLDER_NAME = re.compile(
+    r"^(?:[Rr]va[0-9A-Fa-f]{6,8}|Gen[0-9A-Fa-f]{6,8}|FUN_[0-9A-Fa-f]+|sub_[0-9A-Fa-f]+|[OG][0-9A-Fa-f]{8})"
+)
 INCLUDE = re.compile(rb'(?m)^[ \t]*#[ \t]*include[ \t]*[<"]([^"\r\n>]+)[">]')
 UNWRITTEN_META = re.compile(r"generated (\S+)\s+main=([0-9a-f]{7,40})")
 LINK_META = re.compile(r"generated=(\S+) standalone=([0-9a-f]{7,40})")
@@ -172,6 +176,87 @@ def demangle(symbol):
     return None, name.split("@")[0]
 
 
+def extract_symbol_scope(symbol):
+    """Return a qualified C++ class/namespace scope from an MSVC decorated name, or None."""
+    if not symbol or symbol.startswith("__imp_"):
+        return None
+    if symbol.startswith("??"):
+        rest = symbol[2:]
+        if rest.startswith(("_7", "_8", "_G", "_E", "_V", "_U")):
+            rest = rest[2:]
+        elif rest and rest[0] in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+            rest = rest[1:]
+        else:
+            return None
+        scopes = []
+        for piece in rest.split("@"):
+            if piece == "":
+                break
+            if piece.startswith("?$"):
+                scopes.append(piece[2:])
+                break
+            if piece.startswith(("?", "$")):
+                return None
+            scopes.append(piece)
+        return "::".join(reversed(scopes)) if scopes else None
+    if symbol.startswith("?"):
+        rest = symbol[1:]
+        if rest.startswith("$"):
+            return None
+        scopes = []
+        for piece in rest.split("@"):
+            if piece == "":
+                break
+            scopes.append(piece)
+        if len(scopes) >= 2:
+            cls_chain = []
+            for piece in scopes[1:]:
+                if piece.startswith("?$"):
+                    cls_chain.append(piece[2:])
+                    break
+                if piece.startswith(("?", "$")):
+                    break
+                cls_chain.append(piece)
+            if cls_chain:
+                return "::".join(reversed(cls_chain))
+    return None
+
+
+def infer_primary_class(tu_rows):
+    """Infer the primary non-placeholder class/namespace or C prefix for a TU from its ledger rows."""
+    cls_bytes, c_prefix_bytes = Counter(), Counter()
+    for row in tu_rows:
+        weight = max(int(row.get("size") or 0), 1)
+        names = [row.get("name") or ""] + list(row.get("accepted_names") or [])
+        found_cls = None
+        for sym in names:
+            scope = extract_symbol_scope(sym)
+            if scope:
+                leaf = scope.split("::")[-1]
+                if leaf and not PLACEHOLDER_NAME.match(leaf):
+                    found_cls = scope
+                    break
+        if found_cls:
+            cls_bytes[found_cls] += weight
+            continue
+        for sym in names:
+            if sym.startswith("_") and not sym.startswith("__"):
+                bare = sym[1:].split("@")[0]
+                if bare and not PLACEHOLDER_NAME.match(bare):
+                    if "_" in bare:
+                        prefix = bare.split("_", 1)[0]
+                        if len(prefix) >= 2:
+                            c_prefix_bytes[prefix + "_*"] += weight
+                            break
+                    c_prefix_bytes[bare] += weight
+                    break
+    if cls_bytes:
+        return min(cls_bytes.items(), key=lambda item: (-item[1], item[0]))[0]
+    if c_prefix_bytes:
+        return min(c_prefix_bytes.items(), key=lambda item: (-item[1], item[0]))[0]
+    return "unidentified"
+
+
 def snapshot(path, pattern):
     lines = path.read_text(encoding="utf-8").splitlines()
     meta = next((m for line in lines if (m := pattern.search(line))), None)
@@ -244,6 +329,7 @@ def unwritten(args, index, checked):
           ["rva", "function", "owner_file", "size_bytes", "zero_hour_file", "zero_hour_line",
            "zero_hour_function", "reference_kind", "link_referrers", "ready_at_snapshot", "body_check"],
           public_rows, f" body_checked_against={checked} left_out_written={dropped}")
+    return {row[2] for row in public_rows}
 
 
 def link_ranked(args, index, checked):
@@ -296,7 +382,7 @@ def draft_headers(args, index, files, meta):
           f" left_out_duplicates={dead}")
 
 
-def per_file(args, index, files):
+def per_file(args, index, files, unwritten_owners=(), donor_rel_paths=()):
     ledger = json.loads((args.root / "config/map.json").read_text(encoding="utf-8"))
     objects = {o["object_id"]: o for o in ledger["objects"]}
     present = set(files)
@@ -309,6 +395,11 @@ def per_file(args, index, files):
         for row in snapshot(args.ranked, LINK_META)[1]:
             waiting[int(row["rva"], 16)] += int(row["referrers"] or 0)
     owned, todo, todo_bytes, todo_wait, tried = Counter(), Counter(), Counter(), Counter(), Counter()
+    total_bytes, largest_unmatched, unproven_matched_bytes = Counter(), Counter(), Counter()
+    unk_rows_by_tu = defaultdict(list)
+    proven_by_tu = {
+        tu: set(unit["proven"]) for tu, unit in verdicts.items() if "proven" in unit
+    }
     for row in ledger["rows"]:
         if row.get("role") != "owned":
             continue
@@ -316,14 +407,23 @@ def per_file(args, index, files):
         if tu not in present:
             continue
         rva = int(row["rva"], 16)
+        rva_key = hex(rva)
+        size = int(row.get("size") or 0)
         owned[tu] += 1
-        verdict = verdicts.get(tu, {}).get("rows", {}).get(hex(rva), ["MISSING"])[0]
+        total_bytes[tu] += size
+        if tu.startswith("src/unk/"):
+            unk_rows_by_tu[tu].append(row)
+        verdict = verdicts.get(tu, {}).get("rows", {}).get(rva_key, ["MISSING"])[0]
         if verdict != "MATCH":
             todo[tu] += 1
-            todo_bytes[tu] += int(row.get("size") or 0)
+            todo_bytes[tu] += size
             todo_wait[tu] += waiting.get(rva, 0)
+            if size > largest_unmatched[tu]:
+                largest_unmatched[tu] = size
             if verdict not in ("MISSING",):
                 tried[tu] += 1  # a body exists (PARTIAL, WRONG_REFERENCE, MISNAMED) and still does not match
+        elif tu in proven_by_tu and rva_key not in proven_by_tu[tu]:
+            unproven_matched_bytes[tu] += size
     real = defaultdict(bool)
     draft = defaultdict(bool)
     for file in files:
@@ -360,9 +460,91 @@ def per_file(args, index, files):
         date = datetime.fromisoformat(date).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
     except (subprocess.CalledProcessError, ValueError):
         date = "unknown"
-    write(args.output / "files.tsv", (date, revision[:10]),
+    meta = (date, revision[:10])
+    write(args.output / "files.tsv", meta,
           ["file", "owned_functions", "not_yet_matched", "bytes_not_yet_matched", "link_referrers_waiting",
            "class_header", "tried_not_matching"], rows, f" finished_files={finished}")
+
+    zh_owners = set(unwritten_owners)
+    donor_set = set(donor_rel_paths)
+
+    def has_zh(tu):
+        if tu in zh_owners:
+            return True
+        if tu.startswith("src/Code/"):
+            return tu[len("src/Code/"):].lower() in donor_set
+        return False
+
+    def matched_pct(tu):
+        tot = total_bytes[tu]
+        if tot <= 0:
+            return "0.0"
+        return f"{100.0 * (tot - todo_bytes[tu]) / tot:.1f}"
+
+    def proven_gap(tu):
+        return todo_bytes[tu] + unproven_matched_bytes[tu]
+
+    # Top 250 unmatched TUs strictly ranked by unmatched bytes descending
+    # (tie-breakers: proven gap descending, named before unk, path ascending).
+    ranked_all = sorted(
+        todo.keys(),
+        key=lambda tu: (-todo_bytes[tu], -proven_gap(tu), tu.startswith("src/unk/"), tu),
+    )
+    top_all = ranked_all[:TOP_LIMIT]
+    top_all_rows = [
+        (
+            rank,
+            tu,
+            todo_bytes[tu],
+            total_bytes[tu],
+            matched_pct(tu),
+            todo[tu] - tried[tu],
+            largest_unmatched[tu],
+            "yes" if has_zh(tu) else "no",
+            "unk" if tu.startswith("src/unk/") else "named",
+        )
+        for rank, tu in enumerate(top_all, 1)
+    ]
+    write(
+        args.output / "top250_high_bytes.tsv",
+        meta,
+        ["rank", "tu", "unmatched_bytes", "total_bytes", "matched_pct",
+         "unwritten_funcs", "largest_func_bytes", "has_zh_counterpart", "category"],
+        top_all_rows,
+        f" total_unmatched_tus={len(ranked_all)}"
+        f" top_unmatched_bytes={sum(todo_bytes[tu] for tu in top_all)}"
+        f" total_unmatched_bytes={sum(todo_bytes.values())}",
+    )
+
+    # Top 250 BFME2-only src/unk/ TUs strictly ranked by unmatched bytes descending,
+    # annotated with inferred primary class/namespace/prefix from config/map.json.
+    ranked_unk = [tu for tu in ranked_all if tu.startswith("src/unk/")]
+    top_unk = ranked_unk[:TOP_LIMIT]
+    top_unk_rows = [
+        (
+            rank,
+            tu,
+            infer_primary_class(unk_rows_by_tu[tu]),
+            todo_bytes[tu],
+            total_bytes[tu],
+            matched_pct(tu),
+            todo[tu] - tried[tu],
+            largest_unmatched[tu],
+            todo_wait[tu],
+            "yes" if has_zh(tu) else "no",
+        )
+        for rank, tu in enumerate(top_unk, 1)
+    ]
+    write(
+        args.output / "bfme2_unk_top.tsv",
+        meta,
+        ["rank", "tu", "inferred_class", "unmatched_bytes", "total_bytes", "matched_pct",
+         "unwritten_funcs", "largest_func_bytes", "link_referrers_waiting", "has_zh_counterpart"],
+        top_unk_rows,
+        f" total_unk_unmatched_tus={len(ranked_unk)}"
+        f" top_unk_unmatched_bytes={sum(todo_bytes[tu] for tu in top_unk)}"
+        f" total_unk_unmatched_bytes={sum(todo_bytes[tu] for tu in ranked_unk)}",
+    )
 
 
 SKIP = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|^[ \t]*#[^\n]*(?:\\\n[^\n]*)*', re.M)
@@ -417,6 +599,15 @@ def main():
     date = datetime.fromisoformat(date).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
     files = subprocess.check_output([*git, "ls-tree", "-r", "-z", "--name-only", args.revision, "--", "src", "include"]
                                     ).decode("utf-8", "surrogateescape").strip("\0").split("\0")
+    donor_raw = subprocess.check_output(
+        [*git, "ls-tree", "-r", "-z", "--name-only", args.revision, "--", DONOR]
+    ).decode("utf-8", "surrogateescape").strip("\0")
+    donor_prefix = DONOR + "/"
+    donor_rel_paths = {
+        p[len(donor_prefix):].lower()
+        for p in donor_raw.split("\0")
+        if p.startswith(donor_prefix)
+    } if donor_raw else set()
     index = Index(args.root, files)
     checked = revision[:10]
     old = args.output / "draft_headers.tsv"
@@ -424,12 +615,13 @@ def main():
         old.unlink()
     draft_headers(args, index, files, (date, revision))
     stand_ins(args, files, (date, revision))
+    unwritten_owners = set()
     if args.unwritten:
-        unwritten(args, index, checked)
+        unwritten_owners = unwritten(args, index, checked)
     if args.ranked:
         link_ranked(args, index, checked)
     if args.verdicts:
-        per_file(args, index, files)
+        per_file(args, index, files, unwritten_owners, donor_rel_paths)
 
 if __name__ == "__main__":
     main()
