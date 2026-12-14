@@ -42,10 +42,13 @@
 #include "GameClient/Display.h"
 #include "GameClient/View.h"
 #include "GameClient/Image.h"
+#include "GameClient/Anim2DCollection.h"
+#include "Common/DynamicAudioEventInfo.h"
 #include <string.h>
 #include "GameClient/DrawableLocoInfo.h"
 #include "GameLogic/Object/Locomotor.h"
 #include "GameLogic/Object/LocomotorTemplate.h"
+#include "GameLogic/Module/AIUpdate.h"
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -80,6 +83,13 @@ const char *TheDrawableIconNames[] =
 
 // VA 0x00DFEB7C: how many callers hold the dirty-stuff lock.
 Int Drawable::s_modelLockCount;
+
+static Bool s_staticImagesInited;
+static const Image *s_fullAmmo;
+static const Image *s_emptyAmmo;
+static Anim2DTemplate **s_animationTemplates;
+static const Image *s_fullContainer;
+static const Image *s_emptyContainer;
 // FUNCTION: BFME2 0x0026FFF7 size=23 name=?get@Rva0026FFF7@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x0027000E size=23 name=?rva0027000E@Rva0027000E@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x00270041 size=43 name=?rva00270041@Rva00270025@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
@@ -100,6 +110,14 @@ DrawableIconType drawableIconNameToIndex(const char *name)
 }
 
 // FUNCTION: BFME2 0x00270190 size=24 name=?Rva00270190Free@@YAXXZ evidence=?:placeholder tier=A
+void killStaticImages()
+{
+	if (s_animationTemplates)
+	{
+		delete [] s_animationTemplates;
+		s_animationTemplates = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x002701A8 size=76 name=?saturateRGB@Drawable@@QAEXAAURGBColor@@M@Z evidence=N:ledger tier=A
 void Drawable::saturateRGB(RGBColor &color, Real factor)
@@ -1808,6 +1826,39 @@ Bool Drawable::rva00274CB2(AsciiString *out)
 // FUNCTION: BFME2 0x00274DD4 size=135 name=?Rva00274DD4@@YA?AVRva0036CA00Str@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00274E7D size=1147 name=?Rva00274E7DInit@@YAXXZ evidence=?:placeholder tier=A
+void initStaticImages()
+{
+	if (s_staticImagesInited)
+		return;
+
+	s_fullAmmo = TheMappedImageCollection->findImageByName("SCPAmmoFull");
+	s_emptyAmmo = TheMappedImageCollection->findImageByName("SCPAmmoEmpty");
+	s_fullContainer = TheMappedImageCollection->findImageByName("ContainPip");
+	s_emptyContainer = TheMappedImageCollection->findImageByName("ContainPipFrame");
+
+	s_animationTemplates = new Anim2DTemplate *[MAX_ICONS];
+
+	s_animationTemplates[ICON_DEFAULT_HEAL] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_DEFAULT_HEAL]);
+	s_animationTemplates[ICON_STRUCTURE_HEAL] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_STRUCTURE_HEAL]);
+	s_animationTemplates[ICON_VEHICLE_HEAL] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_VEHICLE_HEAL]);
+	s_animationTemplates[ICON_BOMB_TIMED] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_BOMB_TIMED]);
+	s_animationTemplates[ICON_BOMB_REMOTE] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_BOMB_REMOTE]);
+	s_animationTemplates[ICON_DISABLED] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_DISABLED]);
+	s_animationTemplates[ICON_BATTLEPLAN_BOMBARD] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_BATTLEPLAN_BOMBARD]);
+	s_animationTemplates[ICON_BATTLEPLAN_HOLDTHELINE] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_BATTLEPLAN_HOLDTHELINE]);
+	s_animationTemplates[ICON_BATTLEPLAN_SEEKANDDESTROY] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_BATTLEPLAN_SEEKANDDESTROY]);
+	s_animationTemplates[ICON_EMOTICON] = NULL;
+	s_animationTemplates[ICON_ENTHUSIASTIC] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_ENTHUSIASTIC]);
+	s_animationTemplates[ICON_SUBLIMINAL] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_SUBLIMINAL]);
+	s_animationTemplates[ICON_CARBOMB] = TheAnim2DCollection->findTemplate(TheDrawableIconNames[ICON_CARBOMB]);
+
+	s_goodVeterancyImages[0] = TheMappedImageCollection->findImageByName("Good_Vet");
+	s_goodVeterancyImages[1] = TheMappedImageCollection->findImageByName("Good_Vet_Dot");
+	s_evilVeterancyImages[0] = TheMappedImageCollection->findImageByName("Evil_Vet");
+	s_evilVeterancyImages[1] = TheMappedImageCollection->findImageByName("Evil_Vet_Dot");
+
+	s_staticImagesInited = true;
+}
 
 // FUNCTION: BFME2 0x002752F8 size=55 name=?rva002752F8@Rva00275376@@QAEXXZ evidence=?:placeholder tier=A
 void Drawable::rva002752F8()
@@ -2147,6 +2198,16 @@ void Drawable::drawVeterancy(Bool evil, Int level)
 // FUNCTION: BFME2 0x00278190 size=74 name=?rva00278190@Drawable@@QAE?AVRva0036CA00Str@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002781DA size=115 name=?rva002781DA@Drawable@@QAEXURva0010F149Handle@@@Z evidence=?:placeholder tier=A
+void Drawable::rva002781DA(AudioEventInfoRef info)
+{
+	AsciiString customizedName;
+	customizedName.format(" CUSTOM %d ", (Int)m_id);
+	customizedName.concat(info->m_audioName);
+	const AudioEventInfo *baseInfo = info.get();
+	const DynamicAudioEventInfo *dynInfo = static_cast<const DynamicAudioEventInfo *>(baseInfo);
+	DynamicAudioEventInfo *audioToMangle = const_cast<DynamicAudioEventInfo *>(dynInfo);
+	audioToMangle->overrideAudioName(customizedName);
+}
 
 // FUNCTION: BFME2 0x0027824D size=244 name=?rva0027824D@Drawable@@QAE?AVRva0036CA00Str@@H@Z evidence=?:placeholder tier=A
 
@@ -2383,6 +2444,53 @@ void Drawable::setCustomSoundAmbientInfo(const OpaqueRefElement4 &customAmbientI
 // FUNCTION: BFME2 0x0027B47F size=1558 name=?calcPhysicsXformHugeFourLegs@Drawable@@QAEXPBVLocomotor@@AAUPhysicsXformInfo@1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027BA95 size=208 name=?calcPhysicsXform@Drawable@@QAE_NAAUPhysicsXformInfo@1@@Z evidence=N:ledger tier=A
+Bool Drawable::calcPhysicsXform(PhysicsXformInfo &info)
+{
+	const Object *obj = getObject();
+	const AIUpdateInterface *ai = obj ? obj->getAIUpdateInterface() : NULL;
+	Bool hasPhysicsXform = false;
+	if (ai)
+	{
+		const Locomotor *locomotor = ai->m_curLocomotor;
+		if (locomotor)
+		{
+			Int curFrame = TheGameClient->getFrame();
+			if (locomotor->m_unk0xAC != curFrame)
+			{
+				getObject()->getCurrentLocomotor()->m_unk0xAC = curFrame;
+				switch (locomotor->m_template->m_appearance)
+				{
+					case 1:
+						calcPhysicsXformWheels(locomotor, info);
+						hasPhysicsXform = true;
+						break;
+					case 2:
+					case 3:
+						calcPhysicsXformTreads(locomotor, info);
+						hasPhysicsXform = true;
+						break;
+					case 4:
+						calcPhysicsXformHugeFourLegs(locomotor, info);
+						hasPhysicsXform = true;
+						break;
+					case 5:
+						rva00270B0F(locomotor, info);
+						hasPhysicsXform = true;
+						break;
+					case 8:
+						calcPhysicsXformWheels(locomotor, info);
+						hasPhysicsXform = true;
+						break;
+					case 9:
+						rva00272FB6(locomotor, info);
+						hasPhysicsXform = true;
+						break;
+				}
+			}
+		}
+	}
+	return hasPhysicsXform;
+}
 
 // FUNCTION: BFME2 0x0027BB65 size=875 name=?applyPhysicsXform@Drawable@@QAEXPAVMatrix3D@@@Z evidence=N:ledger tier=A
 
