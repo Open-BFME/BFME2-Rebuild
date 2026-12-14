@@ -7,6 +7,8 @@ slot: the hybrid image's first in-game crash (`Object::getProductionUpdateInterf
 no-argument overload) was exactly that.
 """
 
+from collections import Counter
+
 _SIZE = {c: 4 for c in "CDEFGHIJKM"}
 _SIZE.update({"N": 8, "O": 8})
 _CONV = {"A": "cdecl", "B": "cdecl", "E": "thiscall", "F": "thiscall", "G": "stdcall", "H": "stdcall",
@@ -247,20 +249,6 @@ def signature(name):
     return conv, ret, [sz if isinstance(sz, int) else None for sz, _ in params]
 
 
-def _popped(conv, params):
-    if conv == "cdecl":
-        return 0
-    if conv == "fastcall":
-        regs, rest = 2, 0
-        for sz, reg_ok in params:
-            if regs and reg_ok:
-                regs -= 1
-            else:
-                rest += sz
-        return rest
-    return sum(sz for sz, _ in params)
-
-
 def _fastcall_placement(params):
     """For each parameter, True if assigned to ECX/EDX, False if placed on the stack."""
     regs, out = 2, []
@@ -298,29 +286,74 @@ def _returns_compatible(ra, rb, evidence):
     return True
 
 
+def _abi_layout(conv, params):
+    """Return (reg_count, stack_slots, callee_pops) for an x86 MSVC signature."""
+    if conv == "thiscall":
+        return 1, [sz for sz, _ in params], True
+    if conv == "cdecl":
+        return 0, [sz for sz, _ in params], False
+    if conv == "stdcall":
+        return 0, [sz for sz, _ in params], True
+    if conv == "fastcall":
+        regs, stack = 0, []
+        for sz, reg_ok in params:
+            if regs < 2 and reg_ok:
+                regs += 1
+            else:
+                stack.append(sz)
+        return regs, stack, True
+    return None
+
+
 def _params_compatible_rva(conv_a, pa, conv_b, pb):
     if conv_a == "fastcall" and conv_b == "fastcall":
         if _fastcall_placement(pa) != _fastcall_placement(pb):
             return False
-    udts_a = sorted(sz for sz, _ in pa if isinstance(sz, str))
-    udts_b = sorted(sz for sz, _ in pb if isinstance(sz, str))
-    if udts_a != udts_b:
+    la, lb = _abi_layout(conv_a, pa), _abi_layout(conv_b, pb)
+    if la is None or lb is None:
         return True
-    if udts_a and (conv_a == "cdecl") != (conv_b == "cdecl"):
+    regs_a, stack_a, pops_a = la
+    regs_b, stack_b, pops_b = lb
+    if "fastcall" in (conv_a, conv_b) and regs_a != regs_b:
         return False
-    known_a = [(sz, ok) for sz, ok in pa if isinstance(sz, int)]
-    known_b = [(sz, ok) for sz, ok in pb if isinstance(sz, int)]
-    return _popped(conv_a, known_a) == _popped(conv_b, known_b)
+    if pops_a != pops_b:
+        return not stack_a and not stack_b
+    for x, y in zip(stack_a, stack_b):
+        if isinstance(x, int) and isinstance(y, int):
+            if x != y:
+                return False
+        else:
+            break
+    if not pops_a:
+        return len(stack_a) >= len(stack_b)
+    for x, y in zip(reversed(stack_a), reversed(stack_b)):
+        if isinstance(x, int) and isinstance(y, int):
+            if x != y:
+                return False
+        else:
+            break
+    udts_a = Counter(sz for sz in stack_a if isinstance(sz, str))
+    udts_b = Counter(sz for sz in stack_b if isinstance(sz, str))
+    rem_a, rem_b = udts_a - udts_b, udts_b - udts_a
+    if not rem_a and not rem_b:
+        return stack_a == stack_b
+    known_a = sum(sz for sz in stack_a if isinstance(sz, int))
+    known_b = sum(sz for sz in stack_b if isinstance(sz, int))
+    if not rem_a and known_a < known_b + 4 * sum(rem_b.values()):
+        return False
+    if not rem_b and known_b < known_a + 4 * sum(rem_a.values()):
+        return False
+    return True
 
 
 def compatible(name, target, evidence):
     """Whether calls made through `name` are ABI-safe against `target`'s body. evidence "rva" (both names are the
     original program's names of one address) or "rebind" (an input that cites the original's call to the target):
     the address ties them, so differing unknown aggregate sizes are accepted while any proven difference in
-    callee-popped bytes, fastcall register placement, or incompatible return register is refused.
-    evidence "name": nothing but the spelling ties them, so both signatures must be fully known and agree on
-    convention, exact parameter register/stack layout, and return kind. A name that is not a decorated function
-    (data, C names) is not judged here."""
+    register count, callee-popped bytes, stack slot widths, fastcall register placement, or incompatible return
+    register is refused. evidence "name": nothing but the spelling ties them, so both signatures must be fully known
+    and agree on convention, exact parameter register/stack layout, and return kind. A name that is not a decorated
+    function (data, C names) is not judged here."""
     a, b = _signature_detail(name), _signature_detail(target)
     if evidence in ("rva", "rebind"):
         if a is None or b is None:
@@ -329,7 +362,9 @@ def compatible(name, target, evidence):
             return False
         hidden = [r.startswith("class:") for r in (a[1], b[1])]
         if any(hidden) and a[1] != b[1]:
-            return True
+            va = [a[2], [(4, True)] + a[2]] if hidden[0] else [a[2]]
+            vb = [b[2], [(4, True)] + b[2]] if hidden[1] else [b[2]]
+            return any(_params_compatible_rva(a[0], pa, b[0], pb) for pa in va for pb in vb)
         return _params_compatible_rva(a[0], a[2], b[0], b[2])
     if a is None and b is None:
         return True

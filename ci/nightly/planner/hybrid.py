@@ -546,10 +546,25 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
     final_refs = set(main.needed)
     for o_ in order:
         if o_ != "<bridges>" and o_ in idx:
-            final_refs.update(idx[o_].get("undefs", ()))
-            final_refs.update(idx[o_].get("include", ()))
-            for _a, b_ in idx[o_].get("alt", ()):
+            s_ = idx[o_]
+            final_refs.update(s_.get("undefs", ()))
+            final_refs.update(s_.get("include", ()))
+            for w_, a_ in s_.get("weak", {}).items():
+                final_refs.add(w_)
+                if a_:
+                    final_refs.add(a_)
+            for _a, b_ in s_.get("alt", ()):
                 final_refs.add(b_)
+    for k_, v_ in bridges.items():
+        if k_ not in rebinds_unres:
+            final_refs.add(v_)
+    queue = list(final_refs)
+    while queue:
+        cur = queue.pop()
+        tgt = bridges.get(cur)
+        if tgt and tgt not in final_refs:
+            final_refs.add(tgt)
+            queue.append(tgt)
     for n_ in sorted(rebinds_unres):
         if n_ not in final_refs:
             bridges.pop(n_, None)

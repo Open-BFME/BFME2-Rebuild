@@ -1182,6 +1182,20 @@ class TestAbi(unittest.TestCase):
         for ev in ("name", "rva", "rebind"):
             self.assertFalse(abi.compatible("?f@C@@QAEXUBig@@@Z", "?f@C@@QAEXUBig@@H@Z", ev), ev)
             self.assertFalse(abi.compatible("?f@@YAXUBig@@@Z", "?f@@YGXUBig@@@Z", ev), ev)
+        # R4 P1 #1: cross-convention register mismatches (cdecl vs fastcall, thiscall vs fastcall member)
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YAXH@Z", "?f@@YIXH@Z", ev), ev)
+            self.assertFalse(abi.compatible("?f@C@@QAEXXZ", "?f@C@@QAIXH@Z", ev), ev)
+        # R4 P1 #2: fastcall stack slot widths swapped (double/float vs float/double)
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YIXHNM@Z", "?f@@YIXHMN@Z", ev), ev)
+        # R4 P1 #3: partial aggregate cancellation (extra UDT or cdecl-vs-stdcall different UDTs)
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@C@@QAEXUBig@@@Z", "?f@C@@QAEXUBig@@USmall@@@Z", ev), ev)
+            self.assertFalse(abi.compatible("?f@@YAXUBig@@@Z", "?f@@YGXUSmall@@@Z", ev), ev)
+        # Hidden sret bound: sret-sized difference (+4) allowed on rva/rebind, gross mismatch refused
+        self.assertTrue(abi.compatible("?f@C@@QAE?AUBig@@XZ", "?f@C@@QAEPAXPAX@Z", "rva"))
+        self.assertFalse(abi.compatible("?f@C@@QAE?AUBig@@HHH@Z", "?f@C@@QAEHXZ", "rva"))
         # P2: const-qualified array reference parses cleanly
         self.assertEqual(abi.signature("?arr@@YAXABY01H@Z"), ("cdecl", "void", [4]))
         self.assertTrue(abi.compatible("?arr@@YAXABY01H@Z", "?arr@@YAXAAY01H@Z", "name"))
@@ -1263,6 +1277,43 @@ class TestAbi(unittest.TestCase):
                     os.environ.pop("APPDATA", None)
                 else:
                     os.environ["APPDATA"] = old_appdata
+
+    def test_weak_only_reference_preserves_rebind_bridge(self):
+        import importlib, types
+        planner_dir = str(NIGHTLY / "planner")
+        if planner_dir not in sys.path:
+            sys.path.insert(0, planner_dir)
+        obj_a = {"secs": {}, "defs": {"_real_target": [False, "code", 16, ".text", 1]},
+                 "undefs": [], "weak": {"_weak_alias": "_absent"}, "refs": {}, "include": [], "alt": []}
+        main = types.SimpleNamespace(
+            order=["base_a.obj"], objects={"base_a.obj": obj_a}, needed=[],
+            rva_names={}, name_rvas={},
+        )
+        rb = types.SimpleNamespace(tu_rows={}, rva_rows={}, name_rvas={})
+        with tempfile.TemporaryDirectory() as tmp:
+            rbf = Path(tmp) / "rebinds.json"
+            rbf.write_text(json.dumps({"_weak_alias": {"to": "_real_target"},
+                                       "_unused_alias": {"to": "_real_target"}}))
+            env = {
+                "NIGHTLY_WORK": str(NIGHTLY),
+                "NIGHTLY_GIT_DIR": tmp,
+                "NIGHTLY_BASELINE": tmp,
+                "NIGHTLY_VC_ROOT": tmp,
+                "NIGHTLY_REBINDS_FILE": str(rbf),
+            }
+            with mock.patch.dict(os.environ, env), mock.patch.dict(sys.modules):
+                sys.modules.pop("hybrid", None)
+                hybrid = importlib.import_module("hybrid")
+                resolve = importlib.import_module("resolve")
+                res = hybrid.plan(main, rb, [], {}, set(), set(), rounds=4)
+        self.assertEqual(res["bridges"].get("_weak_alias"), "_real_target")
+        self.assertNotIn("_unused_alias", res["bridges"])
+        self.assertIn("_unused_alias", res["rebinds_skipped"])
+        idx = dict(res["index"])
+        idx["<bridges>"] = {"secs": {}, "defs": {}, "undefs": [], "weak": {}, "refs": {}, "include": [],
+                            "alt": sorted(res["bridges"].items())}
+        r2 = resolve.resolve(res["order"] + ["<bridges>"], idx, extra_needed=[])
+        self.assertEqual(r2["unresolved"], {})
 
 
 if __name__ == "__main__":
