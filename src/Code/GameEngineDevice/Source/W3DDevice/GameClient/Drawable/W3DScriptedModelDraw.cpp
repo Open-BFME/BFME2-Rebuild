@@ -1200,6 +1200,11 @@ const char *DelayedLuaEventList::GetSnapshotName() const
 // FUNCTION: BFME2 0x000B6E28 size=50 name=?rva000B6E28@Rva000B4B23@@QAE?AVAsciiString@@ABVModelConditionFlags@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000B6E5A size=68 name=?Rva000B6E5A_ParseLowercasedString@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
+void parseLowercasedString(INI *ini, char **fields, AsciiString *store, const FieldParse *userData)
+{
+	store->set(ini->getNextAsciiString());
+	store->toLower();
+}
 
 // FUNCTION: BFME2 0x000B6E9E size=32 name=?Rva000B6E9E_ParseTurretArtAngle@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
 void parseTurretArtAngle(INI *ini, char **fields, char *store, const FieldParse *userData)
