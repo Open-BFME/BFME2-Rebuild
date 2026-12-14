@@ -1202,6 +1202,11 @@ class TestAbi(unittest.TestCase):
             self.assertFalse(abi.compatible("?f@@YAXUBig@@H@Z", "?f@@YAXUBig@@N@Z", ev), ev)
             self.assertFalse(abi.compatible("?f@@YAXUA@@UB@@H@Z", "?f@@YAXUB@@UA@@N@Z", ev), ev)
             self.assertFalse(abi.compatible("?f@@YAXHH@Z", "?f@@YAXUBig@@N@Z", ev), ev)
+        # R6 P1/P2: mixed two-sided GCD, non-positional symbolic offset collision, large-remainder exact DP
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YGXUA@@0@Z", "?f@@YGXUB@@0H@Z", ev), ev)
+            self.assertFalse(abi.compatible("?f@@YAXUA@@HHHH@Z", "?f@@YAXNUA@@N@Z", ev), ev)
+        self.assertFalse(abi._udt_sum_feasible([100, 101], 17200))
         # Hidden sret bound: sret-sized difference (+4) allowed on rva/rebind, gross mismatch refused
         self.assertTrue(abi.compatible("?f@C@@QAE?AUBig@@XZ", "?f@C@@QAEPAXPAX@Z", "rva"))
         self.assertFalse(abi.compatible("?f@C@@QAE?AUBig@@HHH@Z", "?f@C@@QAEHXZ", "rva"))

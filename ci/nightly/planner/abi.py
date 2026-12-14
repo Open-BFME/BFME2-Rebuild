@@ -307,26 +307,29 @@ def _abi_layout(conv, params):
 
 
 def _aligned_slots_ok(sa, sb):
-    """Compare stack slots wherever cumulative byte offsets are provably identical."""
-    off_a = off_b = 0
-    ua, ub = Counter(), Counter()
-    for x, y in zip(sa, sb):
-        if off_a == off_b and ua == ub:
-            if isinstance(x, int) and isinstance(y, int) and x != y:
-                return False
+    """Compare stack slots wherever symbolic byte offsets (UDT multiset, known bytes) coincide."""
+    slots_a = {}
+    off, u = 0, Counter()
+    for x in sa:
         if isinstance(x, int):
-            off_a += x
+            slots_a[(tuple(sorted(u.items())), off)] = x
+            off += x
         else:
-            ua[x] += 1
+            u[x] += 1
+    off, u = 0, Counter()
+    for y in sb:
         if isinstance(y, int):
-            off_b += y
+            prev = slots_a.get((tuple(sorted(u.items())), off))
+            if prev is not None and prev != y:
+                return False
+            off += y
         else:
-            ub[y] += 1
+            u[y] += 1
     return True
 
 
 def _udt_sum_feasible(counts, diff):
-    """Whether positive 4-byte-aligned sizes for `counts` can sum to exactly `diff` bytes."""
+    """Exact feasibility: whether positive 4-byte-aligned sizes for `counts` can sum to `diff` bytes."""
     if diff <= 0 or diff % 4 != 0:
         return False
     rem = diff // 4 - sum(counts)
@@ -334,8 +337,8 @@ def _udt_sum_feasible(counts, diff):
         return False
     if rem == 0:
         return True
-    if rem > 4096:
-        return rem % math.gcd(*counts) == 0
+    if rem % math.gcd(*counts) != 0 or rem > 100000:
+        return False
     dp = 1
     mask = (1 << (rem + 1)) - 1
     for c in set(counts):
@@ -380,6 +383,10 @@ def _params_compatible_rva(conv_a, pa, conv_b, pb):
         return False
     if not rem_b and not _udt_sum_feasible(rem_a.values(), known_b - known_a):
         return False
+    if rem_a and rem_b:
+        g = math.gcd(*(list(rem_a.values()) + list(rem_b.values())))
+        if (known_b - known_a) % (4 * g) != 0:
+            return False
     return True
 
 
