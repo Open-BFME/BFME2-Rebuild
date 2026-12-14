@@ -441,7 +441,7 @@ class NightlyParityTests(Base):
             "/work/u/_temp/bfme-nightly-abc/batch-16/include/Common/AsciiString.h": h,
             "/work/u/_temp/bfme-nightly-abc/batch-0/src/Code/a.inl": h,
             "/opt/boat-compiler/tools/vc/Vc7/include/stdio.h": h,
-            "C:\\batch-1\\include\\x.h": h, "/tmp/batch-x/include/y.h": h}}))
+            "/tmp/batch-x/include/y.h": h}}))
         self.assertEqual(parity.receipt_includes(path, "src/a.cpp"), {"include/Common/AsciiString.h", "src/Code/a.inl"})
         path.write_text("[]")
         self.assertIsNone(parity.receipt_includes(path, "src/a.cpp"))
@@ -584,6 +584,8 @@ class NightlyParityTests(Base):
         self.assertEqual(read({"/opt/vc/include/stdio.h": "0" * 64}), set())
         for headers in ("text", 7, None, True, {inside: 1}, {inside: ""}, {inside: None}, {"": "0" * 64},
                         {"junk": "junk"}, {"junk": "0" * 64}, {inside: "not-a-sha256"}, [" "], ["junk"],
+                        ["/x/batch-1/include/./h.h"], ["/x/batch-1/include/../h.h"], ["/x/batch-1//include/h.h"],
+                        ["C:\\x\\batch-1\\include\\h.h"], ["/x/batch-1/include/h\u0085.h"],
                         [inside, 3], [""], [[inside]], {inside: {"sha256": "0"}}):
             self.assertIsNone(read(headers), headers)
         # empty: trusted only when the source is known to hold no preprocessor directive at all
