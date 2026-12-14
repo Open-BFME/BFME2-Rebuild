@@ -1,5 +1,9 @@
 // cl: /O1
+// dxsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <d3dx9effect.h>
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/LivingWorld.h"
 #include "GameClient/W3DWater.h"
 #include "WWLib/WordVector.h"
 #include "WWMath/SphereClass.h"
@@ -93,10 +97,31 @@ void WaterRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
 // FUNCTION: BFME2 0x0007FFED size=233 name=?ResolveBindings@WaterDrawFXShaderParameterSourceNamespace@@UAEXPBD0PAVFXShaderParameterBinder@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000800D6 size=36 name=?Rva000800D6BlendUsingTerrainAlpha@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
+void Rva000800D6BlendUsingTerrainAlpha(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	if (TheLivingWorld && TheLivingWorld->isActive())
+		effect->SetBool(parameter, FALSE);
+	else
+		effect->SetBool(parameter, TRUE);
+}
 
 // FUNCTION: BFME2 0x000800FA size=55 name=?Rva000800FATransparentWaterDepth@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
+void Rva000800FATransparentWaterDepth(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	if (TheTerrainRenderObject)
+		effect->SetFloat(parameter, TheTerrainRenderObject->getTransparentWaterDepth());
+	else
+		effect->SetFloat(parameter, 0.0f);
+}
 
 // FUNCTION: BFME2 0x00080131 size=55 name=?Rva00080131MinWaterOpacity@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
+void Rva00080131MinWaterOpacity(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	if (TheTerrainRenderObject)
+		effect->SetFloat(parameter, TheTerrainRenderObject->getMinWaterOpacity());
+	else
+		effect->SetFloat(parameter, 0.0f);
+}
 
 // FUNCTION: BFME2 0x00080168 size=185 name=?Rva00080168ReflectionTexture@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
 
@@ -139,6 +164,13 @@ void WaterRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
 // FUNCTION: BFME2 0x00081242 size=159 name=?Rva00081242Bases03X2@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000812E1 size=67 name=?Rva000812E1Scale@@YAXPAM@Z evidence=?:placeholder tier=A
+void Rva000812E1Scale(float *vec)
+{
+	vec[0] *= 1.6f;
+	vec[1] *= 1.6f;
+	vec[2] *= 1.6f;
+	vec[3] *= 1.6f;
+}
 
 // FUNCTION: BFME2 0x00081324 size=217 name=?Rva00081324Bases03Y2@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
 
