@@ -398,8 +398,18 @@ bool Rva003336ADGet(bool flag, const char *name)
 }
 
 // FUNCTION: BFME2 0x00333722 size=25 name=?CurDrawableHideModule@@YAHPAX@Z evidence=N:ledger
+int CurDrawableHideModule(void *state)
+{
+	Rva003336ADGet(true, lua_tostring(static_cast<lua_State *>(state), 1));
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0033373B size=25 name=?CurDrawableShowModule@@YAHPAX@Z evidence=N:ledger
+int CurDrawableShowModule(void *state)
+{
+	Rva003336ADGet(false, lua_tostring(static_cast<lua_State *>(state), 1));
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00333754 size=108 name=?CurDrawablePrevAnimationState@@YAHPAUlua_State@@@Z evidence=N:ledger
 int CurDrawablePrevAnimationState(lua_State *state)
