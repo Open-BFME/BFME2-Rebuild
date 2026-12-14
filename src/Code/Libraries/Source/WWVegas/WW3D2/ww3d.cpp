@@ -23,6 +23,8 @@
 #include "WW3D2/StaticSortListClass.h"
 #include "WW3D2/RenderInfoClass.h"
 #include "WW3D2/SortingRendererClass.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/statistics.h"
 #include "WW3D2/CameraClass.h"
 #include "WW3D2/FXShaderRenderer.h"
@@ -34,6 +36,12 @@
 // The render window handle (the data ledger's g_WW3D_Hwnd, 0x009EC408).
 void *g_WW3D_Hwnd = 0;	// .bss 0x009EC408, this unit (data_rows C: only WW3D code reads it)
 int getTextureBitDepth(void);
+
+// Zero Hour's per-frame texture loader pump; retail keeps only an empty stub taking a flag.
+namespace TextureLoader
+{
+	void Update(bool);
+}
 
 // WW3D's statics in retail address order (each on the standalone link's unresolved list).
 // .data 0x00DB5F7C..9C, values from game.dat:
@@ -562,6 +570,57 @@ bool WW3D::Shutdown(void)
 }
 
 // FUNCTION: BFME2 0x00118170 size=294 name=?Begin_Render@WW3D@@SA_N_N0ABVVector3@@M@Z evidence=N:ledger tier=B hypothesis:K
+bool WW3D::Begin_Render(bool clear, bool clearz, const Vector3 &color, float dest_alpha)
+{
+	if (!IsInitted) {
+		return true;
+	}
+	if (IsRendering) {
+		return false;
+	}
+
+	HRESULT hr;
+	if (DXWrapper::_Get_D3D_Device8() && (hr = DXWrapper::_Get_D3D_Device8()->TestCooperativeLevel()) != D3D_OK) {
+		// A lost device renders nothing until it comes back; a device that needs a reset gets one first.
+		if (hr == D3DERR_DEVICELOST) {
+			return false;
+		}
+		if (hr == D3DERR_DEVICENOTRESET) {
+			DXWrapper::Reset_Device();
+		}
+		return false;
+	}
+
+	DynamicVBAccessClass::_Reset(true);
+	DynamicIBAccessClass::_Reset(true);
+	TextureLoader::Update(true);
+
+	if (IsCapturing && (!PauseRecord || RecordNextFrame)) {
+		Update_Movie_Capture();
+		RecordNextFrame = false;
+	}
+
+	IsRendering = true;
+
+	// Clearing covers the whole render target, so widen the viewport first.
+	if (clear || clearz) {
+		D3DVIEWPORT9 vp;
+		int width, height, bits;
+		bool windowed;
+		DXWrapper::Get_Render_Target_Resolution(width, height, bits, windowed);
+		vp.X = 0;
+		vp.Y = 0;
+		vp.Width = width;
+		vp.Height = height;
+		vp.MinZ = 0.0f;
+		vp.MaxZ = 1.0f;
+		DXWrapper::Set_Viewport(&vp);
+		DXWrapper::Clear(clear, clearz, clearz, color, dest_alpha);
+	}
+
+	DXWrapper::Begin_Scene_Inner();
+	return true;
+}
 
 // FUNCTION: BFME2 0x001182A0 size=399 name=?Rva001182A0@@YA_NPAXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:Z
 
