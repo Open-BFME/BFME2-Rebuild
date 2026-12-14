@@ -20,6 +20,7 @@ enum { MAX_HW_PROVIDERS = 64, PROVIDER_ERROR = 0xFFFFFFFF };
 
 struct AudioAreaCorner
 {
+	AudioAreaCorner();
 	bool operator==(const AudioAreaCorner &that) const;
 	bool operator!=(const AudioAreaCorner &that) const;
 	Coord3D m_position;
@@ -29,6 +30,8 @@ struct AudioAreaCorner
 class ScreenToTerrainSet
 {
 public:
+	ScreenToTerrainSet();
+	~ScreenToTerrainSet();
 	bool isSameAs(ScreenToTerrainSet &other);
 	AudioAreaCorner m_points[5];
 };
