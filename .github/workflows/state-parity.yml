@@ -1,20 +1,29 @@
 name: Check main state against a fresh measurement
 
-# Every night, measure a rotating sample of about 32 source files of the main commit the
-# `state` branch describes, with nothing carried over, and require each result to equal the
-# published record (one compiler runner; every file is covered once in 102 nights). Started
-# by hand with `full`, measure every source file (about 51 compiler runners) and require the
-# whole result to equal the published state byte for byte. Any difference opens the alarm
-# issue "Incremental state differs from a full recompute". Uses the same tools as every push
-# (ci/managed-state/). Only the measuring job needs the compiler image.
+# Every night, on a standard runner with no compiler job: take the verdicts the nightly build
+# (nightly.yml) already measured for every source file of one main commit, with nothing carried
+# over, and require each file's verdict to equal its record on the `state` branch. A state of
+# exactly that commit compares every file; otherwise the nearest states before and after it
+# are used and a file is compared only when nothing that can change its verdict differs
+# (ci/state/parity.py, compare-nightly). Started by hand with `sample`, measure a rotating
+# sample of about 32 source files of the commit the `state` branch describes on one compiler
+# runner. Started by hand with `full`, measure every source file (about 51 compiler runners)
+# and require the whole result to equal the published state byte for byte. Any difference
+# opens the alarm issue "Incremental state differs from a full recompute". The measuring modes
+# use the same tools as every push (ci/managed-state/). Only the measuring job needs the
+# compiler image, and it runs only when started by hand.
 
 on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
+      sample:
+        description: 'Measure a rotating sample of about 32 source files on one compiler runner instead of reading the nightly'
+        type: boolean
+        default: false
       full:
-        description: 'Measure every source file (about 51 compiler runners) instead of the nightly sample'
+        description: 'Measure every source file (about 51 compiler runners) instead of reading the nightly'
         type: boolean
         default: false
 
@@ -38,9 +47,21 @@ jobs:
       sha: '${{ steps.target.outputs.sha }}'
       tree: '${{ steps.tree.outputs.tree }}'
       batches: '${{ steps.plan.outputs.batches }}'
-      mode: '${{ steps.plan.outputs.mode }}'
+      mode: '${{ steps.mode.outputs.mode }}'
     steps:
+      - name: Choose the mode
+        id: mode
+        shell: bash
+        env:
+          FULL: '${{ inputs.full }}'
+          SAMPLE: '${{ inputs.sample }}'
+        run: |
+          set -euo pipefail
+          if [ "$FULL" = "true" ]; then mode=full; elif [ "$SAMPLE" = "true" ]; then mode=sample; else mode=nightly; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Parity mode: $mode"
       - name: Check out the tools from main
+        if: steps.mode.outputs.mode != 'nightly'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: '${{ github.sha }}'
@@ -50,6 +71,7 @@ jobs:
             ci/state
             ci/managed-state
       - name: Read the main commit the state branch describes
+        if: steps.mode.outputs.mode != 'nightly'
         id: target
         shell: bash
         env:
@@ -59,12 +81,14 @@ jobs:
           (cd tools-main/ci/state && sha256sum -c --quiet bundle.sha256) || { echo "::error::expected ci/state to match its bundle.sha256, found a difference"; exit 1; }
           python3 -B tools-main/ci/state/parity.py target
       - name: Check out that commit
+        if: steps.mode.outputs.mode != 'nightly'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: '${{ steps.target.outputs.sha }}'
           path: at-main
           persist-credentials: false
       - name: Read its tree
+        if: steps.mode.outputs.mode != 'nightly'
         id: tree
         shell: bash
         working-directory: at-main
@@ -75,12 +99,13 @@ jobs:
           tree=$(git rev-parse --verify "$SHA^{tree}") || { echo "::error::expected main commit $SHA, found it missing"; exit 1; }
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
       - name: Plan the sample or the full measurement
+        if: steps.mode.outputs.mode != 'nightly'
         id: plan
         shell: bash
         working-directory: at-main
         env:
           TARGET: '${{ steps.target.outputs.sha }}'
-          FULL: '${{ inputs.full }}'
+          MODE: '${{ steps.mode.outputs.mode }}'
           STATE_BUDGET: '${{ vars.BFME_STATE_BUDGET_JOBS }}'
           STATE_SEED_BUDGET: '${{ vars.BFME_STATE_SEED_BUDGET_JOBS || ''64'' }}'
         run: |
@@ -88,28 +113,89 @@ jobs:
           (cd ci/managed-state && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           mkdir "$RUNNER_TEMP/state-plan"
-          if [ "$FULL" = "true" ]; then
-            echo "mode=full" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = "full" ]; then
             BFME_STATE_SEED=true GITHUB_SHA="$TARGET" python3 -B ci/managed-state/state_workflow.py plan "$RUNNER_TEMP/state-plan/state-plan.json"
             if [ ! -f "$RUNNER_TEMP/state-plan/state-plan.json" ]; then
               echo "::error::expected full parity state plan, found none"
               exit 1
             fi
           else
-            echo "mode=sample" >> "$GITHUB_OUTPUT"
             python3 -B ../tools-main/ci/state/parity.py sample-plan --checkout . --main "$TARGET" \
               --day "$(date -u +%F)" --out "$RUNNER_TEMP/state-plan/state-plan.json"
             echo "batches=[0]" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.mode.outputs.mode != 'nightly'
         with:
           name: bfme-parity-plan-${{ github.run_attempt }}
           path: '${{ runner.temp }}/state-plan'
           retention-days: 2
           if-no-files-found: error
 
+  nightly:
+    needs: target
+    if: needs.target.outputs.mode == 'nightly'
+    name: Compare the nightly's fresh verdicts with the published state
+    runs-on: '${{ vars.BFME_STATE_PUBLISH_RUNNER || ''ubuntu-24.04'' }}'
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      result: '${{ steps.compare.outputs.result }}'
+      sha: '${{ steps.run.outputs.sha }}'
+      compared: '${{ steps.compare.outputs.compared }}'
+      files: '${{ steps.compare.outputs.files }}'
+    steps:
+      - name: Check out main's history (commits and trees only) and the comparison tool
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ github.sha }}'
+          fetch-depth: 0
+          filter: 'blob:none'
+          persist-credentials: false
+          sparse-checkout: |
+            ci/state
+            ci/managed-state
+      - name: Find the newest nightly run that still keeps its compile shards
+        id: run
+        shell: bash
+        env:
+          READ_TOKEN: '${{ github.token }}'
+        run: |
+          set -euo pipefail
+          (cd ci/state && sha256sum -c --quiet bundle.sha256) || { echo "::error::expected ci/state to match its bundle.sha256, found a difference"; exit 1; }
+          (cd ci/managed-state && sha256sum -c --quiet bundle.sha256) || { echo "::error::expected ci/managed-state to match its bundle.sha256, found a difference"; exit 1; }
+          python3 -B ci/state/parity.py nightly-run
+      - name: Read that run's compile shards
+        if: steps.run.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: nightly-shard-[0-9]*-a*
+          path: '${{ runner.temp }}/nightly-shards'
+          run-id: '${{ steps.run.outputs.run_id }}'
+          github-token: '${{ github.token }}'
+      - name: Require every comparable file to equal the published state
+        id: compare
+        shell: bash
+        env:
+          READ_TOKEN: '${{ github.token }}'
+          FOUND: '${{ steps.run.outputs.found }}'
+          ATTEMPT: '${{ steps.run.outputs.attempt }}'
+        run: |
+          set -euo pipefail
+          if [ "$FOUND" != "true" ]; then
+            echo "Inconclusive: no completed nightly run on main still keeps its compile shards."
+            echo "result=inconclusive" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -B ci/state/parity.py compare-nightly --shards "$RUNNER_TEMP/nightly-shards" \
+            --attempt "$ATTEMPT" --checkout . --report "$RUNNER_TEMP/parity.txt"
+
   measure:
     needs: target
+    if: needs.target.outputs.mode != 'nightly'
     name: Measure batch ${{ matrix.batch }}
     runs-on: boat-small/from=bfme2-compiler-v1
     timeout-minutes: 40
@@ -248,7 +334,7 @@ jobs:
           fi
 
   alarms:
-    needs: [target, measure, compare]
+    needs: [target, nightly, measure, compare]
     if: always() && github.ref == 'refs/heads/main' && needs.target.result != 'skipped'
     name: Open or close the parity alarm
     runs-on: '${{ vars.BFME_STATE_PUBLISH_RUNNER || ''ubuntu-24.04'' }}'
@@ -266,18 +352,20 @@ jobs:
         shell: bash
         env:
           ALARM_TOKEN: '${{ github.token }}'
-          RESULT: '${{ needs.compare.outputs.result }}'
+          RESULT: '${{ needs.compare.outputs.result || needs.nightly.outputs.result }}'
           MODE: '${{ needs.target.outputs.mode }}'
-          JOBS: 'target=${{ needs.target.result }} measure=${{ needs.measure.result }} compare=${{ needs.compare.result }}'
-          TARGET: '${{ needs.target.outputs.sha }}'
+          JOBS: 'target=${{ needs.target.result }} nightly=${{ needs.nightly.result }} measure=${{ needs.measure.result }} compare=${{ needs.compare.result }}'
+          TARGET: '${{ needs.target.outputs.sha || needs.nightly.outputs.sha }}'
+          COVERED: '${{ needs.nightly.outputs.compared }} of ${{ needs.nightly.outputs.files }}'
           RUN_URL: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
         run: |
           set -euo pipefail
           (cd ci/alarms && sha256sum -c --quiet bundle.sha256) || { echo "::error::expected ci/alarms to match its bundle.sha256, found a difference"; exit 1; }
           echo "Parity (${MODE:-unknown}): result=${RESULT:-none} jobs: $JOBS"
+          if [ "${MODE:-}" = nightly ]; then echo "Files compared with the nightly's fresh verdicts: $COVERED"; fi
           case "$RESULT" in
             equal) python3 -B ci/alarms/alarm.py clear state-parity --run-url "$RUN_URL" ;;
-            inconclusive) echo "No comparable published state for $TARGET; the alarm is left as it is." ;;
+            inconclusive) echo "No comparable published state for ${TARGET:-the nightly}; the alarm is left as it is." ;;
             differs) python3 -B ci/alarms/alarm.py raise state-parity --run-url "$RUN_URL" \
                        --detail "Expected the fresh ${MODE:-} measurement of main $TARGET to equal the state branch, found differences. The run log lists the first files." ;;
             *) python3 -B ci/alarms/alarm.py raise state-parity --run-url "$RUN_URL" \

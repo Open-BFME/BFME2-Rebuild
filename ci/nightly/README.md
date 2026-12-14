@@ -9,7 +9,21 @@ plays exactly as the original does?** It runs in three parts.
    the original is a candidate. Each job has a 40-minute deadline and records its machine's CPU count, model, busy
    and hypervisor-taken (steal) time, so a slow night shows whether a machine was slow or starved. The full source
    projection the compiler receives is built once per job, not once per batch of 8 files. The sealed compiler takes
-   one request at a time, and each batch logs its compiler and comparison seconds.
+   one request at a time, and each batch logs its compiler and comparison seconds. The three ledger files under
+   `config/` (about 160 MB) are written once per job into a read-only folder and hard-linked into every batch, and
+   the judge reads and checks them once per job (`compile_main.share_config`); `shard.json` counts both under
+   `config`. Each `judge.jsonl` row also keeps the judge's percent and proof fields, and `shard.json` the checker,
+   which the state parity check (`ci/state/parity.py compare-nightly`) compares with the `state` branch.
+
+   **Hybrid link from public inputs** (same workflow, one standard runner, after the compile jobs). Links the same
+   hybrid image as part 2 with no game file: the compile shards, the public link base (release
+   `hybrid-link-ref-a4df5d39b2`, downloaded without a token, its archive SHA-256 pinned in `hybrid_link.py` and every
+   file checked against its own `MANIFEST.sha256`) and the verified VC++ 7.1 `link.exe` under Wine
+   (`local.py link`, see [LOCAL.md](LOCAL.md)). The result is published every night as `hybrid_link` in
+   `latest.json` and as a row of the summary: `linked` (an image, 0 unresolved, 0 duplicate names, 0 blocking size
+   findings), `refused` (the plan, the link or the size check stopped: a link regression, with the reason) or
+   `not measured` (a download did not arrive, a compile shard is missing, or `link.exe` did not run to a verdict).
+   It never changes the night's result or an alarm, and the image itself is not uploaded.
 2. **Link, check and play** (a separate private repository, two hours later, one machine that holds the game). The link
    planner starts from the original program's own object files and substitutes every candidate file it can link
    safely. It links that image without forcing unresolved names, checks the size of every data object, and plays

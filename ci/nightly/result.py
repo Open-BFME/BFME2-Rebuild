@@ -1,11 +1,13 @@
 """Assemble nightly.json, the job summary and the alarm decisions from the stage outputs.
 
-  python3 -B ci/nightly/result.py SHARDS_DIR STAGE2_DIR OUT_DIR --compile-job RESULT --game-job RESULT --game-live true|false|external [--jobs JOBS.json]
+  python3 -B ci/nightly/result.py SHARDS_DIR STAGE2_DIR OUT_DIR --compile-job RESULT --game-job RESULT --game-live true|false|external [--jobs JOBS.json] [--hybrid-link HYBRID.json]
 
 SHARDS_DIR holds the compile shards' shard.json files, STAGE2_DIR the link-and-play stage2.json (absent when that
 stage did not run). RESULT is the GitHub job result (success, failure, cancelled, skipped). JOBS.json is the run's job
 list from the GitHub API, used for wall time and machine minutes. Writes OUT_DIR/nightly.json, OUT_DIR/summary.md and
 OUT_DIR/alarms.json ({kind: {"failed": true|false, "detail": text}}; a kind that was not measured is left out).
+HYBRID.json is hybrid_link.py's record of the public hybrid link (Mode A, no game files); it is published as
+`hybrid_link` and shown in the summary, and never changes the night's result or an alarm.
 """
 import argparse
 from datetime import datetime, timezone
@@ -14,6 +16,8 @@ import os
 from pathlib import Path
 import re
 import tempfile
+
+import hybrid_link
 
 SCHEMA = "bfme2-nightly/1"
 TEST_ORDER = ("udun", "control", "fords", "long", "save")
@@ -66,6 +70,7 @@ def machine_time(jobs):
         if a and b and b >= a and j.get("status", "completed") == "completed":
             name = j.get("name") or ""
             stage = ("compile" if name.startswith("Compile") else "link_and_play" if name.startswith("Link")
+                     else "hybrid_link" if name.startswith("Hybrid link")
                      else "publish" if name.startswith("Publish") else "other")
             per_stage[stage] = round(per_stage.get(stage, 0) + (b - a).total_seconds() / 60, 1)
     return {"wall_minutes": round((max(ends) - min(starts)).total_seconds() / 60, 1) if starts and ends else None,
@@ -144,6 +149,21 @@ def carried_link(previous, sha):
         return read_link(f.name)
     finally:
         os.unlink(f.name)
+
+
+def hybrid_fields(record, meta):
+    """The public hybrid link of this commit: this run's record, else the one the nightly branch already shows for
+    the same commit (the fold-in republishes a commit the compile run linked), else not measured."""
+    sha = meta["sha"]
+    if isinstance(record, dict) and record.get("sha") == sha:
+        return record
+    previous = meta.get("previous") if isinstance(meta.get("previous"), dict) else {}
+    carried = hybrid_link.check_record(previous.get("hybrid_link"))
+    if carried and carried["sha"] == sha and carried["status"] != "not measured":
+        return carried
+    why = ("expected a hybrid link of this commit; found one of another commit" if isinstance(record, dict)
+           else "this run published no hybrid link record")
+    return hybrid_link.report(None, sha, why)
 
 
 GAME_FIELDS = ("files_substituted", "functions", "starts", "menu", "skirmish", "simulation_equal", "equal_frames",
@@ -286,6 +306,7 @@ def build(compile_info, stage2, meta):
         "save_load": flag.get(rows["save_load"]), "simulation_equal": sim_equal, "equal_frames": frames_equal if tests else None,
         "control_caught": None if ctl is None else ctl == "pass",
         **linking_fields(link, meta),
+        "hybrid_link": hybrid_fields(meta.get("hybrid_link"), meta),
         "commit": meta["sha"], "run_id": meta.get("run_id"), "run_url": meta.get("run_url"),
         "event": meta.get("event"), "result": result, "compile_ok": compile_ok,
         "games_skipped": bool(s2.get("games_skipped")),
@@ -370,6 +391,18 @@ def summary(n):
         if pair and not lm.get("this_run"):
             L.append(f"| Linking shown | {pair[0]:,} of {pair[1]:,} from the earlier run of {lm.get('date')} "
                      f"(commit {str(lm.get('sha'))[:10]}); the newest run did not measure it |")
+    hl = n.get("hybrid_link") or {}
+    if hl.get("status") == "linked":
+        L.append(f"| Hybrid link (public inputs) | image linked: {hl['files_substituted']} of {hl['candidate_files']} "
+                 f"matching files substituted ({hl['functions']} functions), 0 unresolved, 0 duplicate names, "
+                 "0 blocking size findings |")
+    elif hl.get("status") == "refused":
+        L.append(f"| Hybrid link (public inputs) | **refused**: {hl.get('reason')} (image "
+                 f"{'written' if hl.get('image') else 'not written'}, {hl.get('unresolved', '?')} unresolved, "
+                 f"{hl.get('duplicates', '?')} duplicate names, {hl.get('size_check_blocking', '?')} blocking size "
+                 "findings) |")
+    else:
+        L.append(f"| Hybrid link (public inputs) | not measured this run: {hl.get('reason') or 'no record'} |")
     if n["stages"]["link_and_play"] == "not live":
         L.append("| Link and play | not live yet: the private game image for this stage is not configured |")
     elif n["stages"]["link_and_play"] == "runs separately":
@@ -410,6 +443,7 @@ def main():
     ap.add_argument("--link", help="link_census.py output; absent or unreadable means linking was not measured")
     ap.add_argument("--game-live", choices=["true", "false", "external"], required=True)
     ap.add_argument("--previous", help="the nightly branch's current latest.json (its link census is reused for the same commit)")
+    ap.add_argument("--hybrid-link", help="hybrid_link.py's record; absent or unreadable means not measured")
     ap.add_argument("--linking-headline", choices=["referenced", "program"], default="referenced",
                     help="which pair the card's Linking field carries")
     a = ap.parse_args()
@@ -422,7 +456,8 @@ def main():
     meta = {"sha": os.environ.get("NIGHTLY_SHA") or os.environ.get("GITHUB_SHA", ""), "run_id": run, "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "event": os.environ.get("GITHUB_EVENT_NAME"),
             "run_url": f"{server}/{repo}/actions/runs/{run}" if run else None,
             "compile_job": a.compile_job, "game_job": a.game_job, "game_live": a.game_live == "true", "game_external": a.game_live == "external",
-            "machine": machine_time(jobs), "link": read_link(a.link), "linking_headline": a.linking_headline}
+            "machine": machine_time(jobs), "link": read_link(a.link), "linking_headline": a.linking_headline,
+            "hybrid_link": hybrid_link.read_report(a.hybrid_link)}
     if a.previous and Path(a.previous).is_file():
         try:
             meta["previous"] = json.loads(Path(a.previous).read_text())

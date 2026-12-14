@@ -375,6 +375,524 @@ class Package(unittest.TestCase):
             self.assertEqual(hashlib.sha256((NIGHTLY / "planner" / name).read_bytes()).hexdigest(), v["output_sha256"])
 
 
+class SharedConfig(unittest.TestCase):
+    """compile_main.share_config: the ledger files are written and checked once per shard process, and every batch
+    still sees the same bytes, the same ledger and the same parsed documents as without it."""
+    NAMES = ("map.json", "symbols.json", "header_manifest.json")
+
+    def setUp(self):
+        import compile_main
+        self.cm = compile_main
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.blobs = {"config/map.json": json.dumps({"rows": [{"rva": "0x10", "size": 4, "name": "f"}]}).encode(),
+                      "config/symbols.json": json.dumps({"map_snapshot": 1, "pad": "s" * 4096}).encode(),
+                      "config/header_manifest.json": json.dumps({"drafts": []}).encode(),
+                      "expected/a.cpp.json": b"{}\n"}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def engine(self):
+        """A stand-in for ci/managed-nt2/measure.py and the judge with the same call shapes, counting its work."""
+        import types
+        calls = {"entry": [], "ledger": 0, "read": [], "bytes_hashed": 0}
+        blobs = self.blobs
+
+        def data_entry(git, rev, name, root, *, max_size=128 * 1024**2):
+            calls["entry"].append(name)
+            if len(blobs[name]) > max_size:
+                raise ValueError("A protected ledger blob exceeds its cap.")
+            path = Path(root) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(blobs[name])
+
+        judge = types.SimpleNamespace()
+
+        def config_read(path, payload=None):
+            if payload is None:
+                payload = Path(path).read_bytes()
+            calls["read"].append(Path(path).name)
+            calls["bytes_hashed"] += len(payload)
+            return json.loads(payload), hashlib.sha256(payload).digest()
+
+        def ledger(job, verified_blobs=None):
+            calls["ledger"] += 1
+            raw = {}
+            for name in ("map.json", "header_manifest.json", "symbols.json"):
+                raw[name] = (Path(job) / "config" / name).read_bytes()
+                calls["bytes_hashed"] += len(raw[name])
+                if raw[name] != blobs["config/" + name]:
+                    raise ValueError("candidate config/" + name + " differs from generated main")
+            doc, _ = judge._config_read(Path(job) / "config/map.json", payload=raw["map.json"])
+            for name in ("symbols.json", "header_manifest.json"):
+                judge._config_read(Path(job) / "config" / name, payload=raw[name])
+            return {int(r["rva"], 16): (r["size"], r["name"], "") for r in doc["rows"]}
+
+        judge._config_read, judge.ledger = config_read, ledger
+        return types.SimpleNamespace(data_entry=data_entry, CONFIG=self.NAMES), judge, calls
+
+    def batches(self, measure, judge, where, count=3):
+        """What the check engine does per batch: stage the config and one expected file, load the ledger, then read
+        symbols.json and header_manifest.json again by path (as the judge does for every file)."""
+        seen = []
+        for index in range(count):
+            job = self.root / where / f"batch-{index * 8}"
+            for name in self.NAMES:
+                measure.data_entry(None, SHA, "config/" + name, job)
+            measure.data_entry(None, SHA, "expected/a.cpp.json", job, max_size=1024**2)
+            loaded = judge.ledger(job)
+            symbols = judge._config_read(job / "config/symbols.json")
+            manifest = judge._config_read(job / "config/header_manifest.json")
+            files = {name: (job / "config" / name).read_bytes() for name in self.NAMES}
+            files["expected"] = (job / "expected/a.cpp.json").read_bytes()
+            seen.append((loaded, symbols, manifest, files))
+        return seen
+
+    def test_same_outputs_with_one_write_one_check_and_one_parse_per_process(self):
+        measure, judge, plain_calls = self.engine()
+        plain = self.batches(measure, judge, "plain")
+        self.assertEqual((plain_calls["entry"].count("config/map.json"), plain_calls["ledger"]), (3, 3))
+        measure, judge, calls = self.engine()
+        stats = self.cm.share_config(measure, judge, self.root / "config-once", self.NAMES)
+        shared = self.batches(measure, judge, "shared")
+        self.assertEqual(shared, plain)                 # every batch: same ledger, documents, digests and bytes
+        self.assertEqual(sorted(calls["entry"]), sorted(["config/" + n for n in self.NAMES] + ["expected/a.cpp.json"] * 3))
+        self.assertEqual(calls["ledger"], 1)
+        self.assertEqual(sorted(calls["read"]), sorted(self.NAMES))
+        size = sum(len(self.blobs["config/" + n]) for n in self.NAMES)
+        self.assertEqual(calls["bytes_hashed"], 2 * size)            # one check and one parse of each file, ever
+        self.assertEqual(plain_calls["bytes_hashed"], 3 * (3 * size - len(self.blobs["config/map.json"])))
+        self.assertEqual(stats, {"written": 3, "linked": 9, "copied": 0, "ledger_loads": 1, "ledger_reused": 2,
+                                 "documents_read": 3, "documents_reused": 6})
+        for index in range(3):
+            for name in self.NAMES:
+                linked = self.root / "shared" / f"batch-{index * 8}" / "config" / name
+                self.assertTrue(any(os.path.samefile(linked, once) for once in (self.root / "config-once").rglob(name)))
+        for once in (self.root / "config-once").rglob("*.json"):
+            self.assertEqual(once.stat().st_mode & 0o222, 0, once)   # read-only: a batch cannot rewrite the shared file
+
+    def test_removing_a_batch_keeps_the_shared_files(self):
+        import shutil
+        measure, judge, calls = self.engine()
+        self.cm.share_config(measure, judge, self.root / "config-once", self.NAMES)
+        self.batches(measure, judge, "first", count=1)
+        shutil.rmtree(self.root / "first" / "batch-0", ignore_errors=True)
+        again = self.batches(measure, judge, "second", count=1)
+        self.assertEqual(again[0][3]["map.json"], self.blobs["config/map.json"])
+        self.assertEqual(calls["ledger"], 1)
+
+    def test_a_file_that_is_not_the_shared_one_takes_the_engines_own_check(self):
+        measure, judge, calls = self.engine()
+        stats = self.cm.share_config(measure, judge, self.root / "config-once", self.NAMES)
+        self.batches(measure, judge, "ok", count=2)
+        job = self.root / "ok" / "batch-99"
+        for name in self.NAMES:
+            measure.data_entry(None, SHA, "config/" + name, job)
+        forged = job / "config/map.json"
+        forged.unlink()                                  # a different file under the same name, different bytes
+        forged.write_bytes(json.dumps({"rows": []}).encode())
+        with self.assertRaisesRegex(ValueError, "differs from generated main"):
+            judge.ledger(job)
+        self.assertEqual(calls["ledger"], 2)             # the engine's own check ran and refused it
+        same = job / "config/symbols.json"
+        same.unlink()                                    # a separate copy with equal bytes: read and parsed, not assumed
+        same.write_bytes(self.blobs["config/symbols.json"])
+        before = len(calls["read"])
+        _, digest = judge._config_read(same)
+        self.assertEqual((len(calls["read"]), digest),
+                         (before + 1, hashlib.sha256(self.blobs["config/symbols.json"]).digest()))
+        self.assertEqual(stats["ledger_reused"], 1)
+
+    def test_a_shared_file_changed_in_place_is_no_longer_trusted(self):
+        measure, judge, calls = self.engine()
+        self.cm.share_config(measure, judge, self.root / "config-once", self.NAMES)
+        self.batches(measure, judge, "ok", count=1)
+        job = self.root / "ok" / "batch-0"
+        target = job / "config/map.json"
+        os.chmod(target, 0o644)
+        target.write_bytes(json.dumps({"rows": []}).encode() + b" " * 7)    # same inode, new size and time
+        with self.assertRaisesRegex(ValueError, "differs from generated main"):
+            judge.ledger(job)
+
+    def test_without_hard_links_each_batch_gets_the_engines_own_copy(self):
+        measure, judge, calls = self.engine()
+        stats = self.cm.share_config(measure, judge, self.root / "config-once", self.NAMES)
+        real = os.link
+
+        def refuse(*args, **kwargs):
+            raise OSError("hard links not permitted here")
+        os.link = refuse
+        try:
+            copied = self.batches(measure, judge, "copied", count=2)
+        finally:
+            os.link = real
+        measure2, judge2, _ = self.engine()
+        self.assertEqual(copied, self.batches(measure2, judge2, "plain", count=2))
+        self.assertEqual((stats["linked"], stats["copied"], stats["written"]), (0, 6, 3))
+        self.assertEqual(calls["ledger"], 2)             # copies are separate files: checked every batch, as before
+
+    def test_options_and_other_paths_pass_through(self):
+        measure, judge, calls = self.engine()
+        self.cm.share_config(measure, judge, self.root / "config-once", self.NAMES)
+        with self.assertRaisesRegex(ValueError, "exceeds its cap"):
+            measure.data_entry(None, SHA, "config/symbols.json", self.root / "j", max_size=10)
+        measure.data_entry(None, SHA, "expected/a.cpp.json", self.root / "j")
+        self.assertEqual((self.root / "j/expected/a.cpp.json").stat().st_nlink, 1)
+
+    def test_a_judge_without_the_hooks_is_refused_at_start(self):
+        import types
+        measure, _, _ = self.engine()
+        with self.assertRaises(SystemExit):
+            self.cm.share_config(measure, types.SimpleNamespace(), self.root / "config-once", self.NAMES)
+
+    def test_judge_row_keeps_the_state_fields_only_when_present(self):
+        row = {"rva": "0x10", "status": "MATCH", "pct": 100, "credited": True, "proof": "proven", "name": "f",
+               "relocation_check": {"status": "MATCH"}}
+        self.assertEqual(self.cm.judge_row(row), {"rva": "0x10", "status": "MATCH", "pct": 100, "credited": True,
+                                                  "proof": "proven"})
+        self.assertEqual(self.cm.judge_row({"rva": "0x20", "status": "MISSING"}), {"rva": "0x20", "status": "MISSING"})
+
+    def test_compile_loop_installs_the_shared_config_and_reports_it(self):
+        text = (NIGHTLY / "compile_main.py").read_text()
+        self.assertIn('shared = share_config(p["measure"], judge, work / "config-once", p["config"])', text)
+        self.assertLess(text.index("judge.BARE = git.path"), text.index("shared = share_config("))
+        self.assertLess(text.index("shared = share_config("), text.index("commands = native_commands("))
+        for item in ('counts["config"] = shared', 'counts["checker"] = PIN.get("checker")', 'counts["row_detail"] = 1'):
+            self.assertIn(item, text)
+
+    def test_the_real_engine_has_the_names_the_hooks_replace(self):
+        engine = (REPO / "ci/managed-nt2/measure.py").read_text()
+        compare = (REPO / "ci/managed-check/compare.py").read_text()
+        judge = (REPO / "tools/judge/bin/judge.py").read_text()
+        self.assertIn("def data_entry(git, rev, name, root, *, max_size=", engine)
+        self.assertIn('CONFIG = ("map.json", "symbols.json", "header_manifest.json")', engine)
+        # the engine reaches all three through the module attribute, so replacing the attribute replaces the call
+        self.assertIn('canary_measure.data_entry(git, base, "config/" + file, job)', compare)
+        self.assertIn("ledger = judge.ledger(job)", compare)
+        self.assertIn("def _config_read(path, payload=None):", judge)
+        self.assertIn("def ledger(job,verified_blobs=None):", judge)
+
+
+def tar_bytes(members):
+    """A gzip tar from [(name, bytes or None for a folder, optional type)]."""
+    import io
+    import tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, data, *kind in members:
+            info = tarfile.TarInfo(name)
+            if kind:
+                info.type, info.linkname = kind[0], "index.json"
+                tar.addfile(info)
+            elif data is None:
+                info.type = tarfile.DIRTYPE
+                tar.addfile(info)
+            else:
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+class HybridLink(unittest.TestCase):
+    """The public Mode A link: the pinned, manifest-checked base and the record the nightly publishes."""
+
+    def setUp(self):
+        import hybrid_link
+        self.hl = hybrid_link
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def base_files(self):
+        files = {"index.json": json.dumps({"schema": "bfme2-link-index", "version": 1, "order": ["build/match/a.obj"],
+                                           "objects": {"build/match/a.obj": {"defs": {}, "undefs": [], "weak": {}}}}).encode(),
+                 "build/match/a.obj": b"object a", "build/exit_link/retail.def": b"EXPORTS\n",
+                 "build/exit_link/retail_resources.obj": b"res", "reverse/functions.csv": b"rva\n",
+                 "reverse/data_rows.csv": b"rva\n", "commit.txt": b"a4df5d39b2\n"}
+        manifest = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items()))
+        return dict(files, **{"MANIFEST.sha256": manifest.encode()})
+
+    def archive(self, files=None, extra=()):
+        files = self.base_files() if files is None else files
+        members = [(".", None), ("./build", None)] + [("./" + name, data) for name, data in sorted(files.items())]
+        return tar_bytes(members + list(extra))
+
+    def opener(self, data, fail=0):
+        import io
+        import urllib.error
+        state = {"calls": 0, "requests": []}
+
+        def open_(request, timeout=None):
+            state["calls"] += 1
+            state["requests"].append(request)
+            if state["calls"] <= fail:
+                raise urllib.error.URLError("temporary failure in name resolution")
+            return io.BytesIO(data)
+        return open_, state
+
+    def fetch(self, data, fail=0, expected=None, name="base"):
+        open_, state = self.opener(data, fail)
+        waits = []
+        got = self.hl.fetch(self.root / name, expected=expected or hashlib.sha256(data).hexdigest(), opener=open_,
+                            sleep=waits.append)
+        return got, state, waits
+
+    def test_pinned_base_is_the_public_release(self):
+        hl = self.hl
+        self.assertRegex(hl.REF_SHA256, r"^[0-9a-f]{64}$")
+        self.assertEqual(hl.REF_URL,
+                         f"https://github.com/Open-BFME/BFME2-Rebuild/releases/download/{hl.REF_TAG}/{hl.REF_ASSET}")
+        self.assertIn(hl.REF_TAG, (NIGHTLY / "README.md").read_text())
+        self.assertIn(hl.REF_TAG.rsplit("-", 1)[-1], (NIGHTLY / "LOCAL.md").read_text())
+
+    def test_fetch_unpacks_and_checks_every_file_against_the_manifest(self):
+        data = self.archive()
+        got, state, waits = self.fetch(data, fail=2)
+        self.assertEqual((got["files"], got["manifest_checked"], got["sha256"]),
+                         (8, 7, hashlib.sha256(data).hexdigest()))
+        self.assertEqual((state["calls"], waits), (3, [5, 10]))
+        ref = self.root / "base/ref"
+        self.assertEqual((ref / "build/match/a.obj").read_bytes(), b"object a")
+        self.assertFalse((self.root / "base/ref.tar.gz").exists())
+        request = state["requests"][0]
+        self.assertTrue(request.full_url.startswith("https://github.com/Open-BFME/BFME2-Rebuild/releases/download/"))
+        self.assertNotIn("authorization", {k.lower() for k in request.headers})     # public download: no token sent
+
+    def test_download_that_does_not_arrive_is_unavailable_not_a_refusal(self):
+        with self.assertRaises(self.hl.Unavailable):
+            self.fetch(self.archive(), fail=3)
+        self.assertFalse((self.root / "base/ref").exists())
+
+    def test_wrong_archive_is_refused_and_nothing_is_kept(self):
+        with self.assertRaisesRegex(self.hl.Refused, "expected the link base archive with SHA-256"):
+            self.fetch(self.archive(), expected="0" * 64)
+        self.assertFalse((self.root / "base/ref").exists())
+        with self.assertRaisesRegex(self.hl.Refused, "https"):
+            self.hl.download("http://example.invalid/x", self.root / "x")
+
+    def test_archives_that_are_not_plain_data_are_refused(self):
+        import tarfile
+        files = self.base_files()
+        cases = {
+            "link": self.archive(extra=[("./evil", None, tarfile.SYMTYPE)]),
+            "hard link": self.archive(extra=[("./evil2", None, tarfile.LNKTYPE)]),
+            "parent": self.archive(extra=[("../escape.txt", b"x")]),
+            "absolute": self.archive(extra=[("/etc/escape.txt", b"x")]),
+            "pickle": self.archive(extra=[("./index.pkl", b"x")]),
+            "twice": self.archive(extra=[("./COMMIT.txt", b"x")]),
+            "device": self.archive(extra=[("./dev", None, tarfile.CHRTYPE)]),
+        }
+        for index, (label, data) in enumerate(cases.items()):
+            with self.assertRaises(self.hl.Refused, msg=label):
+                self.fetch(data, name=f"case{index}")
+            self.assertFalse((self.root / f"case{index}/ref").exists(), label)
+            self.assertFalse((self.root / "escape.txt").exists())
+        with self.assertRaisesRegex(self.hl.Refused, "readable gzip tar"):
+            self.fetch(b"not a tar file", name="garbage")
+        tampered = dict(files, **{"build/match/a.obj": b"object b"})
+        with self.assertRaisesRegex(self.hl.Refused, "link base: expected build/match/a.obj to have SHA-256"):
+            self.fetch(self.archive(tampered), name="tampered")
+        unlisted = dict(files, **{"build/match/extra.obj": b"x"})
+        with self.assertRaisesRegex(self.hl.Refused, "expected only the files MANIFEST.sha256 lists"):
+            self.fetch(self.archive(unlisted), name="unlisted")
+        no_manifest = {k: v for k, v in files.items() if k != "MANIFEST.sha256"}
+        with self.assertRaisesRegex(self.hl.Refused, "expected MANIFEST.sha256 and index.json"):
+            self.fetch(self.archive(no_manifest), name="nomanifest")
+
+    def test_size_limits(self):
+        open_, _ = self.opener(b"x" * 4096)
+        with self.assertRaisesRegex(self.hl.Refused, "at most 1024 bytes"):
+            self.hl.download(self.hl.REF_URL, self.root / "big", limit=1024, opener=open_)
+        real = self.hl.MAX_UNPACKED
+        self.hl.MAX_UNPACKED = 16
+        try:
+            with self.assertRaisesRegex(self.hl.Refused, "unpack to at most 16 bytes"):
+                self.fetch(self.archive(), name="bomb")
+        finally:
+            self.hl.MAX_UNPACKED = real
+
+    def link_stage2(self, **change):
+        s2 = {"stage": "link", "sha": SHA, "stopped": None, "index": "index.json", "timings": {"plan_and_link_s": 90.0},
+              "plan": {"candidate_files": 952, "compiled": 952, "files": 781, "functions": 8866, "excluded": 171,
+                       "excluded_files": ["src/a.cpp"], "predicted_unresolved": 0, "predicted_duplicates": 0,
+                       "bridges": 560, "guard": None},
+              "link": {"image": True, "unresolved": 0, "duplicates": 0, "seconds": 88, "first_errors": []},
+              "size_check": {"findings": 3, "new": 0, "blocking": 0, "seconds": 2.0}, "image_sha256": "c" * 64}
+        for key, value in change.items():
+            if isinstance(value, dict) and isinstance(s2.get(key), dict):
+                s2[key] = dict(s2[key], **value)
+            else:
+                s2[key] = value
+        return s2
+
+    def test_report_statuses(self):
+        hl = self.hl
+        ok = hl.report(self.link_stage2(), SHA)
+        self.assertEqual((ok["status"], ok["reason"], ok["files_substituted"], ok["candidate_files"], ok["functions"],
+                          ok["unresolved"], ok["duplicates"], ok["size_check_blocking"], ok["image"]),
+                         ("linked", None, 781, 952, 8866, 0, 0, 0, True))
+        self.assertEqual((ok["base"], ok["base_sha256"], ok["schema"]), (hl.REF_TAG, hl.REF_SHA256, "bfme2-hybrid-link/1"))
+        self.assertNotIn("excluded_files", ok)
+        self.assertNotIn("image_sha256", ok)
+        stopped = ("expected a linked image with 0 unresolved and 0 duplicate names; found image=False unresolved=2 "
+                   "duplicates=1")
+        bad = hl.report(self.link_stage2(stopped=stopped, size_check=None, link={
+            "image": False, "unresolved": 2, "duplicates": 1,
+            "first_errors": ["a.obj : error LNK2019: unresolved external symbol _f referenced in /var/runner/work/x/y/b.obj"]}),
+            SHA)
+        self.assertEqual((bad["status"], bad["reason"], bad["unresolved"], bad["duplicates"]), ("refused", stopped, 2, 1))
+        self.assertNotIn("/var/runner", bad["first_errors"][0])
+        size = hl.report(self.link_stage2(stopped="expected no blocking size finding in the planned image; found 2 "
+                                                  "blocking findings", size_check={"blocking": 2}), SHA)
+        self.assertEqual((size["status"], size["size_check_blocking"]), ("refused", 2))
+        guard = hl.report({"stage": "link", "sha": SHA, "timings": {},
+                           "stopped": "expected every ABI bridge to be proven; found 1 refused"}, SHA)
+        self.assertEqual(guard["status"], "refused")
+        # link.exe did not run at all (no image, not one diagnostic): an unmeasured night, never a regression
+        dead = hl.report(self.link_stage2(stopped="expected a linked image with 0 unresolved and 0 duplicate names; "
+                                                  "found image=False unresolved=0 duplicates=0", size_check=None,
+                                          link={"image": False, "seconds": 0}), SHA)
+        self.assertEqual(dead["status"], "not measured")
+        self.assertIn("expected link.exe to run to a verdict", dead["reason"])
+        for stage2, reason in ((None, "expected 32 compile shards to link; found 31"), ({"stage": "play"}, None),
+                               ("text", None)):
+            got = hl.report(stage2, SHA, reason)
+            self.assertEqual((got["status"], got["reason"]), ("not measured", reason or "no link ran"))
+        other = hl.report(self.link_stage2(sha="b" * 40), SHA)
+        self.assertEqual(other["status"], "not measured")
+        self.assertIn("expected a link of " + SHA, other["reason"])
+        unclear = hl.report(self.link_stage2(link={"unresolved": "many"}), SHA)
+        self.assertEqual(unclear["status"], "refused")       # an image without a readable clean count is never "linked"
+
+    def test_reasons_name_no_folder_and_stay_short(self):
+        text = self.hl.clean("expected /var/runner/work/_temp/hybrid-link/out/stage2.json and C:\\Users\\x\\y\\z.obj\n"
+                             "line two " + "w" * 500)
+        self.assertNotIn("/var/runner", text)
+        self.assertNotIn("C:\\Users", text)
+        self.assertIn(".../stage2.json", text)
+        self.assertNotIn("\n", text)
+        self.assertLessEqual(len(text), 300)
+
+    def test_command_writes_the_record_and_reads_it_back(self):
+        hl = self.hl
+        stage2 = self.root / "stage2.json"
+        stage2.write_text(json.dumps(self.link_stage2()))
+        out = self.root / "rec/hybrid-link.json"
+
+        def run(*args):
+            return subprocess.run([sys.executable, "-B", str(NIGHTLY / "hybrid_link.py"), *args],
+                                  capture_output=True, text=True)
+        r = run("report", str(out), "--revision", SHA, "--stage2", str(stage2))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("linked, 781 of 952 matching files substituted (8866 functions)", r.stdout)
+        self.assertEqual(hl.read_report(out), hl.report(self.link_stage2(), SHA))
+        stage2.write_text(json.dumps(self.link_stage2(stopped="expected 0 duplicate names; found 3",
+                                                      link={"image": False, "duplicates": 3})))
+        r = run("report", str(out), "--revision", SHA, "--stage2", str(stage2))
+        self.assertEqual(r.returncode, 0, r.stderr)             # a regression is published, never a failed job
+        self.assertIn("::warning::hybrid link regression", r.stdout)
+        self.assertEqual(hl.read_report(out)["status"], "refused")
+        r = run("report", str(out), "--revision", SHA, "--stage2", str(self.root / "absent.json"), "--reason", "no base")
+        self.assertEqual((r.returncode, hl.read_report(out)["status"], hl.read_report(out)["reason"]),
+                         (0, "not measured", "no base"))
+        self.assertEqual(run("report", str(out), "--revision", "main").returncode, 1)
+
+    def test_a_record_not_in_the_published_form_is_not_read(self):
+        hl = self.hl
+        good = hl.report(self.link_stage2(), SHA)
+        self.assertEqual(hl.check_record(good), good)
+        for change in ({"status": "passed"}, {"sha": "main"}, {"base_sha256": "0" * 64}, {"unresolved": 1},
+                       {"duplicates": -1}, {"image": "yes"}, {"extra": 1}, {"first_errors": ["x"] * 6},
+                       {"functions": "8866"}, {"schema": "other"}):
+            self.assertIsNone(hl.check_record(dict(good, **change)), change)
+        self.assertIsNone(hl.check_record({k: v for k, v in good.items() if k != "reason"}))
+        self.assertIsNone(hl.check_record([good]))
+        self.assertIsNone(hl.read_report(self.root / "none.json"))
+        self.assertIsNone(hl.read_report(None))
+
+    def test_result_publishes_the_record_without_changing_the_night(self):
+        hl = self.hl
+        linked = hl.report(self.link_stage2(), SHA)
+        refused = hl.report(self.link_stage2(stopped="expected 0 unresolved; found 4",
+                                             link={"image": False, "unresolved": 4}), SHA)
+        quiet = dict(meta(game_job="skipped", live=False))
+        base = result.build(CINFO, None, quiet)
+        self.assertEqual(base["hybrid_link"]["status"], "not measured")
+        self.assertIn("| Hybrid link (public inputs) | not measured this run: this run published no hybrid link "
+                      "record |", result.summary(base))
+        rows = ((linked, "| Hybrid link (public inputs) | image linked: 781 of 952 matching files substituted "
+                         "(8866 functions), 0 unresolved, 0 duplicate names, 0 blocking size findings |"),
+                (refused, "| Hybrid link (public inputs) | **refused**: expected 0 unresolved; found 4 "
+                          "(image not written, 4 unresolved, 0 duplicate names, 0 blocking size findings) |"))
+        for record, row in rows:
+            n = result.build(CINFO, None, dict(quiet, hybrid_link=record))
+            self.assertEqual(n["hybrid_link"], record)
+            self.assertIn(row, result.summary(n))
+            self.assertEqual((n["result"], n["headline"], result.alarms(n)),
+                             (base["result"], base["headline"], result.alarms(base)))
+        foreign = result.build(CINFO, None, dict(quiet, hybrid_link=hl.report(self.link_stage2(sha="b" * 40), "b" * 40)))
+        self.assertEqual(foreign["hybrid_link"]["status"], "not measured")
+        self.assertIn("another commit", foreign["hybrid_link"]["reason"])
+        # the fold-in republishes the commit the compile run linked: its record is kept, for that commit only
+        kept = result.build(CINFO, stage2(), dict(meta(), previous={"sha": SHA, "hybrid_link": linked}))
+        self.assertEqual((kept["hybrid_link"], kept["result"]), (linked, "pass"))
+        moved = result.build(CINFO, stage2(), dict(meta(), previous={"sha": "b" * 40,
+                                                                    "hybrid_link": dict(linked, sha="b" * 40)}))
+        self.assertEqual(moved["hybrid_link"]["status"], "not measured")
+        forged = result.build(CINFO, stage2(), dict(meta(), previous={"sha": SHA,
+                                                                     "hybrid_link": dict(linked, unresolved=3)}))
+        self.assertEqual(forged["hybrid_link"]["status"], "not measured")
+        job = {"name": "Hybrid link from public inputs (Mode A)", "status": "completed",
+               "started_at": "2026-01-01T00:00:00Z", "completed_at": "2026-01-01T00:06:00Z"}
+        self.assertEqual(result.machine_time([job])["runner_minutes"], {"hybrid_link": 6.0})
+
+    def test_workflow_job_is_public_bounded_and_never_fails_the_night(self):
+        import yaml
+        wf = REPO / ".github/workflows/nightly.yml"
+        if not wf.exists():
+            self.skipTest("workflow not beside the package")
+        text = wf.read_text()
+        jobs = yaml.safe_load(text)["jobs"]
+        self.assertEqual(list(jobs), ["compile", "publish", "hybrid-link", "fold-in"])
+        job, raw = jobs["hybrid-link"], text.split("\n  hybrid-link:")[1].split("\n  fold-in:")[0]
+        self.assertEqual((job["runs-on"], job["needs"], job["timeout-minutes"]), ("ubuntu-24.04", ["compile"], 30))
+        self.assertEqual(job["permissions"], {"contents": "read", "actions": "read"})
+        self.assertEqual(job["if"], jobs["publish"]["if"])      # runs whenever the compile result is published
+        self.assertIn("always()", job["if"])
+        self.assertTrue(job["name"].startswith("Hybrid link"))
+        for word in ("secrets.", "github.token", "vars.", "exit.exe", "game.dat", "--game-dir", "local.py play",
+                     "persist-credentials: true", "bfme2-nightly", "boat"):
+            self.assertNotIn(word, raw, word)
+        self.assertNotRegex(raw, r"(?m)^\s+\w*(TOKEN|SECRET|KEY)\w*:")      # no step is handed a credential
+        self.assertNotIn("env", job)
+        self.assertTrue(all("env" not in step for step in job["steps"]))
+        run = "\n".join(step.get("run", "") for step in job["steps"])
+        for item in ('test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"', "sha256sum -c --quiet files.sha256",
+                     'ci/nightly/hybrid_link.py fetch "$out/base"', "tools/local_check/setup_toolchain.py",
+                     'ci/nightly/local.py link "$RUNNER_TEMP/objects" "$out/base/ref" "$out/link"',
+                     "timeout --signal=TERM --kill-after=30 1200", "git diff --quiet -- baseline",
+                     'record --stage2 "$out/link/stage2.json"', 'if [ "$shards" -ne "$SHARDS" ]'):
+            self.assertIn(item, run)
+        self.assertNotIn("--no-verify-ref", run)
+        self.assertNotIn("--allow-legacy-pkl", run)
+        link = next(step for step in job["steps"] if step["name"] == "Link the hybrid image and write its record")
+        # only a base that is not the pinned archive, or a changed baseline, fails this job; nothing else does
+        self.assertEqual(re.findall(r"exit (\d)", link["run"]), ["0", "0", "0", "0", "1", "1"])
+        upload = job["steps"][-1]
+        self.assertEqual((upload["if"], upload["with"]["name"]),
+                         ("always()", "nightly-hybrid-link-0-a${{ github.run_attempt }}"))
+        self.assertTrue(upload["with"]["path"].endswith("/hybrid-link/record/hybrid-link.json"))
+        self.assertEqual(job["steps"][-2]["if"], "always()")
+        publish = jobs["publish"]
+        self.assertEqual(publish["needs"], ["compile", "hybrid-link"])
+        self.assertIn("always()", publish["if"])
+        self.assertEqual(text.count('--hybrid-link "$RUNNER_TEMP/hybrid-link.json"'), 1)
+        self.assertEqual(text.count("pattern: nightly-hybrid-link-0-a*"), 1)
+
+
 class Scrub(unittest.TestCase):
     def test_paths_and_flagged_text(self):
         import scrub
@@ -547,7 +1065,7 @@ class Linking(unittest.TestCase):
         self.assertEqual(len(crons), 2)
         compile_cron, fold_cron = crons
         jobs_text = text.split("\njobs:", 1)[1]
-        self.assertEqual(jobs_text.count(f"github.event.schedule != '{fold_cron}'"), 2)
+        self.assertEqual(jobs_text.count(f"github.event.schedule != '{fold_cron}'"), 3)
         self.assertEqual(jobs_text.count(f"github.event.schedule == '{fold_cron}'"), 1)
         self.assertIn("nightly-fold-in", text.split("\njobs:", 1)[0])
         self.assertNotIn(f"'{compile_cron}' ||", text)

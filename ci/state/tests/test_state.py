@@ -231,6 +231,262 @@ class ParityTests(Base):
         self.assertEqual(parity.compare_sample(path, sha, str(self.remote), "", out=out.append)[0], "inconclusive")
 
 
+def nightly_shards(folder, sha, snap, shards=2, detail=True, attempt=1, includes=None, checker=CHECKER, only=None):
+    """Compile shards as nightly.yml uploads them: shard.json, judge.jsonl and each object's compile receipt."""
+    folder = Path(folder)
+    tus = sorted(snap["tus"])
+    for index in range(shards) if only is None else only:
+        home = folder / f"nightly-shard-{index}-a{attempt}"
+        (home / "obj").mkdir(parents=True)
+        info = {"sha": sha, "shard": index, "shards": shards, "files": len(tus[index::shards])}
+        if detail:
+            info.update(checker=checker, row_detail=1)
+        (home / "shard.json").write_text(json.dumps(info))
+        lines = []
+        for tu in tus[index::shards]:
+            record, rows = snap["tus"][tu], []
+            for rva, (verdict, pct) in record["rows"].items():
+                row = {"rva": f"0x{int(rva, 16):x}", "status": verdict}
+                if detail:
+                    row["pct"] = pct
+                    if verdict == "MATCH":
+                        row.update(credited=True, proof="proven" if rva in record["proven"] else "unproven")
+                rows.append(row)
+            lines.append(json.dumps({"tu": tu, "rows": rows, "gates": [], "object_verified": record["verified"],
+                                     "error": "does not compile" if record["error"] else None,
+                                     "functions": len(rows), "function_match": 0}))
+            if not record["error"]:
+                headers = {f"/runner/_temp/bfme-nightly-x/batch-8/{path}": "0" * 64
+                           for path in (includes or {}).get(tu, [])}
+                headers["/opt/boat-compiler/tools/vc/Vc7/include/stdio.h"] = "1" * 64
+                (home / "obj" / (tu.replace("/", "_") + ".obj.compile.json")).write_text(
+                    json.dumps({"headers": headers}))
+        (home / "judge.jsonl").write_text("\n".join(lines) + "\n")
+    return folder
+
+
+class NightlyParityTests(Base):
+    """The nightly's fresh verdicts of every file against the state branch, with no compiler job."""
+
+    def compare(self, shards, attempt=1):
+        out = []
+        result, lines, counts = parity.compare_nightly(shards, attempt, self.repo.path, str(self.remote), "",
+                                                       out=out.append)
+        return result, lines, counts, out
+
+    def test_exact_commit_compares_every_file(self):
+        sha = self.repo.commits[0]
+        self.publish(snapshot(sha), sha)
+        result, lines, counts, out = self.compare(nightly_shards(self.folder / "n1", sha, snapshot(sha)))
+        self.assertEqual((result, lines), ("equal", []))
+        self.assertEqual((counts["compared"], counts["files"], counts["left_out"], counts["exact"], counts["detail"]),
+                         (2, 2, 0, True, True))
+        self.assertIn("Equal: 2 of 2 files", out[-1])
+        result, lines, _, _ = self.compare(nightly_shards(self.folder / "n2", sha, snapshot(sha, b_pct=51.0)))
+        self.assertEqual(result, "differs")
+        self.assertIn("src/b.cpp: 0x00402000 expected ['PARTIAL', 51.0] found ['PARTIAL', 50.0]", lines[0])
+        result, lines, _, _ = self.compare(nightly_shards(self.folder / "n3", sha, snapshot(sha, a_proven=False)))
+        self.assertEqual(result, "differs")
+        self.assertIn("src/a.cpp: rows equal; also differs in ['proven']", lines[0])
+
+    def test_shards_without_percent_and_proof_compare_verdicts_only(self):
+        sha = self.repo.commits[0]
+        self.publish(snapshot(sha), sha)
+        old = nightly_shards(self.folder / "n1", sha, snapshot(sha, b_pct=51.0, a_proven=False), detail=False)
+        result, _, counts, out = self.compare(old)
+        self.assertEqual((result, counts["detail"], counts["compared"]), ("equal", False, 2))
+        self.assertIn("carry no percent or proof", out[-1])
+        changed = snapshot(sha)
+        changed["tus"]["src/b.cpp"]["rows"]["0x00402100"] = ["PARTIAL", 5.0]
+        result, lines, _, _ = self.compare(nightly_shards(self.folder / "n2", sha, changed, detail=False))
+        self.assertEqual(result, "differs")
+        self.assertIn("src/b.cpp: 0x00402100 expected ['PARTIAL', 0] found ['MISSING', 0]", lines[0])
+        wrong = snapshot(sha)
+        wrong["tus"]["src/a.cpp"]["verified"] = False
+        result, lines, _, _ = self.compare(nightly_shards(self.folder / "n3", sha, wrong, detail=False))
+        self.assertEqual(result, "differs")
+        self.assertIn("src/a.cpp: rows equal; also differs in ['verified']", lines[0])
+
+    def three_commits(self, second, third):
+        """State for the first and third commit, none for the second (where the nightly ran)."""
+        first = self.repo.commits[0]
+        for rel, text in second.items():
+            self.repo.write(rel, text)
+        middle = self.repo.commit("second")
+        for rel, text in third.items():
+            self.repo.write(rel, text)
+        last = self.repo.commit("third")
+        return first, middle, last
+
+    def test_between_two_states_each_file_uses_the_side_that_cannot_differ(self):
+        first, middle, last = self.three_commits({"src/b.cpp": "int b() { return 2; }\n"},
+                                                 {"src/a.cpp": "int a() { return 3; }\n"})
+        self.publish(snapshot(first), first)
+        self.publish(snapshot(last, b_pct=75.0, a_proven=False), last)
+        truth = snapshot(middle, b_pct=75.0)           # a as at the first commit, b as at the third
+        result, lines, counts, out = self.compare(nightly_shards(self.folder / "n1", middle, truth))
+        self.assertEqual((result, lines), ("equal", []))
+        self.assertEqual((counts["compared"], counts["files"], counts["left_out"], counts["exact"]), (2, 2, 0, False))
+        self.assertRegex(out[-1], rf"1 with state [0-9a-f]{{40}} of main {last}; 1 with state [0-9a-f]{{40}} of main {first}")
+        stale = snapshot(middle)                       # the state's old b: the carry would have missed the change
+        result, lines, _, _ = self.compare(nightly_shards(self.folder / "n2", middle, stale))
+        self.assertEqual(result, "differs")
+        self.assertIn("src/b.cpp: 0x00402000 expected ['PARTIAL', 50.0] found ['PARTIAL', 75.0]", lines[0])
+
+    def test_a_file_changed_on_both_sides_is_left_out_and_counted(self):
+        first, middle, last = self.three_commits({"src/b.cpp": "int b() { return 2; }\n"},
+                                                 {"src/b.cpp": "int b() { return 4; }\n"})
+        self.publish(snapshot(first), first)
+        self.publish(snapshot(last, b_pct=90.0), last)
+        result, _, counts, out = self.compare(nightly_shards(self.folder / "n1", middle, snapshot(middle, b_pct=75.0)))
+        self.assertEqual((result, counts["compared"], counts["files"], counts["left_out"]), ("equal", 1, 2, 1))
+        self.assertIn("1 left out (changed on both sides)", out[-1])
+
+    def test_an_included_header_and_the_ledger_count_as_the_file(self):
+        first, middle, last = self.three_commits({"include/h.h": "#define H 1\n", "src/b.cpp": "int b() { return 2; }\n"},
+                                                 {"include/h.h": "#define H 2\n"})
+        self.publish(snapshot(first), first)
+        self.publish(snapshot(last, b_pct=75.0, a_proven=False), last)
+        shards = nightly_shards(self.folder / "n1", middle, snapshot(middle, b_pct=75.0),
+                                includes={"src/a.cpp": ["include/h.h"]})
+        # a includes the header changed on both sides (added, then modified): left out. b is settled by the third.
+        result, _, counts, _ = self.compare(shards)
+        self.assertEqual((result, counts["compared"], counts["left_out"]), ("equal", 1, 1))
+        changes = [("M", "config/map.json")]
+        self.assertTrue(parity.affected(changes, "src/b.cpp", set()))
+        self.assertTrue(parity.affected([("M", "tools/judge/bin/judge.py")], "src/b.cpp", set()))
+        self.assertFalse(parity.affected([("M", "docs/x.md"), ("M", "src/a.cpp"), ("M", "ci/state/parity.py")],
+                                         "src/b.cpp", set()))
+        self.assertTrue(parity.affected([("M", "expected/b.cpp.json")], "src/b.cpp", set()))
+        self.assertTrue(parity.affected([("M", "include/x/h.h")], "src/b.cpp", {"include/x/h.h"}))
+        self.assertFalse(parity.affected([("M", "include/y/h.h")], "src/b.cpp", {"include/x/h.h"}))
+        self.assertTrue(parity.affected([("A", "include/y/H.h")], "src/b.cpp", {"include/x/h.h"}))
+        self.assertTrue(parity.affected([("D", "include/y/h.h")], "src/b.cpp", {"include/x/h.h"}))
+        self.assertTrue(parity.affected([("M", "include/y/h.h")], "src/b.cpp", None))
+        self.assertFalse(parity.affected([], "src/b.cpp", None))
+
+    def test_incomplete_or_mixed_nightly_and_missing_state_are_inconclusive(self):
+        sha = self.repo.commits[0]
+        with self.assertRaisesRegex(parity.Inconclusive, "expected a state branch"):
+            self.compare(nightly_shards(self.folder / "n0", sha, snapshot(sha)))
+        self.publish(snapshot(sha), sha)
+        with self.assertRaisesRegex(parity.Inconclusive, "expected every shard of one nightly plan"):
+            self.compare(nightly_shards(self.folder / "n1", sha, snapshot(sha), only=[0]))
+        with self.assertRaisesRegex(parity.Inconclusive, "found none"):
+            self.compare(self.folder / "absent")
+        mixed = nightly_shards(self.folder / "n2", sha, snapshot(sha), only=[0])
+        nightly_shards(mixed, "c" * 40, snapshot(sha), only=[1])
+        with self.assertRaisesRegex(parity.Inconclusive, "expected the shards of one commit"):
+            self.compare(mixed)
+        with self.assertRaisesRegex(parity.Inconclusive, "found none that can be compared"):
+            self.compare(nightly_shards(self.folder / "n3", sha, snapshot(sha), checker="b" * 64))
+        with self.assertRaisesRegex(parity.Inconclusive, "found none that can be compared"):
+            self.compare(nightly_shards(self.folder / "n4", "d" * 40, snapshot(sha)))
+        twice = nightly_shards(self.folder / "n5", sha, snapshot(sha), shards=1)
+        log = twice / "nightly-shard-0-a1/judge.jsonl"
+        log.write_text(log.read_text() + log.read_text().splitlines()[0] + "\n")
+        with self.assertRaisesRegex(parity.Inconclusive, "again"):
+            self.compare(twice)
+
+    def test_the_newest_attempt_up_to_the_runs_own_is_read(self):
+        sha = self.repo.commits[0]
+        self.publish(snapshot(sha), sha)
+        shards = nightly_shards(self.folder / "n1", sha, snapshot(sha, b_pct=51.0))
+        nightly_shards(shards, sha, snapshot(sha), attempt=2, only=[1])     # shard 1 (src/b.cpp) rerun
+        self.assertEqual(self.compare(shards, attempt=1)[0], "differs")
+        self.assertEqual(self.compare(shards, attempt=2)[0], "equal")
+
+    def test_a_file_that_did_not_compile_and_one_without_a_record(self):
+        sha = self.repo.commits[0]
+        broken = snapshot(sha)
+        broken["tus"]["src/b.cpp"] = unit(("0x00402000", "MISSING", 0), ("0x00402100", "MISSING", 0), error=True)
+        self.publish(broken, sha)
+        extra = json.loads(json.dumps(broken))
+        extra["tus"]["src/c.cpp"] = unit()             # a source file with no expected/ record: nothing to compare
+        result, _, counts, _ = self.compare(nightly_shards(self.folder / "n1", sha, extra))
+        self.assertEqual((result, counts["compared"], counts["nightly_only"]), ("equal", 2, 1))
+        night = parity.read_nightly(self.folder / "n1", 1)
+        self.assertIsNone(night["includes"]["src/b.cpp"])
+        self.assertEqual(night["includes"]["src/a.cpp"], set())
+        gone = json.loads(json.dumps(broken))
+        del gone["tus"]["src/a.cpp"]
+        result, lines, _, _ = self.compare(nightly_shards(self.folder / "n2", sha, gone))
+        self.assertEqual(result, "differs")
+        self.assertIn("src/a.cpp: expected absent, found present", lines[0])
+
+    def test_receipt_paths(self):
+        path = self.folder / "r.json"
+        path.write_text(json.dumps({"headers": {
+            "/work/u/_temp/bfme-nightly-abc/batch-16/include/Common/AsciiString.h": "x",
+            "/work/u/_temp/bfme-nightly-abc/batch-0/src/Code/a.inl": "x",
+            "/opt/boat-compiler/tools/vc/Vc7/include/stdio.h": "x",
+            "C:\\batch-1\\include\\x.h": "x", "/tmp/batch-x/include/y.h": "x"}}))
+        self.assertEqual(parity.receipt_includes(path, "src/a.cpp"), {"include/Common/AsciiString.h", "src/Code/a.inl"})
+        path.write_text("[]")
+        self.assertIsNone(parity.receipt_includes(path, "src/a.cpp"))
+        self.assertIsNone(parity.receipt_includes(self.folder / "none.json", "src/a.cpp"))
+
+    def test_nightly_run_is_the_newest_that_keeps_compile_shards(self):
+        def run(run_id, sha, attempt=1, branch="main", event="schedule"):
+            return {"id": run_id, "head_sha": sha, "run_attempt": attempt, "head_branch": branch, "event": event}
+
+        def artifact(name, expired=False):
+            return {"name": name, "expired": expired}
+
+        runs = [run(9, "9" * 40), run(8, "8" * 40), run(7, "7" * 40, branch="other"), run(6, "6" * 40, attempt=2),
+                run(5, "5" * 40)]
+        artifacts = {9: [artifact("nightly-result-a1")],                          # the fold-in run: no shards
+                     8: [artifact("nightly-shard-0-a1", expired=True), artifact("nightly-shard-summary-0-a1")],
+                     7: [artifact("nightly-shard-0-a1")],
+                     6: [artifact("other")] * 100 + [artifact("nightly-shard-3-a2")],
+                     5: [artifact("nightly-shard-0-a1")]}
+        asked = []
+
+        def get(path):
+            asked.append(path)
+            if path.startswith("actions/workflows/nightly.yml/runs?branch=main&status=completed"):
+                return {"workflow_runs": runs}
+            match = re.fullmatch(r"actions/runs/(\d+)/artifacts\?per_page=100&page=(\d+)", path)
+            found = artifacts[int(match.group(1))]
+            page = int(match.group(2))
+            return {"artifacts": found[(page - 1) * 100:page * 100]}
+
+        self.assertEqual(parity.nightly_run(get), {"run_id": 6, "attempt": 2, "sha": "6" * 40})
+        self.assertIn("actions/runs/6/artifacts?per_page=100&page=2", asked)
+        self.assertFalse(any(path.startswith("actions/runs/7/") for path in asked))
+        runs[3]["run_attempt"] = 1                     # the shard is of a later attempt than the run names
+        self.assertEqual(parity.nightly_run(get)["run_id"], 5)
+        del runs[3:]
+        self.assertIsNone(parity.nightly_run(get))
+
+    def test_command_writes_the_result_and_the_coverage(self):
+        sha = self.repo.commits[0]
+        self.publish(snapshot(sha), sha)
+        shards = nightly_shards(self.folder / "n1", sha, snapshot(sha))
+
+        def run(folder):
+            out = self.folder / "output.txt"
+            out.write_text("")
+            done = subprocess.run([sys.executable, "-B", str(HERE.parent / "parity.py"), "compare-nightly",
+                                   "--shards", str(folder), "--attempt", "1", "--checkout", str(self.repo.path),
+                                   "--remote", str(self.remote), "--report", str(self.folder / "report.txt")],
+                                  capture_output=True, text=True,
+                                  env=os.environ | ENV | {"GITHUB_OUTPUT": str(out), "READ_TOKEN": ""})
+            return done, out.read_text()
+
+        done, written = run(shards)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(written, "result=equal\ncompared=2\nfiles=2\n")
+        done, written = run(nightly_shards(self.folder / "n2", sha, snapshot(sha, b_pct=1.0)))
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("result=differs\n", written)
+        self.assertIn("src/b.cpp", (self.folder / "report.txt").read_text())
+        done, written = run(nightly_shards(self.folder / "n3", sha, snapshot(sha), only=[1]))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(written, "result=inconclusive\n")
+        self.assertIn("Inconclusive: expected every shard", done.stdout)
+
+
 class FakeIssues:
     def __init__(self):
         self.issues, self.comments, self.labels = {}, [], set()
@@ -419,6 +675,45 @@ class WorkflowRules(unittest.TestCase, WriteJobs):
         text = (ROOT / ".github/workflows/state-parity.yml").read_text()
         self.assertIn("STATE_SEED_BUDGET:", text)
         self.assertIn("BFME_STATE_SEED=true", text)
+
+    def test_state_parity_reads_the_nightly_every_night_and_measures_only_by_hand(self):
+        import yaml
+        text = (ROOT / ".github/workflows/state-parity.yml").read_text()
+        jobs = yaml.safe_load(text)["jobs"]
+        self.assertEqual(list(jobs), ["target", "nightly", "measure", "compare", "alarms"])
+        standard = "${{ vars.BFME_STATE_PUBLISH_RUNNER || 'ubuntu-24.04' }}"
+        self.assertEqual(jobs["nightly"]["runs-on"], standard)
+        self.assertEqual(jobs["nightly"]["if"], "needs.target.outputs.mode == 'nightly'")
+        self.assertEqual(jobs["nightly"]["permissions"], {"contents": "read", "actions": "read"})
+        self.assertEqual(jobs["measure"]["if"], "needs.target.outputs.mode != 'nightly'")
+        self.assertTrue(jobs["measure"]["runs-on"].startswith("boat"))
+        self.assertEqual(jobs["compare"]["needs"], ["target", "measure"])
+        self.assertEqual(jobs["alarms"]["needs"], ["target", "nightly", "measure", "compare"])
+        # the scheduled run and a plain manual run read the nightly; only a ticked input measures on the compiler image
+        mode = jobs["target"]["steps"][0]
+        self.assertEqual(mode["id"], "mode")
+        self.assertEqual(mode["env"], {"FULL": "${{ inputs.full }}", "SAMPLE": "${{ inputs.sample }}"})
+        self.assertIn('if [ "$FULL" = "true" ]; then mode=full; elif [ "$SAMPLE" = "true" ]; then mode=sample; '
+                      "else mode=nightly; fi", mode["run"])
+        for step in jobs["target"]["steps"][1:]:
+            self.assertEqual(step.get("if"), "steps.mode.outputs.mode != 'nightly'", step.get("name"))
+        inputs = yaml.safe_load(text)[True]["workflow_dispatch"]["inputs"]
+        self.assertEqual({name: value["default"] for name, value in inputs.items()}, {"sample": False, "full": False})
+        steps = jobs["nightly"]["steps"]
+        checkout = steps[0]["with"]
+        self.assertEqual((checkout["fetch-depth"], checkout["filter"], checkout["persist-credentials"]),
+                         (0, "blob:none", False))
+        uses = [step.get("uses", "") for step in steps]
+        self.assertEqual(sum(u.startswith("actions/download-artifact@") for u in uses), 1)
+        download = next(step for step in steps if step.get("uses", "").startswith("actions/download-artifact@"))
+        self.assertEqual(download["with"]["run-id"], "${{ steps.run.outputs.run_id }}")
+        self.assertEqual(download["with"]["pattern"], "nightly-shard-[0-9]*-a*")
+        joined = "\n".join(step.get("run", "") for step in steps)
+        self.assertIn("ci/state/parity.py nightly-run", joined)
+        self.assertIn("ci/state/parity.py compare-nightly", joined)
+        self.assertIn("sha256sum -c --quiet bundle.sha256", joined)
+        self.assertNotIn("compare_main.py", joined)
+        self.assertIn("needs.compare.outputs.result || needs.nightly.outputs.result", text)
 
     def test_require_artifact_checks_published_state_age_even_when_main_is_fresh(self):
         class StubApi:

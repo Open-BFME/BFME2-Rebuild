@@ -11,11 +11,21 @@ measurements and checks them.
 | `publish.py` | `state-publish.yml` | checks the measurement against the commit's list of source files and writes one commit to `state` |
 | `layout.py` | both | the per-file format (see `STATE-BRANCH.md`), split and join |
 | `store.py` | both | plain Git access to the `state` branch |
-| `publish.py` | `state-publish.yml` | weekly: a full recompute must equal the published state byte for byte |
+| `parity.py` | `state-parity.yml` | every night, no compiler job: the nightly build's fresh verdicts of every source file must equal the state records (`compare-nightly`); by hand: a measured sample, or a full recompute that must equal the published state byte for byte |
 | `tests/` | anyone | offline tests: `python3 -B -m unittest discover -s ci/state/tests -v` |
 
-Switch: repository variable `BFME_STATE_BRANCH_ENABLED=yes` (publication); the weekly check also
+Switch: repository variable `BFME_STATE_BRANCH_ENABLED=yes` (publication); the parity check also
 needs `BFME_STATE_WORKFLOW_ENABLED=yes` and `BFME_STATE_BUDGET_JOBS` (the measurement's own switches).
+
+The nightly parity check spends no compiler job. The nightly build (`nightly.yml`) compiles and judges
+every source file of one main commit from nothing; `parity.py compare-nightly` reads those verdicts from
+the run's compile shards. A state of exactly that commit is compared in every file. Otherwise the nearest
+state before and after the commit are used, and a file is compared with one of them only when nothing
+that can change its verdict differs between the two commits: its source, its `expected/` record, a file
+its compile receipt says it includes, a same-named file added or removed under `src/` or `include/`, or
+anything under `config/`, `tools/judge/`, `ci/managed-check/`, `ci/managed-nt2/` or `baseline/`. The run
+log gives the number compared and the number left out. `workflow_dispatch` with `sample` or `full` still
+measures on the compiler image.
 
 After a landing pushed with the Actions token (which starts no workflow), start the measurement
 with `workflow_dispatch` of `state.yml`; publication follows by itself (`workflow_run`, with a

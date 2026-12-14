@@ -126,7 +126,7 @@ jobs:
           retention-days: 2
 
   publish:
-    needs: [compile]
+    needs: [compile, hybrid-link]
     if: >-
       always() && github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
       github.event.schedule != '47 19 * * *' && !inputs.fold_game_result
@@ -193,6 +193,19 @@ jobs:
           path: '${{ runner.temp }}/link-providers.jsonl.gz'
           if-no-files-found: ignore
           retention-days: 14
+      - name: Read the hybrid link record (all attempts up to current)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: nightly-hybrid-link-0-a*
+          path: '${{ runner.temp }}/hybrid-raw'
+      - name: Select the latest hybrid link record
+        shell: bash
+        run: |
+          set -uo pipefail
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/hybrid-raw" --dst "$RUNNER_TEMP/hybrid" --prefix nightly-hybrid-link- --max-attempt "${{ github.run_attempt }}" --expected 1 || true
+          found=$(find "$RUNNER_TEMP/hybrid" -name hybrid-link.json 2>/dev/null | sort | tail -n 1)
+          if [ -n "$found" ]; then cp "$found" "$RUNNER_TEMP/hybrid-link.json"; else echo "::warning::expected a hybrid link record from this run; found none, so the hybrid link stays unmeasured tonight"; fi
       - name: Read this run's job times
         shell: bash
         env:
@@ -210,7 +223,7 @@ jobs:
           HEADLINE: "${{ vars.BFME_LINKING_HEADLINE == 'program' && 'program' || 'referenced' }}"
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" > /dev/null
+          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" --hybrid-link "$RUNNER_TEMP/hybrid-link.json" --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" > /dev/null
           cat "$RUNNER_TEMP/result/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Save nightly.json
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -241,6 +254,95 @@ jobs:
           r=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"])' "$f")
           echo "Nightly result: $r"
           if [ "$r" = fail ]; then echo "::error::expected a clean night; found result fail (see the summary above)"; exit 1; fi
+
+  hybrid-link:
+    needs: [compile]
+    if: >-
+      always() && github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
+      github.event.schedule != '47 19 * * *' && !inputs.fold_game_result
+    name: Hybrid link from public inputs (Mode A)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ github.sha }}'
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify the nightly package
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! out=$(cd ci/nightly && sha256sum -c --quiet files.sha256 2>&1); then
+            echo "::error::expected every file in ci/nightly to match files.sha256; found: $out"; exit 1
+          fi
+      - name: Read the compiled objects (all attempts up to current)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: nightly-shard-[0-9]*-a*
+          path: '${{ runner.temp }}/objects-raw'
+      - name: Select the latest attempt per compiled shard
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/objects-raw" --dst "$RUNNER_TEMP/objects" --prefix nightly-shard- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
+      - name: Link the hybrid image and write its record
+        shell: bash
+        run: |
+          set -uo pipefail
+          test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"
+          out="$RUNNER_TEMP/hybrid-link"; mkdir -p "$out/record"
+          record() { python3 -B ci/nightly/hybrid_link.py report "$out/record/hybrid-link.json" --revision "$GITHUB_SHA" "$@"; }
+          shards=$(find "$RUNNER_TEMP/objects" -mindepth 2 -maxdepth 2 -name shard.json | wc -l)
+          if [ "$shards" -ne "$SHARDS" ]; then
+            record --reason "expected $SHARDS compile shards to link; found $shards"; exit 0
+          fi
+          if ! { sudo -n dpkg --add-architecture i386 && sudo -n apt-get update -qq && sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends wine wine32:i386; } > "$out/wine.log" 2>&1; then
+            tail -n 20 "$out/wine.log"
+            record --reason "expected Wine to install for link.exe; found the package install failing"; exit 0
+          fi
+          if ! python3 -B tools/local_check/setup_toolchain.py > "$out/toolchain.log" 2>&1; then
+            tail -n 20 "$out/toolchain.log"
+            record --reason "expected the verified VC++ 7.1 toolchain to download; found the download failing"; exit 0
+          fi
+          python3 -B ci/nightly/hybrid_link.py fetch "$out/base"; rc=$?
+          if [ "$rc" -eq 3 ]; then
+            record --reason "expected the public link base to download; found the download failing"; exit 0
+          elif [ "$rc" -ne 0 ]; then
+            record --reason "expected the pinned public link base; found a different or damaged archive, refused"; exit 1
+          fi
+          timeout --signal=TERM --kill-after=30 1200 python3 -B ci/nightly/local.py link "$RUNNER_TEMP/objects" "$out/base/ref" "$out/link" > "$out/link.log" 2>&1; rc=$?
+          tail -n 40 "$out/link.log"
+          if ! git diff --quiet -- baseline; then
+            echo "::error::expected baseline/ unchanged by the link; found it modified"; exit 1
+          fi
+          if [ -f "$out/link/stage2.json" ]; then
+            record --stage2 "$out/link/stage2.json"
+          else
+            record --reason "expected the link to write its result; found none (exit $rc)"
+          fi
+      - name: Record that nothing was measured when no record was written
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          f="$RUNNER_TEMP/hybrid-link/record/hybrid-link.json"
+          if [ ! -f "$f" ]; then
+            python3 -B ci/nightly/hybrid_link.py report "$f" --revision "$GITHUB_SHA" --reason "expected the hybrid link job to finish; found it stopped early"
+          fi
+      - name: Save the hybrid link record
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nightly-hybrid-link-0-a${{ github.run_attempt }}
+          path: '${{ runner.temp }}/hybrid-link/record/hybrid-link.json'
+          if-no-files-found: warn
+          retention-days: 14
 
   fold-in:
     if: >-
