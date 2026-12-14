@@ -134,6 +134,31 @@ void W3DGhostObjectManager::setLocalPlayerIndex(Int index)
 }
 
 // FUNCTION: BFME2 0x000635AB size=77 name=?rva000635AB@Rva000635AB@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGhostObjectManager::updateOrphanedObjects(Int *playerIndexList, Int numNonLocalPlayers)
+{
+	W3DGhostObject *mod = m_usedModules;
+
+	while (mod)
+	{
+		// Updating the shroud status of this ghost object could remove it from
+		// the scene if it becomes visible but its parent object is gone.
+		W3DGhostObject *nextmod = mod->m_nextSystem;
+		if (!mod->m_parentObject)
+		{
+			mod->getShroudStatus(m_localPlayer);
+			// Unlike Zero Hour, an orphan with no snapshot left is handed to its
+			// shroud data, which lets go of it, instead of being removed here.
+			if (!mod->m_parentSnapshots[m_localPlayer] && mod->m_partitionData)
+				mod->m_partitionData->bfmeGoCDE();
+		}
+
+		// A ghost linked to itself ends the walk.
+		if (mod != nextmod)
+			mod = nextmod;
+		else
+			mod = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x00063672 size=11 name=?ShroudGetGeometryInfo@GhostObject@@$4PPPPPPPM@GI@BEPBVGeometryInfo@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
