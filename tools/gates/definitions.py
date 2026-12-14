@@ -158,7 +158,7 @@ def defined_objects(tokens, namespace, is_c):
         yield Definition('global', '::'.join((*namespace, spelling)), part_tokens[last].line, is_internal)
 
 
-def walk_definitions(source, is_c=False, include_functions=False, include_internal=False):
+def walk_definitions(source, is_c=False, include_functions=False, include_internal=False, operators=False):
     """Find explicit definitions by scope, without expanding macros or includes."""
     skip = {i for start, end in source.directives() for i in range(start, end)}
     tokens = [t for i, t in enumerate(source.tokens) if i not in skip]
@@ -205,12 +205,16 @@ def walk_definitions(source, is_c=False, include_functions=False, include_intern
                     return
                 # Initializer braces belong to the object declaration. A
                 # function body is skipped and resets the statement boundary.
-                locator = function_locator(values, start, i, namespace)
+                locator = function_locator(values, start, i, namespace, operators=operators)
                 if locator is not None:
                     if include_functions and (
                         include_internal or ('static' not in values[start:i] and '@anonymous' not in namespace)
                     ):
                         yield (locator, tuple(values[start:close+1])), tokens[start].line
+                    start = close + 1
+                elif function_body(values, start, i):
+                    # A body this walk does not name, such as an operator, still ends its
+                    # statement. Keeping START would hide every later definition up to the next `;`.
                     start = close + 1
                 i = close
         elif value == ';':
@@ -225,10 +229,26 @@ def walk_definitions(source, is_c=False, include_functions=False, include_intern
 
 
 
-def function_locator(values, start, end, namespace):
-    """Locate explicit top-level function declarators, chiefly engine methods."""
+def function_locator(values, start, end, namespace, *, operators=False):
+    """Locate explicit top-level function declarators, chiefly engine methods.
+
+    OPERATORS also names operator functions, A::operator+=, which are otherwise left unnamed."""
     for opening in range(start, end):
         value = values[opening]
+        if operators and value == 'operator':
+            name_end = opening + 1
+            if values[name_end:name_end+2] == ['(', ')']:
+                name_end += 2
+            while name_end < end and values[name_end] != '(':
+                name_end += 1
+            if name_end >= end or name_end == opening + 1:
+                return None
+            spelling = ' '.join(values[opening:name_end])
+            name_start = opening
+            while (name_start >= start + 2 and values[name_start-1] == '::'
+                   and IDENT.fullmatch(values[name_start-2])):
+                name_start -= 2
+            return '::'.join((*namespace, *values[name_start:opening:2], spelling))
         if value == '=':
             return None
         if value != '(':
@@ -253,9 +273,24 @@ def function_locator(values, start, end, namespace):
     return None
 
 
-def functions(source, *, include_internal=False):
+def function_body(values, start, end):
+    """Whether the brace at END opens a body: its head has a parameter list and is neither an
+    initializer (= {...}) nor an unnamed class, struct, union or enum head."""
+    if end <= start or values[end-1] == '=' or '(' not in values[start:end]:
+        return False
+    last = end - 1
+    if values[last] == ')':
+        opening = next((i for i in range(last-1, start-1, -1)
+                        if values[i] == '(' and matching(values, i) == last), None)
+        if opening is not None and opening > start and values[opening-1] == '__declspec':
+            last = opening - 2
+    return values[last] not in ('class', 'struct', 'union', 'enum')
+
+
+def functions(source, *, include_internal=False, operators=False):
     """Yield (identity, lexical body), line for direct function definitions."""
-    yield from walk_definitions(source, include_functions=True, include_internal=include_internal)
+    yield from walk_definitions(source, include_functions=True, include_internal=include_internal,
+                                operators=operators)
 
 
 def definitions(source, *, is_c=False):

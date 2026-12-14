@@ -69,7 +69,17 @@ including the policy, code and informational baseline, are maintainer changes.
   of class templates, in sources and headers; write the general definition and let the
   compiler instantiate it. Class specializations, explicit instantiations and the member
   Zero Hour itself specializes (`HashTemplateKeyClass::Get_Hash_Value`) are not counted.
-  The counts are seven independent ratchets.
+  `foreign_method` counts out-of-line method definitions in a named `src/` source file
+  (not `src/unk/`, headers or vendored code) whose class lives elsewhere, such as
+  `Coord3D::Normalize` in `UnicodeString.cpp`; define the method with its class instead.
+  A class is at home when the file defines it, when its name or a file defining it has a
+  stem related to the file's (equal, one a prefix of the other, or eight common leading
+  characters, ignoring case and `_`), when the Zero Hour source of the same name defines its
+  methods, or when Zero Hour itself splits it across unrelated files
+  (`REFERENCE_SPLIT_CLASSES`, such as `INI` and the AI states). Templates, namespaces and
+  classes no file defines are not counted. Only classes whose method count a change alters
+  are looked up in the base tree.
+  The counts are eight independent ratchets.
   A Draft deletion contributes
   its old count and zero new occurrences. Whole-tree totals in
   `baseline.json` are informational. For a PR verdict the check measures

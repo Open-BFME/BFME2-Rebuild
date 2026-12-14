@@ -1,11 +1,15 @@
 """Count explicit stand-in constructs on lexed source."""
 
+from collections import Counter
+import posixpath
 import re
+
+from definitions import definitions, function_locator, functions
 
 
 RULES = (
     'void_pointer', 'reinterpret_cast', 'c_pointer_cast', 'this_arithmetic',
-    'cast_call_result', 'com_slot_dispatch', 'explicit_specialization',
+    'cast_call_result', 'com_slot_dispatch', 'explicit_specialization', 'foreign_method',
 )
 FIXES = {
     'void_pointer': 'Declare the pointee type shown by the function and its callers.',
@@ -16,12 +20,31 @@ FIXES = {
     'com_slot_dispatch': 'Call the method through its declared interface, such as device->SetRenderState(state, value).',
     'explicit_specialization': 'Write the general template definition and let the compiler instantiate it; '
                                'add a specialization only with retail or reference evidence for one.',
+    'foreign_method': "Define the method with its class: in the class's own header or matching source file, "
+                      'not in the source file of an unrelated class.',
 }
 # Function specializations with reference evidence (Issue #2796). Zero Hour specializes exactly this member, in
 # WWLib/hashtemplate.h and WW3D2/meshmdl.cpp and stripoptimizer.cpp; its primary template is the hashing hook a key
 # type opts into. Every other function specialization in the Zero Hour tree is a class one, which is not counted.
 REFERENCE_SPECIALIZATIONS = frozenset({'HashTemplateKeyClass::Get_Hash_Value'})
 CLASS_KEYS = {'class', 'struct', 'union'}
+# Classes with reference evidence for methods outside their own files (Issue #2795): Zero Hour itself defines
+# methods of each of these in a source file unrelated to the file that defines the class, such as the INI
+# parse...Definition hooks in each subsystem, AIStateMachine states in AIStates.cpp and MapObject in
+# WorldHeightMap.cpp. test_gate regenerates this list from the reference tree.
+REFERENCE_SPLIT_CLASSES = frozenset({
+    'AIAttackAreaState', 'AIAttackFireWeaponState', 'AIAttackSquadState', 'AIAttackState', 'AIDeadState',
+    'AIEnterState', 'AIFaceState', 'AIFollowWaypointPathState', 'AIGuardRetaliateState', 'AIHuntState',
+    'AIIdleState', 'AIStateMachine', 'AITunnelNetworkGuardState', 'AIWanderState', 'ArmorTemplateSet',
+    'AttackStateMachine', 'AudioEventInfo', 'BaseRegenerateUpdate', 'BaseRegenerateUpdateModuleData',
+    'CachedFileInputStream', 'ControlBar', 'CustomMatchPreferences', 'FontDesc', 'GameClientRandomVariable',
+    'GameLogicRandomVariable', 'GameSpyInfo', 'GameSpyMiscPreferences', 'INI', 'IgnorePreferences',
+    'LANPreferences', 'LadderPreferences', 'MapObject', 'NeutronBlastBehavior', 'OptionPreferences',
+    'OverallStats', 'PickAndPlayInfo', 'ProfileId', 'QuickMatchPreferences', 'RankPoints', 'UpgradeMuxData',
+    'XferDeepCRC',
+})
+# A common spelling this long relates two file stems, as pathfinder_cell.cpp and PathfindCell.h.
+RELATED_PREFIX = 8
 
 WORD = r'[^\W\d]\w*'
 QUALIFIED = rf'{WORD}(?:\s*::\s*{WORD})*'
@@ -544,3 +567,92 @@ def counts(source, *, void_exempt=(), first_party=True):
         positions['explicit_specialization'] = [source.tokens[i].line for i in specializations(source)]
     return positions
 
+
+def named_unit(path):
+    """A first-party source unit with a real file name, the scope of foreign_method (Issue #2795).
+    Units still named after an address (src/unk/) and headers are not checked; the caller leaves out vendored code."""
+    return path.startswith('src/') and path.endswith('.cpp') and not path.startswith('src/unk/')
+
+
+def stem_key(name):
+    """A file stem or class name compared case- and punctuation-insensitively: pathfinder_cell reads pathfindercell."""
+    return re.sub(r'[\W_]+', '', posixpath.splitext(posixpath.basename(name))[0].lower())
+
+
+def related(a, b):
+    """Whether two stem keys name one subject: equal, one a prefix of the other, or a long common prefix."""
+    if not a or not b:
+        return False
+    if a.startswith(b) or b.startswith(a):
+        return True
+    return len(posixpath.commonprefix((a, b))) >= RELATED_PREFIX
+
+
+def member_definitions(source):
+    """Out-of-line member function definitions as (owners, line). OWNERS lists every name the qualifier can denote,
+    innermost first: void ns::A::B::f() in namespace m reads ('ns::A::B', 'm::ns::A::B', 'ns::A', 'm::ns::A', ...).
+    Template definitions are left out; explicit_specialization counts specializations."""
+    found = []
+    for (identity, body), line in functions(source, include_internal=True, operators=True):
+        if body[0] == 'template':
+            continue
+        declarator = function_locator(list(body), 0, len(body), (), operators=True)
+        if declarator is None or '::' not in declarator:
+            continue
+        namespace = identity[:-len(declarator)].rstrip(':').split('::') if identity != declarator else []
+        qualifiers = declarator.split('::')[:-1]
+        owners = []
+        for count in range(len(qualifiers), 0, -1):
+            owners.append('::'.join(qualifiers[:count]))
+            if namespace:
+                owners.append('::'.join((*namespace, *qualifiers[:count])))
+        found.append((tuple(owners), line))
+    return found
+
+
+def local_types(source):
+    """Names of the types SOURCE defines itself, without template arguments."""
+    return {d.name.split('<')[0] for d in definitions(source) if d.kind == 'type'}
+
+
+def changed_owners(old, new):
+    """Owner tuples whose definition count differs between two member_definitions lists. Only these can change
+    the foreign_method count, so only these need a tree lookup."""
+    before = Counter(owners for owners, _ in old)
+    after = Counter(owners for owners, _ in new)
+    return {owners for owners in before.keys() | after.keys() if before[owners] != after[owners]}
+
+
+def at_home(owners, path, local, evidence):
+    """Whether a member definition in the named unit PATH is at home without a tree lookup (Issue #2795): PATH
+    defines the class (LOCAL), the class name relates to PATH's stem, Zero Hour defines the class's methods in a
+    source with PATH's stem (EVIDENCE), or the class is one of REFERENCE_SPLIT_CLASSES."""
+    leaves = {owner.rsplit('::', 1)[-1] for owner in owners}
+    if local.intersection(owners) or leaves & REFERENCE_SPLIT_CLASSES or leaves & evidence:
+        return True
+    unit = stem_key(path)
+    return any(related(stem_key(leaf), unit) for leaf in leaves)
+
+
+def defined_elsewhere(owners, path, defined_in):
+    """Whether the class is defined only in files whose stems are unrelated to PATH's. DEFINED_IN(name) returns
+    the paths that define a type of that name in the base tree; a qualifier no file defines as a type
+    (a namespace, an undeclared class) is not counted."""
+    unit = stem_key(path)
+    homes = set().union(*(defined_in(owner) for owner in owners)) - {path}
+    return bool(homes) and not any(related(stem_key(home), unit) for home in homes)
+
+
+def foreign_owner(owners, path, local, defined_in, evidence):
+    """Whether a member definition in the named unit PATH belongs to a class whose home is elsewhere."""
+    return not at_home(owners, path, local, evidence) and defined_elsewhere(owners, path, defined_in)
+
+
+def unsettled_members(source, members, path, changed, evidence):
+    """The member_definitions MEMBERS of SOURCE whose owners are in CHANGED and not at_home: the only ones
+    that need a tree lookup."""
+    members = [(owners, line) for owners, line in members if owners in changed]
+    if not members:
+        return []
+    local = local_types(source)
+    return [(owners, line) for owners, line in members if not at_home(owners, path, local, evidence)]

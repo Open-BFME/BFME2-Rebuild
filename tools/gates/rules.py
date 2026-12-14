@@ -100,6 +100,7 @@ class Comparison:
         self.deltas = sorted(repo.diff(base, head), key=lambda item: item.path)
         self.edits = {}
         self.uninspectable = False
+        self.reference_units = None
 
     def snapshot(self, names=None, *, deleted=None):
         self.index.move(self.base, names, deleted=deleted)
@@ -868,13 +869,66 @@ def stand_in_counts(source, path, index, base):
     return ratchets.counts(source, void_exempt=exempt, first_party=first_party)
 
 
+def reference_owners(ctx, path):
+    """Class names Zero Hour defines methods of in a reference source with the stem of PATH (Issue #2795 evidence)."""
+    units = ctx.reference_units
+    if units is None:
+        units = defaultdict(list)
+        for name, entry in ctx.repo.tree(ctx.base, 'reference'):
+            if entry.regular and name.lower().endswith('.cpp'):
+                units[ratchets.stem_key(name)].append(entry.oid)
+        ctx.reference_units = units
+    owners = set()
+    for oid in units.get(ratchets.stem_key(path), ()):
+        raw = ctx.repo.blob(oid, ctx.policy.limits['bytes_per_file'])[1]
+        if raw is None:
+            continue
+        # Reference sources keep their original encodings; Latin-1 reads every byte.
+        source = Source(raw.decode('latin-1').replace('\r\n', '\n'))
+        owners.update(owner.rsplit('::', 1)[-1] for found, _ in ratchets.member_definitions(source) for owner in found)
+    return owners
+
+
+def foreign_method_lines(ctx):
+    """foreign_method positions (Issue #2795) of each changed named unit, as {path: (old lines, new lines)}.
+
+    Only definitions whose owner count changes are classified: an owner defined as often before as after adds
+    nothing to the delta. The base tree is searched only for those owners that are not at home by their names,
+    the unit's own types or Zero Hour evidence."""
+    pending, names = {}, set()
+    for edit in ctx.edits.values():
+        if edit.path.startswith(ctx.policy.vendored) or not ratchets.named_unit(edit.path):
+            continue
+        members = [ratchets.member_definitions(source) for source in (edit.old, edit.new)]
+        changed = ratchets.changed_owners(*members)
+        if not changed:
+            continue
+        evidence = reference_owners(ctx, edit.path)
+        pending[edit.path] = sides = tuple(ratchets.unsettled_members(source, found, edit.path, changed, evidence)
+                                           for source, found in zip((edit.old, edit.new), members))
+        names.update(owner for side in sides for owners, _ in side for owner in owners)
+    if not names:
+        return {}
+    index = ctx.snapshot(sorted(names))
+
+    def defined_in(name):
+        return {path for internal in (False, True) for path in index.defs.get(('type', name, internal), ())}
+
+    return {path: tuple([line for owners, line in side if ratchets.defined_elsewhere(owners, path, defined_in)]
+                        for side in sides)
+            for path, sides in pending.items()}
+
+
 def g4(ctx):
     """Report positive deltas of explicit stand-in patterns across touched files."""
     totals = Counter()
     added = defaultdict(list)
+    foreign = foreign_method_lines(ctx)
     for edit in ctx.edits.values():
         old, new = (stand_in_counts(source, edit.path, ctx.index, ctx.base)
                     for source in (edit.old, edit.new))
+        if edit.path in foreign:
+            old['foreign_method'], new['foreign_method'] = foreign[edit.path]
         lines = edit.added_lines()
         for kind in ratchets.RULES:
             change = len(new[kind]) - len(old[kind])
