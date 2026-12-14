@@ -1052,6 +1052,25 @@ Bool Weapon::isClearFiringLineOfSightTerrain(const Object *source, const Object 
 }
 
 // FUNCTION: BFME2 0x002CB9BD size=156 name=?isClearGoalFiringLineOfSightTerrain@Weapon@@QAEHPBVObject@@PBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Weapon::isClearGoalFiringLineOfSightTerrain(const Object *source, const Coord3D *goal, const Object *victim)
+{
+	Coord3D origin;
+	origin.set(goal);
+	getFiringLineOfSightOrigin(source, origin);
+	Coord3D victimPos;
+	victimPos = bfmeGetLOSVictimPos(source, victim, 0);
+	// a victim walking on top of a wall is sighted from the ground cell beside the wall
+	if (victim != NULL && (victim->getTemplate()->m_kindof.m_bits[KINDOF_WALK_ON_TOP_OF_WALL >> 5] & (1u << (KINDOF_WALK_ON_TOP_OF_WALL & 31))))
+	{
+		if (TheAI != NULL)
+		{
+			Pathfinder *pathfinder = TheAI->pathfinder();
+			if (pathfinder != NULL)
+				pathfinder->moveToFirstGroundCellOffWall(&victimPos, &origin);
+		}
+	}
+	return TheTerrainLogic->isClearLineOfSight(origin, victimPos);
+}
 
 // FUNCTION: BFME2 0x002CBA59 size=35 name=?rva002CBA59@WeaponTemplate@@QAEXPAX@Z evidence=?:placeholder tier=A
 void WeaponTemplate::addNugget(WeaponEffectNugget *nugget)
