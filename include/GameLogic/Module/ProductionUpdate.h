@@ -234,6 +234,7 @@ public:
 	virtual void rva0049DEC8();											// (slot 16)
 	const ProductionUpdateModuleData *getProductionUpdateModuleData() const { return static_cast<const ProductionUpdateModuleData *>(m_moduleData); }
 	void updateDoors();
+	Int calcTotalProductionFrames(ProductionEntry *entry);
 	const ProductionEntry *GetEntryToProcess();							// 0x0049CFEB
 	void rva0049E368();										// replays the pending type names through slot 13, then clears them
 	void addToProductionQueue(ProductionEntry *entry);
