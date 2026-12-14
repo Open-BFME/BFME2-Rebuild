@@ -61,7 +61,15 @@ including the policy, code and informational baseline, are maintainer changes.
   name, access, calling convention and signature must resolve to one protected owned
   address. The header allowance covers supported built-in encodings in ordinary headers
   with no branching beyond a conventional include guard. Data members, function bodies,
-  and other unproved slots remain in the count. The counts are five independent ratchets.
+  and other unproved slots remain in the count. Two more counts cover first-party code
+  only (vendored paths are left out). `com_slot_dispatch` counts COM methods called through
+  a hand-rolled vtable slot, such as `((*(SetRenderStateFn **)device)[57])(device, s, v)` or a
+  `*(void ***)device` fetch; call the method through its declared interface instead.
+  `explicit_specialization` counts `template <>` specializations of functions and of members
+  of class templates, in sources and headers; write the general definition and let the
+  compiler instantiate it. Class specializations, explicit instantiations and the member
+  Zero Hour itself specializes (`HashTemplateKeyClass::Get_Hash_Value`) are not counted.
+  The counts are seven independent ratchets.
   A Draft deletion contributes
   its old count and zero new occurrences. Whole-tree totals in
   `baseline.json` are informational. For a PR verdict the check measures

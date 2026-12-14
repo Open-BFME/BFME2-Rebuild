@@ -855,16 +855,17 @@ def g3(ctx):
 def stand_in_counts(source, path, index, base):
     """Discount only exact built-in void-pointer slots proved by a protected row."""
     kind = index.policy.kind(path)
+    first_party = not path.startswith(index.policy.vendored)
     if kind == "header":
         claims = void_abi.header_candidates(source)
     else:
         claims = void_abi.candidates(source) if path.endswith(".cpp") else ()
     if not claims:
-        return ratchets.counts(source)
+        return ratchets.counts(source, first_party=first_party)
     ledger = index.base_ledger(index.repo.ledger_oid(base))
     owned = ledger.unique_header_void_names if kind == "header" else ledger.void_abi_rows
     exempt = {offset for binding, spans in claims if binding in owned for offset in spans}
-    return ratchets.counts(source, void_exempt=exempt)
+    return ratchets.counts(source, void_exempt=exempt, first_party=first_party)
 
 
 def g4(ctx):

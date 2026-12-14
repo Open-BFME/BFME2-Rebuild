@@ -5,7 +5,7 @@ import re
 
 RULES = (
     'void_pointer', 'reinterpret_cast', 'c_pointer_cast', 'this_arithmetic',
-    'cast_call_result',
+    'cast_call_result', 'com_slot_dispatch', 'explicit_specialization',
 )
 FIXES = {
     'void_pointer': 'Declare the pointee type shown by the function and its callers.',
@@ -13,7 +13,15 @@ FIXES = {
     'c_pointer_cast': 'Use the declared pointer type directly and correct the signature where needed.',
     'this_arithmetic': 'Access the typed member or base directly through this.',
     'cast_call_result': 'Declare the callee return type so its caller can use it without a cast.',
+    'com_slot_dispatch': 'Call the method through its declared interface, such as device->SetRenderState(state, value).',
+    'explicit_specialization': 'Write the general template definition and let the compiler instantiate it; '
+                               'add a specialization only with retail or reference evidence for one.',
 }
+# Function specializations with reference evidence (Issue #2796). Zero Hour specializes exactly this member, in
+# WWLib/hashtemplate.h and WW3D2/meshmdl.cpp and stripoptimizer.cpp; its primary template is the hashing hook a key
+# type opts into. Every other function specialization in the Zero Hour tree is a class one, which is not counted.
+REFERENCE_SPECIALIZATIONS = frozenset({'HashTemplateKeyClass::Get_Hash_Value'})
+CLASS_KEYS = {'class', 'struct', 'union'}
 
 WORD = r'[^\W\d]\w*'
 QUALIFIED = rf'{WORD}(?:\s*::\s*{WORD})*'
@@ -408,7 +416,112 @@ def derived_rhs(values, groups, c_casts, named_casts, aliases, begin, end):
     return False
 
 
-def counts(source, *, void_exempt=()):
+def cast_levels(values, groups, start):
+    """Pointer levels of the cast that starts at START: (T **)x or xxx_cast<T **>(x). None if no cast starts there."""
+    if values[start:start+1] == ('(',):
+        close = groups.get(start)
+        target = values[start+1:close] if close is not None else ()
+    elif values[start:start+1] and values[start] in NAMED_CAST:
+        end = named_target_end(values, start)
+        target = values[start+2:end] if end is not None else ()
+    else:
+        return None
+    target = [v for v in target if v not in ('const', 'volatile')]
+    levels = 0
+    while levels < len(target) and target[-1-levels] == '*':
+        levels += 1
+    if not target or levels == len(target):
+        return None
+    if not (target[0].isidentifier() or target[0] == '::'):
+        return None
+    return levels
+
+
+def slot_dispatches(source, groups):
+    """Hand-rolled COM vtable calls (Issue #2798): a pointer read through a cast and indexed by a constant slot,
+    ((*(SetRenderStateFn **)device)[57])(device, state, value), and any read through a cast to a pointer to a
+    pointer to a pointer, *(void ***)device, the vtable fetch of the same call written in two steps.
+    Returns the token index of each dereference once."""
+    values = source.ordered
+    opens = {close: start for start, close in groups.items()}
+    found = set()
+    for i, value in enumerate(values):
+        if value != '*' or not is_unary(values, i):
+            continue
+        levels = cast_levels(values, groups, i+1)
+        if levels is None:
+            continue
+        if levels >= 3:
+            found.add(i)
+            continue
+        if levels < 2 or i == 0 or values[i-1] != '(':
+            continue
+        close = groups.get(i-1)
+        if (close is None or values[close+1:close+2] != ('[',) or close+3 >= len(values)
+                or source.tokens[close+2].kind != 'number' or values[close+3] != ']'):
+            continue
+        # The slot is called, perhaps after wrapping parentheses or a cast to a function pointer.
+        after = close + 4
+        while after < len(values) and values[after] == ')' and after in opens:
+            after += 1
+        if values[after:after+1] == ('(',):
+            found.add(i)
+    return sorted(found)
+
+
+def specialized_name(values, start):
+    """The declarator name after `template <>`, template arguments removed: A<int>::f( reads A::f."""
+    parts, depth, i = [], 0, start
+    while i < len(values):
+        value = values[i]
+        if value == '<':
+            depth += 1
+        elif value in ('>', '>>'):
+            depth -= len(value)
+        elif depth == 0 and value in ('(', ';', '{', '=') and not (parts and parts[-1] == 'operator'):
+            break
+        elif depth == 0:
+            parts.append(value)
+        i += 1
+    # The declarator id is the trailing name::name::...: an operator or destructor ends it with its own spelling.
+    if 'operator' in parts:
+        end = len(parts) - parts[::-1].index('operator') - 1
+        name, i = ['operator' + ''.join(parts[end+1:])], end - 1
+    elif parts and parts[-1].isidentifier():
+        name, i = [parts[-1]], len(parts) - 2
+        if i >= 0 and parts[i] == '~':
+            name[0], i = '~' + name[0], i - 1
+    else:
+        return ''
+    while i >= 1 and parts[i] == '::' and parts[i-1].isidentifier():
+        name.append(parts[i-1])
+        i -= 2
+    return '::'.join(reversed(name))
+
+
+def specializations(source):
+    """Explicit specializations of function templates and of members of class templates (Issue #2796):
+    template <> void StringBase<char>::set(const char *). A class specialization (template <> struct hash<K>)
+    and a member with reference evidence are not counted; neither is an explicit instantiation (template void f<int>()).
+    Yields token indexes."""
+    values = source.ordered
+    start = 0
+    for i, value in enumerate(values):
+        if i < start or value != 'template' or values[i+1:i+3] != ('<', '>'):
+            continue
+        start = i + 3
+        while values[start:start+3] == ('template', '<', '>'):
+            start += 3
+        if values[start:start+1] and values[start] in CLASS_KEYS:
+            continue
+        if specialized_name(values, start) in REFERENCE_SPECIALIZATIONS:
+            continue
+        yield i
+
+
+def counts(source, *, void_exempt=(), first_party=True):
+    """FIRST_PARTY is false for vendored code (STLport, zlib, Lua, the GameSpy SDK): its own specializations and COM
+    idioms are upstream source, so the two first-party rules leave it out of the count."""
     positions = {key: [] for key in RULES}
     groups = group_ends(source.ordered)
     c_casts, named_casts, type_targets = casts(source, groups, positions)
@@ -426,5 +539,8 @@ def counts(source, *, void_exempt=()):
         positions['void_pointer'].append(source.line(item.start()))
     positions['this_arithmetic'] = [source.tokens[i].line
                                     for i in this_offsets(source, groups, c_casts, named_casts)]
+    if first_party:
+        positions['com_slot_dispatch'] = [source.tokens[i].line for i in slot_dispatches(source, groups)]
+        positions['explicit_specialization'] = [source.tokens[i].line for i in specializations(source)]
     return positions
 

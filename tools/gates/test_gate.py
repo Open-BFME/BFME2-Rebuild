@@ -161,6 +161,122 @@ class Fixture(unittest.TestCase):
         self.assertEqual({finding["line"] for finding in findings}, {1, 2, 3})
         self.assertEqual(ratchets.counts(Source(source))["cast_call_result"], [1, 2, 3])
 
+    def test_g4_com_slot_dispatch_counts_hand_rolled_vtable_calls(self):
+        # Issue #2798: a COM method called through a cast vtable slot instead of its declared interface.
+        def dispatch(source):
+            return ratchets.counts(Source(source))['com_slot_dispatch']
+        refused = [
+            '((*(SetRenderStateFn **)D3DDevice)[57])(D3DDevice, state, value);\n',
+            '(*(ReleaseFn **)surface)[2](surface);\n',
+            'HRESULT hr = ((*(CreateFn **)DXWrapper::_Get_D3D_Device8())[36])(DXWrapper::_Get_D3D_Device8(), w);\n',
+            'hr = ((*(const PresentFn **)device)[17])(device, 0, 0, 0, 0);\n',
+            '((SetLightFn)(*(void ***)device)[51])(device, index, light);\n',
+            '(*reinterpret_cast<ClearFn **>(device))[43](device, 0, 0, flags, color, z, stencil);\n',
+            'void **vtable = *(void ***)device;\n',
+            '#define SET_STATE(s, v) ((*(SetFn **)DXWrapper::D3DDevice)[69])(DXWrapper::D3DDevice, (s), (v))\n',
+        ]
+        for source in refused:
+            self.assertEqual([1], dispatch(source), source)
+        accepted = [
+            'D3DDevice->SetRenderState(D3DRS_ZENABLE, TRUE);\n',
+            'device->LightEnable(index, FALSE);\n',
+            'typedef HRESULT (__stdcall *CreateTextureFn)(IDirect3DDevice9 *, UINT, UINT);\n',
+            'void push(void *cell) { *(void **)cell = m_head; m_head = cell; }\n',
+            '(*(WeaponBonusSet **)store)->parseWeaponBonusSet(ini);\n',
+            'PlayerPosition *pos = *(PlayerPosition **)store;\n',
+            'char first = (*(char **)argv)[0];\n',
+            'pos.z = (terrain->*ground[6])(pos.x, pos.y, 0);\n',
+            'handlers[3](event);\n',
+            'int x = a * (int)(*(Table **)b)[2];\n',
+            'r = (*table)[2](value);\n',
+        ]
+        for source in accepted:
+            self.assertEqual([], dispatch(source), source)
+        self.assertEqual([], ratchets.counts(Source(refused[0]), first_party=False)['com_slot_dispatch'])
+
+    def test_g4_com_slot_dispatch_is_a_ratchet(self):
+        hack = ('void DXWrapper::Begin_Scene_Inner()\n{\n'
+                '\t((*(BeginSceneFn **)D3DDevice)[41])(D3DDevice);\n}\n')
+        direct = 'void DXWrapper::Begin_Scene_Inner()\n{\n\tD3DDevice->BeginScene();\n}\n'
+        findings = self.assert_gate('G4', 'fail', self.compare({SEED: direct}, {SEED: hack}))
+        finding, = [f for f in findings if 'com slot dispatch' in f['message']]
+        self.assertEqual(3, finding['line'])
+        self.assertIn('device->SetRenderState', finding['remedy'])
+        self.assert_gate('G4', 'pass', self.compare({SEED: hack}, {SEED: direct}))
+        # An existing hack can stay while the rest of the file changes, and it can move between changed files.
+        self.assert_gate('G4', 'pass', self.compare({SEED: hack}, {SEED: hack + 'int counter;\n'}))
+        self.assert_gate('G4', 'pass', self.compare({SEED: hack, 'src/other.cpp': ''},
+                                                    {SEED: direct, 'src/other.cpp': hack}))
+        # Vendored code is left out of this count (its C pointer cast still counts under c_pointer_cast).
+        vendored = self.compare({'src/zlib-1.1.4/a.c': ''}, {'src/zlib-1.1.4/a.c': hack})
+        gate = next(gate for gate in vendored['gates'] if gate['id'] == 'G4')
+        self.assertEqual([], [f for f in gate['findings'] if 'com slot dispatch' in f['message']])
+
+    def test_g4_explicit_specialization_counts_function_specializations(self):
+        # Issue #2796: function specializations are assumed not to exist without evidence.
+        def specs(source):
+            return ratchets.counts(Source(source))['explicit_specialization']
+        refused = [
+            'template <>\nvoid StringBase<char>::set(const char *str) {}\n',
+            'template <> _Vector_base<Int, allocator<Int> >::~_Vector_base() { free(_M_start); }\n',
+            'namespace _STL { template<> Coord3D *allocator<Coord3D>::allocate(size_type, const void *); }\n',
+            'template <> void _Destroy<FireFXEntry *>(FireFXEntry *first, FireFXEntry *last) {}\n',
+            'template <> const RefCountPtr<TextureClass> &RefCountPtr<TextureClass>::operator=(const RefCountPtr<TextureClass> &rhs);\n',
+            'template <> CriticalSection *getStringCriticalSection<char>() { return 0; }\n',
+            'template <> template <> void Outer<int>::inner<char>(char c) {}\n',
+            'template <> int Limits<int>::maximum = 7;\n',
+        ]
+        for source in refused:
+            self.assertEqual([1], specs(source), source)
+        accepted = [
+            'template <> struct hash<AsciiString> { size_t operator()(AsciiString s) const; };\n',
+            'template <> class BitFlags<11> { int m_bits; };\n',
+            'template <> union Cell<char> { char c; };\n',
+            'template <> inline unsigned int HashTemplateKeyClass<Vector3>::Get_Hash_Value(const Vector3 &location) { return 0; }\n',
+            'template <class T> void StringBase<T>::set(const T *str) {}\n',
+            'template <class T> struct hash<T *> {};\n',
+            'template class vector<int>;\n',
+            'template void sort<int *>(int *, int *);\n',
+            'Array<Array<int> > nested;\n',
+        ]
+        for source in accepted:
+            self.assertEqual([], specs(source), source)
+        self.assertEqual([], ratchets.counts(Source(refused[0]), first_party=False)['explicit_specialization'])
+
+    def test_g4_explicit_specialization_is_a_ratchet_in_sources_and_headers(self):
+        general = 'template <class T>\nvoid StringBase<T>::set(const T *str) { assign(str); }\n'
+        special = 'template <>\nvoid StringBase<char>::set(const char *str) { assign(str); }\n'
+        finding, = self.assert_gate('G4', 'fail', self.compare({SEED: ''}, {SEED: special}))
+        self.assertEqual(1, finding['line'])
+        self.assertIn('explicit specialization', finding['message'])
+        self.assert_gate('G4', 'fail', self.compare({'include/A.h': ''}, {'include/A.h': special}))
+        self.assert_gate('G4', 'pass', self.compare({SEED: special}, {SEED: general}))
+        self.assert_gate('G4', 'pass', self.compare({SEED: special}, {SEED: special + 'int counter;\n'}))
+        self.assert_gate('G4', 'pass', self.compare(
+            {SEED: ''}, {SEED: 'template <> struct hash<AsciiString> {};\n'}))
+        self.assert_gate('G4', 'pass', self.compare(
+            {'src/stlport-4.6/stl/a.h': ''}, {'src/stlport-4.6/stl/a.h': special}))
+
+    def test_g4_new_rules_accept_every_zero_hour_reference_unit(self):
+        # Zero false positives against the reference tree: Zero Hour calls Direct3D through its interfaces and
+        # specializes only HashTemplateKeyClass::Get_Hash_Value as a function; its other specializations are classes.
+        reference = HERE.parents[1] / 'reference'
+        units = [path for path in reference.rglob('*')
+                 if path.suffix.lower() in ('.c', '.cpp', '.h', '.inl') and path.is_file()]
+        if not units:
+            self.skipTest('the Zero Hour reference tree is not checked out')
+        checked = 0
+        for path in units:
+            text = path.read_bytes().decode('latin-1').replace('\r\n', '\n')
+            if 'template' not in text and '**' not in text:
+                continue
+            source = Source(text)
+            groups = ratchets.group_ends(source.ordered)
+            found = list(ratchets.slot_dispatches(source, groups)) + list(ratchets.specializations(source))
+            self.assertEqual([], found, path)
+            checked += 1
+        self.assertGreater(checked, 100)
+
     def test_g4_byte_buffer_views_at_runtime_offsets(self):
         # Issue #2788: Zero Hour's vertex-buffer spelling counts nothing; every laundering variant still counts.
         def count(source):
