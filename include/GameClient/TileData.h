@@ -30,8 +30,12 @@ struct TBlendTileInfo
 	Int customBlendEdgeClass;
 };
 
+class WorldHeightMap;
+
 class TileData : public RefCountClass
 {
+	friend class WorldHeightMap;
+
 protected:
 	union {
 		UnsignedShort m_tileData[64 * 64];			// +0x08 RGB555, the 64 x 64 base level
