@@ -17,6 +17,15 @@
 // FUNCTION: BFME2 0x005778E3 size=25 name=?OnButtonCreated@Impl@AptRadialMenu@@QAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x005778FC size=24 name=?OnButtonDestroyed@Impl@AptRadialMenu@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void AptRadialMenu::Impl::OnButtonDestroyed()
+{
+	ButtonCounters *counters = *static_cast<ButtonCounters **>(m_parent);
+	// Retail decrements in place and then re-reads the counter for the test.
+	Int *live = &counters->m_liveButtons;
+	--*live;
+	if (counters->m_liveButtons == 0)
+		(*static_cast<ButtonCounters **>(m_parent))->m_nextButtonId = 0;
+}
 
 // FUNCTION: BFME2 0x00577914 size=26 name=?rva00577914@Rva00577914@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
