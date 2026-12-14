@@ -1122,8 +1122,8 @@ class TestAbi(unittest.TestCase):
 
     def test_reads_conventions_and_argument_bytes(self):
         cases = {self.BOOL: ("thiscall", "int32", [4]), self.VOID: ("thiscall", "int32", []),
-                 "?canAffordCommandPoints@Command@@QAE_NPBVThingTemplate@@H@Z": ("thiscall", "int32", [4, 4]),
-                 "?inList@@YA_NHHPBH@Z": ("cdecl", "int32", [4, 4, 4]),
+                 "?canAffordCommandPoints@Command@@QAE_NPBVThingTemplate@@H@Z": ("thiscall", "int8", [4, 4]),
+                 "?inList@@YA_NHHPBH@Z": ("cdecl", "int8", [4, 4, 4]),
                  "?Rva000518E0Thunk@@YGXPAX@Z": ("stdcall", "void", [4]),
                  "?f@@YANN_JM@Z": ("cdecl", "float", [8, 8, 4]),
                  "??0UpgradeMaskType@@QAE@ABU0@@Z": ("thiscall", "void", [4]),
@@ -1157,6 +1157,19 @@ class TestAbi(unittest.TestCase):
         # P1 #3: int (EAX) vs double (ST(0)) return register mismatch
         for ev in ("name", "rva", "rebind"):
             self.assertFalse(abi.compatible("?f@C@@QAEHXZ", "?f@C@@QAENXZ", ev), ev)
+        # R2 P1 #1: fastcall float arg (stack, ret 4) vs int arg (ECX, ret 0)
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@@YIXM@Z", "?f@@YIXH@Z", ev), ev)
+        # R2 P1 #2: unknown UDT param size must not bypass known float vs int return mismatch
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?f@C@@QAEHUBig@@@Z", "?h@C@@QAENUBig@@@Z", ev), ev)
+        # R2 P1 #3: narrow bool/char/short callee (AL/AX) vs int caller (EAX) leaves upper EAX garbage
+        for ev in ("name", "rva", "rebind"):
+            self.assertFalse(abi.compatible("?j@C@@QAEHXZ", "?j@C@@QAE_NXZ", ev), ev)
+            self.assertFalse(abi.compatible("?j@C@@QAEHXZ", "?j@C@@QAEFXZ", ev), ev)
+        # Reverse (bool caller -> int callee): refused by spelling alone, allowed when tied by retail address/rebind
+        self.assertFalse(abi.compatible("?j@C@@QAE_NXZ", "?j@C@@QAEHXZ", "name"))
+        self.assertTrue(abi.compatible("?j@C@@QAE_NXZ", "?j@C@@QAEHXZ", "rebind"))
         # P2: const-qualified array reference parses cleanly
         self.assertEqual(abi.signature("?arr@@YAXABY01H@Z"), ("cdecl", "void", [4]))
         self.assertTrue(abi.compatible("?arr@@YAXABY01H@Z", "?arr@@YAXAAY01H@Z", "name"))
@@ -1217,12 +1230,22 @@ class TestAbi(unittest.TestCase):
                     with self.assertRaises(SystemExit):
                         local.run_test({"tool": "x", "args": [], "timeout": 1}, sentinel.parent, root, root, None, False, muted=muted)
                 self.assertTrue(sentinel.exists(), "sandbox guard must refuse BEFORE deleting anything")
-                # Symlinked job pointing outside or symlinked appdata must be refused
+                # Symlinked job pointing outside must be refused
                 linked = root / "linked_job"
                 linked.symlink_to(fake_appdata, target_is_directory=True)
                 with self.assertRaises(SystemExit):
                     local.run_test({"tool": "x", "args": [], "timeout": 1}, linked, root, root, None, False, muted=True)
                 self.assertTrue(sentinel.exists())
+                # R2 P1 #4: linked job/harness pointing at external dir must be refused BEFORE remove_shadow
+                job2 = root / "job2"
+                job2.mkdir()
+                ext_link = fake_appdata / "ext_link"
+                ext_link.symlink_to(root)
+                (job2 / "harness").symlink_to(fake_appdata, target_is_directory=True)
+                for muted in (True, False):
+                    with self.assertRaises(SystemExit):
+                        local.run_test({"tool": "x", "args": [], "timeout": 1}, job2, root, root, None, False, muted=muted)
+                self.assertTrue(ext_link.is_symlink(), "linked harness must never be descended by remove_shadow")
             finally:
                 if old_appdata is None:
                     os.environ.pop("APPDATA", None)

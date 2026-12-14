@@ -498,13 +498,28 @@ def record_problems(test, rec, image_sha, image_kind, perturbed):
     return ident + identity_problems(test, rec, perturbed), completeness_problems(test, rec)
 
 
+def _is_link_or_junction(path):
+    p = Path(path)
+    if p.is_symlink():
+        return True
+    isj = getattr(os.path, "isjunction", None)
+    if isj and isj(p):
+        return True
+    try:
+        os.readlink(p)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def remove_shadow(dst):
-    """Delete a private harness: its links (junctions to the real harness) are unlinked first, never descended."""
+    """Delete a private harness: refuse linked roots, unlink top-level links first, never descend external targets."""
+    dst = Path(dst)
+    if _is_link_or_junction(dst):
+        raise SystemExit(f"expected a private non-linked harness directory; found link {dst}")
     if dst.is_dir():
         for e in dst.iterdir():
-            try:
-                os.readlink(e)
-            except (OSError, ValueError):
+            if not _is_link_or_junction(e):
                 continue
             if os.name == "nt":
                 os.rmdir(e)          # removes the junction itself, not its target
@@ -538,13 +553,13 @@ def sandbox_options(muted):
 
 
 def _check_sandbox_path(path, *, allow_existing=True):
-    """Fail closed before any deletion or write if `path` is a symlink or overlaps real %APPDATA%."""
+    """Fail closed before any deletion or write if `path` is a symlink/junction or overlaps real %APPDATA%."""
     p = Path(path)
-    if p.is_symlink() or (not allow_existing and p.exists()):
+    if _is_link_or_junction(p) or (not allow_existing and p.exists()):
         raise SystemExit(f"expected a fresh non-symlink sandbox directory; found {p}")
     for candidate in (p, *p.parents):
-        if candidate.is_symlink():
-            raise SystemExit(f"expected sandbox path with no symlink components; found {candidate}")
+        if _is_link_or_junction(candidate):
+            raise SystemExit(f"expected sandbox path with no symlink/junction components; found {candidate}")
     resolved = p.resolve()
     real = os.environ.get("APPDATA")
     if real:
@@ -575,8 +590,10 @@ def run_test(test, job, game, harness, image, perturbed, muted=True):
     volume at 0 before the game starts."""
     job = Path(job)
     _check_sandbox_path(job, allow_existing=True)
-    if (job / "appdata").exists() or (job / "appdata").is_symlink():
-        _check_sandbox_path(job / "appdata", allow_existing=True)
+    for sub in ("appdata", "harness", "game"):
+        child = job / sub
+        if child.exists() or _is_link_or_junction(child):
+            _check_sandbox_path(child, allow_existing=True)
     remove_shadow(job / "harness")
     shutil.rmtree(job, ignore_errors=True)
     if job.exists():

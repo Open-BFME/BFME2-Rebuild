@@ -138,7 +138,8 @@ class _Reader:
         self.take()
 
     def returns(self):
-        """Return register kind: 'void', 'int32' (EAX), 'int64' (EDX:EAX), 'float' (ST(0)), or 'class:<raw>'."""
+        """Return register kind: 'void', 'int8' (AL), 'int16' (AX), 'int32' (EAX), 'int64' (EDX:EAX),
+        'float' (ST(0)), or 'class:<raw>'."""
         if self.peek() == "?":
             self.i += 2
         start = self.i
@@ -150,11 +151,16 @@ class _Reader:
             return "void"
         if raw in ("M", "N", "O"):
             return "float"
+        if raw in ("_N", "C", "D", "E"):
+            return "int8"
+        if raw in ("F", "G", "_W"):
+            return "int16"
         if raw in ("_J", "_K"):
             return "int64"
         return "int32"
 
     def params(self):
+        """List of (size_bytes_or_None, reg_eligible_for_fastcall) pairs."""
         out = []
         if self.peek() == "X":
             self.i += 1
@@ -166,7 +172,7 @@ class _Reader:
                 return out
             if c == "Z":
                 self.i += 1
-                out.append(None)
+                out.append((None, False))
                 return out
             if c.isdigit():
                 self.i += 1
@@ -177,18 +183,18 @@ class _Reader:
                 continue
             start = self.i
             size = self.type()
+            raw = self.t[start:self.i]
+            item = (size, size == 4 and raw != "M")
             if self.i - start > 1 and len(self.types) < 10:
-                self.types.append(size)
-            out.append(size)
+                self.types.append(item)
+            out.append(item)
 
 
 UNREAD = ("?", "?", [None])
+_UNREAD_DETAIL = ("?", "?", [(None, False)])
 
 
-def signature(name):
-    """(convention, return kind, [argument bytes, None where unknown]) of a decorated function name; UNREAD for a
-    function name this reader cannot follow; None for anything that is not a decorated function (data, vtables,
-    undecorated C names)."""
+def _signature_detail(name):
     if not name.startswith("?"):
         return None
     if name.startswith("??_") and not name.startswith(("??_G", "??_E")):
@@ -210,10 +216,10 @@ def signature(name):
         if is_member:
             r.take()
         elif acc not in _STATIC and acc not in _GLOBAL:
-            return UNREAD
+            return _UNREAD_DETAIL
         conv = _CONV.get(r.take())
         if conv is None:
-            return UNREAD
+            return _UNREAD_DETAIL
         if special and name[2] in "01":
             r.take()
             ret = "void"
@@ -221,10 +227,23 @@ def signature(name):
             ret = r.returns()
         params = r.params()
         if is_member and conv != "thiscall":
-            params = [4] + params
+            params = [(4, True)] + params
     except _Unknown:
-        return UNREAD
+        return _UNREAD_DETAIL
     return conv, ret, params
+
+
+def signature(name):
+    """(convention, return kind, [argument bytes, None where unknown]) of a decorated function name; UNREAD for a
+    function name this reader cannot follow; None for anything that is not a decorated function (data, vtables,
+    undecorated C names)."""
+    detail = _signature_detail(name)
+    if detail is None:
+        return None
+    if detail is _UNREAD_DETAIL:
+        return UNREAD
+    conv, ret, params = detail
+    return conv, ret, [sz for sz, _ in params]
 
 
 def _popped(conv, params):
@@ -232,38 +251,60 @@ def _popped(conv, params):
         return 0
     if conv == "fastcall":
         regs, rest = 2, 0
-        for p in params:
-            if regs and p == 4:
+        for sz, reg_ok in params:
+            if regs and reg_ok:
                 regs -= 1
             else:
-                rest += p
+                rest += sz
         return rest
-    return sum(params)
+    return sum(sz for sz, _ in params)
+
+
+def _returns_compatible(ra, rb, evidence):
+    """Compare caller return kind `ra` against callee return kind `rb`."""
+    if evidence == "name":
+        return ra == rb
+    if ra == "?" or rb == "?":
+        return True
+    if (ra == "float") != (rb == "float"):
+        return False
+    if ra.startswith("class:") or rb.startswith("class:"):
+        return True
+    # Narrow callee (AL/AX) leaves upper EAX bits undefined for a wider caller (int32/int64).
+    if rb in ("int8", "int16") and ra != rb:
+        return False
+    # Narrow caller (AL/AX) calling a wider retail int32 (EAX) placeholder body is safe when tied by address/rebind.
+    if ra in ("int8", "int16") and rb not in (ra, "int32"):
+        return False
+    return True
 
 
 def compatible(name, target, evidence):
     """Whether calls made through `name` are ABI-safe against `target`'s body. evidence "rva" (both names are the
     original program's names of one address) or "rebind" (an input that cites the original's call to the target):
-    the address ties them, so an unknown signature is accepted and only a proven difference in the bytes the callee
-    pops is refused. evidence "name": nothing but the spelling ties them, so both signatures must be fully known and
-    agree on convention, argument bytes and return kind. A name that is not a decorated function (data, C names) is
-    not judged here."""
-    a, b = signature(name), signature(target)
+    the address ties them, so an unknown parameter size is accepted while any proven difference in callee-popped
+    bytes or incompatible return register (float ST(0) vs integer, or narrow 8/16-bit vs 32/64-bit) is refused.
+    evidence "name": nothing but the spelling ties them, so both signatures must be fully known and agree on
+    convention, popped bytes, argument bytes and return kind. A name that is not a decorated function (data, C names)
+    is not judged here."""
+    a, b = _signature_detail(name), _signature_detail(target)
     if evidence in ("rva", "rebind"):
-        if a is None or b is None or None in a[2] or None in b[2]:
+        if a is None or b is None:
             return True
-        if (a[1] == "float") != (b[1] == "float"):
+        if not _returns_compatible(a[1], b[1], evidence):
             return False
+        if any(sz is None for sz, _ in a[2]) or any(sz is None for sz, _ in b[2]):
+            return True
         hidden = [r.startswith("class:") for r in (a[1], b[1])]
         if any(hidden) and a[1] != b[1]:
             return True
         return _popped(a[0], a[2]) == _popped(b[0], b[2])
     if a is None and b is None:
         return True
-    if a is None or b is None or None in a[2] or None in b[2]:
+    if a is None or b is None or any(sz is None for sz, _ in a[2]) or any(sz is None for sz, _ in b[2]):
         return False
     return (a[0] == b[0] and _popped(a[0], a[2]) == _popped(b[0], b[2])
-            and sum(a[2]) == sum(b[2]) and a[1] == b[1])
+            and sum(sz for sz, _ in a[2]) == sum(sz for sz, _ in b[2]) and a[1] == b[1])
 
 
 def describe(name):

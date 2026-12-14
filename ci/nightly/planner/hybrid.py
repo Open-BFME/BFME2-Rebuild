@@ -383,9 +383,11 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
 
     rbf_ = os.environ.get("NIGHTLY_REBINDS_FILE", str(L / "inputs/rebinds.json"))
     if rbf_ and Path(rbf_).exists():
+        replaced_base = set(owner) - set(kept_back)
         all_undefs = set()
         for o_ in in_rsp:
-            all_undefs.update(main.objects.get(o_, {}).get("undefs", ()))
+            if o_ not in replaced_base:
+                all_undefs.update(main.objects.get(o_, {}).get("undefs", ()))
         for rel_ in sub_objs.values():
             all_undefs.update(idx[rel_].get("undefs", ()))
         for n_, sp_ in json.loads(Path(rbf_).read_text()).items():
