@@ -275,6 +275,8 @@
 #include "GameLogic/Module/OathbreakersFadeAwayBehaviorModuleData.h"
 #include "GameLogic/Module/StatusBitsUpgradeModuleData.h"
 #include "GameLogic/Module/GarrisonContainModuleData.h"
+#include "GameLogic/Module/EvaAnnounceClientCreate.h"
+#include "GameLogic/Module/StoreObjectsSpecialPower.h"
 // Module creators. Retail registers each module class with a static friend_newModuleInstance that allocates the
 // module for a thing and its module data, and each module data class with a static friend_newModuleData that
 // allocates the data and, when an INI block is open, fills it from the class's buildFieldParse table. The bodies
@@ -285,6 +287,9 @@
 // object=O0024EEBB name-evidence=W
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameLogic/Module/RandomSoundSelectorClientBehavior.h"
+#include "GameLogic/Module/ToggleDeploySpecialAbilityUpdate.h"
+#include "GameLogic/Module/DetachableRiderUpdate.h"
+#include "GameLogic/Module/ObjectCreationUpgrade.h"
 // FUNCTION: BFME2 0x0024EE77 size=68 name=??0SupplyTruckAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 SupplyTruckAIUpdateModuleData::SupplyTruckAIUpdateModuleData()
 {
@@ -602,6 +607,10 @@ void ToggleDeploySpecialAbilityUpdateModuleData::buildFieldParse(MultiIniFieldPa
 }
 
 // FUNCTION: BFME2 0x0024F7DE size=59 name=?friend_newModuleInstance@ToggleDeploySpecialAbilityUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *ToggleDeploySpecialAbilityUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new ToggleDeploySpecialAbilityUpdate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024F819 size=84 name=?friend_newModuleData@ToggleDeploySpecialAbilityUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *ToggleDeploySpecialAbilityUpdateModuleData::friend_newModuleData(INI *ini)
 {
@@ -611,6 +620,10 @@ ModuleData *ToggleDeploySpecialAbilityUpdateModuleData::friend_newModuleData(INI
 	return data;
 }
 // FUNCTION: BFME2 0x0024F86D size=56 name=?friend_newModuleInstance@DetachableRiderUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *DetachableRiderUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new DetachableRiderUpdate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024F8A5 size=81 name=?friend_newModuleData@DetachableRiderUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *DetachableRiderUpdateModuleData::friend_newModuleData(INI *ini)
 {
@@ -799,6 +812,10 @@ Module *LocomotorSetUpgrade::friend_newModuleInstance(Thing *thing, const Module
 	return new LocomotorSetUpgrade(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024FF6B size=65 name=?friend_newModuleInstance@ObjectCreationUpgrade@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *ObjectCreationUpgrade::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new ObjectCreationUpgrade(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024FFAC size=84 name=?friend_newModuleData@ObjectCreationUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *ObjectCreationUpgradeModuleData::friend_newModuleData(INI *ini)
 {
@@ -1480,6 +1497,10 @@ ModuleData *InvisibilitySpecialPowerModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x0025191F size=56 name=?friend_newModuleInstance@CashHackSpecialPower@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *CashHackSpecialPower::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new CashHackSpecialPower(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00251957 size=84 name=?friend_newModuleData@CashHackSpecialPowerModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *CashHackSpecialPowerModuleData::friend_newModuleData(INI *ini)
 {
@@ -1892,6 +1913,10 @@ ModuleData *BeaconClientUpdateModuleData::friend_newModuleData(INI *ini)
 	return data;
 }
 // FUNCTION: BFME2 0x00252A50 size=56 name=?friend_newModuleInstance@EvaAnnounceClientCreate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *EvaAnnounceClientCreate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new EvaAnnounceClientCreate(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00252A88 size=81 name=?friend_newModuleData@EvaAnnounceClientCreateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *EvaAnnounceClientCreateModuleData::friend_newModuleData(INI *ini)
 {
@@ -2032,6 +2057,10 @@ ModuleData *TeleportToCasterSpecialPowerModuleData::friend_newModuleData(INI *in
 	return data;
 }
 // FUNCTION: BFME2 0x002530E6 size=59 name=?friend_newModuleInstance@StoreObjectsSpecialPower@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *StoreObjectsSpecialPower::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new StoreObjectsSpecialPower(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00253121 size=84 name=?friend_newModuleData@StoreObjectsSpecialPowerModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *StoreObjectsSpecialPowerModuleData::friend_newModuleData(INI *ini)
 {
@@ -2074,6 +2103,14 @@ ModuleData *UnleashSpecialPowerModuleData::friend_newModuleData(INI *ini)
 // FUNCTION: BFME2 0x002532CE size=6 name=?Rva002532CEGet@@YAHXZ evidence=?:placeholder tier=A
 // FUNCTION: BFME2 0x0025330B size=29 name=?clear@?$BitFlags@$0CEP@W4ModelConditionFlagType@@@@QAEXI@Z evidence=X:map request tier=A
 // FUNCTION: BFME2 0x00253390 size=61 name=??0UpdateModule@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+UpdateModule::UpdateModule(Thing *thing, const ModuleData *moduleData) :
+	BehaviorModule(thing, moduleData),
+	m_nextCallFrameAndPhase(0),
+	m_indexInLogic(-1),
+	m_unk0x1C(-1)
+{
+}
+
 // FUNCTION: BFME2 0x002533CD size=6 name=?GetSnapshotName@UpdateModule@@MBEPBDXZ evidence=N:ledger tier=A
 const char *UpdateModule::GetSnapshotName() const
 {
@@ -2894,7 +2931,54 @@ void rva00254545(MultiIniFieldParse &parse)
 }
 
 // FUNCTION: BFME2 0x00254556 size=42 name=??0ArmorUpgradeModuleData@@QAE@XZ evidence=N:ledger tier=A
+static const char *const armorSetNames[] =
+{
+	"VETERAN",
+	"ELITE",
+	"HERO",
+	"PLAYER_UPGRADE",
+	"WEAK_VERSUS_BASEDEFENSES",
+	"ALTERNATE_FORMATION",
+	"MOUNTED",
+	"PLAYER_UPGRADE_2",
+	"PLAYER_UPGRADE_3",
+	"UNBESIEGEABLE",
+	"AS_TOWER",
+	"CREATE_A_HERO_01",
+	"CREATE_A_HERO_02",
+	"CREATE_A_HERO_03",
+	"CREATE_A_HERO_04",
+	"CREATE_A_HERO_05",
+	"CREATE_A_HERO_06",
+	"CREATE_A_HERO_07",
+	"CREATE_A_HERO_08",
+	"CREATE_A_HERO_09",
+	"CREATE_A_HERO_10",
+	0
+};
+
 // FUNCTION: BFME2 0x00254580 size=91 name=?buildFieldParse@ArmorUpgradeModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
+void ArmorUpgradeModuleData::buildFieldParse(MultiIniFieldParse &parse)
+{
+	parse.add(UpgradeMuxData::getFieldParse(), offsetof(ArmorUpgradeModuleData, m_upgradeMuxData));
+	static FieldParse fields[] =
+	{
+		{ "KillArmorUpgrade", INI::parseBool, 0, offsetof(ArmorUpgradeModuleData, m_killArmorUpgrade) },
+		{ "IgnoreArmorUpgrade", INI::parseBool, 0, offsetof(ArmorUpgradeModuleData, m_ignoreArmorUpgrade) },
+		{ "ArmorSetFlag", INI::parseIndexList, 0, 0 },
+		{ 0, 0, 0, 0 }
+	};
+	static UnsignedInt initialized = 0;
+	if (!(initialized & 1))
+	{
+		initialized |= 1;
+		fields[2].userData = armorSetNames;
+		fields[2].offset = offsetof(ArmorUpgradeModuleData, m_armorSetType);
+		fields[3].set(0, 0, 0, 0);
+	}
+	parse.add(fields, 0);
+}
+
 // FUNCTION: BFME2 0x002545DB size=52 name=?friend_newModuleData@ArmorUpgradeModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 ModuleData *ArmorUpgradeModuleData::friend_newModuleData(INI *ini)
 {

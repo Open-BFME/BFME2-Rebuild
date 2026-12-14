@@ -15,6 +15,7 @@
 #include "Common/Coord3D.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
+#include "GameLogic/Map/WaterArea.h"
 #include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/Matrix3D.h"
@@ -343,10 +344,89 @@ void TerrainLogic::deleteBridges()
 }
 
 // FUNCTION: BFME2 0x0027D5E0 size=255 name=?Rva0027D5E0@W3DTerrainLogic@@UAEXPAMPBM@Z evidence=?:placeholder tier=A
+Coord3D TerrainLogic::findClosestEdgePoint(const Coord3D *closestTo) const
+{
+	Region3D mapExtent;
+	activeBoundaryExtent(&mapExtent);
+
+	Real distances[4];
+	distances[0] = fabs(closestTo->y - mapExtent.lo.y);	// top
+	distances[1] = fabs(closestTo->x - mapExtent.hi.x);	// right
+	distances[2] = fabs(closestTo->y - mapExtent.hi.y);	// bottom
+	distances[3] = fabs(closestTo->x - mapExtent.lo.x);	// left
+	Real bestDistance = distances[0];
+	Int bestDistanceIndex = 0;
+	for (Int index = 1; index < 4; index++)
+	{
+		if (distances[index] < bestDistance)
+		{
+			bestDistance = distances[index];
+			bestDistanceIndex = index;
+		}
+	}
+
+	Coord3D retVal = *closestTo;
+	if (bestDistanceIndex == 0)
+		retVal.y = mapExtent.lo.y;
+	else if (bestDistanceIndex == 1)
+		retVal.x = mapExtent.hi.x;
+	else if (bestDistanceIndex == 2)
+		retVal.y = mapExtent.hi.y;
+	else
+		retVal.x = mapExtent.lo.x;
+
+	retVal.z = getGroundHeight(retVal.x, retVal.y);
+
+	return retVal;
+}
 
 // FUNCTION: BFME2 0x0027D6DF size=158 name=?Rva0027D6DF@W3DTerrainLogic@@UAEXPAMPBM@Z evidence=?:placeholder tier=A
+Coord3D TerrainLogic::findFarthestEdgePoint(const Coord3D *farthestFrom) const
+{
+	Region3D mapExtent;
+	activeBoundaryExtent(&mapExtent);
+
+	Coord3D retVal = *farthestFrom;
+
+	if (farthestFrom->x < mapExtent.width() / 2)
+		retVal.x = mapExtent.hi.x;
+	else
+		retVal.x = mapExtent.lo.x;
+
+	if (farthestFrom->y < mapExtent.height() / 2)
+		retVal.y = mapExtent.hi.y;
+	else
+		retVal.y = mapExtent.lo.y;
+
+	retVal.z = getGroundHeight(retVal.x, retVal.y);
+
+	return retVal;
+}
 
 // FUNCTION: BFME2 0x0027D77D size=152 name=?Rva0027D77D@W3DTerrainLogic@@UAE_NMMPAM0PA_N@Z evidence=?:placeholder tier=A
+Bool TerrainLogic::isUnderwater(Real x, Real y, Real *waterZ, Real *terrainZ, Bool *isRiver)
+{
+	// get the water handle at this location
+	Real terrainHeight = getGroundHeight(x, y);
+	const WaterHandle *waterHandle = getWaterHandle(x, y, terrainHeight);
+
+	// if no water here, no height, no nuttin
+	if (waterHandle == NULL)
+		return FALSE;
+
+	Real wZ = getWaterHeight(waterHandle);
+
+	// fill out the optional answers
+	if (waterZ)
+		*waterZ = wZ;
+	if (terrainZ)
+		*terrainZ = terrainHeight;
+	if (isRiver)
+		*isRiver = waterHandle->isRiver();
+
+	// see if the terrain height here is below the water
+	return terrainHeight < wZ;
+}
 
 // FUNCTION: BFME2 0x0027D815 size=70 name=?Rva0027D815@W3DTerrainLogic@@UAEMMM@Z evidence=?:placeholder tier=A
 Real TerrainLogic::getWaterDepth(Real x, Real y)
@@ -444,6 +524,19 @@ bool W3DTerrainLogic::rva0027DA6A(const float *pos, float *color)
 
 
 // FUNCTION: BFME2 0x0027DC65 size=141 name=?Rva0027DC65Check@@YA_NPAM@Z evidence=?:placeholder tier=A
+// Moves a position outside the map to the nearest point on its edge; true when the position is not underwater.
+Bool constrainToMapLand(Coord3D *pos)
+{
+	if (TheTerrainLogic)
+	{
+		Region3D extent;
+		TheTerrainLogic->activeBoundaryExtent(&extent);
+		if (!extent.isInRegionNoZ(pos))
+			*pos = TheTerrainLogic->findClosestEdgePoint(pos);
+		return !TheTerrainLogic->isUnderwater(pos->x, pos->y, NULL, NULL, NULL);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0027DCF2 size=683 name=?rva0027DCF2@Rva0027DCF2@@QAEXPAVCoord3D@@MPAVRva0027D244@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1166,6 +1259,24 @@ Bool TerrainLogic::parseWaypointDataChunk(DataChunkInput &file, DataChunkInfo *i
 }
 
 // FUNCTION: BFME2 0x002811DD size=127 name=?Rva002811DD@W3DTerrainLogic@@UAE?AW4PathfindLayerEnum@@MABVCoord3D@@_NAAVMatrix3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+PathfindLayerEnum TerrainLogic::alignOnTerrain(Real angle, const Coord3D &pos, Bool stickToGround, Matrix3D &mtx)
+{
+	Coord3D terrainNormal;
+	PathfindLayerEnum layer = getLayerForDestination(NULL, &pos);
+
+	// get the normal of the terrain at our position
+	Real terrainAtPos = getLayerHeight(pos.x, pos.y, layer, &terrainNormal, true);
+	if (layer > LAYER_GROUND)
+	{
+		// bridges sit a little higher than their layer height
+		terrainAtPos += 2.5f;
+	}
+	alignToTerrain(angle, pos, terrainNormal, mtx);
+	if (stickToGround)
+		mtx.Set_Z_Translation(terrainAtPos);
+
+	return layer;
+}
 
 // FUNCTION: BFME2 0x0028125C size=99 name=?addLandmarkBridgeToLogic@TerrainLogic@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
 void TerrainLogic::addLandmarkBridgeToLogic(Object *bridgeObj)

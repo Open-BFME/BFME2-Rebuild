@@ -93,12 +93,42 @@ void ArmySummary::rva0040CA3A(Int seconds)
 // FUNCTION: BFME2 0x0040CB2C size=14 name=?get@Rva0040CB2CIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040CB3A size=63 name=?find@Rva0040CB3AIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
+Int ArmySummary::find(Int id) const
+{
+	const IndexedEntry *first = m_entries.begin();
+	const IndexedEntry *end = m_entries.end();
+	while (first != end)
+	{
+		const IndexedEntry *middle = first + (end - first) / 2;
+		if (id == middle->id)
+			return middle - m_entries.begin();
+		if (id > middle->id)
+			first = middle + 1;
+		else
+			end = middle;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x0040CB79 size=63 name=?rva0040CB79@Rva0040CB3AIndexedField@@QBEHPAVArmySummaryEntry@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040CBB8 size=31 name=?get@Rva0040CB3AIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
+ArmySummaryEntry *ArmySummary::findEntry(Int id) const
+{
+	Int index = find(id);
+	if (index < 0)
+		return 0;
+	return m_entries[index].entry.get();
+}
 
 // FUNCTION: BFME2 0x0040CBD7 size=55 name=?GetEntry@ArmySummary@@QAE?AUArmySummaryEntryRef@@H@Z evidence=N:ledger tier=A
+ArmySummaryEntryRef ArmySummary::GetEntry(Int id)
+{
+	Int index = find(id);
+	if (index < 0)
+		return ArmySummaryEntryRef();
+	return m_entries[index].entry;
+}
 
 // FUNCTION: BFME2 0x0040CC0E size=13 name=?get@Rva0040CC0EIndexedField@@QBEHH@Z evidence=?:placeholder tier=A
 
@@ -225,6 +255,16 @@ Int ArmySummarySystem::GetArmyCurFramesToReinforceByID(Int id)
 
 
 // FUNCTION: BFME2 0x0040D3FF size=64 name=?GetArmyIDOfFirstWalkOnArmy@ArmySummarySystem@@QAEHXZ evidence=N:ledger tier=A
+Int ArmySummarySystem::GetArmyIDOfFirstWalkOnArmy()
+{
+	for (UnsignedInt i = 0; i < m_armyIDs.size(); ++i)
+	{
+		ArmySummary *summary = findArmySummary(m_armyIDs[i]);
+		if (summary && summary->m_unk0x14)
+			return summary->m_livingWorldArmyID;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0040D43F size=48 name=?rva0040D43F@ArmySummarySystem@@QAEXPAVRva003F468D@@@Z evidence=?:placeholder tier=A
 
@@ -247,6 +287,10 @@ Int ArmySummarySystem::GetArmyCurFramesToReinforceByID(Int id)
 // FUNCTION: BFME2 0x0040DB0E size=68 name=?rva0040DB0E@Rva0040DB0ERegistry@@QAEHABVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040DBA3 size=6 name=?name@Rva0040DBA3Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *ArmySummarySystem::GetSnapshotName() const
+{
+	return "ArmySummarySystem";
+}
 
 // FUNCTION: BFME2 0x0040DD3A size=156 name=?RemoveEntry@ArmySummary@@QAE?AURva0040DD3ARef@@H@Z evidence=N:ledger tier=A
 

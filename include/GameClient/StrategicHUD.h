@@ -1,10 +1,24 @@
 #pragma once
 
+class LivingWorldBattle;
 class AptLoadMovieFrame;
 class AptPlayer;
 class InGameHelpBoxMovieClip;
 class Rva00577DE1OwningCell;
 class Rva0057C04F;
+
+namespace StrategicConflictResults
+{
+class Impl
+{
+public:
+	void ExternFunc(int selector, char *result, bool setting);
+
+private:
+	unsigned char m_unrecoveredPrefix[12];
+	LivingWorldBattle *m_battle;
+};
+}
 
 // Invokes an ActionScript method on the movie loaded at the given Apt level.
 void AptInvokeLevelMethod(AptPlayer *player, int level, const char *method, const char *argument);

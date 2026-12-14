@@ -14,7 +14,7 @@
 void Rva0056BDFCParse(INI *ini, void *instance, void *store, const void *userData)
 {
 	if (ini->m_loadType == 2)
-		throw INIException(8, "Cannot override Living World objects in map.ini.");
+		throw INIException(8, "Cannot override Living World objects in map.ini");
 	if (ini->m_loadType == 5)
 		throw INIException(8, "Reload of LivingWorldBuildingIconSubObjectTemplate not supported");
 

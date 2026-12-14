@@ -8,12 +8,16 @@ class BezierProjectileBehavior : public UpdateModule,public ProjectileUpdateInte
 {
 public:
  BezierProjectileBehavior(Thing *,const ModuleData *);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	static ModuleData *friend_newModuleData(INI *ini);
  virtual ~BezierProjectileBehavior();
  virtual NameKeyType getModuleNameKey() const;
  virtual UpdateSleepTime update();
  virtual void projectileLaunchAtObjectOrPosition(Object *,const Coord3D *,Object *,int,int,const Rva0045B936Arg *,Rva002CBA7C *,const Matrix3D *);
  virtual bool rva0045CD6E(Object *);
+ virtual unsigned char rva004A768A() const;
+ virtual int getLauncherID() const;
+ virtual void rva0045B4E2(int);
  virtual CollideModuleInterface *getCollide() { return this; }
  virtual ProjectileUpdateInterface *getProjectileUpdateInterface() { return this; }
  virtual void onCollide(Object *other, const Coord3D *location, const Coord3D *normal);

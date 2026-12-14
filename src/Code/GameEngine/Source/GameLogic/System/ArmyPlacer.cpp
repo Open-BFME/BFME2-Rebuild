@@ -16,7 +16,29 @@ Waypoint *findNamedWaypoint(const AsciiString &name)
 	return NULL;
 }
 // FUNCTION: BFME2 0x0037F4EA size=48 name=?rva0037F4EA@ArmyPlacer@@QAEPAV1@H@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
+ArmySpawnPoint::ArmySpawnPoint(Int regionID)
+{
+	m_regionID = regionID;
+	m_spawnPoint.x = 0.0f;
+	m_spawnPoint.y = 0.0f;
+	m_spawnPoint.z = 0.0f;
+	m_gatherPoint.x = 0.0f;
+	m_gatherPoint.y = 0.0f;
+	m_gatherPoint.z = 0.0f;
+	m_valid = false;
+}
 // FUNCTION: BFME2 0x0037F51A size=55 name=?rva0037F51A@Rva0037F51A@@QAEAAV1@ABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+ArmySpawnPoint::ArmySpawnPoint(const ArmySpawnPoint &other)
+{
+	m_regionID = other.m_regionID;
+	m_spawnPoint.x = other.m_spawnPoint.x;
+	m_spawnPoint.y = other.m_spawnPoint.y;
+	m_spawnPoint.z = other.m_spawnPoint.z;
+	m_gatherPoint.x = other.m_gatherPoint.x;
+	m_gatherPoint.y = other.m_gatherPoint.y;
+	m_gatherPoint.z = other.m_gatherPoint.z;
+	m_valid = other.m_valid;
+}
 // FUNCTION: BFME2 0x0037F551 size=45 name=?rva0037F551@Rva0037F551@@QAEAAV1@ABV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0037F59B size=146 name=?GetDefenderReinforcementWaypointLocations@ArmyPlacer@@QAE_NPAVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A

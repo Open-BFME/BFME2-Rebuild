@@ -11,6 +11,7 @@
 #include "WW3D2/TextureBaseClass.h"
 #include "GameClient/W3DSnowManager.h"
 #include "WW3D2/ww3dformat.h"
+#include "WW3D2/DX8Caps.h"
 
 class Anim2D;
 class Image;
@@ -32,6 +33,13 @@ public:
 	void FillLevelSurfaces();
 };
 
+// The device caps as the radar's texture format search asks them (class name from the ledger's rows).
+class W3DRadarFormatCaps : public DX8Caps
+{
+public:
+	bool supportTextureFormat(WW3DFormat format);
+};
+
 struct RadarPingName
 {
 	enum Event
@@ -51,12 +59,14 @@ class W3DRadar : public Radar
 {
 public:
 	virtual void refreshTerrain(TerrainLogic *terrain);	// slot 4: refreshes the base, then rebuilds the terrain texture
+	virtual void setShroudLevel(Int shroudX, Int shroudY, CellShroudStatus setting);	// slot 9
 	virtual void clearShroud();							// slot 10
 	virtual void reset();								// subsystem slot 2: resets the base, wipes the textures and redraws the terrain and shroud
 	// Rebuilds the view box (the camera's four screen corners as radar offsets) from the current camera.
 	void reconstructViewBox();
 
 protected:
+	void initializeTextureFormats();					// picks the first format the device supports for each radar texture
 	void buildTerrainTexture(TerrainLogic *terrain);	// 0x0004FAFF
 
 
@@ -80,7 +90,7 @@ private:
 	CursorTextureSlot m_overlayTexture;
 	WW3DFormat m_shroudTextureFormat;
 	Image *m_shroudImage;
-	TextureClass m_shroudTexture;
+	CursorTextureSlot m_shroudTexture;
 	WW3DFormat m_borderShroudTextureFormat;
 	Image *m_borderShroudImage;
 	CursorTextureSlot m_borderShroudTexture;

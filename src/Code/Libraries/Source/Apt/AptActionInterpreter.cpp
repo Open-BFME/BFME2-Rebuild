@@ -3526,6 +3526,50 @@ void AptActionInterpreter::_FunctionAptActionWith(AptActionInterpreter *const in
 }
 
 // FUNCTION: BFME2 0x00708C40 size=877 name=?_FunctionAptActionGetUrl2@AptActionInterpreter@@CAXQAU1@QAULocalContextT@1@@Z evidence=N:ledger
+void AptActionInterpreter::_FunctionAptActionGetUrl2(AptActionInterpreter *const interp, LocalContextT *const context)
+{
+    AptValue *targetValue = interp->stack.At(0);
+    AptValue *urlValue = interp->stack.At(1);
+    EAStringC target;
+    EAStringC url;
+    urlValue->toString(url);
+    const char *text = url.c_str();
+    if (strncmp(text, g_pFSCommandPrefix, strlen(g_pFSCommandPrefix)) == 0) {
+        targetValue->toString(target);
+        interp->doFSCommand(url.c_str(), target.c_str());
+    } else {
+        int length = url.GetLength();
+        EAStringC movie;
+        // A target ending in ".swf" (or an empty one) loads a movie; anything else loads variables.
+        // The upper-case alternatives test the last character each time, as retail does.
+        if (length == 0 || ((url.GetAt(length - 1) == 'f' || url.GetAt(length - 1) == 'F')
+            && (url.GetAt(length - 2) == 'w' || url.GetAt(length - 1) == 'W')
+            && (url.GetAt(length - 3) == 's' || url.GetAt(length - 1) == 'S')
+            && url.GetAt(length - 4) == '.')) {
+            targetValue->toString(target);
+            movie = url;
+            int movieLength = movie.GetLength();
+            if (movieLength >= 4)
+                movie.rva006D54B0(movie.GetLength() - 4, 4);
+            AptValue *clip = interp->getVariable(context->pCurrentContext, context->pCurWith, &target, 1, 1, 0);
+            if (clip->isCIH(false))
+                rva006ffce0(clip->checkedCIH(false), target);
+            interp->stack.Pop(2);
+            g_pAptLinker->Load(movie, target);
+            return;
+        }
+        AptValue *where;
+        if (targetValue->isString()) {
+            AptValue *strVal = targetValue->checkedString();
+            AptString *name = static_cast<AptString *>(strVal);
+            where = interp->getVariable(context->pCurrentContext, context->pCurWith, &name->mString, 1, 1, 0);
+        } else {
+            where = targetValue;
+        }
+        interp->loadVariables(where, context->pCurWith, &url);
+    }
+    interp->stack.Pop(2);
+}
 
 // FUNCTION: BFME2 0x00708FB0 size=109 name=?_FunctionAptActionCallFuncAndPop@AptActionInterpreter@@CAXQAU1@QAULocalContextT@1@@Z evidence=N:ledger
 void AptActionInterpreter::_FunctionAptActionCallFuncAndPop(AptActionInterpreter *const interp, LocalContextT *const context)

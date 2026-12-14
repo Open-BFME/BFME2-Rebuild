@@ -3,7 +3,7 @@ import unittest
 
 from git_objects import Git
 from header_inventory import Binding
-from header_source_preview import source_preview
+from header_checks import source_preview
 import header_trusted
 from test_header_checks import HEADER, POLICY
 import test_header_inventory as fixtures

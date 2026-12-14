@@ -34,6 +34,7 @@ class ObjectCreationUpgrade : public UpgradeMux, public UpdateModule
 {
 public:
 	ObjectCreationUpgrade(Thing *thing, const ModuleData *moduleData);		// 0x004B40A6
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;							// 0x004B3FF5
 protected:
 	virtual UpdateSleepTime update();										// Update interface slot 0 at +0x18 (protected: the map spells ?update@ObjectCreationUpgrade@@MAE?AW4UpdateSleepTime@@XZ)

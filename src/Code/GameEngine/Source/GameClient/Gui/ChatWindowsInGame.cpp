@@ -12,11 +12,6 @@
 #include "GameClient/GameWindowManager.h"
 #include "WWLib/systimer.h"
 
-static inline GadgetListBoxData *getListboxData(GameWindow *window)
-{
-	return static_cast<GadgetListBoxData *>(window->winGetUserData());
-}
-
 void Rva00381618(GameWindow *, unsigned int);
 void Rva00381C2DClear(unsigned int);
 

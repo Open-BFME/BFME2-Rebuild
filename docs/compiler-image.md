@@ -1,8 +1,8 @@
 # Compiler Image (`bfme2-compiler-v1`)
 
-This document describes the isolated compiler image used by the hosted **BFME II / Boat** pull-request checks and shows how to rebuild and verify an equivalent image yourself using the scripts in [`tools/compiler-image/`](../tools/compiler-image/).
+This document describes the isolated compiler image used by the hosted **BFME II / Boat** pull-request checks and specifies every pinned SHA-256 digest used for verification.
 
-> **Warning (throwaway machine only):** `tools/compiler-image/build.sh` (via `fresh-install.sh` and `seal.sh`) is destructive to host state. It deletes `/root/.ssh/authorized_keys` (and removes `/root/.ssh`), deletes `/root/.config/gh` and `/root/.config/boat`, and stops and runtime-masks Docker (`docker.socket`, `docker.service`, `containerd.service`) while removing `/run/docker.sock`. Run it only on a fresh, disposable Ubuntu 24.04 machine, never on a workstation or shared server.
+> **Source recovery note:** The pinned runtime entry point (`tools/compiler-image/run`, `ENTRY_SHA`) and probe (`tools/compiler-image/managed_probe.py`, `PROBE_SHA`) remain in-tree as exact SHA-256 witnesses for `ci/managed-nt2/measure.py`. The destructive throwaway-VM provisioning scripts (`build.sh`, `fresh-install.sh`, `seal.sh`, `control.sh`, `compile_one.*`, `wine_socket_direct.c`, `guard/*`) were retired from the active tree to remove offline bootstrap bloat; recover them cleanly from git history at commit `cfd431eb2` (`git checkout cfd431eb2 -- tools/compiler-image/`) when rebuilding a fresh runner image.
 
 ## What the image is
 

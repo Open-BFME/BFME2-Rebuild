@@ -12,6 +12,8 @@
 #include "Common/GameAudio.h"
 #include "Common/AudioSettings.h"
 #include "GameLogic/PartitionManager.h"
+#include "Common/Rva004D9596.h"
+#include "Common/Rva004D9A35Fields.h"
 // FUNCTION: BFME2 0x004D93F7 size=92 name=?countsAsMoveIntoCamp@@YAEIPBUBfmePointFD@@0@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 UnsignedByte countsAsMoveIntoCamp(UnsignedInt playerMask, const Coord3D *start, const Coord3D *end)
 {
@@ -47,8 +49,21 @@ int Rva004D94EEDivMovField::get() const
 // FUNCTION: BFME2 0x004D94FC size=61 name=?rva004D94FC@@YA_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004D9586 size=16 name=?rva004D9586@Rva004D9596@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+int Rva004D9596::rva004D9586()
+{
+	return m_unk0x04 != 0 || m_unk0x00 != -1;
+}
 
 // FUNCTION: BFME2 0x004D9596 size=28 name=?rva004D9596@Rva004D9596@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool Rva004D9596::rva004D9596()
+{
+	if (m_unk0x00 == -1)
+	{
+		if (m_unk0x04 == 0 || (m_unk0x18 != 0 && m_unk0x0C == 0))
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x004D9645 size=9 name=?get@Rva004D9645SubImm32Field@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 int Rva004D9645SubImm32Field::get() const
@@ -81,6 +96,11 @@ Rva004D99F4 *Rva004D99F4::rva004D99F4()
 }
 
 // FUNCTION: BFME2 0x004D9A35 size=7 name=?clear@Rva004D9A35Fields@@QAEPAU1@XZ evidence=?:placeholder tier=B hypothesis:K
+Rva004D9A35Fields *Rva004D9A35Fields::clear()
+{
+	m_unk0x14 = 0;
+	return this;
+}
 
 // FUNCTION: BFME2 0x004D9A62 size=41 name=?rva004D9A62@Rva004D9A62@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

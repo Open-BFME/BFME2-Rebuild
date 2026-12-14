@@ -6,8 +6,8 @@
 Inputs, and nothing else: the `state` branch (verdicts per function for one main commit),
 the ledger and source tree of that same main commit (`config/map.json`, `src/`, `include/`),
 the nightly result (`nightly` branch, `latest.json`; optional), and the previous history.
-The figures are computed by `ci/managed-state/progress_card.card_measure` (the formulas the
-pull-request report uses); this file only arranges them for readers. Every formula is in
+The figures are computed by `card_measure` (using the same formulas as the
+pull-request report); this file arranges them for readers. Every formula is in
 `ci/progress/README.md`. Same inputs give the same bytes: the date shown is the main commit's.
 """
 import argparse
@@ -19,14 +19,72 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 CI = HERE.parent
-for extra in (CI / "managed-state", CI / "managed-check", CI / "state"):
+for extra in (CI / "managed-state", CI / "managed-check", CI / "managed-nt2", CI / "state"):
     sys.path.insert(1, str(extra))
 
-from gitrepo import Git  # noqa: E402  (ci/managed-state)
-from progress_card import card_measure, subsystem  # noqa: E402,F401
-from source_definitions import global_class_defs  # noqa: E402
+from collections import defaultdict
+from pathlib import PurePosixPath
+import re
+
+from finished_index import Owners, RealHeaders  # noqa: E402
+from gitrepo import Git  # noqa: E402
+from header_definitions import global_class_defs  # noqa: E402
 from layout import Refused, canonical, join  # noqa: E402  (ci/state)
+from progress_delta import drafts_in_use, states  # noqa: E402
+from state_snapshot import OID, SHA, authoritative_units  # noqa: E402
 import design  # noqa: E402  (ci/progress/design.py: the front-page picture)
+
+RUNTIME_FIELDS = ("starts", "menu", "skirmish", "simulation_equal", "save_load")
+
+
+def subsystem(tu):
+    parts = PurePosixPath(tu).parts if tu else ()
+    if len(parts) > 5 and parts[:2] == ("src", "Code"):
+        if parts[2] in {"GameEngine", "GameEngineDevice"} and parts[3] == "Source":
+            return parts[2] + " / " + parts[4]
+        return parts[2]
+    return parts[1] if len(parts) > 2 else "Unplaced"
+
+
+def _acceptable_pair(value):
+    return (isinstance(value, list) and len(value) == 2 and all(type(n) is int for n in value)
+            and 0 <= value[0] <= value[1] and value[1] > 0)
+
+
+def card_measure(git, pin, state, definitions, runtime=None):
+    if not OID.fullmatch(pin) or state["sha"] != pin or not SHA.fullmatch(state["checker"]):
+        raise ValueError("Measure the progress card from one exact protected main snapshot.")
+    if sorted(state["tus"]) != authoritative_units(git.path, pin):
+        raise ValueError("The progress state is incomplete. Keep the last dated card.")
+    owners = Owners(git, pin)
+    headers = RealHeaders(git, pin, definitions)
+    matched, proven = states(state["tus"], owners.path)
+    by_component = defaultdict(lambda: [0, 0])
+    counts = {"matched_bytes": [0, 0], "proven_bytes": [0, 0], "finished_rows": [0, 0]}
+    for rva, (source, name, size) in owners.functions.items():
+        if type(size) is not int or size < 0:
+            raise ValueError("An owned function is missing its exact reference size.")
+        counts["matched_bytes"][1] += size
+        counts["proven_bytes"][1] += size
+        counts["finished_rows"][1] += 1
+        group = by_component[subsystem(source)]
+        group[1] += size
+        if rva in matched:
+            counts["matched_bytes"][0] += size
+            group[0] += size
+        if rva in proven:
+            counts["proven_bytes"][0] += size
+            if headers.ready(source, name):
+                counts["finished_rows"][0] += 1
+    runtime = runtime if isinstance(runtime, dict) and runtime.get("sha") == pin else {}
+    pair = runtime.get("provided_required_symbols")
+    flags = {field: runtime.get(field) if type(runtime.get(field)) is bool else None for field in RUNTIME_FIELDS}
+    frames = runtime.get("equal_frames")
+    frames = frames if type(frames) is int and frames > 0 and flags["simulation_equal"] is True else None
+    return {"sha": pin, "checker": state["checker"], **counts,
+            "link_symbols": pair if _acceptable_pair(pair) else None,
+            "runtime": flags, "equal_frames": frames, "components": dict(by_component),
+            "drafts_in_use": drafts_in_use(git, pin)}
 
 HISTORY_LIMIT = 2000
 BARS = (
@@ -50,7 +108,7 @@ LINK_MEANING = {
 HEADLINE = ("matched", "linking")  # the two figures the repository's front page names
 UNITS = {"matched": "bytes", "proven": "bytes", "linking": "names", "finished": "functions"}
 LINK_UNITS = ("names", "functions")  # what the daily build's Linking pair counts (its linking_unit field)
-# Readable names for the parts of the source tree (progress_card.subsystem labels).
+# Readable names for the parts of the source tree (subsystem labels).
 PART_NAMES = {
     "Libraries": "Game libraries", "Tools": "Tools", "fesl": "FESL (EA online library)",
     "gamespy-sdk": "GameSpy SDK (online library)", "lua-4.0.1": "Lua 4.0.1 (scripting library)",

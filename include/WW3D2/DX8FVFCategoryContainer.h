@@ -32,6 +32,7 @@ class DX8PolygonRendererClass;
 class VertexMaterialClass;
 class IndexBufferClass;
 class Vertex_Split_Table;
+class TextureAsset;
 
 class DX8FVFCategoryContainer : public MultiListObjectClass
 {
@@ -65,6 +66,8 @@ public:
 
 protected:
 	bool Render_Procedural_Material_Passes(void);				// 0x00146130
+	DX8TextureCategoryClass *Find_Matching_Texture_Category(const TextureAsset &texture, unsigned int pass,
+		unsigned int stage, DX8TextureCategoryClass *ref_category);
 	void Generate_Texture_Categories(Vertex_Split_Table &split_table, unsigned int vertex_offset);	// 0x00146BA0
 	bool Anything_To_Render(void);							// 0x00143450
 	bool Any_Delayed_Passes_To_Render(void);					// 0x00143460

@@ -5,6 +5,7 @@
 #include "GameClient/FXParticleSystem/ModuleInfos.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
+#include "GameClient/FXParticleSystem/RenderObjectUpdateModuleTemplate.h"
 
 Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 
@@ -43,3 +44,29 @@ void FXParticleSystem::LightningDrawModuleInfo::DoXfer(Xfer &xfer)
 // FUNCTION: BFME2 0x00561DB3 size=340 name=?writeINI@LightningDrawModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00561F07 size=7 name=?get@Rva00561F07FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00561F0E size=18 name=?parse@RenderObjectUpdateModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::RenderObjectUpdateModuleTemplate::parse(INI *ini)
+{
+	static const char *rotationTypeNames[] =
+	{
+		"NONE", "ROTATION_OFF", "ROTATE_X", "ROTATE_Y", "ROTATE_Z", "ROTATE_V", 0
+	};
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "StartSizeX", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_startSizeX) },
+		{ "StartSizeY", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_startSizeY) },
+		{ "StartSizeZ", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_startSizeZ) },
+		{ "SizeRateX", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_sizeRateX) },
+		{ "SizeRateY", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_sizeRateY) },
+		{ "SizeRateZ", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_sizeRateZ) },
+		{ "SizeDampingX", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_sizeDampingX) },
+		{ "SizeDampingY", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_sizeDampingY) },
+		{ "SizeDampingZ", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_sizeDampingZ) },
+		{ "AngleZ", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_angleZ) },
+		{ "AngularRateZ", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_angularRateZ) },
+		{ "AngularDamping", INI::parseGameClientRandomVariable, 0, offsetof(RenderObjectUpdateModuleTemplate, m_angularDamping) },
+		{ "Rotation", INI::parseIndexList, rotationTypeNames, offsetof(RenderObjectUpdateModuleTemplate, m_rotation) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, dataFieldParse);
+}

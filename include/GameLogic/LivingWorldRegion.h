@@ -57,7 +57,10 @@ public:
 		Coord2D m_centerPoint;
 		unsigned char m_unk0x74;
 		bool m_hasCenterPoint;
-		unsigned char m_unk0x76[0x97 - 0x76];
+		unsigned char m_unk0x76[0x94 - 0x76];
+		bool m_endOfCampaign;
+		bool m_mapIsCampaignMap;
+		bool m_loseCampaignIfLoseMap;
 		bool m_hasUiPopupPoint;
 		unsigned char m_unk0x98[0x9C - 0x98];
 		Coord2D m_uiPopupPoint;

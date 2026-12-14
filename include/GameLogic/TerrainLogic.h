@@ -202,7 +202,9 @@ public:
 	void getBridgeAttackPoints(const Object *bridge, TBridgeAttackInfo *info);
 	PathfindLayerEnum getHighestLayerForDestination(const Coord3D *, bool = false);
 	PathfindLayerEnum getLayerForDestination(Object *obj, const Coord3D *pos);
+protected:
 	void deleteBridges();							// 0x0027D5AD (frees the bridge list; Zero Hour's name)
+public:
 	Int getPartitionBucket(Real *pos);	// 0x0027D0D6 (the 50 by 50 grid cell holding a position's x and y)
 	Bool isBridgeRepaired(const Object *bridge);	// 0x0027D40B
 	Bool isBridgeBroken(const Object *bridge);	// 0x0027D447

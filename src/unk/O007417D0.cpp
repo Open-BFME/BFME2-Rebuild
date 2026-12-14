@@ -8,3 +8,8 @@
 
 // FUNCTION: BFME2 0x007417E0 size=7 name=?Get_Emission_Rate@ParticleEmitterDefClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
 
+#include "WW3D2/ParticleEmitterDefClass.h"
+
+// Retail keeps uncalled out-of-line copies of the header inline getters; taking their addresses emits them.
+float (ParticleEmitterDefClass::*ParticleEmitterDefGetLifetime)(void) const = &ParticleEmitterDefClass::Get_Lifetime;
+float (ParticleEmitterDefClass::*ParticleEmitterDefGetEmissionRate)(void) const = &ParticleEmitterDefClass::Get_Emission_Rate;

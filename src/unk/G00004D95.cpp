@@ -1,18 +1,33 @@
 // cl: /O1 /arch:SSE2
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "Common/IRegion3D.h"
+#include "Common/Region3D.h"
 #include "Common/RGBColor.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00004D95 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00004D95 size=58 name=?length@ICoord3D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004DCF size=11 name=?zero@ICoord3D@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (ICoord3D::*ICoord3DZero)(void) = &ICoord3D::zero;
 // FUNCTION: BFME2 0x00004DDA size=6 name=?width@Region3D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Real (Region3D::*Region3DWidth)(void) const = &Region3D::width;
 // FUNCTION: BFME2 0x00004DE0 size=7 name=?height@Region3D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Real (Region3D::*Region3DHeight)(void) const = &Region3D::height;
 // FUNCTION: BFME2 0x00004DE7 size=7 name=?depth@Region3D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Real (Region3D::*Region3DDepth)(void) const = &Region3D::depth;
 // FUNCTION: BFME2 0x00004DEE size=33 name=?zero@Region3D@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (Region3D::*Region3DZero)(void) = &Region3D::zero;
 // FUNCTION: BFME2 0x00004E0F size=55 name=?isInRegionNoZ@Region3D@@QBE_NPBVCoord3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (Region3D::*Region3DIsInRegionNoZ)(const Coord3D *) const = &Region3D::isInRegionNoZ;
 // FUNCTION: BFME2 0x00004E46 size=77 name=?isInRegionWithZ@Region3D@@QBE_NPBVCoord3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (Region3D::*Region3DIsInRegionWithZ)(const Coord3D *) const = &Region3D::isInRegionWithZ;
 // FUNCTION: BFME2 0x00004E93 size=6 name=?width@IRegion3D@@QBEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Int IRegion3D::width() const
 {

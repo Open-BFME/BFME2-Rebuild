@@ -78,20 +78,6 @@ the inline export, because that is where the head objects, the head compile rows
   bytes substituted in the source projection.
 - It writes `header-h5.json`.
 
-Nothing calls it yet.
-
-## Declaration inventory for H4 (`h4_declarations.py`)
-
-H4 needs a complete list of the declarations in each changed header, before and after. The compiler preprocesses a
-probe that includes the header (`-E`, same include paths and defines). Its output keeps the original line numbers,
-expands macros and drops inactive `#if` branches. `own_text()` rebuilds the header's own lines from it. The lexical
-inventory of `tools/gates` then reads them, so a member made by a macro is listed and one in a dead branch is not.
-
-- A layout assertion (`typedef char X[(offsetof(...) == N) ? 1 : -1]`) is read from the raw line.
-- Anything else left unreadable makes the inventory incomplete, and H4 then holds.
-
-The compiler worker does not have a preprocess-only mode yet. This module is the reading side only.
-
 ## Output
 
 One record per witnessed use, in the form the layout join reads:

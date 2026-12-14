@@ -92,6 +92,27 @@ struct AsciiStringPlusText : AsciiStringRef
 	Rva000B3F84Pair m_right;
 };
 
+class AsciiStringPlusTwoTexts
+{
+public:
+	int length() const;
+	int copyToBuffer(char *dst);
+	operator AsciiString();
+	AsciiStringPlusText m_head;
+	Rva000B3F84Pair m_suffix;
+};
+
+struct AsciiStringPlusThreeTexts
+{
+	int total() const;
+	int copyToBuffer(char *dst);
+	AsciiStringPlusTwoTexts m_head;
+	Rva000B3F84Pair m_tail;
+};
+
+AsciiStringPlusThreeTexts *AppendStringText(AsciiStringPlusThreeTexts *out,
+	const AsciiStringPlusTwoTexts *left, const char *right);
+
 struct AsciiStringCharPlusText : AsciiStringRefWithChar
 {
 	int length() const;

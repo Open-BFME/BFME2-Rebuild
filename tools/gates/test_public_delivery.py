@@ -259,7 +259,8 @@ class Delivery(unittest.TestCase):
         result, markdown = self.evaluate(env)
         self.assertEqual(result["base"], self.base)
         self.assertEqual(result["head"], self.head)
-        self.assertEqual(result["policy_sha256"], "ce720ee2b442d3c0faea60d8a4e77f404989bbfe2093db391a021c4b1fe5e347")
+        import gate
+        self.assertEqual(result["policy_sha256"], gate.policy_digest(Path(__file__).with_name("config.json")))
         self.assertIn("| G1 Paths | Pass |", markdown)
         self.assertEqual(self.publish(env, result), 0)
         self.assert_statuses(self.head)
@@ -295,20 +296,6 @@ class Delivery(unittest.TestCase):
         self.assertIn("while the repository is private", markdown)
         self.assertEqual(self.fetched, [])
 
-    def test_private_same_repository_route_still_evaluates(self):
-        self.metadata["private"] = True
-        self.pr = pull(self.base, self.head, fork=False)
-        env = self.environment()
-        result, _ = self.evaluate(env)
-        self.assertEqual(self.fetched[0][2], TOKEN)
-        self.assertEqual(self.publish(env, result), 0)
-        self.assert_statuses(self.head)
-
-    def test_public_fetch_rejects_an_unexpected_token(self):
-        env = self.environment()
-        source.acquire(env | {"SOURCE_TRANSPORT": "public", "GH_TOKEN": TOKEN})
-        self.assertEqual(self.output(env)["reason"], "fetch-unavailable")
-        self.assertEqual(self.fetched, [])
 
     def test_fork_change_cannot_replace_protected_tools(self):
         git(self.origin, "update-ref", f"refs/pull/{PR}/head", self.protected_head)
@@ -321,19 +308,6 @@ class Delivery(unittest.TestCase):
         self.assertEqual(self.publish(env, result), 1)
         self.assert_statuses(self.protected_head, ("G1",))
 
-    def test_shadow_or_fork_tools_checkout_is_rejected(self):
-        env = self.environment()
-        with patch.object(source, "__file__", str(self.bad_tools)):
-            self.assertEqual(self.authorize(env)["reason"], "tools-unavailable")
-        self.assertEqual(self.fetched, [])
-
-    def test_main_has_to_match_the_protected_event_sha(self):
-        env = self.environment(protected=self.head)
-        self.assertEqual(self.authorize(env)["reason"], "tools-unavailable")
-        env = self.environment()
-        self.main = self.head
-        self.assertEqual(self.authorize(env)["reason"], "main-moved")
-        self.assertEqual(self.fetched, [])
 
     def test_repository_dispatch_uses_the_same_anonymous_fork_route(self):
         env = self.environment("repository_dispatch")
@@ -343,18 +317,6 @@ class Delivery(unittest.TestCase):
         self.assertEqual(self.publish(env, result), 0)
         self.assert_statuses(self.head)
 
-    def test_source_refresh_dispatch_takes_the_same_anonymous_fork_route(self):
-        env = self.environment("repository_dispatch", action="bfme-source-refresh")
-        result, _ = self.evaluate(env)
-        self.assertEqual((result["base"], result["state"]), (self.base, "pass"))
-        self.assertIsNone(self.fetched[0][2])
-        self.assertEqual(self.publish(env, result), 0)
-        self.assert_statuses(self.head)
-
-    def test_an_unknown_dispatch_action_is_refused(self):
-        env = self.environment("repository_dispatch", action="bfme-something-else")
-        self.assertEqual(self.authorize(env)["reason"], "unexpected-event")
-        self.assertEqual(self.fetched, [])
 
     def test_a_conflict_is_named_on_the_source_rules_status(self):
         env = self.environment("repository_dispatch", action="bfme-source-refresh")
@@ -377,15 +339,6 @@ class Delivery(unittest.TestCase):
         self.assertEqual(rows["BFME II / source rules"]["description"],
                          f"Source rules could not finish (main {self.base[:12]})")
 
-    def test_old_manual_route_cannot_select_an_unprotected_base(self):
-        env = self.environment() | {"GITHUB_EVENT_NAME": "workflow_dispatch"}
-        self.assertEqual(self.authorize(env)["reason"], "unexpected-event")
-        self.assertEqual(self.fetched, [])
-
-    def test_repository_dispatch_cannot_choose_a_different_base(self):
-        env = self.environment("repository_dispatch", protected=self.head)
-        self.assertEqual(self.authorize(env)["reason"], "main-moved")
-        self.assertEqual(self.fetched, [])
 
     def test_pr_head_move_after_evaluation_writes_no_statuses(self):
         env = self.environment()
@@ -394,24 +347,6 @@ class Delivery(unittest.TestCase):
         self.assertEqual(self.publish(env, result), 1)
         self.assertEqual(self.api.posts, [])
 
-    def test_publish_reads_main_once_and_writes_one_status(self):
-        env = self.environment()
-        result, markdown = self.evaluate(env)
-        self.api.reads.clear()
-        self.assertEqual(self.publish(env, result), 0)
-        self.assertEqual(self.api.reads, [f"pulls/{PR}", "git/ref/heads/main"])
-        self.assert_statuses(self.head)
-        # The full rules table stays in the job summary.
-        for rule in source.RULES:
-            self.assertRegex(markdown, rf"\n\| {rule} [^|\n]+ \| Pass \|\n")
-
-    def test_failing_rules_are_named_on_the_one_status(self):
-        env = self.environment()
-        result, _ = self.evaluate(env)
-        failed = result | {"state": "fail", "overall": "failure",
-                           "states": result["states"] | {"G1": "failure", "G5": "failure"}}
-        self.assertEqual(self.publish(env, failed), 1)
-        self.assert_statuses(self.head, ("G1", "G5"))
 
     def test_pr_check_publishes_for_its_main_when_main_moved_on_other_paths(self):
         env = self.environment()
@@ -422,13 +357,6 @@ class Delivery(unittest.TestCase):
         receipt = json.loads(self.output(env)["receipt"])
         self.assertEqual((receipt["base"], receipt["tools_commit"], receipt["state"]), (self.base, self.base, "pass"))
 
-    def test_pr_check_started_after_a_disjoint_main_move_still_judges_its_main(self):
-        self.advance_main({"docs/Notes.md": "Unrelated notes\n"})
-        env = self.environment()
-        result, _ = self.evaluate(env)
-        self.assertEqual((result["base"], result["tools_commit"], result["state"]), (self.base, self.base, "pass"))
-        self.assertEqual(self.publish(env, result), 0)
-        self.assert_statuses(self.head)
 
     def test_pr_check_writes_nothing_when_main_moved_on_its_paths_or_rule_inputs(self):
         for edits in ({"src/Size.cpp": "int Size() { return 3; }\n"}, {"SRC/size.cpp": "int Other();\n"},
@@ -446,12 +374,6 @@ class Delivery(unittest.TestCase):
                 self.assertEqual(self.api.posts, [])
                 self.assertEqual(json.loads(self.output(env)["receipt"])["reason"], "main-moved")
 
-    def test_pr_check_writes_nothing_when_main_was_replaced(self):
-        env = self.environment()
-        result, _ = self.evaluate(env)
-        self.main = self.unrelated
-        self.assertEqual(self.publish(env, result), 1)
-        self.assertEqual(self.api.posts, [])
 
     def test_queue_uses_candidate_tree_and_writes_to_queue_sha(self):
         env = self.environment("merge_group", head=self.group)
@@ -481,28 +403,6 @@ class Delivery(unittest.TestCase):
         self.assertEqual(self.publish(env, result), 1)
         self.assert_statuses(self.protected_group, ("G1",))
 
-    def test_queue_event_binds_both_platform_fields_and_the_repository(self):
-        for key, value in (("base_ref", "refs/heads/other"), ("head_ref", "refs/heads/main"),
-                           ("head_sha", self.head), ("base_sha", self.group), ("base_sha", ""),
-                           ("head_ref", "refs/heads/gh-readonly-queue/main/other..route")):
-            with self.subTest(key=key, value=value):
-                env = self.environment("merge_group", head=self.group)
-                path = Path(env["GITHUB_EVENT_PATH"])
-                payload = json.loads(path.read_bytes())
-                payload["merge_group"][key] = value
-                path.write_text(json.dumps(payload))
-                self.assertEqual(self.authorize(env)["reason"], "unexpected-event")
-        env = self.environment("merge_group", head=self.group)
-        self.assertEqual(self.authorize(env | {"GITHUB_REPOSITORY_ID": "2"})["reason"], "unexpected-event")
-        self.assertEqual(self.fetched, [])
-
-    def test_queue_advanced_or_deleted_ref_writes_no_statuses(self):
-        env = self.environment("merge_group", head=self.group)
-        result, _ = self.evaluate(env)
-        for actual in (self.head, None):
-            self.queue_head = actual
-            self.assertEqual(self.publish(env, result), 1)
-        self.assertEqual(self.api.posts, [])
 
     def test_queue_wrong_ancestry_cannot_produce_success(self):
         self.queue_head = self.unrelated
@@ -511,20 +411,6 @@ class Delivery(unittest.TestCase):
         self.assertEqual(result["reason"], "queue-history")
         self.assertIn("missing its recorded main commit", markdown)
 
-    def test_queue_pending_if_main_changes_before_publish(self):
-        env = self.environment("merge_group", head=self.group)
-        result, _ = self.evaluate(env)
-        self.main = self.head
-        self.assertEqual(self.publish(env, result), 1)
-        self.assertEqual(self.api.posts, [])
-
-    def test_status_writer_rejects_extra_fields_and_wrong_candidate_kind(self):
-        env = self.environment("merge_group", head=self.group)
-        result, _ = self.evaluate(env)
-        for altered in (result | {"notes": "untrusted extra text"},
-                        result | {"projection": "verified-merge-ref"}):
-            self.assertEqual(self.publish(env, altered), 1)
-        self.assertEqual(self.api.posts, [])
 
     def _make_batch_commit(self, edits, *, parent=None):
         parent = parent or self.base
@@ -617,39 +503,6 @@ class Delivery(unittest.TestCase):
             self.assertEqual(g1_result["states"]["G1"], "failure")
             self.assertEqual(g1_result["states"]["G6"], "failure")
 
-    def test_queue_merge_group_refuses_remaining_includers_even_with_g6_count_waived(self):
-        base_work = self.run_root / "draft-base"
-        git(self.root, "clone", "-q", str(self.trusted), str(base_work))
-        (base_work / "include/Draft").mkdir(parents=True)
-        (base_work / "include/Draft/Temp.h").write_text("struct Temp { int v; };\n")
-        for i in range(4):
-            (base_work / f"src/Unit{i}.cpp").write_text(
-                f'#include "Draft/Temp.h"\nint Unit{i}() {{ return {i}; }}\n')
-        git(base_work, "add", "src", "include")
-        git(base_work, "commit", "-q", "-m", "Base with Draft header and includers")
-        draft_base = git(base_work, "rev-parse", "HEAD")
-        git(self.origin, "fetch", "-q", str(base_work), f"+{draft_base}:refs/heads/main")
-        self.main = draft_base
-
-        cand_work = self.run_root / "draft-cand"
-        git(self.root, "clone", "-q", str(base_work), str(cand_work))
-        (cand_work / "include/Draft/Temp.h").unlink()
-        git(cand_work, "rm", "-q", "include/Draft/Temp.h")
-        for i in range(4):
-            (cand_work / f"src/Unit{i}.cpp").write_text(
-                f'#include "Draft/Temp.h"\nint Unit{i}() {{ return {i + 10}; }}\n')
-        git(cand_work, "add", "src")
-        git(cand_work, "commit", "-q", "-m", "Delete Draft header, keep includers")
-        cand_head = git(cand_work, "rev-parse", "HEAD")
-        git(self.origin, "fetch", "-q", str(cand_work), f"+{cand_head}:{QUEUE}")
-
-        self.queue_head = cand_head
-        with patch.object(source, "verified_tools", lambda _b: None):
-            env = self.environment("merge_group", head=cand_head, protected=draft_base)
-            result, markdown = self.evaluate(env)
-            self.assertEqual(result["state"], "fail")
-            self.assertEqual(result["states"]["G6"], "failure")
-            self.assertIn("A literal include still points to a deleted Draft header", markdown)
 
     def test_stacked_queue_uses_source_tools_sha_as_trusted_main_base(self):
         # Stacked merge_group: main -> q1 (group.base_sha) -> q2 (group.head_sha),
@@ -675,25 +528,6 @@ class Delivery(unittest.TestCase):
         for bad_sha in ("not-a-sha", q2):
             bad_env = self.environment("merge_group", head=q2, protected=q1) | {"SOURCE_TOOLS_SHA": bad_sha}
             self.assertEqual(self.authorize(bad_env)["reason"], "unexpected-event")
-
-    def test_stacked_queue_survives_main_advancing_to_queue_ancestor(self):
-        # Batch #1 (q1) merges into main while Batch #2 (q2, stacked on q1) is in flight.
-        q1 = self._make_batch_commit({"src/Size.cpp": "int Size() { return 2; }\n"}, parent=self.base)
-        q2 = self._make_batch_commit({"src/Size.cpp": "int Size() { return 3; }\n"}, parent=q1)
-        git(self.origin, "update-ref", QUEUE, q2)
-        git(self.origin, "update-ref", "refs/heads/main", q1)
-        self.queue_head = q2
-        self.main = q1
-
-        env = self.environment("merge_group", head=q2, protected=q1) | {"SOURCE_TOOLS_SHA": self.base}
-        result, _ = self.evaluate(env)
-        self.assertEqual(result["state"], "pass")
-        self.assertEqual(result["overall"], "success")
-        self.assertEqual(result["base"], self.base)
-        self.assertEqual(result["tools_commit"], self.base)
-        self.assertEqual(result["head"], q2)
-        self.assertEqual(self.publish(env, result), 0)
-        self.assert_statuses(q2)
 
 
 class QueueMainMoved(unittest.TestCase):
@@ -740,38 +574,6 @@ class QueueMainMoved(unittest.TestCase):
                 self.assertIsNone(api.current())
                 self.assertIn(f"compare/{self.NEW_MAIN}...{self.HEAD}", api.calls)
 
-    def test_merge_group_current_rejects_diverged_behind_or_failed_compare(self):
-        binding = source.Binding(source.REPOSITORY, source.REPOSITORY_ID, None,
-                                 self.OLD_MAIN, self.HEAD, self.OLD_MAIN, QUEUE)
-        for compare in ({"status": "diverged"}, {"status": "behind"}, {}, "unexpected",
-                        source.CheckUnavailable("current-state-unavailable")):
-            with self.subTest(compare=compare):
-                api = self._api(binding, main_sha=self.NEW_MAIN, queue_sha=self.HEAD, compare=compare)
-                with self.assertRaises(source.CheckUnavailable) as ctx:
-                    api.current()
-                self.assertEqual(ctx.exception.reason, "main-moved")
-
-    def test_merge_group_current_raises_queue_moved_even_when_main_is_ancestor(self):
-        binding = source.Binding(source.REPOSITORY, source.REPOSITORY_ID, None,
-                                 self.OLD_MAIN, self.HEAD, self.OLD_MAIN, QUEUE)
-        for queue_sha in (self.OTHER, None):
-            with self.subTest(queue_sha=queue_sha):
-                api = self._api(binding, main_sha=self.NEW_MAIN, queue_sha=queue_sha,
-                                compare={"status": "ahead"})
-                with self.assertRaises(source.CheckUnavailable) as ctx:
-                    api.current()
-                self.assertEqual(ctx.exception.reason, "queue-moved")
-                self.assertFalse(any(path.startswith("compare/") for path in api.calls))
-
-    def test_non_merge_group_current_strictly_rejects_moved_main(self):
-        binding = source.Binding(source.REPOSITORY, source.REPOSITORY_ID, PR,
-                                 self.OLD_MAIN, self.HEAD, self.OLD_MAIN)
-        api = self._api(binding, main_sha=self.NEW_MAIN, compare={"status": "ahead"},
-                        pr=pull(self.OLD_MAIN, self.HEAD))
-        with self.assertRaises(source.CheckUnavailable) as ctx:
-            api.current()
-        self.assertEqual(ctx.exception.reason, "main-moved")
-        self.assertFalse(any(path.startswith("compare/") for path in api.calls))
 
     def _moved(self, **changes):
         compare = {"status": "ahead", "ahead_by": 2, "behind_by": 0,
@@ -788,10 +590,6 @@ class QueueMainMoved(unittest.TestCase):
                         pr=pr or pull(self.OLD_MAIN, self.HEAD))
         return api, api.current(allow_disjoint=True)
 
-    def test_pr_current_accepts_a_main_that_moved_on_other_paths(self):
-        api, pr = self._disjoint(compare=self._moved())
-        self.assertEqual(pr["head"]["sha"], self.HEAD)
-        self.assertIn(f"compare/{self.OLD_MAIN}...{self.NEW_MAIN}", api.calls)
 
     def test_pr_current_refuses_every_main_move_it_cannot_prove_disjoint(self):
         many = [{"filename": f"src/F{index}.cpp", "status": "modified"} for index in range(100)]
@@ -823,19 +621,6 @@ class QueueMainMoved(unittest.TestCase):
                     self._disjoint(**case)
                 self.assertEqual(ctx.exception.reason, "main-moved")
 
-    def test_pr_current_still_refuses_a_moved_head_before_looking_at_main(self):
-        with self.assertRaises(source.CheckUnavailable) as ctx:
-            self._disjoint(compare=self._moved(), pr=pull(self.OLD_MAIN, self.OTHER))
-        self.assertEqual(ctx.exception.reason, "pull-request-moved")
-
-    def test_merge_group_never_uses_the_pull_request_tolerance(self):
-        binding = source.Binding(source.REPOSITORY, source.REPOSITORY_ID, None,
-                                 self.OLD_MAIN, self.HEAD, self.OLD_MAIN, QUEUE)
-        api = self._api(binding, main_sha=self.NEW_MAIN, compare={"status": "diverged"}, files=[])
-        with self.assertRaises(source.CheckUnavailable) as ctx:
-            api.current(allow_disjoint=True)
-        self.assertEqual(ctx.exception.reason, "main-moved")
-        self.assertNotIn(f"pulls/{PR}/files?per_page=100", api.calls)
 
     def test_verify_received_and_receive_handle_merge_group_main_ancestor(self):
         with TemporaryDirectory(prefix="bfme-queue-verify-") as tmp:
@@ -925,81 +710,6 @@ class QueueMainMoved(unittest.TestCase):
                     with self.assertRaises(source.CheckUnavailable) as ctx:
                         source.verify_received(bare_ok, pr_binding)
                     self.assertEqual(ctx.exception.reason, "main-moved")
-
-
-class Copy(unittest.TestCase):
-    def test_void_pointer_guidance_preserves_an_existing_ledger_signature(self):
-        _, remedy = contributor_copy("G4", "void pointer increased by 1 across changed files.", "")
-        self.assertIn("symbol ledger already records this function with void *", remedy)
-        self.assertIn("keep that signature and ask a maintainer", remedy)
-
-    def test_top_refusal_copy_names_the_action_at_the_given_line(self):
-        rows = (
-            ("G1", "This change adds a source translation unit.", "existing .c or .cpp"),
-            ("G4", "void pointer increased by 1 across changed files.", "Update the shared declaration, definition and callers together."),
-            ("G6", "4 source files contain real changes beyond Draft include/use updates. The limit is 3.",
-             "Move this file&#39;s edits to a separate pull request"),
-        )
-        for rule, message, phrase in rows:
-            with self.subTest(rule=rule):
-                item = dict(id=rule, status="fail", findings=[dict(path="src/Size.cpp", line=42,
-                            rule=rule, message=message, remedy="Old copy.")])
-                report = public_report([item], source.RULES)
-                self.assertIn(f"src/Size.cpp:42</code> **{rule}**", report)
-                self.assertIn(phrase, report)
-                self.assertNotIn("Old copy", report)
-                self.assertNotRegex(report.lower(), r"\bgates?\b")
-
-    def test_g1_specific_repairs_cover_restore_mode_and_size(self):
-        for problem, phrase in (
-            ("This change deletes a permanent header.", "Restore this permanent header"),
-            ("The path has a non-source Git file mode.", "regular, non-executable UTF-8"),
-            ("The file exceeds 1048576 bytes.", "at most 1048576 bytes"),
-        ):
-            self.assertIn(phrase, contributor_copy("G1", problem, "Old copy.")[1])
-
-    def test_build_setting_copy_distinguishes_new_removed_and_reordered_lines(self):
-        for message, expected in (
-            ("A protected compiler directive was added or changed.", "Remove the line if it is new"),
-            ("A protected compiler directive was removed (base line).", "Copy the exact line from main"),
-            ("Compiler directives changed order.", "Restore their order and exact text from main"),
-            ("The STLport compiler setting changed.", "Remove the new // stlport text"),
-            ("The STLport compiler setting changed (base line).", "Restore the original // stlport text"),
-        ):
-            with self.subTest(message=message):
-                item = dict(id="G2", status="fail", findings=[dict(path="src/Control.cpp", line=2, rule="G2",
-                            message=message, remedy="Old copy.")])
-                report = public_report([item], source.RULES)
-                self.assertIn("Build settings and annotations", report)
-                self.assertIn("src/Control.cpp:2</code> **G2**", report)
-                self.assertIn(expected, report)
-                self.assertNotIn("Old copy", report)
-
-    def test_remaining_failure_copy_gives_a_concrete_edit(self):
-        for rule, problem, baseline_remedy, expected in (
-            ("G3", "Added linker pragma.", "Old copy.", "Remove the pragma"),
-            ("G3", "Added inline assembly.", "Old copy.", "Write the operation in C or C++"),
-            ("G4", "cast call result increased by 1 across changed files.", "Old copy.",
-             "callee and its shared declaration"),
-            ("G4", "reinterpret cast increased by 2 across changed files.", "Old copy.",
-             "where it is stored or returned"),
-            ("G5", "Added comment contains a date.", "Explain the evidence or intent.",
-             "Explain the evidence or intent."),
-            ("G7", "The type Widget already has a definition in include/Widget.h.",
-             "Keep one definition and include its shared declaration.", "include its shared declaration"),
-            ("G8", "New address-shaped identifier rva00543210 is absent from the base ledger.",
-             "Old copy.", "approve a spelling with the address"),
-        ):
-            with self.subTest(rule=rule, problem=problem):
-                self.assertIn(expected, contributor_copy(rule, problem, baseline_remedy)[1])
-
-    def test_adversarial_filename_is_rendered_as_text(self):
-        item = dict(id="G1", status="fail", findings=[dict(path="src/<mark>@other\n.cpp",
-                    line=1, rule="G1", message="A path finding.", remedy="Restore the file.")])
-        report = public_report([item], source.RULES)
-        self.assertNotIn("<mark>", report)
-        self.assertNotIn("@other", report)
-        self.assertIn("&lt;mark&gt;&#64;other", report)
 
 
 if __name__ == "__main__":

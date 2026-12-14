@@ -36,7 +36,34 @@ void AODHordeContain::onContaining(Object *obj, Bool wasSelected)
 
 // FUNCTION: BFME2 0x0047A6ED size=21 name=?rva0047A6ED@AODHordeContain@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
+Int AODHordeContain::rva0047A6ED() const
+{
+	return m_formationSlots.size();
+}
+
 // FUNCTION: BFME2 0x0047A729 size=85 name=?rva0047A729@AODHordeContain@@QAEXPBUFloat3@@@Z evidence=?:placeholder tier=B hypothesis:K
+
+void AODHordeContain::rva0047A729(const Coord3D *position)
+{
+	Int count;
+	if (m_pathPointCount == AOD_HORDE_PATH_POINTS)
+		count = AOD_HORDE_PATH_POINTS - 1;
+	else if ((count = m_pathPointCount++) <= 0)
+		goto insertPosition;
+	{
+		AODHordePathPoint *destination = m_pathPoints + count;
+		do
+		{
+			--count;
+			AODHordePathPoint *source = destination - 1;
+			*destination = *source;
+			destination = source;
+		} while (count);
+	}
+insertPosition:
+	m_pathPoints[0].m_position = *position;
+	m_pathPoints[0].m_angle = getObject()->getOrientation();
+}
 
 // FUNCTION: BFME2 0x0047A77E size=247 name=?rva0047A77E@AODHordeContain@@QAEXXZ evidence=?:placeholder tier=A
 

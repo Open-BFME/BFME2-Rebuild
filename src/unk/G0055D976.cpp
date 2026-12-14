@@ -3,6 +3,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "WWMath/Matrix3D.h"
 #include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
+#include "GameClient/FXParticleSystem/OrthoEmissionVelocityModule.h"
+#include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 
@@ -57,7 +59,28 @@ void FXParticleSystem::OrthoEmissionVelocityModuleTemplate::parse(INI *ini)
 }
 
 // FUNCTION: BFME2 0x0055E81F size=61 name=?getVelocity@OrthoEmissionVelocityModule@FXParticleSystem@@UAE?AUCoord3D@2@HH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+FXParticleSystem::Coord3D FXParticleSystem::OrthoEmissionVelocityModule::getVelocity(int, int)
+{
+	float values[3];
+	values[0] = m_x.getValue();
+	values[1] = m_y.getValue();
+	values[2] = m_z.getValue();
+	Coord3D velocity;
+	velocity.x = values[0];
+	velocity.y = values[1];
+	velocity.z = values[2];
+	return velocity;
+}
+
 // FUNCTION: BFME2 0x0055E85C size=53 name=?xfer@OrthoEmissionVelocityModule@FXParticleSystem@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::OrthoEmissionVelocityModule::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	xferRandomVariable(*xfer, m_x);
+	xferRandomVariable(*xfer, m_y);
+	xferRandomVariable(*xfer, m_z);
+}
+
 // FUNCTION: BFME2 0x0055E891 size=216 name=?Rva0055E891WriteVelocityHeader@@YAXPBXPAVFile@@PAI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055E969 size=275 name=?writeINI@OrthoEmissionVelocityModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055EA7C size=18 name=?parse@SphericalEmissionVelocityModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

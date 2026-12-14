@@ -1394,6 +1394,25 @@ Bool Pathfinder::AdjustToNearestGroundCell(Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002EDDA9 size=178 name=?AdjustToNearestValidCell@Pathfinder@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::AdjustToNearestValidCell(Coord3D *pos)
+{
+	ICoord2D found;
+	{
+		ICoord2D cell = worldToCellInExtent(true, pos);
+		if (cell.x < 0)
+			return false;
+		found.x = 0;
+		found.y = 0;
+		NearestValidCellTest test;
+		test.m_pathfinder = this;
+		if (!iterateCircular1(&cell, TheWritableGlobalData->m_maxCellsAdjustToNearestValidCell, &found, &test))
+			return false;
+	}
+	pos->x = found.x * 10 + 1.0f;
+	pos->y = found.y * 10 + 1.0f;
+	pos->z = TheTerrainLogic->getLayerHeight(pos->x, pos->y, LAYER_GROUND, NULL, true);
+	return true;
+}
 
 // FUNCTION: BFME2 0x002EDE5B size=80 name=?Rva002EDE5B@@YAHPAXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1404,6 +1423,16 @@ Bool Pathfinder::AdjustToNearestGroundCell(Coord3D *pos)
 // FUNCTION: BFME2 0x002EDF7C size=65 name=?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002EDFBD size=60 name=?AdjustGroundPathPosition@Pathfinder@@QAEHPBVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Walks the ground cells from pos toward newPos and, when the walk stops on a cell not clear for a
+// four-cell footprint, moves newPos to the centre of the last clear cell.
+Int Pathfinder::AdjustGroundPathPosition(const Coord3D *pos, Coord3D *newPos)
+{
+	GroundPathPositionStruct info(this, 4, *pos);
+	Int result = iterateCellsAlongLine(pos, newPos, LAYER_GROUND, &info);
+	if (result)
+		*newPos = info.m_pos;
+	return result;
+}
 
 // FUNCTION: BFME2 0x002EDFF9 size=462 name=?rva002EDFF9@Pathfinder@@QAE_NPAVObject@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 // Moves pos to the centre of its cell (on the layer the terrain gives the object there) and tells whether the

@@ -57,25 +57,16 @@ public:
 	void setAnimData(ICoord2D startPos, ICoord2D endPos, ICoord2D curPos, ICoord2D restPos,
 		Coord2D vel, unsigned int startTime, unsigned int endTime);		// 0x0053B31C
 
-	// Inline: their out-of-line copies (getStartPos 0x005C4FA5, getEndPos
-	// 0x005C4FB7, setStartPos 0x005C4FC9, setEndPos 0x005C4FDA, getCurPos
-	// 0x005F8376) have no callers; ProcessAnimateWindow reads +0x08/+0x10/+0x18
-	// in place. getRestPos stays out of line (its row matches).
-	ICoord2D getStartPos() { return m_startPos; }
-	ICoord2D getEndPos() { return m_endPos; }
+	ICoord2D getStartPos();
+	ICoord2D getEndPos();
 	ICoord2D getCurPos() { return m_curPos; }
 	void setCurPos(ICoord2D pos) { m_curPos = pos; }
 	unsigned int getStartTime() { return m_startTime; }
 	ICoord2D getRestPos();																		// 0x0053B25C
-	void setStartPos(ICoord2D pos) { m_startPos = pos; }
-	void setEndPos(ICoord2D pos) { m_endPos = pos; }
+	void setStartPos(ICoord2D pos);
+	void setEndPos(ICoord2D pos);
 	Coord2D getVel();													// 0x005C5046
-	// Inline: ProcessAnimateWindow's bodies store +0x2C/+0x30, +0x34 and +0x41
-	// in place and read +0x04, +0x28 and +0x41 in place (e.g. Spiral
-	// initReverseAnimateWindow 0x005C5BE2, SlideFromRight reverseAnimateWindow
-	// 0x005C51E5); the out-of-line setVel copy 0x005C5058 is the COMDAT a
-	// non-inlined call leaves.
-	void setVel(Coord2D vel) { m_vel = vel; }
+	void setVel(Coord2D vel);
 	void setStartTime(unsigned int t) { m_startTime = t; }
 	unsigned int getDelay() { return m_delay; }
 	GameWindow *getGameWindow() { return m_win; }

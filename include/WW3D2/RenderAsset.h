@@ -8,12 +8,15 @@
 #include "assetmanager/AssetFactoryBase.h"
 #include "Common/AsciiString.h"
 #include "WW3D2/RenderObjClass.h"
+#include "WW3D2/HierarchyAsset.h"
 
 // The factory behind a named render-object prototype. m_prototype is loaded
 // on demand and cloned for every request.
-class RenderAsset
+class RenderAsset : public AssetHandle
 {
 public:
+	RenderAsset &operator=(const HierarchyPrototypeRef &ref);
+
 	class ModifiedRenderFactory : public AssetFactoryBase
 	{
 	public:

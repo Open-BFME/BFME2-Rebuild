@@ -25,6 +25,8 @@ struct LivingWorldPlayerTemplate
 	int m_commandPointCapMax;		// +0x0C
 	int m_commandPointBase;			// +0x10
 	int m_commandPointMax;			// +0x14
+	unsigned char m_unknownBeforePortrait[0x18];
+	AsciiString m_armyPortrait;
 };
 
 class LivingWorldArmy;
@@ -32,6 +34,11 @@ class LivingWorldRegion;
 class ThingTemplate;
 class UpgradeTemplate;
 class SpawnArmy;
+class Image;
+
+namespace StrategicInGameUI {
+	const Image *GetSelectionPortrait(LivingWorldArmy *army);
+}
 
 class LivingWorldPlayer
 {
@@ -74,6 +81,7 @@ private:
 	int m_id;						// +0x14 (the player id)
 	friend class LivingWorldLogic;
 	friend class LivingWorldArmy;
+	friend const Image *StrategicInGameUI::GetSelectionPortrait(LivingWorldArmy *army);
 	friend class LivingWorldBattle;
 	friend class LivingWorldRegion;
 	friend class RegionAwardDispute;

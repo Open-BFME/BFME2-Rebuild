@@ -4,7 +4,6 @@
 // allocates 0x140 before that constructor. newMap404DE5 is primary slot14.
 // Constructor/destructor, init4055F2 and update405315 establish these fields;
 // member spellings below describe roles, not recovered original identifiers.
-// The root-cell type at +78 and vector element at +120 remain unresolved.
 // Snapshot's xfer slot is the map's DoXfer4056ED; the C++ spelling differs.
 #pragma once
 #ifndef BFME2_VICTORYSYSTEM_H
@@ -12,9 +11,22 @@
 #include <stddef.h>
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
-class CellGrid;
+#include "Common/AsciiString.h"
+#include "Common/CellGrid.h"
+#include <vector>
 class AsciiString;
-class FactionVictoryParameters;
+class CellGrid;
+class Xfer;
+
+// One faction's victory tuning: its name and five reals (the INI block's fields).
+class FactionVictoryParameters
+{
+public:
+    FactionVictoryParameters() : m_unk0x4(0.0f), m_unk0x8(0.0f), m_unk0xC(0.0f), m_unk0x10(0.0f), m_unk0x14(0.0f) {}
+    void xfer(Xfer *xfer);
+    AsciiString m_name; //0
+    float m_unk0x4, m_unk0x8, m_unk0xC, m_unk0x10, m_unk0x14; //4..14
+};
 class VictorySystem : public SubsystemInterface, public Snapshot
 {
 public:
@@ -33,8 +45,8 @@ public:
     unsigned int m_playerCount; //14
     float m_firstScale, m_secondScale, m_unk0x20, m_unk0x24; //18..24
     int m_playerParameterIndex[20]; //28
-    unsigned char m_unk0x78[0xA8]; // root cell; measured extent, type unresolved
-    unsigned char m_unk0x120[0xC]; // vector<24-byte faction record>; type unresolved
+    CellGridCell m_rootCell; //78
+    _STL::vector<FactionVictoryParameters> m_factionVictoryParameters; //120
     CellGrid *m_grids[2]; //12C
     bool m_initialized; //134
     unsigned int m_activeGrid; //138

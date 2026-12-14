@@ -35,6 +35,7 @@
 #include "GameLogic/Path.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/AIPathfind.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -144,6 +145,10 @@ Overridable::~Overridable()
 // FUNCTION: BFME2 0x001E3647 size=50 name=?rva001E3647Pos@Pathfinder@@QAEPAXHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E3679 size=21 name=?Rva001E3679@@YA_NH@Z evidence=?:placeholder tier=A
+Bool Rva001E3679(Int layer)
+{
+	return layer >= 2 && layer <= LAYER_LAST;
+}
 
 // FUNCTION: BFME2 0x001E368E size=11 name=?Rva001E368E@@YA_NH@Z evidence=?:placeholder tier=A
 
@@ -692,6 +697,9 @@ Rva001E4912 *Rva001E4912::rva001E4912(Int unused, UnsignedInt first, UnsignedInt
 // FUNCTION: BFME2 0x001E4981 size=51 name=?clearModelConditionState@Object@@QAEXI@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001E49B4 size=49 name=?setModelConditionState@Object@@QAEXI@Z evidence=N:ledger tier=A
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+void (Thing::*ObjectSetModelConditionState)(UnsignedInt) = static_cast<void (Thing::*)(UnsignedInt)>(&Object::setModelConditionState);
 
 // FUNCTION: BFME2 0x001E49E5 size=105 name=?clearAndSetModelConditionState@Object@@QAEXII@Z evidence=N:ledger tier=A
 
@@ -1551,6 +1559,56 @@ Bool Locomotor::locoUpdate_maintainCurrentPosition(Object *obj)
 }
 
 // FUNCTION: BFME2 0x001E8730 size=413 name=?DoXfer@LocomotorSet@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
+// Zero Hour's LocomotorSet::xfer: the count, then each locomotor as its template name and its own
+// snapshot; on load the set must be empty and every name must be a known template. Version 2 adds
+// the scales-walls flag after the surfaces mask and the downhill flag.
+void LocomotorSet::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 2);
+	*xfer == version;
+
+	UnsignedShort count = m_locomotors.size();
+	*xfer == count;
+
+	if (xfer->IsStoring())
+	{
+		for (_STL::vector<Locomotor *>::iterator it = m_locomotors.begin(); it != m_locomotors.end(); ++it)
+		{
+			Locomotor *loco = *it;
+			AsciiString name = loco->getTemplateName();
+			*xfer == name;
+			*xfer == *loco;
+		}
+	}
+	else
+	{
+		if (m_locomotors.empty() == FALSE)
+			throw XferException(4, 0);
+
+		for (UnsignedShort i = 0; i < count; ++i)
+		{
+			AsciiString name;
+			*xfer == name;
+
+			const LocomotorTemplate *lt = TheLocomotorStore->findLocomotorTemplate(TheNameKeyGenerator->nameToKey(name));
+			if (lt == NULL)
+				throw XferException(5, 0);
+
+			Locomotor *loco = TheLocomotorStore->newLocomotor(lt, false);
+			*xfer == *loco;
+			m_locomotors.push_back(loco);
+		}
+	}
+
+	*xfer == m_validLocomotorSurfaces;
+	*xfer == m_downhillOnly;
+	if (version.m_minimum >= 2)
+		*xfer == m_scalesWalls;
+}
+
 // FUNCTION: BFME2 0x001E88CE size=92 name=?addLocomotor@LocomotorSet@@QAEXPBVLocomotorTemplate@@_N@Z evidence=N:ledger tier=A
 void LocomotorSet::addLocomotor(const LocomotorTemplate *lt, Bool flag)
 {

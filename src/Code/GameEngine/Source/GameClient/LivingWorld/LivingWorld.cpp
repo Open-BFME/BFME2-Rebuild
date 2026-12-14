@@ -8,6 +8,7 @@
 #include "GameClient/LivingWorld.h"
 #include "Apt/AptRef.h"
 #include "Common/Xfer.h"
+#include "GameClient/Mouse.h"
 
 // War of the Ring map singleton, native VA 0x00DFEF18.
 LivingWorld *TheLivingWorld = 0;
@@ -108,6 +109,20 @@ template void AptRef<AptRefTarget>::clear();
 // FUNCTION: BFME2 0x002BEF4B size=154 name=?rva002BEF4B@Rva002BF4F3@@QAEXPAVRenderObjClass@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002BEFE5 size=185 name=?rva002BEFE5@Rva002BEFE5@@QAEXPBURva002BEFE5Vec@@MMI@Z evidence=?:placeholder tier=A
+void LivingWorld::startCameraTransition(const Coord3D *position, Real value, Real fraction, UnsignedInt duration)
+{
+	TheMouse->rva001EEA6D(UnicodeString::TheEmptyString, 0, 0, 1.0f);
+	getPosition(&m_transitionOrigin);
+	m_transitionOriginValue = unknownSlot30();
+	m_transitionActive = true;
+	m_transitionProgress = 0.0f;
+	m_transitionRate = 1.0f / (Real)duration;
+	m_transitionDestination = *position;
+	m_transitionDestination.z = 0.0f;
+	m_transitionDestinationValue = value;
+	m_transitionOriginFraction = unknownSlot25();
+	m_transitionDestinationFraction = fraction < 0.0f ? 0.0f : (fraction > 1.0f ? 1.0f : fraction);
+}
 
 // FUNCTION: BFME2 0x002BF09E size=56 name=?rva002BF09E@Rva002D3627Host@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

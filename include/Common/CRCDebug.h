@@ -12,6 +12,18 @@
 #include <vector>
 #include "Common/AsciiString.h"
 
+class BFMEDesyncCheck
+{
+public:
+	BFMEDesyncCheck();
+	void writeReportIfMismatched();
+
+private:
+	UnsignedInt m_crcBeforeClientUpdate;
+};
+
+extern UnsignedByte BfmeClientCRCCheckEnabled;
+
 class Rva002CEC0A
 {
 public:
@@ -22,6 +34,8 @@ public:
 	// text to m_lines. A null format adds nothing. The callers are the logic random draws,
 	// ThingFactory::newObject and the AI desync traces.
 	void addLine(const char *format, ...);
+	// Erases every line (GameEngine::reset calls it).
+	void rva002CEC34();
 
 	friend void AppendInLogicUpdateOnly(Rva002CEC0A *target, const char *format, ...);
 

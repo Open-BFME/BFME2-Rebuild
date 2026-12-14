@@ -11,6 +11,8 @@
 #include <new>
 #include <string.h>
 #include "WW3D2/htree.h"
+#include "WW3D2/hcanim.h"
+#include "WW3D2/BFME2MotionChannel.h"
 #include "WWMath/Matrix3D.h"
 #include "WW3D2/w3d_file.h"
 #include "WWLib/chunkio.h"
@@ -101,6 +103,32 @@ void HTreeClass::Slave_Update(const HTreeClass *src, const Matrix3D &root)
 }
 
 // FUNCTION: BFME2 0x00160FC0 size=142 name=?rva00160FC0@HTreeClass@@QAEXPAVRva00160FC0Input@@@Z evidence=?:placeholder tier=B hypothesis:Z
+void HTreeClass::Update_Channel_Cache(HCompressedAnimClass *motion)
+{
+	if (motion == CachedMotion) {
+		return;
+	}
+	CachedMotion = motion;
+
+	// Each animated channel of every pivot but the root keeps its cursor in the cache.
+	unsigned int size = 0;
+	BFME2CompressedMotionChannels *channels = motion->Get_Channels() + 1;
+	for (int count = motion->Get_Num_Pivots() - 1; count > 0; count--) {
+		for (int index = 0; index < 5; index++) {
+			if (channels->Motion[index] != 0) {
+				size += channels->Motion[index]->Get_Cache_Size();
+			}
+		}
+		channels++;
+	}
+
+	if (size > ChannelCacheSize) {
+		delete [] ChannelCache;
+		ChannelCacheSize = size;
+		ChannelCache = new unsigned char[size];
+	}
+	memset(ChannelCache, 0xFF, size);
+}
 
 // FUNCTION: BFME2 0x00161150 size=45 name=?rva00161150CopyWalk@@YAPAUElem36@@PAU1@00@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -270,9 +298,9 @@ HTreeClass::HTreeClass() :
 	Pivot(0),
 	ScaleFactor(1.0f)
 {
-	Unrecovered28 = 0;
-	Unrecovered2C = 0;
-	Unrecovered30 = 0;
+	CachedMotion = 0;
+	ChannelCache = 0;
+	ChannelCacheSize = 0;
 	Name[0] = 0;
 }
 
@@ -282,9 +310,9 @@ HTreeClass::HTreeClass(const HTreeClass &src) :
 	Pivot(0),
 	ScaleFactor(src.ScaleFactor),
 	CaptureList(src.CaptureList),
-	Unrecovered28(0),
-	Unrecovered2C(0),
-	Unrecovered30(0)
+	CachedMotion(0),
+	ChannelCache(0),
+	ChannelCacheSize(0)
 {
 	memcpy(Name, src.Name, sizeof(Name));
 
@@ -315,10 +343,10 @@ void HTreeClass::Free(void)
 	NumPivots = 0;
 	ScaleFactor = 1.0f;
 	CaptureList.clear();
-	Unrecovered28 = 0;
-	delete [] Unrecovered2C;
-	Unrecovered2C = 0;
-	Unrecovered30 = 0;
+	CachedMotion = 0;
+	delete [] ChannelCache;
+	ChannelCache = 0;
+	ChannelCacheSize = 0;
 }
 
 // FUNCTION: BFME2 0x001666D0 size=267 name=?Init_Default@HTreeClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K

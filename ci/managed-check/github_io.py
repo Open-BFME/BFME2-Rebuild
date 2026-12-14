@@ -26,7 +26,7 @@ def _check_current(api, binding, *, allow_disjoint=False):
 def _allow_disjoint_publish(decision, record):
     return (isinstance(decision, dict)
             and decision.get("kind") == "compile"
-            and decision.get("automatic_kind") != "wide"
+            and decision.get("automatic_kind") not in {"wide", "trusted-batch"}
             and isinstance(record, dict)
             and record.get("kind") in {"ok", "regression"})
 
@@ -85,22 +85,11 @@ def receive_refs(git, remote, binding):
 
 
 def wide_notes(matrix, units):
-    if (not isinstance(matrix, dict) or set(matrix) not in (
-            {"runners", "paired_results"}, {"runners", "paired_results", "recovery"})
+    if (not isinstance(matrix, dict) or set(matrix) != {"runners", "paired_results"}
             or type(matrix["runners"]) is not int or not 1 <= matrix["runners"] <= 32
             or type(matrix["paired_results"]) is not int or matrix["paired_results"] != 2 * units):
         raise ValueError("Expected the full bounded paired matrix. Found missing or incompatible measurements.")
     yield f"{matrix['runners']} primary Boat assignments returned {matrix['paired_results']} paired TU results."
-    if "recovery" in matrix:
-        stats = matrix["recovery"]
-        if (set(stats) != {"primary_groups", "reserved_groups", "reserve_slots"}
-                or any(type(value) is not int for value in stats.values())
-                or not 0 < stats["primary_groups"] + stats["reserved_groups"] <= 4 * matrix["runners"]
-                or min(stats.values()) < 0 or not 0 <= stats["reserve_slots"] <= min(4, stats["reserved_groups"])
-                or bool(stats["reserve_slots"]) != bool(stats["reserved_groups"])):
-            raise ValueError("Expected a bounded recovery summary. Found invalid counts.")
-        yield (f"{stats['primary_groups']} groups finished on primary runners. "
-               f"{stats['reserved_groups']} groups finished on {stats['reserve_slots']} reserve slots.")
 
 
 def publish(phase, admission=None, result=None):

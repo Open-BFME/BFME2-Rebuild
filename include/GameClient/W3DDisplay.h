@@ -44,6 +44,10 @@ public:
 protected:
 	void calculateTerrainLOD();																		// 0x00043DC3
 
+private:
+	void rva00045213(char *buffer, unsigned int rowBytes);
+	void rva00047BC0(char *buffer, unsigned int width, unsigned int height, const char *filename);
+
 public:
 
 	// The remaining slots of the table VA 0x007C3C80 (101 slots; none is __purecall): every pure virtual of Display is overridden by a W3DDisplay body in this unit.
@@ -66,7 +70,7 @@ public:
 	virtual void slot52(float);
 	virtual void slot53();
 	virtual void slot54(float, float, float, float, float, int, int);
-	virtual void drawLine(float, float, float, float, float, unsigned int);
+	virtual void drawLine(float, float, float, float, float, unsigned long);
 	virtual void drawOpenRect(float, float, float, float, float, unsigned int);
 	virtual void drawFillRect(float, float, float, float, unsigned int);
 	virtual void slot58();

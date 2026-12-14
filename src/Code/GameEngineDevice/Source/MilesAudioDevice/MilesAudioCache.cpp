@@ -25,6 +25,14 @@ void AudioFileCache::stopThread()
 // FUNCTION: BFME2 0x000A7801 size=9 name=?get@Rva000A7801CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000A78A3 size=46 name=?Rva000A78A3Less@@YG_NABUTreeKey00242F5E@@0@Z evidence=?:placeholder tier=B hypothesis:K
+bool __stdcall operator<(const AudioUnusedFile &left, const AudioUnusedFile &right)
+{
+	if (left.lastUsed < right.lastUsed)
+		return true;
+	if (left.lastUsed > right.lastUsed)
+		return false;
+	return left.filename < right.filename;
+}
 
 // FUNCTION: BFME2 0x000A7941 size=53 name=?rva000A7941@Rva000A7941@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 

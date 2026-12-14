@@ -5,6 +5,7 @@
 #include "WW3D2/DX8Caps.h"
 
 #include "WW3D2/dxwrapper.h"
+#include "GameClient/W3DRadar.h"
 
 #include <string.h>
 
@@ -303,6 +304,18 @@ void DX8Caps::Init_Caps(IDirect3DDevice9 *D3DDevice)
 }
 
 // FUNCTION: BFME2 0x0012B1A0 size=110 name=?supportTextureFormat@W3DRadarFormatCaps@@QAE_NW4WW3DFormat@@@Z evidence=N:ledger tier=B hypothesis:K
+bool W3DRadarFormatCaps::supportTextureFormat(WW3DFormat format)
+{
+	if (format >= 0 && format < 118) return SupportTextureFormat[format];
+	switch (format) {
+	case WW3D_FORMAT_DXT1: return SupportTextureFormat[118];
+	case WW3D_FORMAT_DXT2: return SupportTextureFormat[119];
+	case WW3D_FORMAT_DXT3: return SupportTextureFormat[120];
+	case WW3D_FORMAT_DXT4: return SupportTextureFormat[121];
+	case WW3D_FORMAT_DXT5: return SupportTextureFormat[122];
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0012B210 size=129 name=?Check_Texture_Format_Support@DX8Caps@@AAEXW4WW3DFormat@@ABU_D3DCAPS9@@@Z evidence=N:ledger tier=B hypothesis:K
 void DX8Caps::Check_Texture_Format_Support(WW3DFormat display_format, const D3DCAPS9 &caps)

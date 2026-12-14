@@ -105,3 +105,69 @@ class Rva005E3266
 public:
 	void rva005E3266();
 };
+
+
+#include "Apt/AptRef.h"
+
+class LivingWorldBuildPlot;
+class Xfer;
+
+class RegionDetailsStructuresIconSlotListener
+{
+public:
+	virtual void DoXfer(Xfer &) = 0;
+	virtual void OnRegionDetailsStructuresIconSlotLeftClicked(int) = 0;
+	virtual void OnRegionDetailsStructuresIconSlotRightClicked(int) = 0;
+	virtual void OnRegionDetailsStructuresIconSlotRollOut(int) = 0;
+	virtual void OnRegionDetailsStructuresIconSlotRollOver(int) = 0;
+	virtual void OnRegionDetailsStructuresIconSlotTypeRollOut(int) = 0;
+	virtual void OnRegionDetailsStructuresIconSlotTypeRollOver(int) = 0;
+};
+
+class LivingWorldBuildPlotObserver
+{
+public:
+	virtual void OnBuildPlotDestroyed(LivingWorldBuildPlot &) = 0;
+	virtual void OnBuildPlotBuildingChanged(LivingWorldBuildPlot &) = 0;
+};
+
+namespace StrategicInGameUI {
+namespace RegionDetailsStructuresPage {
+
+class Impl
+{
+public:
+	class Icon;
+
+	virtual ~Impl();
+	virtual void slot01();
+	virtual void OnRegionFortressRollOut();
+	virtual void OnRegionFortressTypeRollOver();
+	virtual void OnRegionFortressTypeRollOut();
+
+	unsigned char m_unknown[32];
+	int m_pendingIconIndex;
+};
+
+class Impl::Icon : public AptRefTarget,
+	public RegionDetailsStructuresIconSlotListener,
+	public LivingWorldBuildPlotObserver
+{
+public:
+	virtual void DoXfer(Xfer &);
+	virtual void OnRegionDetailsStructuresIconSlotLeftClicked(int);
+	virtual void OnRegionDetailsStructuresIconSlotRightClicked(int);
+	virtual void OnRegionDetailsStructuresIconSlotRollOut(int);
+	virtual void OnRegionDetailsStructuresIconSlotRollOver(int);
+	virtual void OnRegionDetailsStructuresIconSlotTypeRollOut(int);
+	virtual void OnRegionDetailsStructuresIconSlotTypeRollOver(int);
+
+private:
+	Impl *m_owner;
+	int m_index;
+	unsigned char m_unknown[4];
+	bool m_typeHovered;
+};
+
+}
+}

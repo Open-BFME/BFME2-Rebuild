@@ -22,6 +22,7 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/Module/FoundationAIUpdate.h"
+#include <math.h>
 void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x004608E0 size=108 name=?rva004608E0@DynamicPortalBehaviour@@SAPAVModule@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 Module *DynamicPortalBehaviour::rva004608E0(Object *obj)
@@ -134,6 +135,12 @@ DynamicPortalBehaviour::~DynamicPortalBehaviour()
 }
 
 // FUNCTION: BFME2 0x00460C73 size=10 name=?get@Rva00460C73FloatChase32Field@@QBEMXZ evidence=?:placeholder tier=A
+Real DynamicPortalBehaviour::get() const
+{
+	const ModuleData *moduleData = getModuleData();
+	const DynamicPortalBehaviourModuleData *data = static_cast<const DynamicPortalBehaviourModuleData *>(moduleData);
+	return data->m_topAttackRadius;
+}
 
 // FUNCTION: BFME2 0x00460C7D size=61 name=?upgradeRemovalImplementation@DynamicPortalBehaviour@@MAEXXZ evidence=N:ledger tier=A
 void DynamicPortalBehaviour::upgradeRemovalImplementation()
@@ -151,8 +158,72 @@ void DynamicPortalBehaviour::upgradeRemovalImplementation()
 }
 
 // FUNCTION: BFME2 0x00460CBA size=288 name=?rva00460CBA@DynamicPortalBehaviour@@QAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void DynamicPortalBehaviour::rva00460CBA(Coord3D *out)
+{
+	Coord3D direction;
+	Coord3D local;
+	Coord3D position;
+	local.x = 1.0f;
+	local.y = 0.0f;
+	local.z = 0.0f;
+	const ModuleData *moduleData = getModuleData();
+	const DynamicPortalBehaviourModuleData *data = static_cast<const DynamicPortalBehaviourModuleData *>(moduleData);
+	getObject()->transformPoint(&local, &direction);
+	const Coord3D *origin = getObject()->getPosition();
+	direction.x -= origin->x;
+	direction.y -= origin->y;
+	direction.z -= origin->z;
+	Real dy = fabs(direction.y);
+	Real dx = fabs(direction.x);
+	const Real *largest = dx > dy ? &dx : &dy;
+	Real scale = 1.0f / *largest;
+	direction.x = scale * direction.x;
+	direction.y = scale * direction.y;
+	direction.z = scale * 0.0f;
+	double length = direction.length();
+	local = data->m_topAttackPos;
+	local.x *= length;
+	local.y *= length;
+	getObject()->transformPoint(&local, &position);
+	out->x = position.x;
+	out->y = position.y;
+	out->z = position.z;
+}
 
 // FUNCTION: BFME2 0x00460DF6 size=290 name=?IsEndPortalAboveWall@DynamicPortalBehaviour@@QAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool DynamicPortalBehaviour::IsEndPortalAboveWall(Coord3D *pos)
+{
+	const ModuleData *moduleData = getModuleData();
+	const DynamicPortalBehaviourModuleData *data = static_cast<const DynamicPortalBehaviourModuleData *>(moduleData);
+	const Int (*const *wayPoints)[2] = (const Int (*const *)[2])data->m_wayPoint;
+	Int aboveWall = static_cast<Int>(data->m_aboveWall);
+	if (aboveWall < 0)
+	{
+		if (pos != NULL)
+			*pos = *getObject()->getPosition();
+		return true;
+	}
+	if (aboveWall >= static_cast<Int>(wayPoints[1] - wayPoints[0]))
+	{
+		if (pos != NULL)
+			*pos = *getObject()->getPosition();
+		return true;
+	}
+
+	Coord3D bonePositions[16];
+	Object *obj = getObject();
+	obj->getMultiLogicalBonePosition(data->m_bonePrefix.str(), data->m_numberOfBones, bonePositions, NULL, true, 0);
+	const Int (*begin)[2] = wayPoints[0];
+	const Int (*wp)[2] = begin + data->m_aboveWall;
+	const Coord3D &bonePos = bonePositions[(*wp)[0]];
+	Coord3D endPos;
+	endPos.x = bonePos.x;
+	endPos.y = bonePos.y;
+	endPos.z = bonePos.z;
+	if (pos != NULL)
+		*pos = endPos;
+	return TheAI->pathfinder()->IsPointOnWall((Int)&endPos, false);
+}
 
 // FUNCTION: BFME2 0x00460F18 size=45 name=?Rva00460F18Construct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 

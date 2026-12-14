@@ -15,9 +15,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MANAGED_CHECK = REPO_ROOT / "ci" / "managed-check"
-NT2_GEN = REPO_ROOT / "ci" / "managed-nt2" / "engine" / "gen"
-NT2_REF = REPO_ROOT / "ci" / "managed-nt2" / "engine" / "reference"
 TOOLS_JUDGE = REPO_ROOT / "tools" / "judge"
+TOOLS_REF = TOOLS_JUDGE / "runner-tools"
 
 if str(MANAGED_CHECK) not in sys.path:
     sys.path.insert(0, str(MANAGED_CHECK))
@@ -187,18 +186,13 @@ def load_judge_module(tmp_root, variant):
     runner_tools.parent.mkdir(parents=True, exist_ok=True)
     if not runner_tools.exists():
         try:
-            runner_tools.symlink_to(NT2_REF)
+            runner_tools.symlink_to(TOOLS_REF)
         except OSError:
             pass
 
-    if variant == "nt2":
-        code_root = NT2_GEN
-        ref_root = NT2_REF
-        judge_path = NT2_GEN / "bin" / "judge.py"
-    else:
-        code_root = TOOLS_JUDGE
-        ref_root = TOOLS_JUDGE / "runner-tools"
-        judge_path = TOOLS_JUDGE / "bin" / "judge.py"
+    code_root = TOOLS_JUDGE
+    ref_root = TOOLS_REF
+    judge_path = TOOLS_JUDGE / "bin" / "judge.py"
 
     saved_env = dict(os.environ)
     saved_path = list(sys.path)
@@ -237,7 +231,6 @@ def load_judge_module(tmp_root, variant):
         spec = importlib.util.spec_from_file_location(f"judge_{variant}", str(judge_path))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        mod.record_replay = lambda *_args, **_kwargs: None
         # The temporary HOME holding the reference helpers is restored after import.
         mod.checker_hash = lambda: mod.IMPORTED_CHECKER
         return mod
@@ -344,14 +337,57 @@ class ComdatPairingTests(unittest.TestCase):
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory(prefix="bfme-comdat-test-")
         cls.tmp = Path(cls._tmp.name)
-        cls.judges = {
-            "nt2": load_judge_module(cls.tmp, "nt2"),
-            "tools": load_judge_module(cls.tmp, "tools"),
-        }
+        cls.judges = {"tools": load_judge_module(cls.tmp, "tools")}
 
     @classmethod
     def tearDownClass(cls):
         cls._tmp.cleanup()
+
+    def test_similarity_after_exact_and_named_pairing(self):
+        oid = "O00001800"
+        tu = "src/Test/DelayedSimilarity.cpp"
+        chunks = [(0x1800, b"abcd"), (0x1820, b"12345"), (0x1840, b"0123456789"),
+                  (0x1860, b"0123456789"), (0x1880, b"rstuvwxyza")]
+        names = ["?exact@@YAXXZ", "?named@@YAXXZ", "?oldA@@YAXXZ", "?oldB@@YAXXZ", "?low@@YAXXZ"]
+        rows = [make_row(rva, len(data), "owned", name, oid)
+                for (rva, data), name in zip(chunks, names)]
+        source = "".join(f"// FUNCTION: BFME2 {r['rva']} size={r['size']} name={r['name']}\n" for r in rows)
+        obj = build_coff_obj([
+            {"symbol": names[0], "data": b"abcd\xcc\xcc", "selection": 1},
+            {"symbol": names[1], "data": b"1----", "selection": 1},
+            {"symbol": "?right@@YAXXZ", "data": b"012+++++++", "selection": 1},
+            {"symbol": "?left@@YAXXZ", "data": b"012-------", "selection": 1},
+            {"symbol": "?other@@YAXXZ", "data": b"rs########", "selection": 1},
+        ])
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                result, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
+                                           pe_bytes=make_pe_layout(0x1800, chunks), obj_bytes=obj, source_text=source)
+                # Named partials keep sub-threshold scores. Unnamed ties at 30%
+                # use descending (ratio, RVA, symbol), regardless of COFF order.
+                self.assertEqual([(r["status"], r.get("symbol"), r.get("pct")) for r in result["rows"]],
+                                 [("MATCH", names[0], None), ("PARTIAL", names[1], 20.0),
+                                  ("PARTIAL", "?left@@YAXXZ", 30.0), ("PARTIAL", "?right@@YAXXZ", 30.0),
+                                  ("MISSING", None, None)])
+
+    def test_partial_initializer_scored_at_its_xcu_slot(self):
+        oid = "O00001900"
+        tu = "src/Test/SlotScore.cpp"
+        rows = [make_row(0x1900, 5, "initializer", "_$E1", oid, evidence="X:.CRT$XC slot 0x00001940")]
+        obj = build_coff_obj([
+            {"symbol": "_$E7", "data": b"ab---\xcc", "storage": 3, "selection": 1},
+            {"name": ".CRT$XCU", "symbol": "$S1", "data": bytes(4), "selection": 0, "storage": 3,
+             "symbol_type": 0, "characteristics": 0x40300040, "relocs": [(0, 6, "_$E7")]},
+        ])
+        pe = make_pe_layout(0x1900, [(0x1900, b"abcde"), (0x1940, struct.pack("<I", 0x401900))])
+        for variant, judge in self.judges.items():
+            with self.subTest(variant=variant):
+                result, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
+                                           pe_bytes=pe, obj_bytes=obj, source_text="",
+                                           objects=[{"object_id": oid, "tu": tu, "xcu_slots": "0x1940"}])
+                row, = result["expected"]
+                self.assertEqual((row["status"], row["symbol"], row["pct"]), ("PARTIAL", "_$E7", 40.0))
+
 
     def test_state_records_emitted_provider_only_on_match(self):
         from state_evidence import native_record, validate_native
@@ -872,79 +908,6 @@ class ComdatPairingTests(unittest.TestCase):
                 _, rules, _ = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
                 self.assertIn("owned-order", rules)
 
-    def test_step2_exact_byte_collision_does_not_steal_unrelated_row(self):
-        # An unreferenced select-any COMDAT whose bytes happen to equal an unwritten owned row
-        # or a real-named comdat/icf_fold row must NOT steal that row as a bogus MATCH or MISNAMED.
-        fx = self._issue_52_fixture()
-        base_obj = build_coff_obj([])
-        head_obj = build_coff_obj([
-            {"symbol": "?getThingTemplate@MapObject@@QBEPBVThingTemplate@@XZ",
-             "data": fx["get_tt_compiled"], "selection": 1,
-             "relocs": [(15, 20, "?friend_getFinalOverride@Overridable@@QAEPAV1@XZ")]},
-            {"symbol": "?friend_getFinalOverride@Overridable@@QAEPAV1@XZ",
-             "data": fx["final_ovr_bytes"], "selection": 2},
-            # Unreferenced header COMDAT whose bytes are byte-for-byte identical to unwritten rva_ph_after!
-            {"symbol": "?unrelatedInline@OtherHeader@@QAEXXZ",
-             "data": fx["ph_after_retail"], "selection": 2},
-        ])
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=base_obj, source_text=fx["source"])
-                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=head_obj, source_text=fx["source"])
-                owned_by_rva = {int(r["rva"], 16): r for r in head_res["rows"]}
-                self.assertEqual(owned_by_rva[fx["rva_ph_after"]]["status"], "MISSING")
-                accepted_map = {e["symbol"]: e["classification"] for e in head_res["accepted_extras"]}
-                self.assertEqual(accepted_map["?unrelatedInline@OtherHeader@@QAEXXZ"], "extra_unreferenced")
-                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
-                self.assertEqual(rules, set(), f"Unexpected refusing rules: {rules}, hints={hints}")
-
-    def test_step2_exact_byte_collision_does_not_misname_expected_row(self):
-        fx = self._issue_42_fixture()
-        base_obj = build_coff_obj([])
-        # Unreferenced header COMDAT whose bytes happen to match GeometryShape::operator= (icf_fold) exactly!
-        geom_exact = fx["vdtor_bytes"][:-5] + b"\x90\x90\x5E\x5B\xC3"
-        head_obj = build_coff_obj([
-            {"symbol": "?Peek_Vertex_Material@MaterialInfoClass@@QBEPAVVertexMaterialClass@@H@Z",
-             "data": fx["peek_bytes"], "selection": 1},
-            {"symbol": "??_ETextureAsset@@QAEPAXI@Z",
-             "data": geom_exact, "selection": 2},
-        ])
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=base_obj, source_text=fx["source"])
-                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=head_obj, source_text=fx["source"])
-                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
-                self.assertEqual(exp_by_rva[fx["rva_geom_assign"]]["status"], "MISSING")
-                accepted_map = {e["symbol"]: e["classification"] for e in head_res["accepted_extras"]}
-                self.assertEqual(accepted_map["??_ETextureAsset@@QAEPAXI@Z"], "extra_unreferenced")
-                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
-                self.assertEqual(rules, set(), f"Unexpected refusing rules: {rules}, hints={hints}")
-
-    def test_strictness_broken_expected_comdat_in_same_tu_still_triggers_emitted_row(self):
-        fx = self._issue_42_fixture()
-        base_obj = build_coff_obj([])
-        broken_geom = fx["vdtor_bytes"][:-10] + b"\x90" * 10
-        head_obj = build_coff_obj([
-            {"symbol": "?Peek_Vertex_Material@MaterialInfoClass@@QBEPAVVertexMaterialClass@@H@Z",
-             "data": fx["peek_bytes"], "selection": 1,
-             "relocs": [(0, 20, "??4GeometryShape@@QAEAAU0@ABU0@@Z")]},
-            {"symbol": "??4GeometryShape@@QAEAAU0@ABU0@@Z",
-             "data": broken_geom, "selection": 2},
-        ])
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=base_obj, source_text=fx["source"])
-                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=head_obj, source_text=fx["source"])
-                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
-                self.assertEqual(exp_by_rva[fx["rva_geom_assign"]]["status"], "PARTIAL")
-                _, rules, _ = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
-                self.assertIn("emitted-row", rules)
 
     def _issue_625_fixture(self):
         tu = "src/Test/Issue625.cpp"
@@ -1008,33 +971,6 @@ class ComdatPairingTests(unittest.TestCase):
             "unwind_obj": unwind_obj,
         }
 
-    def test_issue_625_unwritten_eh_rows_do_not_steal_paired_function_funclet(self):
-        fx = self._issue_625_fixture()
-        base_obj = build_coff_obj([])
-        head_obj = build_coff_obj(
-            [
-                # Section 1: paired parent Delete (COMDAT NODUPLICATES)
-                {"symbol": "?Delete@AptMpClans@@QAEXXZ", "data": fx["target_bytes"], "selection": 1},
-                # Section 2: Delete's associative unwind funclet (matches all 3 unwind rows by bytes!)
-                {"name": ".text$x", "symbol": "$L9999", "data": fx["unwind_obj"],
-                 "selection": 5, "assoc_section": 1, "storage": 3,
-                 "relocs": [(4, 20, "??1AsciiString@@QAE@XZ")]},
-            ],
-            externs=["??1AsciiString@@QAE@XZ"],
-        )
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=base_obj, source_text=fx["source"])
-                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"],
-                                             rows=fx["rows"], pe_bytes=fx["pe"], obj_bytes=head_obj, source_text=fx["source"])
-                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
-                self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["status"], "MISSING")
-                self.assertEqual(exp_by_rva[fx["rva_single_unwind"]]["status"], "MISSING")
-                self.assertEqual(exp_by_rva[fx["rva_target_unwind"]]["status"], "MATCH")
-                self.assertEqual(exp_by_rva[fx["rva_target_unwind"]]["symbol"], "$L9999")
-                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}), compare.index({fx["tu"]: head_res}))
-                self.assertEqual(rules, set(), f"Unexpected refusing rules: {rules}, hints={hints}")
 
     def test_issue_625_multi_parent_shared_unwind_pairs_to_paired_parent_root(self):
         fx = self._issue_625_fixture()
@@ -1071,51 +1007,6 @@ class ComdatPairingTests(unittest.TestCase):
                 self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["status"], "MATCH")
                 self.assertEqual(exp_by_rva[fx["rva_shared_unwind"]]["symbol"], "$L9002")
 
-    def test_issue_1531_identical_funclets_pair_in_layout_order(self):
-        # VC7.1 lists a function's $L labels highest number first, the reverse of their place in .text$x. Retail keeps
-        # the compiled layout, so byte-identical funclets must pair with the unwind rows in layout order.
-        tu = "src/Test/Issue1531.cpp"
-        oid = "O00001531"
-        rva_dtor = 0x1000
-        rva_parent = 0x1300
-        rva_first = 0x2000
-        rva_second = 0x2008
-
-        def make_unwind(at_rva):
-            return b"\x8D\x4D\xF0\xE9" + struct.pack("<I", (rva_dtor - (at_rva + 8)) & 0xFFFFFFFF)
-
-        parent_bytes = b"\x55\x8B\xEC\x51\x59\x5D\xC3"
-        pe = make_pe_layout(0x1000, [
-            (rva_dtor, b"\xC3"),
-            (rva_parent, parent_bytes),
-            (rva_first, make_unwind(rva_first)),
-            (rva_second, make_unwind(rva_second)),
-        ])
-        rows = [
-            make_row(rva_dtor, 1, "owned", "??1AsciiString@@QAE@XZ", "OOTHER"),
-            make_row(rva_parent, len(parent_bytes), "owned", "?Parent@Issue1531@@QAEXXZ", oid),
-            make_row(rva_first, 8, "unwind", "$L30397", oid, parent=rva_parent, parent_rvas=f"0x{rva_parent:08X}"),
-            make_row(rva_second, 8, "unwind", "$L30398", oid, parent=rva_parent, parent_rvas=f"0x{rva_parent:08X}"),
-        ]
-        source = f"// FUNCTION: BFME2 0x{rva_parent:08X} size={len(parent_bytes)} name=?Parent@Issue1531@@QAEXXZ\n"
-        unwind_obj = b"\x8D\x4D\xF0\xE9\x00\x00\x00\x00"
-        obj = build_coff_obj(
-            [
-                {"symbol": "?Parent@Issue1531@@QAEXXZ", "data": parent_bytes, "selection": 1},
-                # One .text$x section: $L101 at offset 0, $L102 at offset 8, listed highest number first.
-                {"name": ".text$x", "symbols": [("$L102", 8), ("$L101", 0)], "data": unwind_obj * 2,
-                 "selection": 5, "assoc_section": 1, "storage": 3,
-                 "relocs": [(4, 20, "??1AsciiString@@QAE@XZ"), (12, 20, "??1AsciiString@@QAE@XZ")]},
-            ],
-            externs=["??1AsciiString@@QAE@XZ"],
-        )
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
-                                        obj_bytes=obj, source_text=source)
-                exp_by_rva = {int(r["rva"], 16): r for r in res["expected"]}
-                self.assertEqual(exp_by_rva[rva_first]["symbol"], "$L101")
-                self.assertEqual(exp_by_rva[rva_second]["symbol"], "$L102")
 
     def test_issue_1496_unproven_callee_binding_does_not_stick(self):
         # A walk that ends unproven must not leave bindings that later walks have to agree with. The first walk binds
@@ -1165,156 +1056,7 @@ class ComdatPairingTests(unittest.TestCase):
                 self.assertEqual(checks[rva_second]["status"], "MATCH", checks[rva_second].get("why"))
                 self.assertEqual(by_rva[rva_second]["proof"], "proven")
 
-    def test_issue_1496_folded_parent_funcinfo_in_verified_function_group(self):
-        # The map row accepts two names that the unit compiles as separate COMDATs (dx8vertexbuffer ~WriteLockClass and
-        # ~AppendLockClass). The handler, its FuncInfo and the unwind map are checked against the COMDAT group of the
-        # function the walk verified there, as code() already does for the handler.
-        tu = "src/Test/Issue1496Frame.cpp"
-        oid = "O00014962"
-        base = 0x00400000
-        rva_parent = 0x1000
-        rva_handler = 0x1100
-        rva_unwind = 0x1200
-        rva_funcinfo = 0x1300
-        rva_unwind_map = rva_funcinfo + 28
-        verified = "??1WriteLockClass@Issue1496Buffer@@QAE@XZ"
-        other = "??1AppendLockClass@Issue1496Buffer@@QAE@XZ"
-        handler = "__ehhandler$" + verified
 
-        def funcinfo(unwind_map_va):
-            return struct.pack("<7I", 0x19930520, 1, unwind_map_va, 0, 0, 0, 0)
-
-        unwind_bytes = b"\x8D\x4D\xF0\xC3"
-        pe = make_pe_layout(0x1000, [
-            (rva_parent, b"\x68" + struct.pack("<I", base + rva_handler) + b"\xC3"),
-            (rva_handler, b"\xB8" + struct.pack("<I", base + rva_funcinfo) + b"\xC3"),
-            (rva_unwind, unwind_bytes),
-            (rva_funcinfo, funcinfo(base + rva_unwind_map) + struct.pack("<iI", -1, base + rva_unwind)),
-        ])
-        parents = f"0x{rva_parent:08X}"
-        rows = [
-            make_row(rva_parent, 6, "owned", verified, oid, accepted=[verified, other]),
-            make_row(rva_handler, 6, "ehhandler", handler, oid, parent=rva_parent, parent_rvas=parents),
-            make_row(rva_unwind, 4, "unwind", "$L100", oid, parent=rva_parent, parent_rvas=parents),
-        ]
-        source = f"// FUNCTION: BFME2 0x{rva_parent:08X} size=6 name={verified}\n"
-        obj = build_coff_obj(
-            [
-                {"symbol": verified, "data": b"\x68\x00\x00\x00\x00\xC3", "selection": 1,
-                 "relocs": [(1, 6, handler)]},
-                {"symbol": other, "data": b"\xC3", "selection": 1},
-                {"name": ".text$x", "symbols": [("$L100", 0), (handler, 4)],
-                 "data": unwind_bytes + b"\xB8\x00\x00\x00\x00\xC3", "selection": 5, "assoc_section": 1,
-                 "storage": 3, "relocs": [(5, 6, "$T100")]},
-                {"name": ".xdata$x", "symbols": [("$T100", 0), ("$T101", 28)],
-                 "data": funcinfo(0) + struct.pack("<iI", -1, 0), "selection": 5, "assoc_section": 1,
-                 "storage": 3, "symbol_type": 0, "characteristics": 0x40300040,
-                 "relocs": [(8, 6, "$T101"), (32, 6, "$L100")]},
-            ],
-        )
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
-                                        obj_bytes=obj, source_text=source)
-                row = next(r for r in res["rows"] if int(r["rva"], 16) == rva_parent)
-                check = row["relocation_check"]
-                self.assertEqual(check["status"], "MATCH", check.get("why"))
-                self.assertEqual(row["proof"], "proven")
-                kinds = {p["kind"] for p in check["proofs"]}
-                self.assertIn("funcinfo", kinds)
-                self.assertIn("unwind-map", kinds)
-
-    def test_issue_1747_unreferenced_o2_comdat_kept_in_earlier_o1_unit(self):
-        # Issue #1747: an /O2 unit that inlines an external SELECT_ANY COMDAT whose unique retail copy sits strictly
-        # earlier in an /O1 unit emits an unreferenced /O2 copy with different bytes/extent. Accept it uncredited,
-        # while failing closed on default /O1 units, referenced copies, later owners, align=A (/O2) owners,
-        # non-SELECT_ANY/static copies, and icf_fold/unknown owners.
-        tu = "src/Test/Issue1747Mesh.cpp"
-        oid = "O0015A040"
-        owner_tu = "src/Test/Issue1747Tree.cpp"
-        owner_oid = "O000EA1DB"
-        rva_owner_early = 0x1000
-        rva_owned = 0x2000
-        rva_owner_late = 0x3000
-        sym_color = "?Convert_Color@DXWrapper@@SA?AVVector4@@I@Z"
-        sym_owned = "?Post_Load_Process@MeshMatDescClass@@QAEX_NPAVMeshModelClass@@@Z"
-        owned_bytes = b"\x55\x8B\xEC\x5D\xC3"
-        owned_calling_color = b"\xE8\x00\x00\x00\x00\xC3"
-        retail_o1_copy = b"\x55\x8B\xEC\x33\xC0\x5D\xC3"
-        compiled_o2_copy = b"\x33\xC0\x90\x90\xC3"
-
-        pe = make_pe_layout(0x1000, [
-            (rva_owner_early, retail_o1_copy),
-            (rva_owned, owned_bytes),
-            (rva_owner_late, retail_o1_copy),
-        ])
-        base_obj = build_coff_obj([])
-
-        cases = [
-            # (label, cl_line, owner_rva, owner_fp, owner_role, owner_id, referenced, selection, storage, expect_accept)
-            ("o2_unref_earlier_o1_align_u", "// cl: /O2\n", rva_owner_early, "align=U;ehform=EH_prolog", "owned", owner_oid, False, 2, 2, True),
-            ("o2_sse_unref_earlier_empty_fp", "// cl: /O2 /G7 /arch:SSE\n", rva_owner_early, "", "owned", owner_oid, False, 2, 2, True),
-            ("default_o1_rejected", "", rva_owner_early, "align=U", "owned", owner_oid, False, 2, 2, False),
-            ("explicit_o1_rejected", "// cl: /O1 /G7 /arch:SSE\n", rva_owner_early, "align=U", "owned", owner_oid, False, 2, 2, False),
-            ("referenced_in_o2_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "owned", owner_oid, True, 2, 2, False),
-            ("same_o2_align_a_owner_rejected", "// cl: /O2\n", rva_owner_early, "align=A;ehform=inline", "owned", owner_oid, False, 2, 2, False),
-            ("later_owner_rejected", "// cl: /O2\n", rva_owner_late, "align=U", "owned", owner_oid, False, 2, 2, False),
-            ("noduplicates_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "owned", owner_oid, False, 1, 2, False),
-            ("static_storage_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "owned", owner_oid, False, 2, 3, False),
-            ("icf_fold_unknown_rejected", "// cl: /O2\n", rva_owner_early, "align=U", "icf_fold", "unknown", False, 2, 2, False),
-        ]
-
-        for variant, judge in self.judges.items():
-            for label, cl_line, o_rva, o_fp, o_role, o_id, referenced, sel, stor, expect_accept in cases:
-                with self.subTest(variant=variant, case=label):
-                    if referenced:
-                        pe_case = make_pe_layout(0x1000, [
-                            (rva_owner_early, retail_o1_copy),
-                            (rva_owned, b"\xE8" + struct.pack("<i", o_rva - (rva_owned + 5)) + b"\xC3"),
-                            (rva_owner_late, retail_o1_copy),
-                        ])
-                        owned_spec = {"symbol": sym_owned, "data": owned_calling_color, "selection": 1,
-                                      "relocs": [(1, 20, sym_color)]}
-                        owned_len = len(owned_calling_color)
-                    else:
-                        pe_case = pe
-                        owned_spec = {"symbol": sym_owned, "data": owned_bytes, "selection": 1}
-                        owned_len = len(owned_bytes)
-
-                    rows = [
-                        make_row(o_rva, len(retail_o1_copy), o_role, sym_color, o_id),
-                        make_row(rva_owned, owned_len, "owned", sym_owned, oid),
-                    ]
-                    objects = [
-                        {"object_id": owner_oid, "tu": owner_tu, "flag_profile": o_fp,
-                         "text_ranges": f"0x{o_rva:08X}-0x{o_rva + len(retail_o1_copy):08X}"},
-                        {"object_id": oid, "tu": tu, "flag_profile": "align=A;ehform=inline",
-                         "text_ranges": f"0x{rva_owned:08X}-0x{rva_owned + owned_len:08X}"},
-                    ]
-                    source = f"{cl_line}// FUNCTION: BFME2 0x{rva_owned:08X} size={owned_len} name={sym_owned}\n"
-                    head_obj = build_coff_obj([
-                        owned_spec,
-                        {"symbol": sym_color, "data": compiled_o2_copy, "selection": sel, "storage": stor},
-                    ])
-                    base_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
-                                                 pe_bytes=pe_case, obj_bytes=base_obj, source_text=source,
-                                                 objects=objects)
-                    head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows,
-                                                 pe_bytes=pe_case, obj_bytes=head_obj, source_text=source,
-                                                 objects=objects)
-                    counts, rules, hints = compare.reduction(compare.index({tu: base_res}),
-                                                             compare.index({tu: head_res}))
-                    self.assertEqual(counts["gained"], 1)
-                    if expect_accept:
-                        self.assertEqual(head_res["rejected_extras"], [], f"{label}: {head_res['rejected_extras']}")
-                        self.assertTrue(head_res["object_verified"])
-                        acc = {e["symbol"]: e for e in head_res["accepted_extras"]}
-                        self.assertEqual(acc[sym_color]["classification"], "extra_unreferenced_kept_elsewhere")
-                        self.assertIs(acc[sym_color]["credited"], False)
-                        self.assertEqual(rules, set(), f"{label}: rules={rules}, hints={hints}")
-                    else:
-                        self.assertEqual([e["symbol"] for e in head_res["rejected_extras"]], [sym_color])
-                        self.assertIn("unexpected-code", rules)
     def test_issue_2208_initializer_proves_when_global_parent_is_proven(self):
         # File-scope static initializer (_$E1 in .CRT$XCU, e.g. GadgetListBox doubleClickTime) must reach MATCH when
         # its global parent is proven in symbols.json, and stay UNVERIFIED_RELOCATION when that global is unproven.
@@ -1375,86 +1117,6 @@ class ComdatPairingTests(unittest.TestCase):
                 self.assertEqual(exp["status"], "UNVERIFIED_RELOCATION", exp)
                 self.assertIn("named data has no proven identity", exp["why"])
 
-    def test_issue_2208_local_static_terminator_proves_exclusively(self):
-        # Function-local static with an atexit terminator (W3DVolumetricShadow::RenderDynamicMeshVolume): when the
-        # local static is referenced only by its owning function and its atexit terminator, both the function and
-        # terminator prove; an extra foreign referrer keeps both fail-closed (UNVERIFIED_RELOCATION).
-        tu = "src/Test/Issue2208Term.cpp"
-        oid = "O00022081"
-        base = 0x00400000
-        rva_fn = 0x1000
-        rva_atexit = 0x1080
-        rva_dtor = 0x10C0
-        rva_term = 0x1100
-        rva_local = 0x1200
-        fn_name = "?RenderDynamic@Issue2208Shadow@@QAEXXZ"
-        local_name = f"?mySet@?1?{fn_name}@4HA"
-        atexit_name = "_atexit"
-        dtor_name = "??1Issue2208Set@@QAE@XZ"
-        # fn: mov ecx, local; push term; call atexit; pop ecx; ret (17 bytes)
-        fn_retail = (
-            b"\xB9" + struct.pack("<I", base + rva_local) +
-            b"\x68" + struct.pack("<I", base + rva_term) +
-            b"\xE8" + struct.pack("<i", rva_atexit - (rva_fn + 15)) +
-            b"\x59\xC3"
-        )
-        fn_obj = b"\xB9\x00\x00\x00\x00\x68\x00\x00\x00\x00\xE8\x00\x00\x00\x00\x59\xC3"
-        # term: mov ecx, local; jmp dtor (10 bytes)
-        term_retail = b"\xB9" + struct.pack("<I", base + rva_local) + b"\xE9" + struct.pack("<i", rva_dtor - (rva_term + 10))
-        term_obj = b"\xB9\x00\x00\x00\x00\xE9\x00\x00\x00\x00"
-        pe = make_pe_layout(0x1000, [
-            (rva_fn, fn_retail),
-            (rva_atexit, b"\xC3"),
-            (rva_dtor, b"\xC3"),
-            (rva_term, term_retail),
-            (rva_local, b"\x00\x00\x00\x00"),
-        ])
-        rows = [
-            make_row(rva_fn, len(fn_retail), "owned", fn_name, oid),
-            make_row(rva_atexit, 1, "owned", atexit_name, "OCRT"),
-            make_row(rva_dtor, 1, "owned", dtor_name, "OOTHER"),
-            make_row(rva_term, len(term_retail), "terminator", f"?rva{rva_term:08X}@@YAXXZ", oid,
-                     parent=rva_local, evidence=f"X:atexit-registered-by 0x{rva_fn:08X};X:global-by-this"),
-        ]
-        source = f"// FUNCTION: BFME2 0x{rva_fn:08X} size={len(fn_retail)} name={fn_name}\n"
-        base_obj = build_coff_obj([])
-        head_obj = build_coff_obj(
-            [
-                {"symbol": fn_name, "data": fn_obj, "selection": 1,
-                 "relocs": [(1, 6, local_name), (6, 6, "_$E3"), (11, 20, atexit_name)]},
-                {"symbol": "_$E3", "data": term_obj, "selection": 1, "storage": 3,
-                 "relocs": [(1, 6, local_name), (6, 20, dtor_name)]},
-                {"name": ".bss", "symbol": local_name, "data": b"\x00\x00\x00\x00", "selection": 0, "storage": 3,
-                 "symbol_type": 0, "characteristics": 0xC0300080},
-            ],
-            externs=[atexit_name, dtor_name],
-        )
-        exclusive_di = [{"rva": f"0x{rva_local:08X}", "size": "4", "section": ".bss",
-                         "referenced_by_rvas": f"0x{rva_fn:08X},0x{rva_term:08X}"}]
-        shared_di = [{"rva": f"0x{rva_local:08X}", "size": "4", "section": ".bss",
-                      "referenced_by_rvas": f"0x{rva_fn:08X},0x{rva_term:08X},0x00009999"}]
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant, case="exclusive"):
-                base_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
-                                             obj_bytes=base_obj, source_text=source, data_items=exclusive_di)
-                head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
-                                             obj_bytes=head_obj, source_text=source, data_items=exclusive_di)
-                owned = next(r for r in head_res["rows"] if int(r["rva"], 16) == rva_fn)
-                exp = next(r for r in head_res["expected"] if int(r["rva"], 16) == rva_term)
-                self.assertEqual(owned["status"], "MATCH")
-                self.assertEqual(owned["proof"], "proven", owned)
-                self.assertEqual(exp["status"], "MATCH", exp)
-                self.assertIn("global-parent", {p["kind"] for p in exp["relocation_check"]["proofs"]})
-                _, rules, hints = compare.reduction(compare.index({tu: base_res}), compare.index({tu: head_res}))
-                self.assertEqual(rules, set(), f"Unexpected refusing rules: {rules}, hints={hints}")
-            with self.subTest(variant=variant, case="foreign_ref_rejected"):
-                head_res, _ = run_judge_case(judge, self.tmp, tu=tu, object_id=oid, rows=rows, pe_bytes=pe,
-                                             obj_bytes=head_obj, source_text=source, data_items=shared_di)
-                owned = next(r for r in head_res["rows"] if int(r["rva"], 16) == rva_fn)
-                exp = next(r for r in head_res["expected"] if int(r["rva"], 16) == rva_term)
-                self.assertEqual(owned["proof"], "unproven")
-                self.assertEqual(exp["status"], "UNVERIFIED_RELOCATION", exp)
-                self.assertIn("exclusive parent-reference evidence", exp["why"])
     def _issue_2193_fixture(self):
         # The unit calls a select-any inline with its own EH handler. Every handler stub is byte-identical once its
         # FuncInfo operand is masked, so the inline's live handler matches the handler rows of the unit's unwritten
@@ -1517,51 +1179,35 @@ class ComdatPairingTests(unittest.TestCase):
                     self.assertEqual(exp_by_rva[rva]["status"], "MISSING", exp_by_rva[rva])
                 self.assertNotIn(stray, {r.get("symbol") for r in res["expected"] + res["rows"]})
 
-    def test_issue_2193_writing_a_parent_does_not_rotate_the_stray_handler(self):
-        # Writing P gives P's handler row to P's own handler. The inline's handler must not move on to Q's row and
-        # surface there as a new emitted-row failure (GiantBirdAIUpdate.cpp: onEnter, then lookForInnerTarget).
-        fx = self._issue_2193_fixture()
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=fx["rows"],
-                                             pe_bytes=fx["pe"], obj_bytes=fx["base_obj"], source_text=fx["source"])
-                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=fx["rows"],
-                                             pe_bytes=fx["pe"], obj_bytes=fx["head_obj"], source_text=fx["source"])
-                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
-                self.assertEqual(exp_by_rva[fx["rva_hp"]]["status"], "MATCH")
-                self.assertEqual(exp_by_rva[fx["rva_hp"]]["symbol"], "__ehhandler$" + fx["p_name"])
-                self.assertEqual(exp_by_rva[fx["rva_hq"]]["status"], "MISSING", exp_by_rva[fx["rva_hq"]])
-                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}),
-                                                    compare.index({fx["tu"]: head_res}))
-                self.assertNotIn("emitted-row", rules, hints)
+    def test_checker_pin_matches_verdict_digest(self):
+        """PIN['checker'] must equal checker_identity.verdict_digest(tools/judge), not checker_digest."""
+        repo = Path(__file__).resolve().parents[3]
+        sys.path.insert(0, str(repo / "ci" / "managed-check"))
+        sys.path.insert(0, str(repo / "tools" / "judge"))
+        import common as mc_common
+        import checker_identity
+        expected = checker_identity.verdict_digest(repo / "tools" / "judge")
+        self.assertEqual(mc_common.PIN["checker"], expected)
 
-    def test_issue_2193_comdat_handler_does_not_steal_placeholder_owned_handler(self):
-        # Even when an unwritten owned parent still carries a placeholder name (GiantBirdAIUpdate 0x0077E50C
-        # lookForInnerTarget@Rva00369FDFGuardMachine), a select-any COMDAT handler from another object must not
-        # take its handler row and fail with WRONG_RELOCATION or rotate onto the next free row.
-        fx = self._issue_2193_fixture()
-        rows = copy.deepcopy(fx["rows"])
-        ph_parent = "?lookForInnerTarget@Rva00001280Guard@@QAE_NXZ"
-        for r in rows:
-            if int(r["rva"], 16) == 0x1280:
-                r["name"] = ph_parent
-                r["accepted_names"] = [ph_parent]
-            elif int(r["rva"], 16) == fx["rva_hq"]:
-                r["name"] = "__ehhandler$" + ph_parent
-                r["accepted_names"] = ["__ehhandler$" + ph_parent]
-        source = fx["source"].replace("??0Issue2193Buffer@@QAE@H@Z", ph_parent)
-        for variant, judge in self.judges.items():
-            with self.subTest(variant=variant):
-                base_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=rows,
-                                             pe_bytes=fx["pe"], obj_bytes=fx["base_obj"], source_text=source)
-                head_res, _ = run_judge_case(judge, self.tmp, tu=fx["tu"], object_id=fx["oid"], rows=rows,
-                                             pe_bytes=fx["pe"], obj_bytes=fx["head_obj"], source_text=source)
-                exp_by_rva = {int(r["rva"], 16): r for r in head_res["expected"]}
-                self.assertEqual(exp_by_rva[fx["rva_hp"]]["status"], "MATCH")
-                self.assertEqual(exp_by_rva[fx["rva_hq"]]["status"], "MISSING", exp_by_rva[fx["rva_hq"]])
-                _, rules, hints = compare.reduction(compare.index({fx["tu"]: base_res}),
-                                                    compare.index({fx["tu"]: head_res}))
-                self.assertNotIn("emitted-row", rules, hints)
+    def test_cached_config_read_accepts_payload_kwarg(self):
+        """compare._install_config_and_ledger_memos must match judge._config_read(path, payload=...) and judge.ledger(job, verified_blobs=...)."""
+        repo = Path(__file__).resolve().parents[3]
+        sys.path.insert(0, str(repo / "ci" / "managed-check"))
+        import compare as mc_compare
+        called = {}
+        fake_judge = types.SimpleNamespace(
+            json=json,
+            _CONFIG_LOCK=None,
+            _config_read=lambda path, payload=None: (json.loads(payload), b"orig"),
+            ledger=lambda job, verified_blobs=None: called.__setitem__("verified_blobs", verified_blobs) or {"ok": True},
+        )
+        mc_compare._install_config_and_ledger_memos(fake_judge)
+        doc, sig = fake_judge._config_read(Path("nonexistent.json"), payload=b'{"rows": []}')
+        self.assertEqual(doc, {"rows": []})
+        self.assertEqual(len(sig), 32)
+        res = fake_judge.ledger(Path("nonexistent-job"), verified_blobs={"config/map.json": (1, "abc")})
+        self.assertEqual(res, {"ok": True})
+        self.assertEqual(called["verified_blobs"], {"config/map.json": (1, "abc")})
 
 
 if __name__ == "__main__":

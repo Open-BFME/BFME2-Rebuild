@@ -76,7 +76,7 @@ public:
 	PathfindLayerEnum getLayer() const { return m_layer; }
 	AsciiString getBridgeTemplateName() const;	// 0x000AF1DD (27 B: the template name at +0x08; the map spells it Anim2DTemplate::getName)
 	void setBridgeObjectID(ObjectID id) { m_bridgeInfo.bridgeObjectID = id; }
-	void setTowerObjectID(ObjectID id, Int which) { m_bridgeInfo.towerObjectID[which] = id; }
+	void setTowerObjectID(ObjectID id, BridgeTowerType which) { m_bridgeInfo.towerObjectID[which] = id; }
 
 	Bridge *m_next;								// +0x04
 	AsciiString m_templateName;					// the template name

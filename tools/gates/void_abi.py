@@ -121,17 +121,6 @@ def _encode_type_variants(tokens, name_table, *, allow_by_value_user=True):
     return tuple((tag + encoded_qual, True, next_names) for tag in tags), None
 
 
-def encode_type(tokens):
-    """Encode a standalone primitive or void-pointer type (legacy helper)."""
-    result = _encode_type_variants(tokens, (), allow_by_value_user=False)
-    if result is None:
-        return None
-    variants, offset = result
-    if len(variants) != 1:
-        return None
-    return variants[0][0], offset
-
-
 def parameter_type_variants(tokens, initial_names):
     """Return (tuple_of_encoded_param_lists, void_offsets) with MSVC back-references."""
     if not tokens or tuple(token.value for token in tokens) == ("void",):
@@ -179,17 +168,6 @@ def parameter_type_variants(tokens, initial_names):
                     return None
         states = next_states
     return tuple(dict.fromkeys(prefix + "@Z" for prefix, _, _ in states)), tuple(offsets)
-
-
-def parameter_types(tokens):
-    """Encode a parameter list without enclosing name context (legacy helper)."""
-    result = parameter_type_variants(tokens, ())
-    if result is None:
-        return None
-    variants, offsets = result
-    if len(variants) != 1:
-        return None
-    return variants[0], offsets
 
 
 def _signature_variants(return_tokens, param_tokens, initial_names):

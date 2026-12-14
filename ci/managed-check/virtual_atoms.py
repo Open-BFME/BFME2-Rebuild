@@ -6,6 +6,7 @@ import re
 import json
 from pathlib import Path
 import struct
+import sys
 
 from managed_inline import BASELINE, CATALOGUE, INLINE, report_text
 from compact_matrix import assignment_table
@@ -15,9 +16,13 @@ from pool_protocol import check_object
 from wide_plan import identity, key
 from common import REPO_ID
 
+_JUDGE = Path(__file__).resolve().parents[2] / "tools" / "judge"
+for _p in (str(_JUDGE), str(_JUDGE / "runner-tools")):
+    if _p not in sys.path:
+        sys.path.append(_p)
 import inline_virtual_shadow as gate
 from inline_virtual_receipt import make_receipt
-from portable_binary import COFF, PE
+from binary_model import COFF, PE
 
 
 def effect_wire(effect):

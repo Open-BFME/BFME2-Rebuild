@@ -81,7 +81,8 @@ private:
 	Int m_numCols;				// +0x7C
 	UnsignedByte m_unk80[0x18];		// +0x80
 	Int m_weatherFireSetting;		// +0x98 written by GlobalWeatherSystem::setWeather
-	UnsignedByte m_unk9C[8];		// +0x9C
+	void (*m_cellChanged)(Int x, Int y);	// +0x9C told when a cell starts or stops burning
+	UnsignedByte m_unkA0[4];		// +0xA0
 };
 
 #endif

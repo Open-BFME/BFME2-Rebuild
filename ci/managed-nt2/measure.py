@@ -9,17 +9,13 @@ import sys
 import tempfile
 from time import monotonic
 import time
-from types import SimpleNamespace
-
-from diff_scope import diff_lines
-from edited_functions import edited
-from finished_index import Owners
 
 from gitrepo import Git
 from pool_compare import projection, TrustedPaths
 from pool_protocol import MAX_OBJECT, check_object, contributed_source_problem, decode, digest, pack_sources
 
 ROOT = Path(__file__).resolve().parent
+JUDGE_ROOT = ROOT.parents[1] / "tools" / "judge"
 SEALED = Path("/opt/boat-compiler")
 ENTRY = Path("/usr/local/libexec/bfme2-compiler/run")
 ENTRY_SHA = "3c5253ceace321aa6855d5f313a951f2db79ab00cbb06bcd78c0c80d08fa7630"
@@ -71,7 +67,7 @@ def audit(plan):
 def setup_home(home, tools, baseline):
     runner = home / "bfme2-runner/repo"
     runner.mkdir(parents=True)
-    (runner / "tools").symlink_to(ROOT / "engine/reference")
+    (runner / "tools").symlink_to(JUDGE_ROOT / "runner-tools")
     install = runner / "baselines/bfme2/workshop-vanilla-1.06/files"
     install.mkdir(parents=True)
     (install / "game.dat").symlink_to(baseline)
@@ -86,11 +82,19 @@ def setup_home(home, tools, baseline):
         if label in tools:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.symlink_to(tools[label])
-    os.environ.update(HOME=str(home), VC71_ROOT=str(tools["vc"]), PILOT_REMOTE="0")
-    sys.path.insert(0, str(ROOT / "engine/gen/bin"))
+    os.environ.update(
+        HOME=str(home),
+        VC71_ROOT=str(tools["vc"]),
+        BFME_JUDGE_RUNNER=str(runner),
+        BFME_JUDGE_STATE=str(gen),
+        BFME_JUDGE_WINEPREFIX=str(gen / "wine"),
+        BFME_JUDGE_RETAIL=str(baseline),
+        BFME_JUDGE_REPO=str(home / "pilot/next2.git"),
+        BFME_JUDGE_DEMANGLER=str(JUDGE_ROOT / "bin/demangle"),
+    )
+    sys.path.insert(0, str(JUDGE_ROOT / "bin"))
     import judge
     judge.build.EXE = baseline
-    judge.record_replay = lambda *_args, **_kwargs: None
     return judge
 
 
@@ -260,96 +264,4 @@ def measure(git, judge, side, plan, tools, job, *, timing=None):
         raise
     return judge_compiled(git, judge, side, plan, tools, job, sources, hashes, rows, results,
                           timing=timing, compile_seconds=compile_s)
-
-def reduced(before, after):
-    counts = {"gained": 0, "lost_credit": 0, "lost_proof": 0, "lost_verified": 0,
-              "new_compiler_errors": 0, "new_source_gates": 0}
-    for path in sorted(before):
-        old, new = before[path], after[path]
-        current = {row["rva"]: row for row in new["rows"]}
-        prior = {row["rva"]: row for row in old["rows"]}
-        counts["gained"] += sum(r["credited"] and not prior.get(r["rva"], {}).get("credited") for r in current.values())
-        counts["lost_credit"] += sum(r["credited"] and not current.get(r["rva"], {}).get("credited") for r in prior.values())
-        counts["lost_proof"] += sum(r.get("proof") == "proven" and current.get(r["rva"], {}).get("proof") != "proven"
-                                    for r in prior.values())
-        counts["lost_verified"] += int(old["object_verified"] and not new["object_verified"])
-        counts["new_compiler_errors"] += int(not old.get("error") and bool(new.get("error")))
-        counts["new_source_gates"] += len(set(new["gates"]) - set(old["gates"]))
-    return counts
-
-
-def public_rows(git, judge, plan, old, new):
-    base, head = plan["historical_base"], plan["historical_head"]
-    adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
-    scope = edited(git, adapter, base, head, Owners(git, base))
-
-    def verdict(table, path, address):
-        row = next((row for row in table.get(path, {}).get("rows", [])
-                    if int(row["rva"], 16) == address), None)
-        if row is None:
-            return "UNMEASURED"
-        status = row["status"]
-        return status + " / " + row.get("proof", "unproven") if status == "MATCH" else status
-
-    output = []
-    for item in scope:
-        address = item["address"]
-        if address is None:
-            raise ValueError("A contributor-edited canary function lacks an exact owned row.")
-        output.append({name: item[name] for name in ("path", "function", "line")} |
-                      {"rva": f"0x{address:08X}", "before": verdict(old, item["owner"], address),
-                       "after": verdict(new, item["owner"], address)})
-    return output
-
-
-def main():
-    os.umask(0o077)
-    started = time.monotonic()
-    input_path = Path(sys.argv[1]).resolve(strict=True)
-    plan = json.loads((ROOT / "nt2-plan.json").read_bytes())
-    git = Git(input_path / "inputs.git")
-    expected = json.loads((ROOT / "nt2-expected.json").read_bytes())
-    admission = json.loads((input_path / "admission.json").read_bytes())
-    for side, ref in (("base", "refs/heads/main"), ("head", "refs/ci/candidate")):
-        if git.rev(ref) != plan["historical_" + side] or admission[side] != git.rev(ref):
-            raise ValueError("The private PR input moved after authorization.")
-    if (git.value("rev-parse", "refs/ci/candidate^{tree}") != plan["candidate_tree"]
-            or git.rev("refs/ci/candidate^") != plan["historical_base"]):
-        raise ValueError("The canary no longer has the exact recorded parent and tree.")
-    baseline = (Path.cwd() / "baseline/game.dat").resolve(strict=True)
-    pin(baseline, plan["baseline_sha256"])
-    tools = audit(plan)
-    with tempfile.TemporaryDirectory(prefix="bfme-nt2-match-") as folder:
-        work = Path(folder)
-        judge = setup_home(work / "home", tools, baseline)
-        if judge.checker_hash() != plan["checker"]:
-            raise ValueError("The standalone native checker digest differs from the approved comparator.")
-        judge.BARE = git.path
-        old = measure(git, judge, "base", plan, tools, work / "base")
-        new = measure(git, judge, "head", plan, tools, work / "head")
-        counts = reduced(old, new)
-        rows = public_rows(git, judge, plan, old, new)
-    elapsed = time.monotonic() - started
-    acceptable = expected["expected"] == "pass" and counts == expected["counts"] and rows == expected["functions"]
-    message = "Pass" if acceptable else "Fail"
-    note = [f"## BFME II managed match canary · {message}", "",
-            f"Private PR #{admission['number']}, head {admission['head']}, base {admission['base']}.", "",
-            f"Protected workflow and reference commit {admission['workflow_sha']}.", "",
-            f"Three translation units compiled on both sides in {elapsed:.3f}s of job time.",
-            f"Native checker {plan['checker']}.", "", "| Measurement | Count |", "| --- | ---: |"]
-    note.extend(f"| {name.replace('_', ' ')} | {value} |" for name, value in counts.items())
-    note += ["", "| Changed function | Edited source | Address | Before | After |",
-             "| --- | --- | --- | --- | --- |"]
-    for item in rows:
-        note.append(f"| {item['function']} | {item['path']}:{item['line']} | {item['rva']} | {item['before']} | {item['after']} |")
-    if not acceptable:
-        note += ["", "The managed result differs from the exact archived srv1 result."]
-    note += ["", "This private canary checks the compiler and the native function, proof and object comparisons."]
-    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as report:
-        report.write("\n".join(note) + "\n")
-    return 0 if acceptable else 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 

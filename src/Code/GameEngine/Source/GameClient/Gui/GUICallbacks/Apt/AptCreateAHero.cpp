@@ -6,7 +6,7 @@
 #include "GameClient/AptPlayer.h"
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
-extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
+#include <string.h>
 class CommandButton;
 void Rva005B23D7(const CommandButton *, const AsciiString &, const AsciiString &);
 void InitGameLogicRandom(unsigned int);
@@ -58,10 +58,41 @@ WindowMsgHandledType AptCreateAHero::system(unsigned int message, unsigned int d
 
 
 // FUNCTION: BFME2 0x005138E8 size=160 name=?rva005138E8@Rva00513988@@QAEHXZ evidence=?:placeholder tier=A
+int AptCreateAHero::FrameUpdate()
+{
+	bool changed = false;
+	if (m_rotateRight)
+	{
+		getHero()->RotateRight();
+		changed = true;
+	}
+	if (m_rotateLeft)
+	{
+		getHero()->RotateLeft();
+		changed = true;
+	}
+	if (m_zoomIn)
+	{
+		getHero()->ZoomIn();
+		changed = true;
+	}
+	if (m_zoomOut)
+	{
+		getHero()->ZoomOut();
+		changed = true;
+	}
+	if (changed)
+		getHero()->rva005B1019();
+	getHero()->FrameUpdate();
+	for (int i = 0; i < 5; ++i)
+		(&m_manager)[i]->slot2((&m_manager)[i] == m_page);
+	return 1;
+}
+
 // FUNCTION: BFME2 0x00513988 size=40 name=?rva00513988@Rva00513988@@QAEXXZ evidence=?:placeholder tier=A
 void AptCreateAHero::resetHeroAndPages()
 {
-	((AptMyHero *)m_myHero)->rva005B1A6C();
+	getHero()->rva005B1A6C();
 	Page **page = &m_manager;
 	int count = 5;
 	do
@@ -101,7 +132,7 @@ void AptCreateAHero::OnShowScreen(const char *screen)
 			previous->hide();
 		if (m_page)
 			m_page->show();
-		((AptMyHero *)m_myHero)->rva005B1288();
+		getHero()->rva005B1288();
 		Rva005B23D7(0, AsciiString::TheEmptyString, AsciiString::TheEmptyString);
 	}
 }
@@ -129,7 +160,7 @@ void AptCreateAHero::RenderPictureGuard(const void *, const void *, void *, void
 void AptCreateAHero::CreateAHeroDemo(int query, char *result, bool skip)
 {
 	if (result && query == 0 && !skip)
-		_mbscpy((unsigned char *)result, (const unsigned char *)(TheWritableGlobalData->m_unk0x9D1 ? "0" : "1"));
+		strcpy(result, TheWritableGlobalData->m_unk0x9D1 ? "0" : "1");
 }
 
 // FUNCTION: BFME2 0x00513AA8 size=19 name=?RotateLeft@AptCreateAHero@@QAEXPBD@Z evidence=N:ledger tier=A

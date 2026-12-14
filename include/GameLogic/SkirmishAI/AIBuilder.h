@@ -1,13 +1,12 @@
-// AIBuilder.h: the per-player build manager every SkirmishAI starts with, SIZE 0x15C, a plain class with no virtual
-// table. The object aggregates the AI builders whose rows sit in the same unit: AIBaseBuilder at +0x04, AIUnitBuilder at
-// +0x38, AITeamBuilder at +0x90 (two of the placeholder-named members forward to it), a list head at +0x13C and
-// AIDozerManager at +0x140 (the dozer-completion member and registerProducedObject call it). Those members are not typed
-// yet, so the bytes are one gap.
+// Per-player build manager. registerBuildable appends to the pending vector
+// or active list according to the buildable's state.
 #pragma once
 #ifndef BFME2_AIBUILDER_H
 #define BFME2_AIBUILDER_H
 
 #include <stddef.h>
+#include <list>
+#include <vector>
 #include "Common/GameType.h"
 
 class AIBuildable;
@@ -16,6 +15,9 @@ class Object;
 class Player;
 class TeamPrototype;
 class Xfer;
+
+extern template void std::vector<AIBuildable *>::push_back(AIBuildable *const &);
+extern template void std::list<AIBuildable *>::push_back(AIBuildable *const &);
 
 class AIBuilder
 {
@@ -34,8 +36,13 @@ public:
 	void rva004EC2D4(ObjectID objectID);	// dozer completion
 	Coord3D getBasePosition();				// 0x004EBF4B: the base builder's position, zero when it has none
 
-	unsigned char m_unk0x00[0x15C];
+	unsigned char m_unk0x00[0x130];
+	std::vector<AIBuildable *> m_pendingBuildables;
+	std::list<AIBuildable *> m_activeBuildables;
+	unsigned char m_unrecoveredTail[0x1C];
 };
 typedef char AIBuilderSize[(sizeof(AIBuilder) == 0x15C) ? 1 : -1];
+typedef char AIBuilderPendingBuildablesOffset[(offsetof(AIBuilder, m_pendingBuildables) == 0x130) ? 1 : -1];
+typedef char AIBuilderActiveBuildablesOffset[(offsetof(AIBuilder, m_activeBuildables) == 0x13C) ? 1 : -1];
 
 #endif

@@ -88,19 +88,6 @@ def _angle_end(code, pos):
     return None
 
 
-def _brace_end(code, pos):
-    """Index just after the `}` closing the `{` at code[pos], or None."""
-    depth = 0
-    for i in range(pos, len(code)):
-        if code[i] == "{":
-            depth += 1
-        elif code[i] == "}":
-            depth -= 1
-            if depth == 0:
-                return i + 1
-    return None
-
-
 def _paren_end(code, pos):
     depth = 0
     for i in range(pos, len(code)):

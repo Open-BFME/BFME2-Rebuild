@@ -9,8 +9,8 @@ virtual results. You do not need to install anything on your machine.
 | **BFME II / Boat** | Compiles the changed files with the original 2003 compiler and compares every function with the original program, byte for byte, with its references. | A Boat compiler job for a narrow change or a matrix of Boat jobs for a wider change. Intake and reporting run on GitHub-hosted runners. |
 | **BFME II / Inline virtual** | How the change affects inline virtual functions. | Reports on GitHub-hosted runners. Pending does not hold a landing; a fresh failure blocks landing, and a stale failure triggers remeasurement on current `main`. |
 
-A fourth status, **BFME II / Landing**, says whether and when the pull request lands
-([ci/landing/README.md](landing/README.md)).
+Passing pull requests are automatically enqueued into GitHub's native Merge Queue
+([ci/landing/MERGE-QUEUE.md](landing/MERGE-QUEUE.md)) by `ci/queue/enqueue.py`.
 
 ## How a check runs
 

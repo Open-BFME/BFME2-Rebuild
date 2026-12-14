@@ -6,13 +6,17 @@ on:
     paths:
       - 'ci/**'
       - 'tools/gates/**'
-      - '.github/workflows/ci-tests.yml'
+      - 'tools/judge/**'
+      - 'tools/local_check/**'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
       - 'ci/**'
       - 'tools/gates/**'
-      - '.github/workflows/ci-tests.yml'
+      - 'tools/judge/**'
+      - 'tools/local_check/**'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions: {}
@@ -33,21 +37,44 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for dir in ci/admission ci/alarms ci/header ci/header-witness ci/landing ci/managed-check ci/managed-nt2 ci/managed-state ci/progress ci/queue ci/state; do
-            test -f "$dir/bundle.sha256"
-            (cd "$dir" && sha256sum -c --quiet bundle.sha256)
-          done
-          for manifest in ci/*/bundle.sha256; do
+          for manifest in \
+            ci/admission/bundle.sha256 ci/alarms/bundle.sha256 ci/header/bundle.sha256 \
+            ci/header-witness/bundle.sha256 ci/landing/bundle.sha256 ci/managed-check/bundle.sha256 \
+            ci/managed-nt2/bundle.sha256 ci/managed-state/bundle.sha256 ci/progress/bundle.sha256 \
+            ci/queue/bundle.sha256 ci/state/bundle.sha256 tools/judge/bundle.sha256; do
+            test -f "$manifest"
             dir=$(dirname "$manifest")
             (cd "$dir" && sha256sum -c --quiet bundle.sha256)
           done
+          test -f ci/nightly/files.sha256
+          (cd ci/nightly && sha256sum -c --quiet files.sha256)
       - name: Run all CI test suites
         shell: bash
         run: |
           set -euo pipefail
-          for suite in tools/gates ci/control-plane/tests ci/landing/tests ci/admission/tests ci/managed-check/tests ci/queue/tests ci/state/tests ci/nightly/tests ci/header/tests ci/header-witness/tests ci/progress/tests ci/maint/tests; do
-            if [ -d "$suite" ]; then
+          run_suites() {
+            local suite
+            for suite in "$@"; do
+              if [ ! -d "$suite" ]; then
+                echo "Missing required test suite directory: $suite" >&2
+                return 1
+              fi
               echo "=== $suite ==="
-              python3 -m unittest discover -s "$suite"
-            fi
-          done
+              python3 -B -m unittest discover -s "$suite" || return "$?"
+            done
+          }
+
+          # Run three groups on this runner. Print logs in the original suite order.
+          logs=$(mktemp -d)
+          run_suites ci/admission/tests ci/managed-check/tests ci/queue/tests >"$logs/checks" 2>&1 &
+          checks_pid=$!
+          run_suites ci/state/tests ci/nightly/tests ci/header/tests ci/header-witness/tests ci/progress/tests ci/alarms/tests tools/local_check >"$logs/state" 2>&1 &
+          state_pid=$!
+
+          # Join both groups even if a suite fails. A later pass must not mask a failure.
+          result=0
+          run_suites tools/gates || result=$?
+          wait "$checks_pid" || result=$?
+          wait "$state_pid" || result=$?
+          cat "$logs/checks" "$logs/state"
+          exit "$result"

@@ -2,7 +2,7 @@
 // parsed cylinder emission volume values. Two vtable pointers, then the info base.
 #pragma once
 #include <stddef.h>
-#include "Draft/FXParticleSystem/EmissionVolumeInfo.h"
+#include "GameClient/FXParticleSystem/EmissionVolumeInfo.h"
 #include "Common/Coord3D.h"
 #include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
 
@@ -19,7 +19,6 @@ public:
   CylinderEmissionVolumeInfo &operator=(const CylinderEmissionVolumeInfo &other);
 
   virtual ~CylinderEmissionVolumeInfo(); // slot=0x0 target=0x003A69B4 mangled=??_ECylinderEmissionVolumeInfo@FXParticleSystem@@UAEPAXI@Z
-  virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x001F354A mangled=?GetSnapshotName@EmissionVolumeInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0047A69C mangled=?DoXfer@EmissionVelocityInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
   float m_radius;

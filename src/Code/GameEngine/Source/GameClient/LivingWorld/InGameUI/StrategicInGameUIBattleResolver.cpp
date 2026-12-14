@@ -1,5 +1,6 @@
 // cl: /O1
 #include "Common/UnicodeString.h"
+#include "Common/AsciiStringPlusStringTail.h"
 #include "GameClient/GameText.h"
 #include "Common/MessageStream.h"
 #include "GameClient/StrategicInGameUIBattleResolver.h"
@@ -73,6 +74,10 @@ UnicodeString GetDefaultStartingBattleMessage(int autoResolve)
 // FUNCTION: BFME2 0x005D015C size=354 name=?GetStartingBattleMessage@StrategicInGameUI@@YA?AVUnicodeString@@HH@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x005D0507 size=38 name=?rva005D0507@Rva005D0507@@QAEHXZ evidence=?:placeholder
+int UnicodeStringCharPlusString::length()
+{
+	return m_first.m_ptr->getLength() + m_second.m_ptr->getLength() + 1;
+}
 
 // FUNCTION: BFME2 0x005D052D size=108 name=?rva005D052D@Rva005D0643@@UAEXHHH@Z evidence=?:placeholder
 

@@ -11,7 +11,7 @@ measurements and checks them.
 | `publish.py` | `state-publish.yml` | checks the measurement against the commit's list of source files and writes one commit to `state` |
 | `layout.py` | both | the per-file format (see `STATE-BRANCH.md`), split and join |
 | `store.py` | both | plain Git access to the `state` branch |
-| `parity.py` | `state-parity.yml` | weekly: a full recompute must equal the published state byte for byte |
+| `publish.py` | `state-publish.yml` | weekly: a full recompute must equal the published state byte for byte |
 | `tests/` | anyone | offline tests: `python3 -B -m unittest discover -s ci/state/tests -v` |
 
 Switch: repository variable `BFME_STATE_BRANCH_ENABLED=yes` (publication); the weekly check also
@@ -25,6 +25,38 @@ Failures open one issue each through `ci/alarms/alarm.py`: `state-measure`, `sta
 `state-stale`, `state-parity`. Each closes by itself when the same job next succeeds.
 To test the alarm, run "Publish main state" by hand with `drill` ticked: the run must fail and the
 issue "Alarm: Main state could not be published" must open; the next ordinary run closes it.
+
+## Merge queue refreshes
+
+The first attempt of a merge queue push verifies the repository, main ref,
+workflow revision, queue actor and event sender. The planning job asks the
+Actions bot for one incremental refresh on main. The request includes the
+originating run ID. Leave the internal `queue_run` field empty on manual runs.
+
+The receiving job checks that the source run was a merge queue push on the
+same revision. A superseded request exits before scheduling the compiler.
+Once admitted, the batch may finish if the same commit is still on main
+within the carry window. Newer landings can replace pending work. They
+cannot cancel the running batch. The publisher keeps the newer revision.
+
+If the previous evidence is unavailable or the routine cap would be
+exceeded, inspect the planning error. The queue path cannot bootstrap,
+retry itself or start a full seed. A failed run uses the existing measurement
+alarm. A maintainer can request a bounded refresh after resolving the cause.
+
+## Run a bounded refresh
+
+When only incremental work is approved, use the explicit guard on the current main branch.
+
+```sh
+gh workflow run state.yml --ref main -f seed=false -f incremental_only=true
+```
+
+This request defers to an active seed. It requires reusable evidence from an
+exact ancestor and a plan within the routine job cap. If either requirement
+fails, planning stops before measurement and cannot start an automatic seed.
+Check the plan log for the measured and reused unit counts, then confirm that
+the published index names the requested main commit.
 
 ## Recovery & alarms
 

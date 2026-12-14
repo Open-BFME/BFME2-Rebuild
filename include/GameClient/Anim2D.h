@@ -18,6 +18,7 @@ class Anim2D : public Snapshot
 {
 	friend class Anim2DCollection;
 	friend class W3DRadar;
+	friend class FadeInTextRender;	// its destructor 0x0059675A deletes the animation it owns
 public:
 	Anim2D(Anim2DTemplate *tmpl, Anim2DCollection *collection);
 
@@ -35,9 +36,9 @@ public:
 	void drawQueued(Int x, Int y);	// 0x002D6FFF through the display's drawImage slot
 	void drawQueued(Int x, Int y, Int width, Int height);	// 0x002D7127
 
+protected:
 	virtual ~Anim2D();
 
-protected:
 	virtual void loadPostProcess() {}
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);

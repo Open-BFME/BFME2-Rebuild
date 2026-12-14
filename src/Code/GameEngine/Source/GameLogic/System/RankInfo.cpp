@@ -62,17 +62,17 @@ Int RankInfo::getFactionValue(const AsciiString &faction)
 	}
 	else
 	{
-		if (faction.compareNoCase("Men") == 0 && m_skillPointsMen != -1)
+		if (faction.compare("Men") == 0 && m_skillPointsMen != -1)
 			return m_skillPointsMen;
-		if (faction.compareNoCase("Elves") == 0 && m_skillPointsElves != -1)
+		if (faction.compare("Elves") == 0 && m_skillPointsElves != -1)
 			return m_skillPointsElves;
-		if (faction.compareNoCase("Dwarves") == 0 && m_skillPointsDwarves != -1)
+		if (faction.compare("Dwarves") == 0 && m_skillPointsDwarves != -1)
 			return m_skillPointsDwarves;
-		if (faction.compareNoCase("Isengard") == 0 && m_skillPointsIsengard != -1)
+		if (faction.compare("Isengard") == 0 && m_skillPointsIsengard != -1)
 			return m_skillPointsIsengard;
-		if (faction.compareNoCase("Mordor") == 0 && m_skillPointsMordor != -1)
+		if (faction.compare("Mordor") == 0 && m_skillPointsMordor != -1)
 			return m_skillPointsMordor;
-		if (faction.compareNoCase("Wild") == 0 && m_skillPointsWild != -1)
+		if (faction.compare("Wild") == 0 && m_skillPointsWild != -1)
 			return m_skillPointsWild;
 	}
 	return m_skillPointsDefault;

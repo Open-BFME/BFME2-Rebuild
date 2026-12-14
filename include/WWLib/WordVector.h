@@ -12,4 +12,5 @@ class BfmeWordVec : public _STL::vector<unsigned short>
 {
 public:
 	void resize(unsigned n, unsigned short value);
+	void resize(unsigned n);
 };

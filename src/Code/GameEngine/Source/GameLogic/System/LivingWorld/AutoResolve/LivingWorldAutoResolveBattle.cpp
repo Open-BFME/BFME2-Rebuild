@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/LivingWorldAutoResolveBattle.h"
+#include "Draft/LivingWorldAutoResolveUnit.h"
 // FUNCTION: BFME2 0x004F60AA size=66 name=?rva004F60AA@Rva004F60AA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004F60EC size=62 name=?Rva004F60ECMedian@@YAPAURva004F6352@@PAU1@00@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x004F612A size=7 name=?get@Rva004F612ADwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
@@ -16,6 +17,32 @@
 // FUNCTION: BFME2 0x004F6165 size=34 name=??RRva004F9185Cmp@@QBE_NABUConstTreeHintRef00217D4C@@0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x004F6187 size=42 name=?rva004F6187@LivingWorldAutoResolveBattle@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x004F61B1 size=110 name=?determineWinner@LivingWorldAutoResolveBattle@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+void LivingWorldAutoResolveBattle::determineWinner()
+{
+	Bool found[SIDE_COUNT];
+	for (Int side = 0; side < SIDE_COUNT; ++side)
+	{
+		found[side] = false;
+		std::vector<LivingWorldAutoResolveUnit *>::iterator it = m_currentUnits[side].begin();
+		std::vector<LivingWorldAutoResolveUnit *>::iterator end = m_currentUnits[side].end();
+		for (; it != end; ++it)
+		{
+			if ((*it)->canDecideBattle())
+			{
+				found[side] = true;
+				break;
+			}
+		}
+	}
+	if (found[1])
+	{
+		if (!found[0])
+			m_winner = 1;
+	}
+	else
+		m_winner = 0;
+}
+
 // FUNCTION: BFME2 0x004F621F size=21 name=?rva004F621F@Rva004F621F@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+class
 
 Int Rva004F621F::rva004F621F(Int side) const

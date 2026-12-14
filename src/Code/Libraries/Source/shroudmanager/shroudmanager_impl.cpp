@@ -5,9 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:profile; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include <math.h>
 #include "GameLogic/PartitionManager.h"
 #include "shroudmanager/PartitionData.h"
 #include "shroudmanager/ShroudManagerImpl.h"
+#include "WWMath/FloatToLong.h"
 
 // FUNCTION: BFME2 0x0073B640 size=19 name=?rva0073B640@Rva0073B640@@QBEHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -20,8 +22,61 @@
 // FUNCTION: BFME2 0x0073B6F0 size=14 name=?Rva0073B6F0PrevIndex@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B750 size=140 name=?bfmeStepsEU@BfmeHostEU@@QAEHPBVBfmeShapeEU@@@Z evidence=N:ledger tier=A
+Int ShroudManagerImpl::bfmeStepsEU(const BfmeShapeEU *shape)
+{
+	Int steps;
+	switch (shape->m_type)
+	{
+	case 0:
+	case 1:
+	{
+		const Real cells = ceil(static_cast<double>((shape->m_majorRadius + shape->m_majorRadius) * m_inverseCellSize));
+		steps = Float_To_Long(cells);
+		break;
+	}
+	case 2:
+	{
+		const double minorRadius = shape->m_minorRadius;
+		const double majorRadius = shape->m_majorRadius;
+		const Real diagonal = sqrt(majorRadius * majorRadius + minorRadius * minorRadius);
+		const Real cells = ceil(static_cast<double>((diagonal + diagonal) * m_inverseCellSize));
+		steps = Float_To_Long(cells);
+		break;
+	}
+	default:
+		return 4;
+	}
+
+	++steps;
+	if (steps > 100)
+		steps = 100;
+	return steps * steps;
+}
 
 // FUNCTION: BFME2 0x0073B7E0 size=166 name=?notify@ShroudManagerImpl@@QAEXXZ evidence=N:ledger tier=A
+void ShroudManagerImpl::notify()
+{
+	if (m_notifyPlayer < 0 || m_notifyPlayer >= MAX_PLAYER_COUNT)
+		return;
+
+	ShroudManagerCell *cell = m_cells;
+	ShroudManagerCell *end = cell + m_cellsHigh * m_cellsWide;
+	Int y = 0;
+	Int x = 0;
+	for (; cell != end; ++cell)
+	{
+		const UnsignedShort lookers = cell->m_players[m_notifyPlayer].lookers;
+		m_notifyCell(x, y, lookers == 0xFFFF ? CELLSHROUD_SHROUDED : lookers == 0);
+		if (++x == m_cellsWide)
+		{
+			x = 0;
+			++y;
+		}
+	}
+
+	for (PartitionData *data = m_objects; data; data = data->m_next)
+		data->m_shroudedness[m_notifyPlayer] = OBJECTSHROUD_INVALID;
+}
 
 // FUNCTION: BFME2 0x0073B890 size=61 name=?GetLookerCount@ShroudManagerImpl@@QBEHHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Int ShroudManagerImpl::GetLookerCount(Int playerIndex, const Coord3D *position) const
@@ -35,6 +90,31 @@ Int ShroudManagerImpl::GetLookerCount(Int playerIndex, const Coord3D *position) 
 }
 
 // FUNCTION: BFME2 0x0073B8D0 size=99 name=?GetShroudStatusForPlayer@ShroudManagerImpl@@QBE?AW4CellShroudStatus@@HHH@Z evidence=N:ledger tier=A
+// A cell's status from its looker count: 0xFFFF is shrouded, 0 is fogged, anything else is clear.
+static inline Int lookerStatus(UnsignedShort lookers)
+{
+	if (lookers == 0xFFFF)
+		return CELLSHROUD_SHROUDED;
+	return lookers == 0;
+}
+
+// The cell at a grid position, or null off the grid. The grid fields are read through references so each is
+// loaded only once its bound is checked.
+static inline const ShroudManagerCell *cellAt(ShroudManagerCell *const &cells, const Int &cellsWide, const Int &cellsHigh, Int x, Int y)
+{
+	if (x < 0 || x >= cellsWide || y < 0 || y >= cellsHigh)
+		return 0;
+	return cells + (cellsWide * y + x);
+}
+
+CellShroudStatus ShroudManagerImpl::GetShroudStatusForPlayer(Int playerIndex, Int cellX, Int cellY) const
+{
+	const ShroudManagerCell *cell = cellAt(m_cells, m_cellsWide, m_cellsHigh, cellX, cellY);
+	Int status = cell ? lookerStatus(cell->m_players[playerIndex].lookers) : CELLSHROUD_SHROUDED;
+	if (status == CELLSHROUD_FOGGED && !m_fogEnabled)
+		status = CELLSHROUD_CLEAR;
+	return static_cast<CellShroudStatus>(status);
+}
 
 // FUNCTION: BFME2 0x0073B940 size=68 name=?GetShroudStatusForPlayer@ShroudManagerImpl@@QBE?AW4CellShroudStatus@@HPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 CellShroudStatus ShroudManagerImpl::GetShroudStatusForPlayer(Int playerIndex, const Coord3D *position) const
@@ -51,6 +131,34 @@ CellShroudStatus ShroudManagerImpl::GetShroudStatusForPlayer(Int playerIndex, co
 }
 
 // FUNCTION: BFME2 0x0073B990 size=270 name=?GetPropShroudStatusForPlayer@ShroudManagerImpl@@QBE?AW4ObjectShroudStatus@@HPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+ObjectShroudStatus ShroudManagerImpl::GetPropShroudStatusForPlayer(Int playerIndex, const Coord3D *position) const
+{
+	if (playerIndex < 0 || playerIndex >= MAX_PLAYER_COUNT)
+		return OBJECTSHROUD_SHROUDED;
+
+	const Real cellX = floor(static_cast<double>((position->x - m_cellSize * 0.5f - m_region.lo.x) * m_inverseCellSize));
+	Int x = Float_To_Long(cellX);
+	const Real cellY = floor(static_cast<double>((position->y - m_cellSize * 0.5f - m_region.lo.y) * m_inverseCellSize));
+	Int y = Float_To_Long(cellY);
+
+	const CellShroudStatus status = GetShroudStatusForPlayer(playerIndex, x, y);
+	if (status != GetShroudStatusForPlayer(playerIndex, x + 1, y))
+		return OBJECTSHROUD_PARTIAL_CLEAR;
+	if (status != GetShroudStatusForPlayer(playerIndex, x, y + 1))
+		return OBJECTSHROUD_PARTIAL_CLEAR;
+	if (status != GetShroudStatusForPlayer(playerIndex, x + 1, y + 1))
+		return OBJECTSHROUD_PARTIAL_CLEAR;
+
+	switch (status)
+	{
+	case CELLSHROUD_CLEAR:
+		return OBJECTSHROUD_CLEAR;
+	case CELLSHROUD_SHROUDED:
+		return OBJECTSHROUD_SHROUDED;
+	default:
+		return OBJECTSHROUD_FOGGED;
+	}
+}
 
 // FUNCTION: BFME2 0x0073BAA0 size=159 name=?rva0073BAA0@Rva0073BAA0Base@@QAEDHHH@Z evidence=?:placeholder tier=A
 
@@ -79,6 +187,41 @@ CellShroudStatus ShroudManagerImpl::GetShroudStatusForPlayer(Int playerIndex, co
 // FUNCTION: BFME2 0x0073C7C0 size=83 name=?Rva0073C7C0Fill@@YADHHHHVRva0073BB40@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0073C820 size=155 name=?Rva0073C820Raster@@YADHHHVRva0073BBE0@@@Z evidence=?:placeholder tier=A
+char Rva0073C820Raster(Int centerX, Int centerY, Int radius, Rva0073BBE0 updater)
+{
+	Int x = 0;
+	Int y = radius;
+	Int error = 2 - 2 * radius;
+	Int left = centerX;
+	Int right = centerX;
+	for (;;)
+	{
+		if (error + y > 0)
+		{
+			if (y == 0 && radius == 1)
+			{
+				++x;
+				++right;
+				--left;
+			}
+			if (!updater.rva0073BBE0(left, right, centerY + y))
+				return 0;
+			if (y == 0)
+				return 1;
+			if (!updater.rva0073BBE0(left, right, centerY - y))
+				return 0;
+			--y;
+			error += 1 - 2 * y;
+		}
+		if (x > error)
+		{
+			++x;
+			++right;
+			--left;
+			error += 2 * x + 1;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0073CAF0 size=362 name=?DoShroudReveal@ShroudManagerImpl@@AAEXHHPAXMH@Z evidence=N:ledger tier=A
 
@@ -89,6 +232,12 @@ CellShroudStatus ShroudManagerImpl::GetShroudStatusForPlayer(Int playerIndex, co
 // FUNCTION: BFME2 0x0073CE30 size=96 name=?rva0073CE30@Gen_008F7CD0@@QAEXPAUFloatRect0073CE30@@HI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0073CE90 size=86 name=?rva0073CE90@Gen_008F7CD0@@QAEXHHHHHH@Z evidence=?:placeholder tier=A
+void ShroudManagerImpl::rva0073CE90(Int cellX, Int cellY, Int radius, Int counterIndex, Int delta, Int playerMask)
+{
+	if (playerMask == 0 || radius < 0 || counterIndex < 0 || counterIndex >= 3 || delta == 0)
+		return;
+	Rva0073C820Raster(cellX, cellY, radius, Rva0073BBE0(this, playerMask & 0xFFFFF, counterIndex, delta));
+}
 
 // FUNCTION: BFME2 0x0073D090 size=939 name=?getCDECount@BfmeOwnerCDE@@QAEHPAX@Z evidence=N:ledger tier=A
 
@@ -142,8 +291,49 @@ void ShroudManagerCell::adjustPlayerCounter008FC1F0(Int playerIndex, Int counter
 // FUNCTION: BFME2 0x0073EC40 size=34 name=?clear@Rva008FC2D0CellReset@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073EC70 size=165 name=?AddLooker@ShroudManagerCell@@QAEXPAVShroudManagerImpl@@H@Z evidence=N:ledger tier=B hypothesis:K
+void ShroudManagerCell::AddLooker(ShroudManagerImpl *manager, Int playerIndex)
+{
+	UnsignedShort lookers = m_players[playerIndex].lookers;
+	const Int oldStatus = lookers == 0xFFFF ? CELLSHROUD_SHROUDED : lookers == 0;
+	m_players[playerIndex].lookers = ++lookers;
+	if (lookers == 0)
+		m_players[playerIndex].lookers = 1;
+	lookers = m_players[playerIndex].lookers;
+	const Int newStatus = lookers == 0xFFFF ? CELLSHROUD_SHROUDED : lookers == 0;
+	if (newStatus == oldStatus)
+		return;
+
+	for (CellAndObjectIntersection *node = m_firstIntersection; node; node = node->m_nextIntersection)
+		node->m_module->m_shroudedness[playerIndex] = OBJECTSHROUD_INVALID;
+
+	if (playerIndex == manager->m_notifyPlayer)
+	{
+		const ShroudManagerCell *cell = this;
+		const UnsignedInt index = static_cast<UnsignedInt>(cell - manager->m_cells);
+		manager->m_notifyCell(index % manager->m_cellsWide, index / manager->m_cellsWide, newStatus);
+	}
+}
 
 // FUNCTION: BFME2 0x0073ED20 size=149 name=?updatePlayerCells008FC3B0@ShroudManagerCell@@QAEXPAVShroudManagerImpl@@H@Z evidence=N:ledger tier=B hypothesis:K
+void ShroudManagerCell::updatePlayerCells008FC3B0(ShroudManagerImpl *manager, Int playerIndex)
+{
+	UnsignedShort &lookers = m_players[playerIndex].lookers;
+	const Int oldStatus = lookers == 0xFFFF ? CELLSHROUD_SHROUDED : lookers == 0;
+	--lookers;
+	const Int newStatus = lookers == 0xFFFF ? CELLSHROUD_SHROUDED : lookers == 0;
+	if (newStatus == oldStatus)
+		return;
+
+	for (CellAndObjectIntersection *node = m_firstIntersection; node; node = node->m_nextIntersection)
+		node->m_module->m_shroudedness[playerIndex] = OBJECTSHROUD_INVALID;
+
+	if (playerIndex == manager->m_notifyPlayer)
+	{
+		const ShroudManagerCell *cell = this;
+		const UnsignedInt index = static_cast<UnsignedInt>(cell - manager->m_cells);
+		manager->m_notifyCell(index % manager->m_cellsWide, index / manager->m_cellsWide, newStatus);
+	}
+}
 
 // FUNCTION: BFME2 0x0073EDC0 size=97 name=?ShroudIfFogged@ShroudManagerCell@@QAEXPAVShroudManagerImpl@@H@Z evidence=N:ledger tier=B hypothesis:K
 void ShroudManagerCell::ShroudIfFogged(ShroudManagerImpl *manager, Int playerIndex)

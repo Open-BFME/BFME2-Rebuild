@@ -173,13 +173,13 @@ class AlarmQueryAndTokenTests(unittest.TestCase):
                 raise AssertionError((method, path))
 
         api = RecordingApi()
-        self.assertEqual(alarm.clear_alarm(api, "state-parity", "", out=lambda _m: None), "none")
+        self.assertEqual(alarm.clear_alarm(api, "state-stale", "", out=lambda _m: None), "none")
         self.assertEqual(len(paths), 1)
         self.assertIn("state=open", paths[0][1])
         self.assertNotIn("state=all", paths[0][1])
 
         paths.clear()
-        self.assertEqual(alarm.raise_alarm(api, "state-parity", "detail", "", out=lambda _m: None), "opened")
+        self.assertEqual(alarm.raise_alarm(api, "state-stale", "detail", "", out=lambda _m: None), "opened")
         self.assertIn("state=all", paths[0][1])
 
     def test_token_resolution_priority_and_fallback(self):
@@ -201,7 +201,7 @@ class AlarmQueryAndTokenTests(unittest.TestCase):
             "ALARM_TOKEN": "alarm-tok",
             "GITHUB_TOKEN": "gh-tok",
         }, clear=True), mock.patch.object(alarm, "GitHub", StubGitHub):
-            self.assertEqual(alarm.main(["clear", "state-parity"]), 0)
+            self.assertEqual(alarm.main(["clear", "state-stale"]), 0)
         self.assertEqual(captured[-1], ("Open-BFME/BFME2-Rebuild", "bfme-tok"))
 
         # 2. ALARM_TOKEN used when BFME_ALARM_TOKEN is empty/unset
@@ -211,7 +211,7 @@ class AlarmQueryAndTokenTests(unittest.TestCase):
             "ALARM_TOKEN": "alarm-tok",
             "GITHUB_TOKEN": "gh-tok",
         }, clear=True), mock.patch.object(alarm, "GitHub", StubGitHub):
-            self.assertEqual(alarm.main(["clear", "state-parity"]), 0)
+            self.assertEqual(alarm.main(["clear", "state-stale"]), 0)
         self.assertEqual(captured[-1], ("Open-BFME/BFME2-Rebuild", "alarm-tok"))
 
         # 3. Clean fallback to GITHUB_TOKEN when only GITHUB_TOKEN is set
@@ -219,14 +219,14 @@ class AlarmQueryAndTokenTests(unittest.TestCase):
             **base_env,
             "GITHUB_TOKEN": "gh-tok",
         }, clear=True), mock.patch.object(alarm, "GitHub", StubGitHub):
-            self.assertEqual(alarm.main(["clear", "state-parity"]), 0)
+            self.assertEqual(alarm.main(["clear", "state-stale"]), 0)
         self.assertEqual(captured[-1], ("Open-BFME/BFME2-Rebuild", "gh-tok"))
 
         # 4. Missing all tokens returns exit code 1
         with mock.patch.dict(os.environ, base_env, clear=True):
             buf = io.StringIO()
             with mock.patch("sys.stdout", buf):
-                self.assertEqual(alarm.main(["clear", "state-parity"]), 1)
+                self.assertEqual(alarm.main(["clear", "state-stale"]), 1)
             self.assertIn("BFME_ALARM_TOKEN", buf.getvalue())
 
 

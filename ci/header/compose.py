@@ -10,7 +10,7 @@ Order of the decision:
   3. a rule that is not built yet    -> pending  "Held: rule not built: H2, H5 (main X)"   never passed (ruling)
   4. a rule still collecting proof   -> pending  "Held: <Hn> <message> (main X)"
   5. otherwise                       -> success  "Header rules passed (main X)"
-The landing workflow reads exactly these forms (ci/landing/lander.py, BFME_AUTO_HEADERS).
+The merge queue and header checks read exactly these forms (BFME_AUTO_HEADERS).
 """
 from html import escape
 

@@ -7,6 +7,7 @@
 #include "GameClient/GameClient.h"
 #include "Common/PlayerTemplate.h"
 #include "GameClient/AptPalantir.h"
+#include "GameClient/InGameHeroSelectInterface.h"
 #include "GameClient/LivingWorld.h"
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameLogic/LivingWorldCampaignManager.h"
@@ -288,6 +289,12 @@ Bool RadarWindowOverrideSource::isScrollShown() const
 // FUNCTION: BFME2 0x002D36AE size=21 name=?rva002D36AE@Rva002D36AEHost@@QAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D36C3 size=21 name=?rva002D36C3@Rva002D36C3@@QAEXPAX@Z evidence=?:placeholder tier=A
+void RadarWindowOverrideSource::flashSelectBuilderButton(Int frames)
+{
+	InGameHeroSelectInterface *heroSelect = m_palantir->m_heroSelect;
+	if (heroSelect)
+		heroSelect->flashSelectBuilderButton(frames);
+}
 
 // FUNCTION: BFME2 0x002D36D8 size=29 name=?rva002D36D8@Rva002D36D8@@QAEHXZ evidence=?:placeholder tier=A
 
@@ -344,6 +351,10 @@ void RadarWindowOverrideSource::flashPlanningModeButton(Int seconds)
 }
 
 // FUNCTION: BFME2 0x002D3850 size=17 name=?GetRadarViewBoxCorner@Rva002D3850@@QAEPAMH@Z evidence=?:placeholder tier=A
+Real *RadarWindowOverrideSource::getRadarViewBoxCorner(Int corner)
+{
+	return &m_palantir->m_radarViewBox[corner].x;
+}
 
 // FUNCTION: BFME2 0x002D3861 size=8 name=?rva002D3861@Rva002D3861@@QAEXXZ evidence=?:placeholder tier=A
 

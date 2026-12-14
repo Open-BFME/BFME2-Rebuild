@@ -69,7 +69,17 @@ void StrategicHUD::ArmyMemberIconMovieClip::Impl::OnTypeRollOver(const char *)
 
 // FUNCTION: BFME2 0x005FC754 size=7 name=?get@Rva005FC754PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
+int StrategicHUD::ArmyMemberIconMovieClip::GetMovieLevel() const
+{
+	return m_impl->m_level;
+}
+
 // FUNCTION: BFME2 0x005FC75B size=7 name=?get@Rva005FC75BAddDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+
+const AsciiString &StrategicHUD::ArmyMemberIconMovieClip::GetMovieName() const
+{
+	return m_impl->m_name;
+}
 
 // FUNCTION: BFME2 0x005FC762 size=124 name=?SetPortraitImage@Impl@ArmyMemberIconMovieClip@StrategicHUD@@QAEXPBVImage@@@Z evidence=N:ledger tier=B hypothesis:K
 

@@ -4,6 +4,17 @@
 #include "Common/INIException.h"
 #include "GameLogic/LivingWorldAutoResolveBonuses.h"
 #include <stddef.h>
+#include <map>
+
+typedef _STL::map<Int, LivingWorldAutoResolveResourceBonus> ResourceBonusMap;
+typedef _STL::_Rb_tree<Int, ResourceBonusMap::value_type,
+	_STL::_Select1st<ResourceBonusMap::value_type>, _STL::less<Int>,
+	_STL::allocator<ResourceBonusMap::value_type> > ResourceBonusTree;
+
+// The insertion instance is shared with the science purchase point bonus parser.
+extern template _STL::pair<ResourceBonusTree::iterator, bool>
+	ResourceBonusTree::insert_unique(const ResourceBonusMap::value_type &);
+
 // Tier B; object=O00413DCC evidence=Z flags=align=A;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
@@ -32,6 +43,16 @@ void LivingWorldAutoResolveResourceBonus::parseBonusIniSubBlock(INI *ini)
 // FUNCTION: BFME2 0x00413FC1 size=54 name=?getBonusForResourceAmount@LivingWorldAutoResolveResourceBonusSchedule@@QAEPAHH@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00414009 size=120 name=?Rva00414009Parse@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger
+
+void Rva00414009Parse(INI *ini, void *, void *store, const void *)
+{
+	LivingWorldAutoResolveResourceBonus bonus;
+	bonus.parseBonusIniSubBlock(ini);
+	Int minimum = bonus.m_minimumResources;
+	ResourceBonusMap::value_type entry(minimum, bonus);
+	if (!static_cast<ResourceBonusMap *>(store)->insert(entry).second)
+		throw INIException(3, "Duplicate MinResounceBonus %d", minimum);
+}
 
 // FUNCTION: BFME2 0x00414081 size=18 name=?rva00414081@Rva00414081@@QAEXPAVINI@@@Z evidence=N:ledger
 

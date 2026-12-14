@@ -3,6 +3,8 @@
 This guide is for running **1 to N autonomous coding agents** safely and productively against `Open-BFME/BFME2-Rebuild`.
 Every eligible Ready PR is verified in a sealed, network-isolated Visual C++ 7.1 (`cl.exe 13.10.3077`) compiler sandbox (Boat) and eligible green PRs auto-merge into `main`.
 
+Use the [local workflow](local-workflow.md) to find a function, check an edit and verify the committed revision.
+
 ## 1. Before launching a swarm
 
 1. **Assign disjoint slices up front** so agents never collide on the same TU or RVA:
@@ -21,7 +23,7 @@ Every eligible Ready PR is verified in a sealed, network-isolated Visual C++ 7.1
 4. **Never retry indefinitely or leave failed PRs piling up:**
    - Cap Boat iterations at **3 rounds per function**. If a function doesn't match after 3 informed iterations, record the compiler/ABI finding in an issue or `docs/hard_rows.md`, close the PR, and move on.
 5. **Handling `Held: merge-forbidden` (HTTP 403):**
-   - If a PR passed Boat (and Header rules if applicable) but `BFME II / Landing` shows `Held: merge-forbidden`, a workflow file may have changed on `main` since the branch was created. Sync the fork branch with upstream `main` (`git merge upstream/main` or GitHub Update Branch) and push once.
+   - Passing PRs are automatically enqueued into GitHub's Merge Queue (`ci/queue/enqueue.py`) once `BFME II / source rules` and `BFME II / Boat` (and `BFME II / Header rules` for `include/` edits) pass.
 
 ---
 
@@ -76,10 +78,8 @@ Workflow:
 7. Push to your fork and open a **Ready for review** PR against
    `Open-BFME/BFME2-Rebuild:main` with `Claim: <RVA>` and your local precheck +
    evidence summary. (Keep `Allow edits by maintainers` enabled.)
-8. Monitor the PR statuses (`Admission`, `source rules`, `Boat`, `Header rules`, `Landing`):
+8. Monitor the PR statuses (`Admission`, `source rules`, `Boat`, `Header rules`) and Merge Queue:
    - Wait patiently on `Held: daily limit` or `checking the source rules` (auto-retried).
-   - If `Landing` says `Held: merge-forbidden` (HTTP 403) on a green PR, merge
-     upstream `main` into your branch and push once.
    - If `Boat` refuses the patch, inspect the diff report, refine locally with
      `precheck.py`, and push — at most 3 Boat rounds total.
    - Eligible green PRs auto-merge without human approval. Never leave failing PRs
@@ -145,10 +145,8 @@ Parent orchestration loop:
 1. Verify every subagent handoff passed `precheck.py` (gate + VC++ 7.1 `MATCH`) on its
    exact pushed `head_sha` before monitoring Boat. (Hosted Boat remains the sole
    authoritative proof; never let blind `PARTIAL` PRs pile up.)
-2. Poll PR statuses (`Admission`, `source rules`, `Boat`, `Header rules`, `Landing`):
+2. Poll PR statuses (`Admission`, `source rules`, `Boat`, `Header rules`) and Merge Queue:
    - Wait on `Held: daily limit`, `checking the source rules`, or `runners unavailable`.
-   - If a green PR hits `Landing: Held: merge-forbidden` (HTTP 403), have its subagent
-     merge `upstream/main` and push once.
    - If `Boat` refuses a PR, send the exact diff report back to that subagent for
      refinement — cap at 3 Boat rounds per function. If still blocked after 3 rounds,
      record the blocker in an issue or `docs/hard_rows.md` and close the PR.

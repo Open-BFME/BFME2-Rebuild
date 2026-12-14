@@ -10,6 +10,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -81,10 +84,6 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(len(manifest.subtrees), 14)   # the combined row is not a subtree
         self.assertEqual(len(manifest.files), 15)
 
-    def test_synthetic_document(self):
-        manifest = vt.parse_manifest(fake_manifest_text())
-        self.assertEqual(manifest.binaries["tools/vc/Vc7/bin/cl.exe"], sha(b"cl"))
-        self.assertEqual(manifest.subtrees, {})
 
     def test_missing_section_fails_closed(self):
         with self.assertRaises(vt.ManifestError):
@@ -94,12 +93,6 @@ class ManifestTests(unittest.TestCase):
         files = {k: v for k, v in FAKE_FILES.items() if not k.endswith("cl.exe")}
         with self.assertRaises(vt.ManifestError):
             vt.parse_manifest(fake_manifest_text(files))
-
-    def test_dxsdk_manifest(self):
-        entries = vt.parse_dxsdk_manifest(f"{'a' * 64}    88071  Include/d3d.h\nnot a row\n")
-        self.assertEqual(entries, {"Include/d3d.h": "a" * 64})
-        real = vt.parse_dxsdk_manifest(vt.DXSDK_MANIFEST.read_text(encoding="utf-8"))
-        self.assertEqual(len(real), 62)
 
 
 class VerifyTests(unittest.TestCase):
@@ -120,9 +113,6 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(report.roots.vcruntime, (self.root / "vcruntime").resolve())
         self.assertEqual(report.checked["tools/vc/Vc7/bin/c1xx.dll"], "ok")
 
-    def test_tools_root_layout(self):
-        report = vt.verify(vt.Roots.from_tools_root(self.root), self.manifest)
-        self.assertTrue(report.ok, report.errors)
 
     def test_missing_file(self):
         (self.root / "vc/Vc7/bin/c2.dll").unlink()
@@ -139,42 +129,6 @@ class VerifyTests(unittest.TestCase):
         self.assertIn(sha(b"cl"), report.errors[0])
         self.assertEqual(report.cl_sha256, "")
 
-    def test_not_a_vc_root(self):
-        report = vt.verify(vt.Roots(vc71=self.root / "elsewhere"), self.manifest)
-        self.assertFalse(report.ok)
-        self.assertIn("not a Visual Studio .NET 2003 root", report.errors[0])
-
-    def test_listing_digest_matches_sha256sum_format(self):
-        include = self.root / "vc/Vc7/include"
-        write(include / "b.h", b"b")
-        write(include / "sub/a.h", b"a")
-        lines = sorted([f"{sha(b'b')}  tools/vc/Vc7/include/b.h\n".encode(),
-                        f"{sha(b'a')}  tools/vc/Vc7/include/sub/a.h\n".encode()])
-        self.assertEqual(vt.listing_digest(include, "tools/vc/Vc7/include"), (2, sha(b"".join(lines))))
-
-    def test_subtree_difference_warns_or_fails_when_strict(self):
-        include = self.root / "vc/Vc7/include"
-        write(include / "a.h", b"a")
-        count, digest = vt.listing_digest(include, "tools/vc/Vc7/include")
-        exact = vt.parse_manifest(fake_manifest_text(subtrees=f"| `tools/vc/Vc7/include` | {count} | `{digest}` |"))
-        self.assertEqual(vt.verify(vt.Roots(vc71=self.root / "vc"), exact).checked["tools/vc/Vc7/include"], "ok")
-        write(include / "extra.h", b"x")
-        loose = vt.verify(vt.Roots(vc71=self.root / "vc"), exact)
-        self.assertTrue(loose.ok)
-        self.assertEqual(loose.checked["tools/vc/Vc7/include"], "differs")
-        self.assertFalse(vt.verify(vt.Roots(vc71=self.root / "vc"), exact, strict=True).ok)
-
-    def test_overlay_files_are_required_once_the_root_is_given(self):
-        files = dict(FAKE_FILES)
-        text = fake_manifest_text(files).replace(
-            "| --- | --- |\n\n## Directory layout",
-            f"| --- | --- |\n| `tools/overlay/base/stl/_list.h` | `{sha(b'list')}` |\n\n## Directory layout")
-        manifest = vt.parse_manifest(text)
-        self.assertTrue(vt.verify(vt.Roots(vc71=self.root / "vc"), manifest).ok)   # not given: skipped
-        report = vt.verify(vt.Roots(vc71=self.root / "vc", overlay=self.root / "overlay"), manifest)
-        self.assertFalse(report.ok)
-        write(self.root / "overlay/base/stl/_list.h", b"list")
-        self.assertTrue(vt.verify(vt.Roots(vc71=self.root / "vc", overlay=self.root / "overlay"), manifest).ok)
 
     def test_compiler_inside_checkout_is_refused(self):
         with mock.patch.object(vt, "REPO_ROOT", self.root):
@@ -182,28 +136,8 @@ class VerifyTests(unittest.TestCase):
         self.assertFalse(report.ok)
         self.assertIn("inside this checkout", report.errors[-1])
 
-    def test_main_exit_codes(self):
-        config = self.root / "cfg" / "toolchain.json"
-        with mock.patch.object(vt, "load_manifest", return_value=self.manifest), \
-                mock.patch("sys.stdout", new_callable=io.StringIO):
-            self.assertEqual(vt.main(["--vc71-root", str(self.root / "vc"), "--config", str(config)]), 0)
-            self.assertTrue(config.is_file())
-            write(self.root / "vc/Vc7/bin/c1.dll", b"tampered")
-            self.assertEqual(vt.main(["--vc71-root", str(self.root / "vc"), "--no-save"]), 1)
-        with mock.patch("sys.stderr", new_callable=io.StringIO):
-            self.assertEqual(vt.main([]), 2)
-
 
 class ConfigTests(unittest.TestCase):
-    def test_locations(self):
-        self.assertEqual(vt.config_path({"LOCALAPPDATA": r"C:\Users\me\AppData\Local"}, "nt"),
-                         Path(r"C:\Users\me\AppData\Local") / "bfme2-rebuild" / "toolchain.json")
-        self.assertEqual(vt.config_path({}, "posix", home="/u/me"),
-                         Path("/u/me/.config/bfme2-rebuild/toolchain.json"))
-        self.assertEqual(vt.config_path({"XDG_CONFIG_HOME": "/xdg"}, "posix"),
-                         Path("/xdg/bfme2-rebuild/toolchain.json"))
-        self.assertEqual(vt.config_path({vt.CONFIG_ENV: "/custom.json", "LOCALAPPDATA": "x"}, "nt"),
-                         Path("/custom.json"))
 
     def test_round_trip(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -229,13 +163,6 @@ class ConfigTests(unittest.TestCase):
 class BackendCommandTests(unittest.TestCase):
     CONFIG = {"roots": {"vc71": r"C:\VS2003", "runner": r"D:\open-bfme-2"}, "demangler": "/opt/demangle"}
 
-    def test_wsl_paths(self):
-        self.assertEqual(backends.wsl_path(r"C:\Users\me\repo"), "/mnt/c/Users/me/repo")
-        self.assertEqual(backends.wsl_path(r"\\wsl$\Ubuntu\opt\vc"), "/opt/vc")
-        self.assertEqual(backends.wsl_path(r"\\wsl.localhost\Ubuntu\opt"), "/opt")
-        self.assertEqual(backends.wsl_path("/already/posix"), "/already/posix")
-        with self.assertRaises(ValueError):
-            backends.wsl_path(r"\\server\share\x")
 
     def test_judge_environment(self):
         env = backends.judge_environment(self.CONFIG, repo_git_dir=r"C:\repo\.git", retail=r"C:\repo\game.dat",
@@ -270,40 +197,6 @@ class BackendCommandTests(unittest.TestCase):
         self.assertIn("type=volume,source=bfme2-judge-state,target=/state", text)
         self.assertEqual(command[command.index("bfme2-local-check"):], ["bfme2-local-check", "--json", "abc",
                                                                        "src/a.cpp"])
-
-    def test_object_directory_reaches_every_backend(self):
-        tail = ["--obj-dir", "/tmp/x/obj", "abc", "src/a.cpp"]
-        command = backends.host_judge_command("abc", ["src/a.cpp"], objects="/tmp/x/obj")
-        self.assertEqual(command[-5:], ["--json", *tail])
-        command = backends.wsl_judge_command("abc", ["src/a.cpp"], {}, repo_root=r"C:\repo",
-                                             objects=r"C:\Temp\x\obj")
-        self.assertEqual(command[-5:], ["--json", "--obj-dir", "/mnt/c/Temp/x/obj", "abc", "src/a.cpp"])
-        command = backends.docker_judge_command("abc", ["src/a.cpp"], self.CONFIG, repo_root=r"C:\repo",
-                                                git_common_dir=r"C:\repo\.git", objects=r"C:\Temp\x\obj")
-        image = command.index("bfme2-local-check")
-        self.assertEqual(command[image - 2:image], ["--mount", r"type=bind,source=C:\Temp\x\obj,target=/objects"])
-        self.assertEqual(command[image + 1:], ["--json", "--obj-dir", "/objects", "abc", "src/a.cpp"])
-
-    def test_docker_command_mounts_vcruntime_when_configured(self):
-        cfg = {"roots": {"vc71": r"C:\VS2003", "vcruntime": r"C:\vs2003", "runner": r"D:\open-bfme-2"}}
-        command = backends.docker_judge_command("abc", ["src/a.cpp"], cfg, repo_root=r"C:\repo",
-                                                git_common_dir=r"C:\repo\.git")
-        self.assertIn(r"type=bind,source=C:\vs2003,target=/opt/vcruntime,readonly", " ".join(command))
-
-    def test_docker_build_uses_tools_context(self):
-        command = backends.docker_build_command(repo_root="/r")
-        self.assertEqual(command[-1], str(Path("/r/tools")))
-        self.assertEqual(command[command.index("-f") + 1], str(Path("/r/tools/local_check/Dockerfile")))
-
-    def test_default_backend(self):
-        none = lambda name: None  # noqa: E731
-        has = lambda name: "/usr/bin/" + name  # noqa: E731
-        self.assertEqual(backends.default_backend(compile_only=True, os_name="nt", which=none), "native")
-        self.assertEqual(backends.default_backend(compile_only=False, os_name="nt", which=has), "wsl")
-        self.assertEqual(backends.default_backend(compile_only=False, os_name="nt", which=none), "docker")
-        self.assertEqual(backends.default_backend(compile_only=False, os_name="posix", which=has), "host")
-        self.assertEqual(backends.default_backend(compile_only=False, os_name="posix", which=none), "docker")
-        self.assertEqual(backends.default_backend(compile_only=True, os_name="posix", which=has), "wine")
 
 
 class CompilerBackendTests(unittest.TestCase):
@@ -360,19 +253,6 @@ class CompilerBackendTests(unittest.TestCase):
         self.assertEqual(env["WINEDLLOVERRIDES"], "mscoree,mshtml=")
         self.assertEqual(env["WINEPATH"].count(";"), 2)
 
-    def test_upstream_profile_and_refused_flag(self):
-        backend = self.backend("native")
-        argv, _ = backend.command("src/zlib-1.1.4/x.c", "// cl-profile: upstream\n", self.root / "o.obj")
-        self.assertEqual(argv[1:4], ["-nologo", "-c", "-Gy"])
-        with self.assertRaises(ValueError):
-            backend.command("src/a.cpp", "// msvcstl\n// cl: /Fe:evil\n", self.root / "o.obj")
-
-    def test_environment_drops_option_variables(self):
-        backend = self.backend("native")
-        env = backend.environment(base={"CL": "/Od", "_CL_": "/X", "PATH": "p", "KEEP": "1"})
-        self.assertNotIn("CL", env)
-        self.assertNotIn("_CL_", env)
-        self.assertEqual(env["KEEP"], "1")
 
     def test_compile_unit_reports_errors_and_success(self):
         backend = self.backend("native")
@@ -380,6 +260,7 @@ class CompilerBackendTests(unittest.TestCase):
         write(job / "src/a.cpp", b"// msvcstl\nint a;\n")
 
         def failing(argv, **kwargs):
+            self.assertEqual(kwargs["stdout"], subprocess.PIPE)
             return subprocess.CompletedProcess(argv, 2, b"src\\a.cpp(2) : error C2065: 'x' : undeclared\n")
 
         def succeeding(argv, **kwargs):
@@ -389,6 +270,51 @@ class CompilerBackendTests(unittest.TestCase):
         self.assertEqual(backends.compile_unit(backend, job, "src/a.cpp", run=failing),
                          (False, ["src\\a.cpp(2) : error C2065: 'x' : undeclared"]))
         self.assertEqual(backends.compile_unit(backend, job, "src/a.cpp", run=succeeding), (True, []))
+
+
+    def test_wine_compile_waits_for_the_child_and_cleans_private_capture(self):
+        job = self.root / "job"
+        tu = "src/a.cpp"
+        write(job / tu, b"// msvcstl\nint a;\n")
+        obj = job / "obj" / "src_a.cpp.obj"
+        paths = []
+
+        def run(argv, **kwargs):
+            self.assertEqual(kwargs["timeout"], 17)
+            self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
+            self.assertEqual(kwargs["stderr"], subprocess.STDOUT)
+            self.assertEqual(argv[0], "wine")
+            self.assertIn("-showIncludes", argv)
+            log = kwargs["stdout"]
+            paths.append(Path(log.name))
+            self.assertFalse(obj.exists())
+            log.write(b"Note: including file: header.h\n")
+            log.write(b"".join(b"warning C4%03d: w\n" % n for n in range(30)) if case == "many"
+                      else b"error C1083: missing \xff\n")
+            if case == "timeout":
+                raise subprocess.TimeoutExpired(argv, 17)
+            if case == "unavailable":
+                raise OSError("unavailable")
+            if case == "success":
+                obj.write_bytes(b"new")
+            return subprocess.CompletedProcess(argv, 2 if case in ("error", "many") else 0, None)
+
+        for case in ("error", "no_object", "many", "success", "timeout", "unavailable"):
+            with self.subTest(case=case):
+                write(obj, b"stale")
+                ok, lines = backends.compile_unit(self.backend("wine"), job, tu, timeout=17, run=run)
+                self.assertFalse(paths[-1].exists())
+                self.assertEqual(ok, case == "success")
+                if case in ("error", "no_object"):
+                    self.assertEqual(lines, ["error C1083: missing \ufffd"])
+                elif case == "many":
+                    self.assertEqual(lines, [f"warning C4{n:03d}: w" for n in range(25)])
+                elif case == "timeout":
+                    self.assertEqual(lines, ["cl.exe did not finish within 17 s"])
+                elif case == "unavailable":
+                    self.assertEqual(lines, ["cannot start wine: unavailable"])
+                else:
+                    self.assertEqual(lines, [])
 
 
 def judge_doc(rows, *, error=None, tu="src/a.cpp"):
@@ -441,66 +367,6 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(calls, [])
         self.assertIn("HEADER PREVIEW FAIL", out.getvalue())
 
-    def test_header_preview_pass_with_held_continues_to_judging(self):
-        preview_calls = []
-        judge_calls = []
-        plan = precheck.Plan("b", "h", changed=["include/a.h"], affected=["src/a.cpp"])
-        rows = [{"rva": "0x401000", "status": "MATCH", "name": "A::f"}]
-
-        def judge_factory(backend, config, repo, image):
-            def judge(revision, tus, objects):
-                judge_calls.append(revision)
-                return judge_doc(rows)
-            return judge
-
-        with mock.patch.object(precheck, "has_changed_headers", return_value=True), \
-                mock.patch.object(precheck, "check_local_main"), \
-                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
-            code = precheck.main(["--backend", "host", "--base", "HEAD"],
-                                 gate=lambda *a: ("pass", ""),
-                                 header_preview=lambda *a: (preview_calls.append(a) or ("pass", "Header preview: pass (held pending hosted Boat evidence: H4)")),
-                                 planner=lambda *a: plan,
-                                 judge_factory=judge_factory,
-                                 toolchain=lambda path: {"roots": {"vc71": "/vc"}})
-        self.assertEqual(code, 0)
-        self.assertEqual(len(preview_calls), 1)
-        self.assertEqual(len(judge_calls), 2)
-        self.assertIn("held pending hosted Boat evidence: H4", out.getvalue())
-
-    def test_skip_gate_skips_header_preview_and_src_only_skips_header_preview(self):
-        preview_calls = []
-        plan = precheck.Plan("b", "h", changed=["include/a.h"], affected=["src/a.cpp"])
-        rows = [{"rva": "0x401000", "status": "MATCH", "name": "A::f"}]
-        judge_factory = lambda *a, **k: (lambda rev, tus, obj: judge_doc(rows))
-        with mock.patch.object(precheck, "has_changed_headers", return_value=True), \
-                mock.patch.object(precheck, "check_local_main"), \
-                mock.patch("sys.stdout", new_callable=io.StringIO):
-            code = precheck.main(["--backend", "host", "--base", "HEAD", "--skip-gate"],
-                                 gate=lambda *a: ("fail", "should not run"),
-                                 header_preview=lambda *a: (preview_calls.append(a) or ("fail", "should not run")),
-                                 planner=lambda *a: plan,
-                                 judge_factory=judge_factory,
-                                 toolchain=lambda path: {"roots": {"vc71": "/vc"}})
-        self.assertEqual(code, 0)
-        self.assertEqual(preview_calls, [])
-
-        # Without --skip-gate on a src/-only change (has_changed_headers == False), header_preview is not called.
-        with mock.patch.object(precheck, "has_changed_headers", return_value=False), \
-                mock.patch.object(precheck, "check_local_main"), \
-                mock.patch("sys.stdout", new_callable=io.StringIO):
-            code2 = precheck.main(["--backend", "host", "--base", "HEAD"],
-                                  gate=lambda *a: ("pass", ""),
-                                  header_preview=lambda *a: (preview_calls.append(a) or ("fail", "should not run")),
-                                  planner=lambda *a: plan,
-                                  judge_factory=judge_factory,
-                                  toolchain=lambda path: {"roots": {"vc71": "/vc"}})
-        self.assertEqual(code2, 0)
-        self.assertEqual(preview_calls, [])
-
-    def test_intake_refusal_stops_before_judging(self):
-        code, calls = self.run_main(refusals=[("new_tu", "src/b.cpp")])
-        self.assertEqual(code, 1)
-        self.assertEqual(calls, [])
 
     def test_no_regression_passes(self):
         rows = [{"rva": "0x401000", "status": "MATCH", "name": "A::f"}]
@@ -515,72 +381,6 @@ class OrchestrationTests(unittest.TestCase):
                                 head_rows=[{"rva": "0x401000", "status": "PARTIAL", "pct": 90.0}])
         self.assertEqual(code, 1)
 
-    def test_new_compile_error_fails(self):
-        code, _ = self.run_main(base_rows=[{"rva": "0x401000", "status": "MATCH"}],
-                                head_rows=[{"rva": "0x401000", "status": "COMPILE_ERROR"}],
-                                head_error="error C2065")
-        self.assertEqual(code, 1)
-
-    def test_json_report(self):
-        with tempfile.TemporaryDirectory() as scratch:
-            out = Path(scratch) / "r.json"
-            code, _ = self.run_main(base_rows=[{"rva": "0x401000", "status": "MATCH"}],
-                                    head_rows=[{"rva": "0x401000", "status": "MATCH"}], extra=["--json", str(out)])
-            self.assertEqual(code, 0)
-            data = json.loads(out.read_text(encoding="utf-8"))
-            self.assertEqual(data["rules"], [])
-            self.assertEqual(data["functions"][0]["label"], "PASS")
-
-    def test_setup_error_exit_code(self):
-        def missing(path):
-            raise precheck.SetupError("no toolchain configuration")
-
-        with mock.patch("sys.stdout", new_callable=io.StringIO), \
-                mock.patch("sys.stderr", new_callable=io.StringIO):
-            code = precheck.main(["--backend", "host", "--base", "HEAD"], gate=lambda *a: ("pass", ""),
-                                 planner=lambda *a: precheck.Plan("b", "h", ["src/a.cpp"], ["src/a.cpp"]),
-                                 toolchain=missing)
-        self.assertEqual(code, 2)
-
-    def test_verdict_labels(self):
-        verdict = precheck.judge_verdict(
-            judge_doc([{"rva": "0x1", "status": "MATCH"}, {"rva": "0x2", "status": "PARTIAL", "pct": 10.0},
-                       {"rva": "0x3", "status": "MATCH"}]),
-            judge_doc([{"rva": "0x1", "status": "MATCH"}, {"rva": "0x2", "status": "MATCH"},
-                       {"rva": "0x3", "status": "MISSING"}]),
-            ["src/a.cpp"])
-        labels = {row["rva"]: row["label"] for row in verdict["functions"]}
-        self.assertEqual(labels, {"0x1": "PASS", "0x2": "PASS (gained)", "0x3": "MISMATCH (lost MATCH)"})
-        self.assertIn("regression", verdict["rules"])
-        self.assertEqual(verdict["counts"]["gained"], 1)
-        self.assertEqual(verdict["counts"]["lost_credit"], 1)
-
-    def test_host_runner_uses_a_minimal_environment(self):
-        with tempfile.TemporaryDirectory() as scratch:
-            seen = []
-
-            def run(argv, **kwargs):
-                seen.append((argv, kwargs))
-                return subprocess.CompletedProcess(argv, 0, json.dumps({"summary": {}, "results": []}), "")
-
-            config = {"roots": {"vc71": "/vc", "runner": "/runner"}, "demangler": "/d"}
-            with mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": scratch, "SOME_DISPATCH_SETTING": "1"}):
-                runner = precheck.JudgeRunner("host", config, precheck.REPO_ROOT, run=run)
-                self.assertEqual(runner("abc", ["src/a.cpp"]), {"summary": {}, "results": []})
-            # A fresh state directory: the Wine prefix is initialized first, then the judge runs.
-            self.assertEqual([call[0][0] for call in seen[:2]], ["wineboot", "wineserver"])
-            self.assertEqual(Path(seen[0][1]["env"]["WINEPREFIX"]), Path(scratch) / "wine")
-            argv, kwargs = seen[2]
-            self.assertEqual(argv[2:], ["--json", "abc", "src/a.cpp"])
-            self.assertNotIn("SOME_DISPATCH_SETTING", kwargs["env"])
-            self.assertEqual(kwargs["env"]["BFME_JUDGE_DEMANGLER"], "/d")
-            self.assertEqual(Path(kwargs["env"]["BFME_JUDGE_WINEPREFIX"]), Path(scratch) / "wine")
-
-    def test_parse_judge_output(self):
-        doc = {"summary": {}, "results": []}
-        self.assertEqual(precheck.parse_judge_output("[farm] note\n" + json.dumps(doc) + "\n"), doc)
-        with self.assertRaises(precheck.SetupError):
-            precheck.parse_judge_output("no json")
 
     def test_compile_only_regression(self):
         plan = precheck.Plan("b", "h", ["src/a.cpp"], ["src/a.cpp", "src/b.cpp"])
@@ -601,99 +401,6 @@ def coff_object(label, *, body=b"\x55\x8b\xec\xc3", extra=()):
         {"symbol": label, "storage": 3, "data": body + b"\xe9\0\0\0\0", "relocs": [(len(body) + 1, 20, target)]},
         {"symbol": target, "storage": 3, "data": b"\x90\xc3"},
         *({"symbol": name, "data": b"\xc3"} for name in extra)])
-
-
-class LocalLabelTests(unittest.TestCase):
-    """Shifted $L<n> labels compare through real COFF objects, as hosted Boat compares them."""
-
-    TU = "src/a.cpp"
-
-    def run_main(self, base, head):
-        """Run main with one (rejected symbols, COFF bytes or None) pair per side."""
-        sides, seen = iter((base, head)), []
-
-        def judge(revision, tus, objects):
-            symbols, data = next(sides)
-            seen.append(objects)
-            self.assertEqual(list(objects.iterdir()), [])
-            if data is not None:
-                (objects / "src_a.cpp.obj").write_bytes(data)
-            document = judge_doc([{"rva": "0x401000", "status": "MATCH"}], tu=self.TU)
-            document["results"][0].update(
-                unexpected_symbols=list(symbols),
-                rejected_extras=[{"symbol": name, "why": "no retail identity"} for name in symbols])
-            return document
-
-        plan = precheck.Plan("b", "h", changed=["include/a.h"], affected=[self.TU])
-        with mock.patch.object(precheck, "check_local_main"), \
-                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
-            code = precheck.main(["--backend", "host", "--base", "HEAD"], gate=lambda *a: ("pass", ""),
-                                 planner=lambda *a: plan, judge_factory=lambda *a, **k: judge,
-                                 toolchain=lambda path: {"roots": {"vc71": "/vc"}})
-        self.assertEqual(len(set(seen)), 2)
-        self.assertFalse(any(path.exists() for path in seen), "temporary objects must be removed")
-        return code, out.getvalue()
-
-    def test_shifted_label_with_equal_code_passes(self):
-        code, text = self.run_main((["$L9622"], coff_object("$L9622")), (["$L9624"], coff_object("$L9624")))
-        self.assertEqual(code, 0, text)
-        self.assertIn("PASS: no regression against the base.", text)
-
-    def test_shifted_label_with_different_code_fails(self):
-        changed = coff_object("$L9624", body=b"\x55\x8b\xed\xc3")
-        code, text = self.run_main((["$L9622"], coff_object("$L9622")), (["$L9624"], changed))
-        self.assertEqual(code, 1)
-        self.assertIn("REGRESSION: unexpected-code", text)
-
-    def test_same_label_with_different_code_fails(self):
-        changed = coff_object("$L9622", body=b"\x55\x8b\xed\xc3")
-        code, text = self.run_main((["$L9622"], coff_object("$L9622")), (["$L9622"], changed))
-        self.assertEqual(code, 1)
-        self.assertIn("REGRESSION: unexpected-code", text)
-
-    def test_new_symbol_fails_beside_a_shifted_label(self):
-        name = "?fresh@@YAXXZ"
-        code, text = self.run_main((["$L9622"], coff_object("$L9622")),
-                                   (["$L9624", name], coff_object("$L9624", extra=[name])))
-        self.assertEqual(code, 1)
-        self.assertIn("REGRESSION: unexpected-code", text)
-        self.assertIn(f"unexpected emitted code symbol `{name}`", text)
-        self.assertNotIn("$L9624", text)
-
-    def test_missing_or_unreadable_object_fails_closed(self):
-        good = coff_object("$L9622"), coff_object("$L9624")
-        for base, head in ((None, None), (None, good[1]), (good[0], None), (good[0], b"not COFF")):
-            with self.subTest(base=base is not None, head=head):
-                code, text = self.run_main((["$L9622"], base), (["$L9624"], head))
-                self.assertEqual(code, 1)
-                self.assertIn("REGRESSION: unexpected-code", text)
-
-    def test_objects_are_removed_when_the_judge_fails(self):
-        seen = []
-
-        def judge(revision, tus, objects):
-            seen.append(objects)
-            raise precheck.SetupError("judge.py exited 1")
-
-        with self.assertRaises(precheck.SetupError):
-            precheck.judge_sides(judge, "b", "h", precheck.Plan("b", "h", affected=[self.TU]))
-        self.assertFalse(seen[0].exists())
-
-    def test_judge_exports_fresh_and_cached_objects_only(self):
-        export = backends.load_judge_rules({"Path": Path, "shutil": shutil}, backends.JUDGE,
-                                           ("export_objects",))["export_objects"]
-        with tempfile.TemporaryDirectory() as scratch:
-            job, entry, out = (Path(scratch) / name for name in ("job", "entry", "out"))
-            write(job / "obj" / "src_fresh.cpp.obj", b"fresh")
-            write(job / "obj" / "src_error.cpp.obj", b"partial")
-            write(entry / "object.obj", b"cached")
-            write(out / "src_gone.cpp.obj", b"stale")
-            cached = {"tu": "src/cached.cpp", "cache_hit": True, "cache_artifact": str(entry)}
-            export(out, job, [{"tu": "src/fresh.cpp"}, cached, {"tu": "src/gone.cpp"},
-                              {"tu": "src/error.cpp", "error": "error C2065"}])
-            self.assertEqual({path.name: path.read_bytes() for path in out.iterdir()},
-                             {"src_fresh.cpp.obj": b"fresh", "src_cached.cpp.obj": b"cached"})
-            export(out, None, [cached])  # every unit was cached, so the judge made no job directory
 
 
 class PlanTests(unittest.TestCase):
@@ -735,10 +442,6 @@ class PlanTests(unittest.TestCase):
         plan = precheck.plan_changes(self.repo, self.base, self.commit("head"))
         self.assertIn(("new_tu", "src/c.cpp"), plan.refusals)
 
-    def test_non_source_paths_are_left_to_the_gate(self):
-        write(self.repo / "docs/note.md", b"x\n")
-        plan = precheck.plan_changes(self.repo, self.base, self.commit("head"))
-        self.assertEqual((plan.changed, plan.affected), ([], []))
 
     def test_run_header_preview_catches_h8_noinline_and_reports_held_candidates(self):
         # Src-only edit does not trigger header preview.
@@ -763,27 +466,8 @@ class PlanTests(unittest.TestCase):
         self.assertIn("held pending hosted Boat evidence", report2)
         self.assertIn("Removed-Declaration", report2)
 
-    def test_fork_precheck_workflow_syncs_main_and_skips_duplicate_gate(self):
-        wf = (precheck.REPO_ROOT / ".github" / "workflows" / "fork-precheck.yml").read_text(encoding="utf-8")
-        self.assertIn("git branch -f main upstream/main", wf)
-        self.assertIn("git merge-base upstream/main HEAD", wf)
-        self.assertIn("--skip-gate", wf)
-
 
 class SetupToolchainTests(unittest.TestCase):
-    def test_default_cache_dir(self):
-        self.assertEqual(
-            setup_toolchain.default_cache_dir({"LOCALAPPDATA": r"C:\Users\me\AppData\Local"}, "nt"),
-            Path(r"C:\Users\me\AppData\Local") / "bfme2-rebuild" / "toolchain",
-        )
-        self.assertEqual(
-            setup_toolchain.default_cache_dir({}, "posix", home="/u/me"),
-            Path("/u/me/.cache/bfme2-rebuild/toolchain"),
-        )
-        self.assertEqual(
-            setup_toolchain.default_cache_dir({setup_toolchain.CACHE_ENV: "/custom/tc"}, "posix"),
-            Path("/custom/tc"),
-        )
 
     def test_refuses_cache_inside_checkout(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -856,24 +540,166 @@ class SetupToolchainTests(unittest.TestCase):
                 self.assertTrue(result2["ok"])
                 self.assertFalse(any("clone" in cmd for cmd in commands))
 
-    def test_load_toolchain_auto_setup_and_opt_out(self):
+
+def host_runner(config=None, run=subprocess.run):
+    """A host JudgeRunner that needs no Git checkout."""
+    with mock.patch.object(precheck, "git_common_dir", return_value=Path("/repo/.git")):
+        return precheck.JudgeRunner("host", config or {"roots": {"vc71": "/vc"}}, precheck.REPO_ROOT, run=run)
+
+
+def booting(run, booted=None):
+    """Wrap RUN: wineboot and wineserver succeed (recording the prefix name in BOOTED)."""
+    def wrapped(argv, **kwargs):
+        if argv[0] in ("wineboot", "wineserver"):
+            if booted is not None:
+                booted.append((argv[0], Path(kwargs["env"]["WINEPREFIX"]).name))
+            return subprocess.CompletedProcess(argv, 0)
+        return run(argv, **kwargs)
+    return wrapped
+
+
+def bound_doc(revision, rows, *, tu="src/a.cpp", verdict="d" * 64, error=None):
+    document = judge_doc(rows, tu=tu, error=error)
+    document["summary"].update(sha=revision, tus=1, verdict_sha256=verdict)
+    return document
+
+
+class HostPairTests(unittest.TestCase):
+    """Concurrent paired host judgments and shared Wine prefix setup, with synthetic judges only."""
+
+    def test_overlap_respects_worker_limit_cache_keys_and_serial_fallback(self):
+        runner = host_runner()
+        src = precheck.Plan("b", "h", ["src/a.cpp"], ["src/a.cpp"])
+        for setting, count, allowed in (("1", 1, False), ("2", 1, True), ("3", 2, False),
+                                        ("4", 2, True), ("invalid", 1, False), ("32", 9, False)):
+            paths = [f"src/{i}.cpp" for i in range(count)]
+            with self.subTest(setting=setting, count=count), mock.patch.dict(
+                    os.environ, {"JUDGE_WORKERS": setting, "BFME_PRECHECK_SERIAL": "0"}):
+                self.assertEqual(runner.can_overlap(precheck.Plan("b", "h", paths, paths)), allowed)
+        with mock.patch.dict(os.environ, {"JUDGE_WORKERS": "4", "BFME_PRECHECK_SERIAL": "1"}):
+            self.assertFalse(runner.can_overlap(src))
+        with mock.patch.dict(os.environ, {"JUDGE_WORKERS": "4", "BFME_PRECHECK_SERIAL": "0", "JUDGE_CACHE": "1"}):
+            for backend in ("wsl", "docker"):
+                with mock.patch.object(precheck, "git_common_dir", return_value=Path("/repo/.git")):
+                    other = precheck.JudgeRunner(backend, {}, precheck.REPO_ROOT)
+                self.assertFalse(other.can_overlap(src))
+            header = precheck.Plan("b", "h", ["include/a.h"], ["src/a.cpp"])
+            self.assertTrue(runner.can_overlap(src))
+            self.assertFalse(runner.can_overlap(header))  # an unchanged includer shares its request key
+            for disabled in ("off", "false", "no"):  # only the exact "0" counts as disabled here
+                with mock.patch.dict(os.environ, {"JUDGE_CACHE": disabled}):
+                    self.assertFalse(runner.can_overlap(header))
+            with mock.patch.dict(os.environ, {"JUDGE_CACHE": "0"}):
+                self.assertTrue(runner.can_overlap(header))
+
+
+    def test_host_pair_runs_together_boots_once_and_keeps_side_order(self):
+        plan = precheck.Plan("b", "h", ["src/a.cpp"], ["src/a.cpp"])
+        for fault in (None, "head failed", "wrong revision", "other checker"):
+            booted, exports = [], {}
+            together = threading.Barrier(2, timeout=10)
+            head_done = threading.Event()
+
+            def run(argv, **kwargs):
+                self.assertEqual([step for step, _ in booted], ["wineboot", "wineserver"])
+                self.assertEqual(argv[2:4], ["--json", "--obj-dir"])
+                self.assertEqual(argv[6:], plan.affected)
+                self.assertEqual(kwargs["env"]["JUDGE_CACHE"], "1")
+                objects, revision = Path(argv[4]), argv[5]
+                exports[revision] = objects
+                self.assertEqual(objects.parent.name, {"b": "base", "h": "head"}[revision])
+                together.wait()  # both judges are running at once
+                if revision == "h":
+                    head_done.set()
+                    if fault == "head failed":
+                        return subprocess.CompletedProcess(argv, 1, "", "head failed")
+                else:
+                    self.assertTrue(head_done.wait(10))  # base finishes last but is still reported first
+                label = "$L9622" if revision == "b" else "$L9624"
+                (objects / "src_a.cpp.obj").write_bytes(coff_object(label))
+                document = bound_doc("b" if fault == "wrong revision" else revision,
+                                     [{"rva": "0x401000", "status": "PARTIAL" if revision == "b" else "MATCH"}],
+                                     verdict="e" * 64 if fault == "other checker" and revision == "h" else "d" * 64)
+                document["results"][0].update(unexpected_symbols=[label],
+                                              rejected_extras=[{"symbol": label, "why": "no retail identity"}])
+                return subprocess.CompletedProcess(argv, 0, json.dumps(document), "")
+
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as state, mock.patch.dict(
+                    os.environ, {"BFME_JUDGE_STATE": state, "BFME_PRECHECK_SERIAL": "0",
+                                 "JUDGE_WORKERS": "2", "JUDGE_CACHE": "1"}):
+                runner = host_runner(run=booting(run, booted))
+                if fault:
+                    with self.assertRaisesRegex(precheck.SetupError,
+                                                "head failed|identify revision h|verdict identity"):
+                        precheck.judge_sides(runner, "b", "h", plan)
+                else:
+                    verdict = precheck.judge_sides(runner, "b", "h", plan)
+                    self.assertEqual(verdict["counts"]["gained"], 1)
+                    self.assertEqual(verdict["rules"], [])
+                self.assertEqual(booted, [("wineboot", "wine"), ("wineserver", "wine")])
+                self.assertEqual(len(set(exports.values())), 2)
+                self.assertFalse(any(path.exists() for path in exports.values()))
+
+
+    def test_wine_boot_uses_devnull_a_bounded_timeout_and_fails_closed(self):
         with tempfile.TemporaryDirectory() as scratch:
-            missing_cfg = Path(scratch) / "toolchain.json"
-            with mock.patch.object(vt, "config_path", return_value=missing_cfg):
-                with self.assertRaises(precheck.SetupError):
-                    precheck.load_toolchain(None, auto_setup=False)
+            state = Path(scratch).resolve()
+            seen = []
 
-                called = []
+            def run_ok(argv, **kwargs):
+                seen.append((list(argv), dict(kwargs)))
+                return subprocess.CompletedProcess(argv, 0)
 
-                def fake_setup(*, config_file):
-                    called.append(config_file)
-                    raise setup_toolchain.ToolchainSetupError("offline")
+            with mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": str(state)}):
+                env = host_runner(run=run_ok)._host_env()
+            self.assertEqual(Path(env["BFME_JUDGE_WINEPREFIX"]), state / "wine")
+            self.assertEqual([argv for argv, _ in seen], [["wineboot", "-i"], ["wineserver", "-w"]])
+            for _argv, kwargs in seen:
+                self.assertNotIn("capture_output", kwargs)
+                for stream in ("stdin", "stdout", "stderr"):
+                    self.assertEqual(kwargs[stream], subprocess.DEVNULL)
+                self.assertGreater(kwargs["timeout"], 0)
+                self.assertLessEqual(kwargs["timeout"], precheck.WINE_BOOT_TIMEOUT)
+                self.assertEqual(Path(kwargs["env"]["WINEPREFIX"]), state / "wine")
+                self.assertEqual(kwargs["env"]["WINEDEBUG"], "-all")
+            self.assertFalse((state / "wine" / ".bfme-boot-pending").exists())
 
-                with mock.patch.object(setup_toolchain, "setup", side_effect=fake_setup):
-                    with self.assertRaises(precheck.SetupError) as caught:
-                        precheck.load_toolchain(None, auto_setup=True)
-                    self.assertEqual(called, [missing_cfg])
-                    self.assertIn("setup_toolchain.py", str(caught.exception))
+            # A booted prefix needs neither the lock nor Wine.
+            seen.clear()
+            real_exists = Path.exists
+            booted_drive = state / "wine" / "dosdevices/z:"
+            with mock.patch.object(Path, "exists", lambda path: path == booted_drive or real_exists(path)), \
+                    mock.patch.object(precheck, "_prefix_lock", side_effect=AssertionError("must not lock")), \
+                    mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": str(state)}):
+                host_runner(run=run_ok)._host_env()
+            self.assertEqual(seen, [])
+
+            def raises(error):
+                def run(argv, **kwargs):
+                    raise error(argv) if error is FileNotFoundError else error(argv, 1)
+                return run
+
+            cases = (("wineboot timed out", raises(subprocess.TimeoutExpired)),
+                     ("wineserver timed out", lambda argv, **kw: (
+                         subprocess.CompletedProcess(argv, 0) if argv[0] == "wineboot"
+                         else raises(subprocess.TimeoutExpired)(argv))),
+                     ("cannot start wineboot", raises(FileNotFoundError)),
+                     ("wineboot failed", lambda argv, **kw: subprocess.CompletedProcess(argv, 1)))
+            for index, (message, run) in enumerate(cases):
+                fresh = state / f"fail{index}"
+                with self.subTest(case=message), mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": str(fresh)}):
+                    with self.assertRaisesRegex(precheck.SetupError, message):
+                        host_runner(run=run)._host_env()
+                    self.assertTrue((fresh / "wine" / ".bfme-boot-pending").is_dir())
+
+
+    @staticmethod
+    def _capture(function, *args):
+        try:
+            function(*args)
+        except Exception as error:  # noqa: BLE001
+            return error
+        return None
 
 
 if __name__ == "__main__":

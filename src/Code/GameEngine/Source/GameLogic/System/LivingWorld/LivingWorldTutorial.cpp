@@ -15,6 +15,12 @@
 // FUNCTION: BFME2 0x003F8443 size=25 name=?getArmyParam@SessionTask@LivingWorldTutorial@@QAEPAURva002E1948Entry@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F8478 size=31 name=?rva003F8478@Rva003F8052@@QAEEXZ evidence=?:placeholder tier=A
+unsigned char LivingWorldTutorial::PhaseSession::isComplete()
+{
+	if (isAudioPlaying())
+		return 0;
+	return !hasActiveTask();
+}
 
 // FUNCTION: BFME2 0x003F8497 size=114 name=?rva003F8497@Rva003F8052@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
 
@@ -65,6 +71,16 @@ void LivingWorldTutorial::PhaseSession::createTaskAfterAudio()
 // FUNCTION: BFME2 0x003F8F2B size=104 name=?ParseINI@SessionTask@LivingWorldTutorial@@SAXPAVINI@@PAURva003F7C0C@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003F8F94 size=30 name=?rva003F8F94@PhaseSession@LivingWorldTutorial@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldTutorial::PhaseSession::update()
+{
+	if (isAudioPlaying())
+		return;
+	if (!m_taskCreated)
+	{
+		createTaskAfterAudio();
+		m_taskCreated = true;
+	}
+}
 
 // FUNCTION: BFME2 0x003F8FB2 size=65 name=?rva003F8FB2@Rva003F8090@@QAEXXZ evidence=?:placeholder tier=A
 

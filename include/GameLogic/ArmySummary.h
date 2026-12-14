@@ -16,7 +16,12 @@ class UnicodeString;
 UnicodeString GetArmySummaryName(ArmySummary *summary);
 
 // Native copies increment entry +0xB0 and release the +0xAC base.
-typedef AptRef<ArmySummaryEntry> ArmySummaryEntryRef;
+// GetEntry returns it by value as a struct.
+struct ArmySummaryEntryRef : public AptRef<ArmySummaryEntry>
+{
+	ArmySummaryEntryRef() {}
+	ArmySummaryEntryRef(ArmySummaryEntry *entry) : AptRef<ArmySummaryEntry>(entry) {}
+};
 
 // The listener registry at ArmySummary +0x04.
 class ArmySummaryListenerList
@@ -40,7 +45,9 @@ public:
 	virtual ~ArmySummary();
 	virtual const char *GetSnapshotName() const;
 
+	Int find(Int id) const;
 	ArmySummaryEntry *findEntry(Int id) const;
+	ArmySummaryEntryRef GetEntry(Int id);	// a counted reference to the entry with this ID, or null
 	Bool HasDelayedCarryoverUnitOfTypes(ObjectTypes *types);
 
 	// The reinforcement and engagement timers (the names are the ledger's placeholders).
@@ -102,6 +109,10 @@ public:
 	Int GetArmyReinforcementDelayByID(Int id);
 	Int GetArmyCurFramesToReinforceByID(Int id);
 	void CallArmyReinforcementIntoBattleByID(Int id);
+	Int GetArmyIDOfFirstWalkOnArmy();	// the living-world army ID of the first walk-on army summary
+
+protected:
+	virtual const char *GetSnapshotName() const;	// slot 2, 0x0040DBA3
 
 private:
 	ArmySummary *findArmySummary(Int id);	// the summary held by the living-world army with this ID

@@ -74,9 +74,10 @@ private:
 			BMin(BIG_VERTEX, BIG_VERTEX, BIG_VERTEX),
 			BMax(SMALL_VERTEX, SMALL_VERTEX, SMALL_VERTEX),
 			FMin(BIG_VERTEX, BIG_VERTEX, BIG_VERTEX),
-			FMax(SMALL_VERTEX, SMALL_VERTEX, SMALL_VERTEX),
-			Plane(AAPlaneClass::XNORMAL, 0)
+			FMax(SMALL_VERTEX, SMALL_VERTEX, SMALL_VERTEX)
 		{
+			Plane.Normal = AAPlaneClass::XNORMAL;
+			Plane.Dist = 0;
 		}
 
 		float Cost;

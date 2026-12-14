@@ -202,7 +202,7 @@ public:
     void rva0031AEC9();
     CommandSet *newCommandSetOverride(CommandSet *);
     void rva0031B1BC(const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *, const Image *);
-    void rva0031B210();
+    void updateSpecialPowerShortcut();	// 0x0031B210 (Zero Hour's name): shows, hides and refreshes the general shortcut buttons
     void onPlayerRankChanged(const Player *);	// 0x0031B5A3 (Zero Hour's name)
     void rva0031BAB1();
     void rva0031BAC3(Player *);

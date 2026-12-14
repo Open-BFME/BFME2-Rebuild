@@ -31,7 +31,7 @@ UnicodeString GetTooltipText(LivingWorldBuildingType type)
 	for (unsigned i = 0; i < 4; ++i)
 		if (s_buildingTooltips[i].key == type)
 			return TheGameText->fetch(s_buildingTooltips[i].label, 0);
-	return UnicodeString(L"");
+	return UnicodeString::TheEmptyString;
 }
 
 // FUNCTION: BFME2 0x005F027D size=71 name=?GetTooltipText@StrategicInGameUI@@YA?AVUnicodeString@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -49,7 +49,7 @@ UnicodeString GetTooltipText(int type)
 	for (unsigned i = 0; i < 6; ++i)
 		if (s_unitTooltips[i].key == type)
 			return TheGameText->fetch(s_unitTooltips[i].label, 0);
-	return UnicodeString(L"");
+	return UnicodeString::TheEmptyString;
 }
 
 }

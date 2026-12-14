@@ -245,6 +245,86 @@ Matrix4D::Matrix4D(bool identity)
 }
 
 // FUNCTION: BFME2 0x00005CD4 size=1497 name=?Inverse@Matrix4D@@QAEMXZ evidence=N:ledger tier=B hypothesis:K
+// The six 2x2 minors of the top two rows (a0..a5) and of the bottom two rows
+// (b0..b5) give the determinant by Laplace expansion. Preserve the original
+// signs in the negated cofactors, even where they yield a non-inverse. A
+// determinant within 0.0001 of zero leaves the matrix untouched and returns zero.
+float Matrix4D::Inverse()
+{
+	float a0 = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+	float a1 = m[1][2] * m[0][0] - m[1][0] * m[0][2];
+	float a2 = m[1][3] * m[0][0] - m[0][3] * m[1][0];
+	float a3 = m[0][1] * m[1][2] - m[0][2] * m[1][1];
+	float a4 = m[1][3] * m[0][1] - m[0][3] * m[1][1];
+	float a5 = m[1][3] * m[0][2] - m[0][3] * m[1][2];
+	float b0 = m[2][0] * m[3][1] - m[2][1] * m[3][0];
+	float b1 = m[2][0] * m[3][2] - m[3][0] * m[2][2];
+	float b2 = m[2][0] * m[3][3] - m[2][3] * m[3][0];
+	float b3 = m[2][1] * m[3][2] - m[3][1] * m[2][2];
+	float b4 = m[3][3] * m[2][1] - m[3][1] * m[2][3];
+	float b5 = m[3][3] * m[2][2] - m[2][3] * m[3][2];
+
+	float det = b5 * a0 - b4 * a1 + b2 * a3 + b3 * a2 - b1 * a4 + b0 * a5;
+	if (fabs(det) <= 0.0001f)
+		return 0.0f;
+
+	Matrix4D inv(false);
+	inv.m[0][0] = b5 * m[1][1] - m[1][2] * b4 + m[1][3] * b3;
+	inv.m[1][0] = -(m[1][0] * b5 + m[1][2] * b2 - m[1][3] * b1);
+	inv.m[2][0] = m[1][0] * b4 - b2 * m[1][1] + m[1][3] * b0;
+	inv.m[3][0] = -(m[1][0] * b3 + b1 * m[1][1] - m[1][2] * b0);
+	inv.m[0][1] = -(m[0][1] * b5 + m[0][2] * b4 - m[0][3] * b3);
+	inv.m[1][1] = m[0][0] * b5 - m[0][2] * b2 + m[0][3] * b1;
+	inv.m[2][1] = -(m[0][0] * b4 + m[0][1] * b2 - m[0][3] * b0);
+	inv.m[3][1] = m[0][0] * b3 - m[0][1] * b1 + m[0][2] * b0;
+	inv.m[0][2] = m[3][1] * a5 - a4 * m[3][2] + m[3][3] * a3;
+	inv.m[1][2] = -(a5 * m[3][0] + a2 * m[3][2] - m[3][3] * a1);
+	inv.m[2][2] = a4 * m[3][0] - m[3][1] * a2 + m[3][3] * a0;
+	inv.m[3][2] = -(a3 * m[3][0] + m[3][1] * a1 - a0 * m[3][2]);
+	inv.m[0][3] = -(m[2][1] * a5 + a4 * m[2][2] - m[2][3] * a3);
+	inv.m[1][3] = m[2][0] * a5 - a2 * m[2][2] + m[2][3] * a1;
+	inv.m[2][3] = -(m[2][0] * a4 + m[2][1] * a2 - m[2][3] * a0);
+	inv.m[3][3] = m[2][0] * a3 - m[2][1] * a1 + a0 * m[2][2];
+
+	float invDet = 1.0f / det;
+	inv.m[0][0] = invDet * inv.m[0][0];
+	inv.m[0][1] = invDet * inv.m[0][1];
+	inv.m[0][2] = invDet * inv.m[0][2];
+	inv.m[0][3] = invDet * inv.m[0][3];
+	inv.m[1][0] = invDet * inv.m[1][0];
+	inv.m[1][1] = invDet * inv.m[1][1];
+	inv.m[1][2] = invDet * inv.m[1][2];
+	inv.m[1][3] = invDet * inv.m[1][3];
+	inv.m[2][0] = invDet * inv.m[2][0];
+	inv.m[2][1] = invDet * inv.m[2][1];
+	inv.m[2][2] = invDet * inv.m[2][2];
+	inv.m[2][3] = invDet * inv.m[2][3];
+	inv.m[3][0] = invDet * inv.m[3][0];
+	inv.m[3][1] = invDet * inv.m[3][1];
+	inv.m[3][2] = invDet * inv.m[3][2];
+	inv.m[3][3] = invDet * inv.m[3][3];
+
+	if (this != &inv)
+	{
+		m[0][0] = inv.m[0][0];
+		m[0][1] = inv.m[0][1];
+		m[0][2] = inv.m[0][2];
+		m[0][3] = inv.m[0][3];
+		m[1][0] = inv.m[1][0];
+		m[1][1] = inv.m[1][1];
+		m[1][2] = inv.m[1][2];
+		m[1][3] = inv.m[1][3];
+		m[2][0] = inv.m[2][0];
+		m[2][1] = inv.m[2][1];
+		m[2][2] = inv.m[2][2];
+		m[2][3] = inv.m[2][3];
+		m[3][0] = inv.m[3][0];
+		m[3][1] = inv.m[3][1];
+		m[3][2] = inv.m[3][2];
+		m[3][3] = inv.m[3][3];
+	}
+	return det;
+}
 
 // FUNCTION: BFME2 0x000062AD size=43 name=?combine@RealRange@@QAEXAAU1@@Z evidence=N:ledger tier=B hypothesis:K
 void RealRange::combine(RealRange &other)
@@ -391,10 +471,14 @@ AsciiString &AsciiString::operator+=(char c)
 // FUNCTION: BFME2 0x00006664 size=26 name=??0UnicodeString@@QAE@ABV0@HH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0000667E size=18 name=??4UnicodeString@@QAEAAV0@PBG@Z evidence=N:ledger tier=B hypothesis:K
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+UnicodeString &(UnicodeString::*UnicodeStringAssignText)(const unsigned short *) = &UnicodeString::operator=;
 
 // FUNCTION: BFME2 0x00006690 size=30 name=??4UnicodeString@@QAEAAV0@G@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000066AE size=18 name=??YUnicodeString@@QAEAAV0@PBG@Z evidence=N:ledger tier=B hypothesis:K
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+UnicodeString &(UnicodeString::*UnicodeStringAppendText)(const unsigned short *) = &UnicodeString::operator+=;
 
 // FUNCTION: BFME2 0x000066C0 size=30 name=??YUnicodeString@@QAEAAV0@G@Z evidence=N:ledger tier=B hypothesis:K
 UnicodeString &UnicodeString::operator+=(unsigned short c)

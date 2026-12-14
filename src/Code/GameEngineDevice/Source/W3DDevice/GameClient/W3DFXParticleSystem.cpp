@@ -10,10 +10,20 @@
 // FUNCTION: BFME2 0x0004CB16 size=8 name=?enable@Rva0004CB16ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0004CB1E size=20 name=?Rva0004CB1E@@YAXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void RenderFXParticles(RenderInfoClass &rinfo)
+{
+    if (TheParticleSystemManager)
+        TheParticleSystemManager->render(rinfo);
+}
 
 // FUNCTION: BFME2 0x0004CB32 size=45 name=?bfmeGo991B@@YAXH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0004CB5F size=20 name=?Rva0004CB5FSet@@YAXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void RenderFXParticlesPass(RenderInfoClass &rinfo)
+{
+    if (TheParticleSystemManager)
+        TheParticleSystemManager->vslot17(rinfo);
+}
 
 // FUNCTION: BFME2 0x0004CB73 size=8 name=?get@Rva004CB73CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

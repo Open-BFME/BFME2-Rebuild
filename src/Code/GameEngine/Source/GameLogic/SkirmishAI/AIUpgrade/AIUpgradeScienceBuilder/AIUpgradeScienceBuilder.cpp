@@ -5,7 +5,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes
+#include "GameLogic/SkirmishAI/AIUpgradeScienceBuilder.h"
+#include "Common/BitFlags.h"
+#include "Common/KindOf.h"
+#include "GameLogic/Object.h"
+
 // FUNCTION: BFME2 0x0059764A size=73 name=?rva0059764A@AIUpgradeScienceBuilder@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
+
+bool AIUpgradeScienceBuilder::isIgnoredObject(Object *object)
+{
+    KindOfMaskType kinds;
+    kinds.set(KINDOF_WALK_ON_TOP_OF_WALL);
+    kinds.set(KINDOF_DEFENSIVE_WALL);
+    kinds.set(KINDOF_WALL_UPGRADE);
+    kinds.set(KINDOF_WALL_HUB);
+    kinds.set(KINDOF_WALL_SEGMENT);
+    kinds.set(KINDOF_SCALEABLE_WALL);
+    kinds.set(KINDOF_WALL_GATE);
+    if (object->isAnyKindOf(kinds))
+        return true;
+    return false;
+}
 
 // FUNCTION: BFME2 0x00597693 size=128 name=??0AIUpgradeScienceBuilder@@QAE@PAX@Z evidence=N:ledger tier=B hypothesis:K
 

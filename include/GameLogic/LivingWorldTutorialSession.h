@@ -1,4 +1,4 @@
-// LivingWorldTutorial: the World at War tutorial's scripted phases. Only the pieces the session code touches are declared; the members are not recovered.
+// LivingWorldTutorial: the World at War tutorial's scripted phases.
 #pragma once
 #ifndef BFME2_LIVINGWORLDTUTORIALSESSION_H
 #define BFME2_LIVINGWORLDTUTORIALSESSION_H
@@ -17,6 +17,10 @@ namespace LivingWorldTutorial
 	{
 	public:
 		void createTaskAfterAudio();
+		void update();
+		bool isAudioPlaying();
+		bool hasActiveTask();
+		unsigned char isComplete();
 
 	private:
 		unsigned char m_unk0x00[0x14];

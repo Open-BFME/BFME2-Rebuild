@@ -103,6 +103,26 @@ void W3DTreeBuffer::rva000EA2C0(DrawableID drawableID)
 }
 
 // FUNCTION: BFME2 0x000EA327 size=358 name=?rva000EA327@W3DTreeBuffer@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=A
+Bool W3DTreeBuffer::updateTreePosition(DrawableID drawableID, Vector3 position, const Matrix3D *transform)
+{
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			m_trees[i].location = position;
+			m_trees[i].transform = *transform;
+
+			TTreeType *type = &m_treeTypes[m_trees[i].treeType];
+			m_trees[i].bounds = type->m_bounds;
+			Real scale = m_trees[i].scale;
+			m_trees[i].bounds.Center *= scale;
+			m_trees[i].bounds.Radius *= m_trees[i].scale;
+			m_trees[i].bounds.Center += m_trees[i].location;
+
+			m_anythingChanged = true;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000EA48D size=439 name=?rva000EA48D@W3DTreeBuffer@@QAE_NPAXPBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 bool W3DTreeBuffer::rva000EA48D(DrawableID drawableID, const Coord3D *direction, float speed)

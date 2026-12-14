@@ -5,7 +5,61 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/AISpellBookPower.h"
+#include "GameClient/CommandButton.h"
+#include "Common/KindOf.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterAcceptByKindOf.h"
+#include "GameLogic/PartitionManager.h"
+
+extern KindOfMaskType KINDOFMASK_NONE;
+
 // FUNCTION: BFME2 0x005EE816 size=199 name=?checkTargetLocation@Rva005EE816@@QAE_NPAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+bool Rva005EE816::checkTargetLocation(Object *source, const Coord3D *position)
+{
+	if (m_commandButton->rva0035B2C3(source, 0, position, CMD_FROM_PLAYER))
+	{
+		bool check = m_avoidStructures;
+		if (check)
+		{
+			ObjectIterator structures = ThePartitionManager->iterateObjectsInRange(position, 150.0f, FROM_CENTER_3D,
+				&PartitionFilterAlive().And(PartitionFilterAcceptByKindOf(
+					KindOfMaskType(KindOfMaskType::kInit, KINDOF_STRUCTURE), KINDOFMASK_NONE)), 1);
+			if (structures.next() != 0)
+				return false;
+		}
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x005EE8DD size=241 name=?rva005EE8DD@Rva005EE816@@QAE_NPBVCoord3D@@PAVObject@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
-
+bool Rva005EE816::rva005EE8DD(const Coord3D *position, Object *source)
+{
+	bool result = false;
+	if (checkTargetLocation(source, position))
+	{
+		result = true;
+		m_target = *position;
+	}
+	else if (m_allowSearch)
+	{
+		Coord3D direction;
+		getRandomDirection(&direction);
+		for (float distance = 15.0f; distance <= 150.0f && !result; distance += 15.0f)
+		{
+			Coord3D step(direction.x, direction.y, direction.z);
+			step.x *= distance;
+			step.y *= distance;
+			step.z *= distance;
+			Coord3D candidate(position->x, position->y, position->z);
+			candidate.add(&step);
+			if (checkTargetLocation(source, &candidate))
+			{
+				result = true;
+				m_target = candidate;
+			}
+		}
+	}
+	return result;
+}

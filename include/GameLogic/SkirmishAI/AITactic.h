@@ -61,6 +61,7 @@ public:
 	Bool hasNoTeam();				// 0x005ACDA9: no team at index 0
 	Rva004ECECDNode *rva004ECF05(Int teamID);	// 0x004ECF05 (map: placeholder returning a Rva004ECECDNode *): the record of the team that owns that player id
 	Bool isTeamIdle(Int index);		// 0x004ED134
+	Real rva004ECE93(const Coord3D *position);
 	void teamAttackObject(Int id, Object *victim);	// 0x004ED1A1
 	void teamGarrisonObject(Int id, Object *building);	// 0x004ED2ED
 	void teamAttackMove(Int id, const Coord3D *point);	// 0x004ED1FD

@@ -13,6 +13,7 @@
 
 #include <vector>
 #include "GameClient/BfmeAptGameWindow.h"
+#include "GameClient/GameStats.h"
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
 #include "Common/NameKeyGenerator.h"
@@ -117,5 +118,17 @@ public:
 };
 
 extern _STL::vector<NameKeyType> TheEarnedHeroAwards;	// The awards counted by "TimeLine:NumCahAwards"
+
+class AptTimeLineStats
+{
+public:
+	void SetPlayerFocus(const char *text);
+
+private:
+	GameStatsTable *m_table;
+	_STL::vector<int> m_focusedPlayers;
+	int m_playerCount;
+	bool m_includeLocalPlayer;
+};
 
 #endif

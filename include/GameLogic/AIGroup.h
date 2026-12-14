@@ -91,6 +91,7 @@ public:
 	Bool removeAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CFA4
 	AIGroup();											// 0x0036E4C7
 	void groupChangeStance(Int stance);				// 0x0036E269: every member's StancesBehavior::changeStance 0x0045F084
+	Int rva0036E346();
 	void clearGroundPath();							// 0x0036CE87: deletes the ground path and resets the cached path state (the destructor runs it)
 
 	// Group wrappers: each sends one command to every member's AI command interface (retail
@@ -121,7 +122,7 @@ public:
 	void groupGuardObject(Object *target, Int guardMode, CommandSourceType cmdSource);	// 0x00370410
 	void groupGuardPosition(const Coord3D *pos, GuardMode mode, CommandSourceType cmdSource);	// 0x003703CF
 	void groupEnter(Object *target, CommandSourceType cmdSource);	// 0x00370198
-	void rva00372BB9(const void *target, Int cmdSource);	// 0x00372BB9 (the map's placeholder: the target object and the command source)
+	void rva00372BB9(Object *target, Int cmdSource);	// 0x00372BB9 (the map's placeholder: the target object and the command source)
 	void groupFollowWaypointPath(const Waypoint *way, CommandSourceType cmdSource, Int mode);	// 0x0036F9FE: mode 0 each member's aiFollowWaypointPath, 1 its aiAttackFollowWaypointPath with no shot limit
 	void groupFollowWaypointPathAsTeam(const Waypoint *way, CommandSourceType cmdSource, Int mode);	// 0x0036FAF8: clears each member's Object +0x410, then mode 0 aiFollowWaypointPathAsTeam, 1 aiAttackFollowWaypointPathAsTeam
 	void groupFollowWaypointPathInFormation(const Waypoint *way, CommandSourceType cmdSource, Int mode);	// 0x0036FB57: forms the group up first (createFormation 0x005494A0), then each member follows the path (ScriptActions::doTeamFollowWaypoints 0x003BF39F calls it with mode 0, doTeamAttackMoveFollowWaypoints 0x003BF4CF with mode 1; map: ?rva0036FB57@AIGroup@@QAEXPBVWaypoint@@W4CommandSourceType@@H@Z, placeholder)

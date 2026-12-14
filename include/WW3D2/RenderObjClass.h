@@ -240,14 +240,14 @@ public:
 	RenderHookClass *Get_Render_Hook();
 	// Zero Hour's inline: Get_Screen_Size 0x0013C030 expands it, 0x0013B8A0 is the COMDAT copy.
 	Vector3 Get_Position() const;															// 0x0013B8A0 (out of line in retail: ParticleEmitterClass::Update_Cached_Bounding_Volumes 0x001A1D70 calls it)
-	const Matrix3D &Get_Transform() const { Validate_Transform(); return Transform; }
+	const Matrix3D &Get_Transform() const;
 	int Is_Sub_Objects_Match_LOD_Enabled() const { return Bits & SUBOBJS_MATCH_LOD; }
 	void Set_Sub_Objects_Match_LOD(int onoff) { if (onoff) Bits |= SUBOBJS_MATCH_LOD; else Bits &= ~SUBOBJS_MATCH_LOD; }	// out-of-line copy 0x001A30F0
 	bool Are_Sub_Object_Transforms_Dirty() { return (Bits & SUBOBJ_TRANSFORMS_DIRTY) != 0; }
 	void Set_Sub_Object_Transforms_Dirty(bool onoff) { if (onoff) Bits |= SUBOBJ_TRANSFORMS_DIRTY; else Bits &= ~SUBOBJ_TRANSFORMS_DIRTY; }
 	const Matrix3D &Get_Transform_No_Validity_Check() const { return Transform; }
 	bool Is_Transform_Identity() const { Validate_Transform(); return IsTransformIdentity; }
-	float Get_ObjectScale() const { return ObjectScale; }
+	const float Get_ObjectScale() const { return ObjectScale; }
 
 	// The scene grid cell code SimpleSceneClass's spatial index keeps here
 	// (BFME2SceneSpatialIndex::Insert 0x001415B0 stores it, Remove 0x00141640
@@ -300,5 +300,12 @@ protected:
 };
 // SIZE 0xC4
 typedef char RenderObjClassSize[(sizeof(RenderObjClass) == 0xC4) ? 1 : -1];
+
+// Zero Hour defines this inline after the class, so its out-of-line copy follows the in-class ones.
+inline const Matrix3D &RenderObjClass::Get_Transform() const
+{
+	Validate_Transform();
+	return Transform;
+}
 
 #endif

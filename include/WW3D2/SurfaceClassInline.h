@@ -11,6 +11,12 @@
 #include "WW3D2/SurfaceClass.h"
 #include <d3d9.h>
 
+inline SurfaceClass::SurfaceClass(const SurfaceClass &other) : m_surface(other.m_surface)
+{
+	if (m_surface)
+		m_surface->AddRef();
+}
+
 inline SurfaceClass &SurfaceClass::operator=(const SurfaceClass &other)
 {
 	if (other.m_surface)
@@ -19,6 +25,15 @@ inline SurfaceClass &SurfaceClass::operator=(const SurfaceClass &other)
 		m_surface->Release();
 	m_surface = other.m_surface;
 	return *this;
+}
+
+inline void SurfaceClass::Release()
+{
+	if (m_surface)
+	{
+		m_surface->Release();
+		m_surface = 0;
+	}
 }
 
 #endif

@@ -150,6 +150,7 @@ public:
 	// Fresh ids for the objects the campaign creates; each counter is saved with the logic.
 	Int allocateBuildingID();
 	Int allocateSpawnArmyID();
+	int bump();	// pre-increments the player id counter and returns it
 
 	// Empty the containers the logic owns.
 	void deleteCityArmies();

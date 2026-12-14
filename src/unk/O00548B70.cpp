@@ -11,10 +11,16 @@
 #include "GameNetwork/GameSpy/BuddyThread.h"
 #include "GameClient/WindowLayout.h"
 #include "GameClient/WindowMessageBoxData.h"
+#include "Common/UnicodeString.h"
+#include "Common/GameAudio.h"
+#include "Common/MiscAudio.h"
+#include "GameClient/GameText.h"
+#include "GameClient/GameWindowManager.h"
 
 enum GSOverlayType;
 
 static const int kGameSpyOverlayCount = 9;
+static const int kGameSpyOverlayBuddy = 2;
 static const int kGameSpyOverlayOptions = 8;
 static const int kShellScriptHookOptionsClosed = 0x16;
 static WindowLayout *overlayLayouts[kGameSpyOverlayCount] =
@@ -148,6 +154,55 @@ void ReOpenPlayerInfo()
 // FUNCTION: BFME2 0x00548D62 size=139 name=?GSMessageBoxYesNo@@YAXVUnicodeString@@0P6AXXZ1@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00548DED size=393 name=?GameSpyOpenOverlay@@YAXW4GSOverlayType@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+void GameSpyOpenOverlay(GSOverlayType overlay)
+{
+	static const char *gsOverlays[kGameSpyOverlayCount] =
+	{
+		"Menus/PopupPlayerInfo.wnd",
+		"Menus/WOLMapSelectMenu.wnd",
+		"Menus/WOLBuddyOverlay.wnd",
+		"Menus/WOLPageOverlay.wnd",
+		"Menus/PopupHostGame.wnd",
+		"Menus/PopupJoinGame.wnd",
+		"Menus/PopupLadderSelect.wnd",
+		"Menus/PopupLocaleSelect.wnd",
+		"Menus/OptionsMenu.wnd"
+	};
+	if (overlay == kGameSpyOverlayBuddy)
+	{
+		if (!TheGameSpyBuddyMessageQueue->isConnected())
+		{
+			if (TheGameSpyBuddyMessageQueue->getLocalProfileID())
+			{
+				GSMessageBoxYesNo(TheGameText->fetch("GUI:GPErrorTitle"), TheGameText->fetch("GUI:GPDisconnected"), buddyTryReconnect, NULL);
+			}
+			else
+			{
+				GSMessageBoxOk(TheGameText->fetch("GUI:GPErrorTitle"), TheGameText->fetch("GUI:GPNoProfile"), NULL);
+			}
+			return;
+		}
+		AudioEventRTS buttonClick(TheAudio->getMiscAudio()->m_gameSpyCommunicatorOpen, 2);
+		if (TheAudio)
+		{
+			TheAudio->addAudioEvent(&buttonClick);
+		}
+	}
+	if (overlayLayouts[overlay])
+	{
+		overlayLayouts[overlay]->hide(FALSE);
+		overlayLayouts[overlay]->bringForward();
+	}
+	else
+	{
+		overlayLayouts[overlay] = TheWindowManager->winCreateLayout(AsciiString(gsOverlays[overlay]));
+		if (overlayLayouts[overlay]->getFirstWindow())
+			overlayLayouts[overlay]->getFirstWindow()->m_callbackExtra = 0;
+		overlayLayouts[overlay]->reservedSlot0(NULL);
+		overlayLayouts[overlay]->hide(FALSE);
+		overlayLayouts[overlay]->bringForward();
+	}
+}
 
 // FUNCTION: BFME2 0x00548F76 size=29 name=?GameSpyToggleOverlay@@YAXW4GSOverlayType@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-shared-data
 void GameSpyToggleOverlay(GSOverlayType overlay)

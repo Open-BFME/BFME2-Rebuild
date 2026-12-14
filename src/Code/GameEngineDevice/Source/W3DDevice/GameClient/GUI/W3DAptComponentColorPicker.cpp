@@ -52,6 +52,10 @@ void W3DAptComponentColorPicker::ExternFunc(int slot, char *value, bool write)
 // FUNCTION: BFME2 0x0074104C size=79 name=??1W3DAptComponentColorPicker@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0074109B size=53 name=?makeRva0074104C@@YAPAVW3DAptComponentColorPicker@@XZ evidence=N:ledger tier=A
+W3DAptComponentColorPicker *makeRva0074104C()
+{
+	return new W3DAptComponentColorPicker;
+}
 
 // FUNCTION: BFME2 0x007410EC size=102 name=?Rva007410ECInvoke@@YAHPAVRva00222A8BTarget@@PAXPBD2ABI@Z evidence=?:placeholder tier=A
 

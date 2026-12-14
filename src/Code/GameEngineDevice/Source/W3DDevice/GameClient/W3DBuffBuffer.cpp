@@ -115,6 +115,9 @@ Vector2 *MeshModelClass::Get_UV_Array(int index)
 }
 
 // FUNCTION: BFME2 0x000D205F size=11 name=?Get_Color_Array@MeshModelClass@@QAEPAIH_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+extern unsigned int *(RefCountClass::*const MeshModelColorArray)(int, bool) = static_cast<unsigned int *(RefCountClass::*)(int, bool)>(&MeshModelClass::Get_Color_Array);
 
 // FUNCTION: BFME2 0x000D211D size=152 name=?xfer@TBuff@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void TBuff::xfer(Xfer *xfer)

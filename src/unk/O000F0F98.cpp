@@ -7,6 +7,7 @@
 #include "GameClient/W3DShadowGeometry.h"
 #include "WW3D2/MeshClass.h"
 #include "WW3D2/MeshModelClass.h"
+#include "GameClient/W3DVolumetricShadow.h"
 
 // FUNCTION: BFME2 0x000F0FCD size=67 name=?GetPolygonIndex@W3DShadowGeometryMesh@@IBEXJPAF@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 void W3DShadowGeometryMesh::GetPolygonIndex(long polyIndex, Short *indexList) const
@@ -87,7 +88,76 @@ Int W3DShadowGeometry::initFromMesh(RenderObjClass *robj, Int meshIndex, W3DShad
 // FUNCTION: BFME2 0x000F168B size=13 name=?rva000F168B@W3DVolumetricShadow@@UAEXXZ evidence=X:proven (vtable+position) tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x000F16B4 size=129 name=?SetGeometry@W3DVolumetricShadow@@IAEXPAVW3DShadowGeometry@@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x000F1735 size=149 name=?addSilhouetteEdge@W3DVolumetricShadow@@IAEXHPAUPolyNeighbor@@0@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void W3DVolumetricShadow::addSilhouetteEdge(Int meshIndex, PolyNeighbor *visible, PolyNeighbor *hidden)
+{
+	Int i;
+	Int neighborIndex = 0;
+	Short visibleIndexList[3];
+	Short edgeStart, edgeEnd;
+	W3DShadowGeometryMesh *geomMesh = &m_geometry->m_meshList[meshIndex];
+	for (i = 0; i < MAX_POLYGON_NEIGHBORS; i++)
+	{
+		if (visible->neighbor[i].neighborIndex == hidden->myIndex)
+		{
+			neighborIndex = i;
+			break;
+		}
+	}
+	geomMesh->GetPolygonIndex(visible->myIndex, visibleIndexList);
+	if (visibleIndexList[0] != visible->neighbor[neighborIndex].neighborEdgeIndex[0] &&
+		visibleIndexList[0] != visible->neighbor[neighborIndex].neighborEdgeIndex[1])
+	{
+		edgeStart = visibleIndexList[1];
+		edgeEnd = visibleIndexList[2];
+	}
+	else if (visibleIndexList[1] != visible->neighbor[neighborIndex].neighborEdgeIndex[0] &&
+		visibleIndexList[1] != visible->neighbor[neighborIndex].neighborEdgeIndex[1])
+	{
+		edgeStart = visibleIndexList[2];
+		edgeEnd = visibleIndexList[0];
+	}
+	else
+	{
+		edgeStart = visibleIndexList[0];
+		edgeEnd = visibleIndexList[1];
+	}
+	addSilhouetteIndices(meshIndex, edgeStart, edgeEnd);
+}
 // FUNCTION: BFME2 0x000F17CA size=149 name=?addNeighborlessEdges@W3DVolumetricShadow@@QAEXHPAUPolyNeighbor@@@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
+void W3DVolumetricShadow::addNeighborlessEdges(Int meshIndex, PolyNeighbor *us)
+{
+	Short vertexIndexList[3];
+	Int i, j;
+	Short edgeStart, edgeEnd;
+	Bool addEdge;
+	W3DShadowGeometryMesh *geomMesh = &m_geometry->m_meshList[meshIndex];
+	geomMesh->GetPolygonIndex(us->myIndex, vertexIndexList);
+	for (i = 0; i < 3; i++)
+	{
+		edgeStart = vertexIndexList[i];
+		if (i == 2)
+			edgeEnd = vertexIndexList[0];
+		else
+			edgeEnd = vertexIndexList[i + 1];
+		addEdge = TRUE;
+		for (j = 0; j < MAX_POLYGON_NEIGHBORS; j++)
+		{
+			if (us->neighbor[j].neighborIndex != -1)
+			{
+				if ((us->neighbor[j].neighborEdgeIndex[0] == edgeStart &&
+					us->neighbor[j].neighborEdgeIndex[1] == edgeEnd) ||
+					(us->neighbor[j].neighborEdgeIndex[1] == edgeStart &&
+					us->neighbor[j].neighborEdgeIndex[0] == edgeEnd))
+				{
+					addEdge = FALSE;
+					break;
+				}
+			}
+		}
+		if (addEdge == TRUE)
+			addSilhouetteIndices(meshIndex, edgeStart, edgeEnd);
+	}
+}
 // FUNCTION: BFME2 0x000F185F size=158 name=?allocateShadowVolume@W3DVolumetricShadow@@IAE_NHHH@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x000F18FD size=82 name=?deleteShadowVolume@W3DVolumetricShadow@@IAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x000F1AD8 size=95 name=?rva000F1AD8@W3DShadowGeometryManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-fragment-path-elsewhere

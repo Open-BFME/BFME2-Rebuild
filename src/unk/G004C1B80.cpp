@@ -4,12 +4,13 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/DetachableRiderBodyModuleData.h"
 
+// Retail has no terminating row here: the table is 48 bytes, and the parser stops on the zero word
+// that follows it in game.dat (0x0085BEFC).
 static const FieldParse s_detachableRiderBodyFields[] =
 {
 	{ "HealthPercentageWhenRiderDies", INI::parsePercentToReal, 0, offsetof(DetachableRiderBodyModuleData, m_healthPercentageWhenRiderDies) },
 	{ "StartsActive", INI::parseBool, 0, offsetof(DetachableRiderBodyModuleData, m_startsActive) },
 	{ "RiderlessDeathChance", INI::parsePercentToReal, 0, offsetof(DetachableRiderBodyModuleData, m_riderlessDeathChance) },
-	{ 0, 0, 0, 0 }
 };
 
 // FUNCTION: BFME2 0x004C1B80 size=43 name=?buildFieldParse@DetachableRiderBodyModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

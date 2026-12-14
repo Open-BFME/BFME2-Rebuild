@@ -51,9 +51,11 @@ public:
 	static bool Collide(const LineSegClass &line, const OBBoxClass &box, CastResultStruct *result);	// 0x00714860
 	static bool Collide(const LineSegClass &line, const TriClass &tri, CastResultStruct *result);		// 0x00714510
 	static bool Collide(const OBBoxClass &box0, const Vector3 &move0, const OBBoxClass &box1, const Vector3 &move1, CastResultStruct *result);	// 0x0072B5A0
+	static bool Collide(const AABoxClass &box, const Vector3 &move, const AABoxClass &box2, CastResultStruct *result);
 	static bool Collide(const AABoxClass &box, const Vector3 &move, const TriClass &tri, CastResultStruct *result);	// 0x00726790
 	static bool Intersection_Test(const AABoxClass &box, const TriClass &tri);	// 0x00725330
 	static bool Intersection_Test(const OBBoxClass &box, const TriClass &tri);	// 0x007221D0 (MeshGeometryClass::intersect_obbox_brute_force 0x0016CD30)
+	static bool Intersection_Test(const OBBoxClass &box0, const OBBoxClass &box1);
 
 	static OverlapType Overlap_Test(const AABoxClass &box, const Vector3 &point);			// 0x0071AB30
 	static OverlapType Overlap_Test(const AABoxClass &box, const AABoxClass &box2);			// 0x0071ABB0
@@ -71,6 +73,7 @@ public:
 private:
 	static const float COINCIDENCE_EPSILON;	// ?COINCIDENCE_EPSILON@CollisionMath@@0MB, RVA 0x008EFC94
 	static OverlapType eval_overlap_mask(int mask);						// 0x00714BD0
+	static CollisionMath::OverlapType eval_overlap_collision(const CastResultStruct &result);	// 0x007236C0
 };
 
 #endif

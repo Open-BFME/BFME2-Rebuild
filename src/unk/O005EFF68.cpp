@@ -6,6 +6,8 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "Common/INI.h"
 #include "Common/AsciiString.h"
+#include "GameClient/MappedImageCache.h"
+#include "GameClient/Image.h"
 // FUNCTION: BFME2 0x005EFF68 size=31 name=?Rva005EFF68@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:name:invented
 void Rva005EFF68(INI *ini, void *instance, void *store, const void *userData)
 {
@@ -32,3 +34,10 @@ void Rva005EFF87(INI *ini, void *instance, void *store, const void *userData)
 // FUNCTION: BFME2 0x005F00FB size=87 name=??1MappedImageCache@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 
 // FUNCTION: BFME2 0x005F0152 size=51 name=?rva005F0152@MappedImageCache@@QAEPBVImage@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
+
+const Image *MappedImageCache::rva005F0152(int index)
+{
+	if (!m_typeImages[index] && !m_typeImageNames[index].isEmpty())
+		m_typeImages[index] = TheMappedImageCollection->findImageByName(m_typeImageNames[index]);
+	return m_typeImages[index];
+}

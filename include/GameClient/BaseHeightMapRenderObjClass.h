@@ -27,6 +27,7 @@ class W3DShroud;
 class W3DTaint;
 class W3DBibBuffer;
 class W3DPropBuffer;
+class W3DTreeBuffer;
 class W3DRoadBuffer;
 class W3DBridgeBuffer;
 class FrustumClass;
@@ -103,6 +104,8 @@ public:
 	UnsignedByte rva00067225(Real x, Real y);
 	Bool rva00067298(Real x, Real y);
 	UnsignedByte rva0006730B(Real x, Real y);
+	void rva0006ABE7(AsciiString textureName, Bool flag);
+	void rva0006ACBD(AsciiString textureName);
 	Bool evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad);
 	void updateViewImpassableAreas(Bool partial, Int minX, Int maxX, Int minY, Int maxY);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
@@ -113,6 +116,7 @@ public:
 	void removeTerrainBibDrawable(DrawableID id);
 	void removeAllTerrainBibs();
 	void removeTerrainBibHighlighting();
+	void removeTree(Int id);	// Zero Hour's: forwards the tree id to the tree buffer
 	void removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 	Bool rva000683AC(Int id, Coord3D location, Real angle, Real scale);	// moves a prop already in the prop buffer
@@ -120,6 +124,8 @@ public:
 	WorldHeightMap *getMap() const { return m_map; }
 	Real getTransparentWaterDepth() const { return m_transparentWaterDepth; }
 	Real getMinWaterOpacity() const { return m_minWaterOpacity; }
+	void setTransparentWaterDepth(Real depth) { m_transparentWaterDepth = depth; }
+	void setMinWaterOpacity(Real opacity) { m_minWaterOpacity = opacity; }
 
 protected:
 	virtual void loadPostProcess() {}
@@ -156,7 +162,7 @@ public:
 	UnsignedByte m_unk0x3830[4];
 	Bool m_unk0x3834;		// the byte writeEnvironmentData saves after the water values
 	UnsignedByte m_unk0x3835[0x1B];
-	Snapshot *m_treeBuffer;
+	W3DTreeBuffer *m_treeBuffer;
 	Snapshot *m_unk0x3854;
 	W3DPropBuffer *m_propBuffer;
 	W3DBibBuffer *m_bibBuffer;

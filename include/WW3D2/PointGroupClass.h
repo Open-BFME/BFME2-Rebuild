@@ -14,6 +14,13 @@
 #include "WWMath/Vector3.h"
 #include "WWMath/Vector4.h"
 
+inline bool operator==(const Vector4 &a, const Vector4 &b)
+{
+	return (a[0] == b[0]) && (a[1] == b[1]) && (a[2] == b[2]) && (a[3] == b[3]);
+}
+
+#include "WWLib/vector.h"
+
 class RenderInfoClass;
 template <class T> class ShareBufferClass;
 
@@ -62,6 +69,14 @@ public:
 	void Set_Shader(ShaderClass shader);
 	ShaderClass Get_Shader();
 
+	// Zero Hour's Update_Arrays, split by BFME 2 into the vertex-count, location, UV and diffuse passes.
+	void Update_Arrays(Vector3 *point_loc, Vector4 *point_diffuse, float *point_size, unsigned char *point_orientation, unsigned char *point_frame, int active_points, int total_points, int *vnum, int unk);
+	void Get_Active_Arrays(Vector3 **point_loc, Vector4 **point_diffuse, float **point_size, unsigned char **point_orientation, unsigned char **point_frame);
+	void updatePoolSizes(int active_points, int total_points, int *vnum);
+	void Update_Vertex_Locations(Vector3 *point_loc, float *point_size, unsigned char *point_orientation, int active_points);
+	void Update_Vertex_UVs(unsigned char *point_frame, int active_points, int unk);
+	void Update_Vertex_Diffuse(Vector4 *point_diffuse, int active_points);
+
 protected:
 	ShareBufferClass<Vector3> *PointLoc;				// +0x04
 	ShareBufferClass<Vector4> *PointDiffuse;			// +0x08
@@ -85,6 +100,14 @@ protected:
 	float VPXMax;										// +0x54
 	float VPYMax;										// +0x58
 	bool Billboard;										// +0x5C
+
+private:
+	// Static arrays for intermediate calculations (never resized down, only up).
+	static VectorClass<Vector3> compressed_loc;			// point locations compressed by the APT
+	static VectorClass<Vector4> compressed_diffuse;		// point colours compressed by the APT
+	static VectorClass<float> compressed_size;			// point sizes compressed by the APT
+	static VectorClass<unsigned char> compressed_orient;	// point orientations compressed by the APT
+	static VectorClass<unsigned char> compressed_frame;	// point frames compressed by the APT
 };
 
 #endif

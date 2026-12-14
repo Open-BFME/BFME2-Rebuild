@@ -10,3 +10,6 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x0033F263 size=8 name=?getMachineGoalObject@State@@QAEPAVObject@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 
+// The goal-object getter is a header inline; retail keeps its out-of-line copy in this unit.
+Object *(State::*StateGetMachineGoalObject)() = &State::getMachineGoalObject;
+

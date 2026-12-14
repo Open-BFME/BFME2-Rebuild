@@ -10,7 +10,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x00523EFF size=35 name=?Rva00523EFFEqual@@YAHPBURva00523DB7@@0@Z evidence=?:placeholder tier=B hypothesis:K
-int Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right)
+bool Rva00523EFFEqual(const Rva00523DB7 *left, const Rva00523DB7 *right)
 {
 	return left->m_movieLevel == right->m_movieLevel && left->m_name.compare(right->m_name) == 0;
 }
@@ -99,6 +99,43 @@ void AptTimerAdder::RemoveAll()
 }
 
 // FUNCTION: BFME2 0x0052408B size=179 name=?Rva0052408BFind@@YAPBURva00523DB7@@PBU1@00H@Z evidence=?:placeholder tier=B hypothesis:K
+const Rva00523DB7 *Rva0052408BFind(const Rva00523DB7 *first, const Rva00523DB7 *last, const Rva00523DB7 *value, int)
+{
+	int tripCount = (last - first) >> 2;
+	for (; tripCount > 0; --tripCount)
+	{
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	}
+	switch (last - first)
+	{
+	case 3:
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	case 2:
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	case 1:
+		if (Rva00523EFFEqual(first, value))
+			return first;
+		++first;
+	case 0:
+	default:
+		return last;
+	}
+}
 
 // FUNCTION: BFME2 0x0052416D size=67 name=?rva0052416D@Rva0052416D@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 

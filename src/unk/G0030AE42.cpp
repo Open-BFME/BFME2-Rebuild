@@ -10,6 +10,26 @@
 // FUNCTION: BFME2 0x0030B07A size=41 name=?vfunc_0x04@Rva0007517F@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0030B0A3 size=64 name=?print@Rva0030B0A3@@UAEXPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0030B135 size=114 name=?rva0030B135@AreaPolygonBase@@QAEXPBUBfmePod8@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void AreaPolygonBase::rva0030B135(const Rva0030B72CPoint *offset)
+{
+	BfmeE8 *end = m_points.end();
+	for (BfmeE8 *point = m_points.begin(); point != end; ++point)
+	{
+		point->x += offset->x;
+		point->y += offset->y;
+	}
+	if (!m_boundsDirty)
+	{
+		Real *lowerX = &m_bounds.lo.x;
+		Real *lowerY = &m_bounds.lo.y;
+		Real *upperX = &m_bounds.hi.x;
+		*lowerX = *lowerX + offset->x;
+		*lowerY = *lowerY + offset->y;
+		*upperX = *upperX + offset->x;
+		m_bounds.hi.y += offset->y;
+	}
+}
+
 // FUNCTION: BFME2 0x0030B1A7 size=139 name=?rva0030B1A7@AreaPolygonBase@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void AreaPolygonBase::rva0030B1A7(Real factor)
 {

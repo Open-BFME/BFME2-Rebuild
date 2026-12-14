@@ -16,6 +16,7 @@ generate.py runs twice, in separate output folders and with different hash seeds
 outputs must be byte-identical, else the step fails and says which file differs.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import filecmp
 import json
@@ -164,8 +165,11 @@ def regenerate(checkout, main, state_read, out, link_missing=None, report=print)
         else:
             report("Link input: no daily census export yet; using the dated table in worklist/.")
         first, second = folder / "first", folder / "second"
-        command = run_generate(checkout, main, folder, first, "0")
-        run_generate(checkout, main, folder, second, "12345")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(run_generate, checkout, main, folder, first, "0")
+            f2 = pool.submit(run_generate, checkout, main, folder, second, "12345")
+            command = f1.result()
+            f2.result()
         made = sorted(p.name for p in first.iterdir())
         if made != sorted(OUTPUTS):
             raise Refused(f"worklists: expected {sorted(OUTPUTS)}, found {made}")

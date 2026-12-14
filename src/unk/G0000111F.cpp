@@ -1,9 +1,25 @@
+// platformsdk
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0000111F name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "ATL/Exception.h"
+
 // FUNCTION: BFME2 0x0000111F size=6 name=?_AtlGetConversionACP@ATL@@YGIXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+UINT WINAPI ATL::_AtlGetConversionACP() throw()
+{
+    return g_pfnGetThreadACP();
+}
 // FUNCTION: BFME2 0x00001125 size=23 name=?AtlThrow@ATL@@YGXJ@Z evidence=L:vendored=atl-7.1 tier=B hypothesis:mm1-gap-unit
+void WINAPI ATL::AtlThrow(HRESULT result)
+{
+    throw CAtlException(result);
+}
 // FUNCTION: BFME2 0x0000113D size=26 name=?AtlThrowLastWin32@ATL@@YGXXZ evidence=L:vendored=atl-7.1 tier=B hypothesis:mm1-gap-unit
+void WINAPI ATL::AtlThrowLastWin32()
+{
+    const DWORD error = ::GetLastError();
+    AtlThrow(HRESULT_FROM_WIN32(error));
+}
 // FUNCTION: BFME2 0x0000117D size=6 name=?rva0000117D@@YAKK@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 unsigned long rva0000117D(unsigned long value)
 {

@@ -55,7 +55,7 @@ WindowMsgHandledType GadgetTabControlSystem(GameWindow *tabControl, unsigned int
 		GadgetTabControlComputeTabRegion(tabControl);
 		return MSG_HANDLED;
 	case 0x4008: {
-		GameWindow *owner = tabControl->winGetOwner();
+		GameWindow *owner = tabControl->winGetParent();
 		if (owner)
 			return TheWindowManager->winSendSystemMsg(owner, 0x4008, mData1, mData2);
 	}

@@ -44,10 +44,6 @@
           {
             "context": "BFME II / source rules",
             "integration_id": 15368
-          },
-          {
-            "context": "BFME II / Landing",
-            "integration_id": 15368
           }
         ]
       }

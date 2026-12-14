@@ -13,8 +13,16 @@
 #include "GameClient/W3DDisplay.h"
 #include "GameClient/W3DScene.h"
 #include "WW3D2/RenderObjClass.h"
+#include "WW3D2/HLodClass.h"
 #include "WW3D2/hanim.h"
 #include "WW3D2/CameraClass.h"
+
+// Zero Hour's inline setter; this unit expands it in place while another unit holds the out-of-line copy.
+inline void CameraClass::Set_Projection_Type(ProjectionType type)
+{
+	FrustumValid = false;
+	Projection = type;
+}
 
 static MutexClass mutex;
 extern CriticalSectionClass assetMutex;
@@ -77,6 +85,18 @@ void W3DMouse::freePolygonAssets()
 }
 
 // FUNCTION: BFME2 0x00098F52 size=111 name=?releaseD3DCursorTextures@W3DMouse@@AAE_NW4MouseCursor@@@Z evidence=N:ledger tier=B hypothesis:K
+bool W3DMouse::releaseD3DCursorTextures(::MouseCursor cursor)
+{
+	if (cursor == NONE || !cursorTextures[cursor][0].Has_Factory())
+		return true;
+
+	for (int i = 0; i < MAX_2D_CURSOR_ANIM_FRAMES; i++)
+	{
+		m_currentD3DSurface[i] = SurfaceClass();
+		cursorTextures[cursor][i].clear();
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00098FC1 size=48 name=?initD3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DMouse::initD3DAssets()
@@ -176,6 +196,70 @@ void W3DMouse::initPolygonAssets()
 // FUNCTION: BFME2 0x000999CE size=417 name=?loadD3DCursorTextures@W3DMouse@@AAE_NW4MouseCursor@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00099B6F size=605 name=?initW3DAssets@W3DMouse@@AAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DMouse::initW3DAssets()
+{
+	CriticalSectionClass::LockClass lock(assetMutex);
+
+	if (isThread)
+		return;
+
+	if (cursorModels[1] == NULL)
+	{
+		for (Int i = 1; i < NUM_MOUSE_CURSORS; i++)
+		{
+			if (!m_cursorInfo[i].W3DModelName.isEmpty())
+			{
+				if (m_orthoCamera)
+				{
+					RenderObjRecolor recolor;
+					recolor.m_enabled = 0;
+					recolor.m_reserved = 0;
+					recolor.m_color = 0;
+					recolor.m_unused0 = 0;
+					recolor.m_unused1 = 0;
+					cursorModels[i] = Create_Render_Obj(m_cursorInfo[i].W3DModelName.str(), m_cursorInfo[i].W3DScale * m_orthoZoom, recolor);
+				}
+				else
+				{
+					RenderObjRecolor recolor;
+					recolor.m_enabled = 0;
+					recolor.m_reserved = 0;
+					recolor.m_color = 0;
+					recolor.m_unused0 = 0;
+					recolor.m_unused1 = 0;
+					cursorModels[i] = Create_Render_Obj(m_cursorInfo[i].W3DModelName.str(), m_cursorInfo[i].W3DScale, recolor);
+				}
+				if (cursorModels[i])
+				{
+					cursorModels[i]->Set_Position(Vector3(0.0f, 0.0f, -1.0f));
+				}
+			}
+		}
+	}
+	if (cursorAnims[1] == NULL)
+	{
+		for (Int i = 1; i < NUM_MOUSE_CURSORS; i++)
+		{
+			if (!m_cursorInfo[i].W3DAnimName.isEmpty())
+			{
+				cursorAnims[i] = AnimationAsset::GetAnim(m_cursorInfo[i].W3DAnimName.str());
+				if (cursorAnims[i] && cursorModels[i])
+				{
+					cursorModels[i]->Set_Animation(cursorAnims[i], 0, (m_cursorInfo[i].loop) ? RenderObjClass::ANIM_MODE_LOOP : RenderObjClass::ANIM_MODE_ONCE);
+				}
+			}
+		}
+	}
+
+	m_camera = new CameraClass();
+	m_camera->Set_Position(Vector3(0, 1, 1));
+	Vector2 viewMin(-1, -1);
+	Vector2 viewMax(+1, +1);
+	m_camera->Set_View_Plane(viewMin, viewMax);
+	m_camera->Set_Clip_Planes(0.995f, 20.0f);
+	if (m_orthoCamera)
+		m_camera->Set_Projection_Type(CameraClass::ORTHO);
+}
 
 // FUNCTION: BFME2 0x00099DCC size=638 name=?setCursor@W3DMouse@@UAEXW4MouseCursor@Mouse@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -19,6 +19,7 @@ public:
     void friend_setName(AsciiString name);
     static const FieldParse m_terrainTypeFieldParseTable[];
     const FieldParse *getFieldParse() const { return m_terrainTypeFieldParseTable; }
+    AsciiString getTexture() const;
     // The normal-map texture paired with this type's texture.
     AsciiString getNrmTexture() const;
 private:

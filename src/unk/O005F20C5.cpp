@@ -6,6 +6,7 @@
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "Rva005F20C5.h"
+#include "Common/GameMemory.h"
 
 // FUNCTION: BFME2 0x005F20C5 size=45 name=?erase@Rva005F20C5@@QAEXPAURva005F20C5Node@@@Z evidence=?:placeholder tier=B hypothesis:K
 void Rva005F20C5::erase(Rva005F20C5Node *node)
@@ -14,7 +15,7 @@ void Rva005F20C5::erase(Rva005F20C5Node *node)
     {
         erase(node->right);
         Rva005F20C5Node *next = node->left;
-        operator delete(node);
+        freeBlock(node);
         node = next;
     }
 }

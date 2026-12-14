@@ -105,7 +105,7 @@ public:
 
 protected:
 	virtual void loadPostProcess() {}
-	virtual const char *GetSnapshotName() const { return "InvisibilityManager"; }
+	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
 private:

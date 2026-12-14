@@ -369,6 +369,8 @@ protected:
 // SIZE 0x60
 typedef char LANAPISize[(sizeof(LANAPI) == 0x60) ? 1 : -1];
 
+Bool ParseGameOptionsString(LANGameInfo *game, AsciiString options, const void *data, Int length);
+
 UnsignedInt ResolveIP(AsciiString host);							// 0x00581339 (the map has no better name)
 
 extern LANAPI *TheLAN;																	// VA 0x00DFE958
