@@ -120,6 +120,24 @@ void AptMpGameSetup::rva0043DC0F()
 }
 
 // FUNCTION: BFME2 0x0043DC40 size=53 name=?rva0043DC40@AptMpGameSetup@@QAEXH@Z evidence=?:placeholder tier=A
+void AptMpGameSetup::rva0043DC40(int key)
+{
+	// Choosing the active sort again flips it to its reversed key; switching away keeps the old key as the
+	// secondary order unless it was only the reverse of the new one.
+	int previous = m_sortKey;
+	int reversed = key + 1;
+	if (previous == key)
+		m_sortKey = reversed;
+	else if (previous == reversed)
+		m_sortKey = key;
+	else
+	{
+		m_sortKey = key;
+		m_prevSortKey = previous;
+	}
+	m_flag2BC = true;
+}
+
 // FUNCTION: BFME2 0x0043DC75 size=10 name=?OnSortName@AptMpGameSetup@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptMpGameSetup::OnSortName(const char *)
 {
