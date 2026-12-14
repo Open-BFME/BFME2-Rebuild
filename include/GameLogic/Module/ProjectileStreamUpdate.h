@@ -40,6 +40,7 @@ public:
 	void addProjectile(ObjectID sourceID, ObjectID newID, ObjectID victimID, const Coord3D *victimPos);
 	virtual UpdateSleepTime update();
 	void getAllPoints(Vector3 *points, Int *count);
+	void setPosition(const Coord3D *newPosition);	// 0x0033EF86; ProjectileNugget::doEffectObject 0x00509814 calls it on the module found by name
 
 protected:
 	void cullFrontOfList();

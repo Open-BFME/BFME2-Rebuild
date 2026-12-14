@@ -68,6 +68,11 @@ void ProjectileStreamUpdate::addProjectile(ObjectID sourceID, ObjectID newID, Ob
 }
 
 // FUNCTION: BFME2 0x0033EF86 size=8 name=?rva0033EF86@Rva0033EEC9@@QAEXPBUCoord3D@@@Z evidence=?:placeholder
+void ProjectileStreamUpdate::setPosition(const Coord3D *newPosition)
+{
+	Object *me = getObject();
+	me->setPosition(newPosition);
+}
 
 // FUNCTION: BFME2 0x0033EF8E size=137 name=?xfer@ProjectileStreamUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
 void ProjectileStreamUpdate::xfer(Xfer *xfer)

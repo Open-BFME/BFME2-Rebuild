@@ -480,6 +480,29 @@ DX8FVFCategoryContainer::~DX8FVFCategoryContainer()
 }
 
 // FUNCTION: BFME2 0x001450E0 size=419 name=?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVBfmeHandleCX@@IIPAV2@@Z evidence=N:ledger tier=A
+DX8TextureCategoryClass *DX8FVFCategoryContainer::Find_Matching_Texture_Category(
+	const TextureAsset &texture, unsigned int pass, unsigned int stage, DX8TextureCategoryClass *ref_category)
+{
+	MultiListIterator<DX8TextureCategoryClass> dest_it(&TextureCategoryList[pass]);
+	while (!dest_it.Is_Done()) {
+		if (dest_it.Peek_Obj()->Get_Texture(stage) == texture) {
+			DX8TextureCategoryClass *dest_tex_category = dest_it.Peek_Obj();
+			bool all_textures_same = true;
+			for (unsigned int s = 0; s < 2; ++s) {
+				if (stage != s) {
+					all_textures_same = all_textures_same &&
+						dest_tex_category->Get_Texture(s) == ref_category->Get_Texture(s);
+				}
+			}
+			if (all_textures_same &&
+				Equal_Material(dest_tex_category->Peek_Material(), ref_category->Peek_Material()) &&
+				dest_tex_category->Get_Shader_Bits() == ref_category->Get_Shader_Bits())
+				return dest_tex_category;
+		}
+		dest_it.Next();
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00145290 size=387 name=?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@PAVVertexMaterialClass@@IPAV2@@Z evidence=N:ledger tier=A
 

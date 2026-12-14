@@ -35,6 +35,7 @@ public:
 
 protected:
 	const WeaponModeSpecialPowerUpdateModuleData *getWeaponModeData() const { return static_cast<const WeaponModeSpecialPowerUpdateModuleData *>(getModuleData()); }
+	virtual const char *GetSnapshotName() const;								// slot 2, 0x00494AD9
 	virtual void xfer(Xfer *xfer);												// 0x00494BBA
 
 	Bool m_active;		// +0x38: the constructor 0x00494B38 clears it, xfer 0x00494BBA transfers it

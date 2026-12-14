@@ -4,10 +4,10 @@ from pathlib import Path
 import re
 import sys
 
-from state_snapshot import MAX_PLAN_BYTES, MAX_SHARD_BYTES, assemble, authoritative_units, canonical, digest, load, make_plan, validate_plan
-from state_compact import compact
+from state_snapshot import MAX_PLAN_BYTES, MAX_SHARD_BYTES, assemble, authoritative_units, canonical, compact, digest, load, make_plan, validate_plan
 
 sys.path.append(str(Path(__file__).resolve().parent.parent / "managed-check"))
+sys.path.append(str(Path(__file__).resolve().parent.parent / "managed-nt2"))
 from common import HEX40, PIN, REPO, REPO_ID, read
 from gitrepo import Git
 from state_evidence import LIMIT, cached_pairs, header

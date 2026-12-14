@@ -280,7 +280,7 @@ void Mouse::drawCursorText()
 const char *Mouse::getCursorName(int index) const
 {
 	if (index < 0 || index >= NUM_MOUSE_CURSORS)
-		return "";
+		return "???";
 	return s_mouseCursorNames[index];
 }
 

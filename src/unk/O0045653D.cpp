@@ -10,4 +10,6 @@
 void (Bridge::*BridgeSetBridgeObjectID)(ObjectID) = &Bridge::setBridgeObjectID;
 
 // FUNCTION: BFME2 0x00456547 size=15 name=?setTowerObjectID@Bridge@@QAEXW4ObjectID@@W4BridgeTowerType@@@Z evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (Bridge::*BridgeSetTowerObjectID)(ObjectID, BridgeTowerType) = &Bridge::setTowerObjectID;
 

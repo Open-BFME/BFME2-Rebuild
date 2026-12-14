@@ -1,11 +1,5 @@
 name: Nightly build and compare
 
-# Every night: compile and judge every source file of main with the sealed compiler and publish the result.
-# The game run (link the hybrid image, play it, compare it with the original) happens in a separate private
-# repository on a separate private machine image; nothing in this repository starts it or names its image.
-# The second schedule reads that run's result (one read-only token) and publishes it here.
-# Why, and how to read the result: ci/nightly/README.md.
-
 on:
   schedule:
     - cron: '47 16 * * *'
@@ -25,7 +19,6 @@ concurrency:
 
 env:
   SHARDS: '32'
-  # Which sealed compiler runner compiles nightly; it selects the image pin in ci/managed-check/common.py.
   BFME_PR_RUNNER: '${{ vars.BFME_PR_RUNNER || '''' }}'
 
 jobs:
@@ -34,7 +27,6 @@ jobs:
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
       github.event.schedule != '47 19 * * *' && !inputs.fold_game_result
     name: Compile shard ${{ matrix.shard }}
-    # The same sealed compiler runner the pull request checks use (vars.BFME_PR_RUNNER); Boat when unset.
     runs-on: '${{ vars.BFME_PR_RUNNER || ''boat-small/from=bfme2-compiler-v1'' }}'
     timeout-minutes: 40
     permissions:
@@ -49,42 +41,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 240)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out main
@@ -97,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          for d in ci/managed-check ci/managed-nt2; do
+          for d in ci/managed-check ci/managed-nt2 tools/judge; do
             if ! out=$(cd "$d" && sha256sum -c --quiet bundle.sha256 2>&1); then
               echo "::error::expected every file in $d to match its bundle.sha256; found: $out"; exit 1
             fi
@@ -105,12 +67,30 @@ jobs:
           if ! out=$(cd ci/nightly && sha256sum -c --quiet files.sha256 2>&1); then
             echo "::error::expected every file in ci/nightly to match files.sha256; found: $out"; exit 1
           fi
-          got=$(printf '%s\n' '?f@X@@QAEHXZ' | ci/managed-nt2/engine/gen/bin/demangle)
+          got=$(printf '%s\n' '?f@X@@QAEHXZ' | tools/judge/bin/demangle)
           if [ "$got" != 'public: int __thiscall X::f(void)' ]; then
             echo "::error::expected the demangler to print 'public: int __thiscall X::f(void)'; found '$got'"; exit 1
           fi
           cd /opt/boat-compiler
-          if ! out=$(sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256 2>&1); then
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            err_log=$(mktemp "$RUNNER_TEMP/sha256-err.XXXXXX")
+            sha256sum -c --quiet input.sha256 2>>"$err_log" & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet 2>>"$err_log" & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet 2>>"$err_log" & p3=$!
+            rc=0
+            wait "$p1" || rc=$?
+            wait "$p2" || rc=$?
+            wait "$p3" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              out=$(cat "$err_log" || true)
+              rm -f "$err_log"
+              echo "::error::expected the compiler image files to match their manifests; found: $out"; exit 1
+            fi
+            rm -f "$err_log"
+          elif ! out=$(sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256 2>&1); then
             echo "::error::expected the compiler image files to match their manifests; found: $out"; exit 1
           fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
@@ -118,9 +98,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/nightly/compile_main.py --self-check
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/nightly/compile_main.py --self-check
       - name: Compile and judge this shard
         shell: bash
         env:
@@ -129,9 +107,7 @@ jobs:
           set -euo pipefail
           test -z "${GITHUB_TOKEN:-}"
           if ! [[ "$SHARD" =~ ^[0-9]+$ ]] || (( SHARD < 0 || SHARD >= SHARDS )); then echo "::error::expected a shard number 0 to $((SHARDS - 1)); found '$SHARD'"; exit 1; fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS=1 \
-            python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS=1 python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
       - name: Save this shard's objects and verdicts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -176,14 +152,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" \
-            --prefix nightly-shard-summary- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" --prefix nightly-shard-summary- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
       - name: Read the result already published (kept on the card if this run measures nothing)
         shell: bash
         run: |
           set -uo pipefail
-          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly \
-             && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
+          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly  && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
             echo "Read the published latest.json."
           else
             echo "No published latest.json yet; nothing to keep if this run measures nothing."
@@ -199,28 +173,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/objects-raw" --dst "$RUNNER_TEMP/objects" \
-            --prefix nightly-shard- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/objects-raw" --dst "$RUNNER_TEMP/objects" --prefix nightly-shard- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
       - name: Measure linking
         shell: bash
         run: |
           set -uo pipefail
           mkdir -p "$RUNNER_TEMP/result"
-          if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects" \
-               --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json" \
-               --map config/map.json --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
+          if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects"    --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json"    --revision "$GITHUB_SHA" --check-source-set --map config/map.json    --sidecar "$RUNNER_TEMP/link-providers.jsonl.gz" --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
             echo "::warning::expected a linking figure from this run's objects; found none, so linking stays unmeasured tonight"
             rm -f "$RUNNER_TEMP/link.json" "$RUNNER_TEMP/result/link-missing.tsv"
           fi
+      - name: Retain the provider inventory for comparing revisions
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nightly-link-providers-a${{ github.run_attempt }}
+          path: '${{ runner.temp }}/link-providers.jsonl.gz'
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Read this run's job times
         shell: bash
         env:
           GH_TOKEN: '${{ github.token }}'
         run: |
           set -uo pipefail
-          if ! curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
-               "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-               -o "$RUNNER_TEMP/jobs.json"; then
+          if ! curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json'    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"    -o "$RUNNER_TEMP/jobs.json"; then
             echo "expected the run's job list from the GitHub API; found none, so timings are left out"
             rm -f "$RUNNER_TEMP/jobs.json"
           fi
@@ -231,10 +208,7 @@ jobs:
           HEADLINE: "${{ vars.BFME_LINKING_HEADLINE == 'program' && 'program' || 'referenced' }}"
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" \
-            --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" \
-            --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" \
-            --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" > /dev/null
+          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" > /dev/null
           cat "$RUNNER_TEMP/result/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Save nightly.json
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -305,15 +279,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" \
-            --prefix nightly-shard-summary- --max-attempt "${{ steps.fold.outputs.attempt }}" --expected "$SHARDS"
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" --prefix nightly-shard-summary- --max-attempt "${{ steps.fold.outputs.attempt }}" --expected "$SHARDS"
       - name: Read the result the compile run published (its linking figure is kept for the same commit)
         if: steps.fold.outputs.fresh == 'true'
         shell: bash
         run: |
           set -uo pipefail
-          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly \
-             && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
+          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly  && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
             echo "Read the published latest.json."
           else
             echo "::warning::expected the nightly branch's latest.json; found none, so linking is not carried over"

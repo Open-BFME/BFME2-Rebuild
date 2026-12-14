@@ -15,6 +15,7 @@
 #include "Common/Coord3D.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
+#include "GameLogic/Map/WaterArea.h"
 #include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/Matrix3D.h"
@@ -403,6 +404,29 @@ Coord3D TerrainLogic::findFarthestEdgePoint(const Coord3D *farthestFrom) const
 }
 
 // FUNCTION: BFME2 0x0027D77D size=152 name=?Rva0027D77D@W3DTerrainLogic@@UAE_NMMPAM0PA_N@Z evidence=?:placeholder tier=A
+Bool TerrainLogic::isUnderwater(Real x, Real y, Real *waterZ, Real *terrainZ, Bool *isRiver)
+{
+	// get the water handle at this location
+	Real terrainHeight = getGroundHeight(x, y);
+	const WaterHandle *waterHandle = getWaterHandle(x, y, terrainHeight);
+
+	// if no water here, no height, no nuttin
+	if (waterHandle == NULL)
+		return FALSE;
+
+	Real wZ = getWaterHeight(waterHandle);
+
+	// fill out the optional answers
+	if (waterZ)
+		*waterZ = wZ;
+	if (terrainZ)
+		*terrainZ = terrainHeight;
+	if (isRiver)
+		*isRiver = waterHandle->isRiver();
+
+	// see if the terrain height here is below the water
+	return terrainHeight < wZ;
+}
 
 // FUNCTION: BFME2 0x0027D815 size=70 name=?Rva0027D815@W3DTerrainLogic@@UAEMMM@Z evidence=?:placeholder tier=A
 Real TerrainLogic::getWaterDepth(Real x, Real y)
@@ -500,6 +524,19 @@ bool W3DTerrainLogic::rva0027DA6A(const float *pos, float *color)
 
 
 // FUNCTION: BFME2 0x0027DC65 size=141 name=?Rva0027DC65Check@@YA_NPAM@Z evidence=?:placeholder tier=A
+// Moves a position outside the map to the nearest point on its edge; true when the position is not underwater.
+Bool constrainToMapLand(Coord3D *pos)
+{
+	if (TheTerrainLogic)
+	{
+		Region3D extent;
+		TheTerrainLogic->activeBoundaryExtent(&extent);
+		if (!extent.isInRegionNoZ(pos))
+			*pos = TheTerrainLogic->findClosestEdgePoint(pos);
+		return !TheTerrainLogic->isUnderwater(pos->x, pos->y, NULL, NULL, NULL);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0027DCF2 size=683 name=?rva0027DCF2@Rva0027DCF2@@QAEXPAVCoord3D@@MPAVRva0027D244@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

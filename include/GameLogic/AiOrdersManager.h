@@ -27,6 +27,9 @@ public:
 	void rva0035519E(Int objectID);
 	void rva003551EA(Int objectID) const;			// (Player::rva002AABBC 0x002AABBC calls it for every object of the current selection)
 
+protected:
+	virtual const char *GetSnapshotName() const;
+
 private:
 	typedef _STL::hash_map<Int, GroupOrder *, _STL::hash<Int>, _STL::equal_to<Int> > OrderMap;
 

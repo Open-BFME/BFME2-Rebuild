@@ -20,6 +20,7 @@
 #include "WW3D2/SurfaceClassInline.h"
 #include "WW3D2/Render2DClass.h"
 #include "WWMath/Vector3.h"
+#include "WWLib/WordVector.h"
 #include "WW3D2/FontCharsClassGdiState.h"
 #include <math.h>
 
@@ -228,6 +229,13 @@ void Render2DSentenceClass::Reset_Sentence_Data()
 }
 
 // FUNCTION: BFME2 0x00154F70 size=86 name=?Release_Pending_Surfaces@Render2DSentenceClass@@AAEXXZ evidence=N:ledger tier=A
+void Render2DSentenceClass::Release_Pending_Surfaces()
+{
+	for (int i = 0; i < m_pendingSurfaces.Count(); ++i)
+		m_pendingSurfaces[i].Surface.Release();
+	if (m_pendingSurfaces.Count() > 0)
+		m_pendingSurfaces.Delete_All();
+}
 
 // FUNCTION: BFME2 0x00154FD0 size=496 name=?rva00154FD0@Rva00154FD0@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -481,6 +489,10 @@ FontCharsClass::FontCharsClass() :
 }
 
 // FUNCTION: BFME2 0x00157E50 size=15 name=?resize@BfmeWordVec@@QAEXI@Z evidence=N:ledger tier=B hypothesis:K
+void BfmeWordVec::resize(unsigned n)
+{
+	resize(n, 0);
+}
 
 // FUNCTION: BFME2 0x00157FF0 size=1323 name=?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z evidence=N:ledger tier=B hypothesis:K
 

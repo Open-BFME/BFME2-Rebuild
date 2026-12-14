@@ -111,6 +111,9 @@ public:
 	void CallArmyReinforcementIntoBattleByID(Int id);
 	Int GetArmyIDOfFirstWalkOnArmy();	// the living-world army ID of the first walk-on army summary
 
+protected:
+	virtual const char *GetSnapshotName() const;	// slot 2, 0x0040DBA3
+
 private:
 	ArmySummary *findArmySummary(Int id);	// the summary held by the living-world army with this ID
 

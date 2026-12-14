@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from reporting import SYMBOL
-from wide_plan import encoded, identity, join, plan
+from wide_plan import encoded, identity, plan
 
 SIDES = {"base": "parent", "head": "candidate"}
 SHA = re.compile(r"[a-f0-9]{64}\Z")
@@ -109,40 +109,6 @@ def check_native(outcome):
     addresses = [int(row["rva"], 16) for row in outcome["rows"]]
     if len(addresses) != len(set(addresses)):
         raise ValueError("The native comparison repeated a row.")
-
-
-def join_native(document, artifacts, *, expected, read_object, validate_dependencies):
-    """Aggregate only the trusted comparison jobs for this exact Actions run."""
-    if identity(document) != expected:
-        raise ValueError("The managed matrix plan has changed.")
-    by_side = {side: {} for side in SIDES}
-    from_side = {value: key for key, value in SIDES.items()}
-    compiler = []
-    for artifact in artifacts:
-        if (set(artifact) != {"schema", "managed_plan_sha256", "compiler_receipt", "native"}
-                or artifact["schema"] != 1 or artifact["managed_plan_sha256"] != expected):
-            raise ValueError("A comparison is not bound to the active managed matrix.")
-        receipt = artifact["compiler_receipt"]
-        compiler.append(receipt)
-        permitted = {(row["side"], row["tu"]): row["status"] for row in receipt["results"]}
-        for row in artifact["native"]:
-            if set(row) != {"side", "tu", "outcome"}:
-                raise ValueError("A matrix comparison has unexpected fields.")
-            side, tu, outcome = row["side"], row["tu"], row["outcome"]
-            if (side, tu) not in permitted or tu in by_side[from_side[side]]:
-                raise ValueError("Unexpected or duplicate managed comparison.")
-            compile_status = permitted.pop((side, tu))
-            check_native(outcome)
-            if compile_status == "error" and not outcome.get("error"):
-                raise ValueError("A failed compile has a successful comparison.")
-            by_side[from_side[side]][tu] = outcome
-        if permitted:
-            raise ValueError("A matrix comparison omitted requested compile outcomes.")
-    join(document["partition"], compiler, read_object=read_object, validate_dependencies=validate_dependencies)
-    for input_side, side in SIDES.items():
-        if set(by_side[input_side]) != set(document["instructions"][side]):
-            raise ValueError("A managed comparison is incomplete.")
-    return by_side
 
 
 def read_document(path):

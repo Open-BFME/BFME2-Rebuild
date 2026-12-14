@@ -7,9 +7,9 @@ decision.
 
 All of these hold for the pull request's current head, checked against current `main`:
 
-1. Every required check passed on current `main`: **BFME II / source rules** (G1–G8),
-   **BFME II / Boat** (Visual C++ 7.1 match comparison; zero regressions), and **BFME II / Landing**
-   (**BFME II / Inline virtual** pending can land; a fresh failure blocks).
+1. Every required check passed on current `main`: **BFME II / source rules** (G1–G8) and
+   **BFME II / Boat** (Visual C++ 7.1 match comparison; zero regressions), then GitHub's Merge Queue
+   enqueues and squash-merges the PR (**BFME II / Inline virtual** pending can land; a fresh failure blocks).
 2. Every changed path is under `src/` or `include/`; nothing under `config/`, `expected/`,
    `baseline/`, `reference/`, `tools/`, `ci/`, `.github/`, `docs/`, or a root file changes.
 3. For source-only pull requests (`src/` only): eligible scope (1–8 files, at most 8 affected

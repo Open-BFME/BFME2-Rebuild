@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 
 SCHEMA = "bfme2-nightly/1"
@@ -71,6 +72,27 @@ def machine_time(jobs):
             "runner_minutes": per_stage, "jobs": len(jobs)}
 
 
+def resolution_counts(data, needed, missing):
+    """Keep only checked numeric evidence. Multiple COMDAT candidates never prove LINK selection."""
+    direct = ("strong", "comdat", "common", "library")
+    statuses = direct + ("missing", "multiply_defined", "ambiguous", "alias", "weak_default")
+    counts = data.get("by_status") if isinstance(data, dict) else None
+    if (not isinstance(counts, dict) or set(counts) != set(statuses)
+            or any(type(n) is not int or n < 0 for n in counts.values())
+            or counts["missing"] != missing or sum(counts.values()) != needed):
+        return None
+    total = sum(counts[k] for k in direct)
+    if type(data.get("resolved")) is not int or data["resolved"] != total or data.get("pair") != [total, needed]:
+        return None
+    out = {"by_status": counts, "resolved": total, "pair": [total, needed]}
+    for key in ("selection_not_asserted", "object_shadows_library"):
+        value = data.get(key)
+        if type(value) is not int or not 0 <= value <= needed - missing:
+            return None
+        out[key] = value
+    return out
+
+
 def read_link(path):
     """The link census of this run, or None when it is absent or not in the expected form."""
     try:
@@ -83,10 +105,25 @@ def read_link(path):
     if not all(type(v) is int and v >= 0 for v in keep.values()) or keep["needed"] <= 0 \
             or keep["provided"] + keep["missing"] != keep["needed"]:
         return None
+    if "revision" in d:
+        if not isinstance(d["revision"], str) or not re.fullmatch("[0-9a-f]{40}", d["revision"]):
+            return None
+        keep["revision"] = d["revision"]
+        resolution = resolution_counts(d.get("resolution"), keep["needed"], keep["missing"])
+        if resolution:
+            keep["resolution"] = resolution
+        names = d.get("names_sha256")
+        if isinstance(names, str) and re.fullmatch("[0-9a-f]{64}", names):
+            keep["names_sha256"] = names
+        side = d.get("sidecar")
+        keys = ("header_sha256", "records_sha256", "object_set_sha256")
+        if (isinstance(side, dict) and side.get("schema") == "bfme2-link-sidecar/1"
+                and all(isinstance(side.get(k), str) and re.fullmatch("[0-9a-f]{64}", side[k]) for k in keys)):
+            keep["sidecar"] = {k: side[k] for k in ("schema", *keys)}
     by_kind = d.get("missing_by_kind")
     keep["missing_by_kind"] = {str(k): v for k, v in by_kind.items() if type(v) is int} if isinstance(by_kind, dict) else {}
     dup = d.get("duplicate_names")
-    keep["duplicate_names"] = [str(x) for x in dup][:50] if isinstance(dup, list) else []
+    keep["duplicate_names"] = [str(x) for x in dup[:2000]] if isinstance(dup, list) else []
     prog = d.get("program_functions")
     if isinstance(prog, list) and len(prog) == 2 and all(type(v) is int and v >= 0 for v in prog) \
             and prog[1] > 0 and prog[0] <= prog[1]:
@@ -225,6 +262,8 @@ def build(compile_info, stage2, meta):
     ctl = (tests.get("control") or {}).get("status")
     ci = compile_info or {}
     link = check_link(meta.get("link"), compile_info)
+    if link and "revision" in link and link["revision"] != meta["sha"]:
+        link = {"refused": "the compiled objects belong to a different commit"}
     compiled = f"{ci.get('compiled', 0)} of {ci.get('files', 0)} files compile, {ci.get('fully_matching', 0)} match completely"
     if result == "partial" and live:
         headline = (f"links and checks: {(s2.get('plan') or {}).get('files')} rebuilt files, 0 unresolved, "
@@ -314,6 +353,13 @@ def summary(n):
         prog = lc.get("program_functions")
         L.append(f"| Linking | {lc['provided']:,} of {lc['needed']:,} names our written code refers to are provided "
                  f"({100 * lc['provided'] / lc['needed']:.1f}%); {lc['missing']:,} missing, {lc['duplicates']:,} defined twice |")
+        if "resolution" in lc:
+            r = lc["resolution"]
+            counts = r["by_status"]
+            L.append(f"| Static providers | {r['resolved']:,} of {lc['needed']:,} names have direct candidates with "
+                     f"consistent metadata. {counts['multiply_defined']:,} have conflicting definitions and "
+                     f"{counts['ambiguous']:,} are ambiguous. {r['selection_not_asserted']:,} have multiple "
+                     "candidates. Actual linker selection remains untested here. |")
         if prog:
             L.append(f"| Whole program | {prog[0]:,} of {prog[1]:,} functions of the original program are defined "
                      f"({100 * prog[0] / prog[1]:.1f}%) |")

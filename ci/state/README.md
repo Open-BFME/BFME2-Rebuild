@@ -11,7 +11,7 @@ measurements and checks them.
 | `publish.py` | `state-publish.yml` | checks the measurement against the commit's list of source files and writes one commit to `state` |
 | `layout.py` | both | the per-file format (see `STATE-BRANCH.md`), split and join |
 | `store.py` | both | plain Git access to the `state` branch |
-| `parity.py` | `state-parity.yml` | weekly: a full recompute must equal the published state byte for byte |
+| `publish.py` | `state-publish.yml` | weekly: a full recompute must equal the published state byte for byte |
 | `tests/` | anyone | offline tests: `python3 -B -m unittest discover -s ci/state/tests -v` |
 
 Switch: repository variable `BFME_STATE_BRANCH_ENABLED=yes` (publication); the weekly check also

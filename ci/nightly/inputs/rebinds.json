@@ -1,0 +1,6 @@
+{
+ "?muxDataProcessUpgradeRemoval@UpgradeMuxData@@QBEXPAVObject@@@Z": {
+  "to": "?performUpgradeFX@UpgradeMuxData@@QBEXPAVObject@@@Z",
+  "why": "58Z: retail UpgradeModule::processUpgradeRemoval (0x460AD3)+0xE calls 0x47A69C, the 3-byte fold whose accepted names in the map include muxDataProcessUpgradeRemoval; the base thing^module.obj defines that name with an unrowed body (not retail's) that calls UpgradeCenter::findUpgrade: :nameToKey under it. The base's own callers name the fold performUpgradeFX."
+ }
+}

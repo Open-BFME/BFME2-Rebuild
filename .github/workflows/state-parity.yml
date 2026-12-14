@@ -3,7 +3,7 @@ name: Check main state against a fresh measurement
 # Every night, measure a rotating sample of about 32 source files of the main commit the
 # `state` branch describes, with nothing carried over, and require each result to equal the
 # published record (one compiler runner; every file is covered once in 102 nights). Started
-# by hand with `full`, measure every source file (about 104 compiler runners) and require the
+# by hand with `full`, measure every source file (about 51 compiler runners) and require the
 # whole result to equal the published state byte for byte. Any difference opens the alarm
 # issue "Incremental state differs from a full recompute". Uses the same tools as every push
 # (ci/managed-state/). Only the measuring job needs the compiler image.
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: 'Measure every source file (about 104 compiler runners) instead of the nightly sample'
+        description: 'Measure every source file (about 51 compiler runners) instead of the nightly sample'
         type: boolean
         default: false
 
@@ -82,6 +82,7 @@ jobs:
           TARGET: '${{ steps.target.outputs.sha }}'
           FULL: '${{ inputs.full }}'
           STATE_BUDGET: '${{ vars.BFME_STATE_BUDGET_JOBS }}'
+          STATE_SEED_BUDGET: '${{ vars.BFME_STATE_SEED_BUDGET_JOBS || ''64'' }}'
         run: |
           set -euo pipefail
           (cd ci/managed-state && sha256sum -c --quiet bundle.sha256)
@@ -89,7 +90,11 @@ jobs:
           mkdir "$RUNNER_TEMP/state-plan"
           if [ "$FULL" = "true" ]; then
             echo "mode=full" >> "$GITHUB_OUTPUT"
-            GITHUB_SHA="$TARGET" python3 -B ci/managed-state/state_workflow.py plan "$RUNNER_TEMP/state-plan/state-plan.json"
+            BFME_STATE_SEED=true GITHUB_SHA="$TARGET" python3 -B ci/managed-state/state_workflow.py plan "$RUNNER_TEMP/state-plan/state-plan.json"
+            if [ ! -f "$RUNNER_TEMP/state-plan/state-plan.json" ]; then
+              echo "::error::expected full parity state plan, found none"
+              exit 1
+            fi
           else
             echo "mode=sample" >> "$GITHUB_OUTPUT"
             python3 -B ../tools-main/ci/state/parity.py sample-plan --checkout . --main "$TARGET" \
@@ -120,42 +125,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 240)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -173,8 +148,23 @@ jobs:
           (cd ci/managed-state && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
           cd /opt/boat-compiler
-          sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            sha256sum -c --quiet input.sha256 & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
+            rc=0
+            wait "$p1" || rc=$?
+            wait "$p2" || rc=$?
+            wait "$p3" || rc=$?
+            [ "$rc" -eq 0 ]
+          else
+            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
+          fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Measure the assigned source files
         shell: bash

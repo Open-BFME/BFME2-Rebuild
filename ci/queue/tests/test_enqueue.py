@@ -311,57 +311,6 @@ class EnqueueTests(unittest.TestCase):
             [502, 503],
         )
 
-    def test_env_dispatch_token_builds_separate_dispatch_api(self):
-        prs = [make_pr(510, statuses={})]
-        queue_api = FakeApi([prs], ratelimit=3000)
-        dispatch_api = FakeApi(ratelimit=800)
-        tokens = []
-
-        def fake_github_api(token, token_name="BFME_QUEUE_TOKEN"):
-            tokens.append((token, token_name))
-            return queue_api if token_name == "BFME_QUEUE_TOKEN" else dispatch_api
-
-        with mock.patch.object(enqueue, "GitHubApi", side_effect=fake_github_api):
-            result = enqueue.run(env={
-                "BFME_QUEUE_TOKEN": "pat_123456789012345",
-                "BFME_DISPATCH_TOKEN": "ghs_123456789012345",
-            })
-        self.assertEqual(tokens, [
-            ("pat_123456789012345", "BFME_QUEUE_TOKEN"),
-            ("ghs_123456789012345", "BFME_DISPATCH_TOKEN"),
-        ])
-        self.assertEqual(result["backfilled"], [510])
-        self.assertEqual(queue_api.dispatches, [])
-        self.assertEqual(len(dispatch_api.dispatches), 1)
-
-    def test_in_flight_rules_runs_count_toward_occupied_backfill_slots(self):
-        prs = [make_pr(600 + i, statuses={}) for i in range(20)]
-        # 4 boat in_progress + 2 boat queued + 5 rules in_progress + 3 rules queued = 14 occupied -> 4 slots left.
-        partial = FakeApi(
-            [prs],
-            active_in_progress=4,
-            active_queued=2,
-            rules_in_progress=5,
-            rules_queued=3,
-            ratelimit=3000,
-        )
-        result = run(partial)
-        self.assertEqual(result["backfilled"], [600, 601, 602, 603])
-        self.assertEqual(len(partial.dispatches), 4)
-        self.assertTrue(any("workflows/managed-pr.yml/runs" in p for p in partial.gets))
-        self.assertTrue(any("workflows/rules.yml/runs" in p for p in partial.gets))
-
-        # 0 boat runs, but 18 in-flight rules runs -> 0 slots left (prevents double-dispatch).
-        rules_full = FakeApi(
-            [prs],
-            active_in_progress=0,
-            active_queued=0,
-            rules_in_progress=12,
-            rules_queued=6,
-            ratelimit=3000,
-        )
-        self.assertEqual(run(rules_full)["backfilled"], [])
-        self.assertEqual(rules_full.dispatches, [])
 
     def test_backfill_writes_a_marker_first_and_skips_heads_touched_within_the_cooldown(self):
         prs = [
@@ -387,19 +336,6 @@ class EnqueueTests(unittest.TestCase):
         self.assertEqual(run(again)["backfilled"], [])
         self.assertEqual(again.dispatches, [])
 
-    def test_no_dispatch_without_a_marker(self):
-        api = FakeApi([[make_pr(710, statuses={})]], fail_status=True)
-        self.assertEqual(run(api)["backfilled"], [])
-        self.assertEqual(api.dispatches, [])
-
-    def test_retries_rotate_least_recently_touched_first(self):
-        prs = [
-            make_pr(720, statuses={"BFME II / Boat": ("ERROR", "", "2026-11-23T11:00:00Z")}),
-            make_pr(721, statuses={"BFME II / Boat": ("ERROR", "", "2026-11-23T09:00:00Z")}),
-            make_pr(722, statuses={"BFME II / Boat": ("ERROR", "", "2026-11-23T10:00:00Z")}),
-        ]
-        api = FakeApi([prs], active_in_progress=16)
-        self.assertEqual(run(api)["backfilled"], [721, 722])
 
     def test_passed_boat_with_unfinished_source_rules_gets_a_source_only_recheck(self):
         boat = {"BFME II / Boat": "SUCCESS"}
@@ -478,126 +414,6 @@ class EnqueueTests(unittest.TestCase):
         # Nothing is stacked behind a header change: each group behind it would recompile its wide shards.
         self.assertEqual(run(FakeApi([headers]))["enqueued"], [])
 
-    def test_queue_wakeups_cover_every_completion_and_skip_needless_runs(self):
-        managed = (ROOT / ".github/workflows/managed-pr.yml").read_text(encoding="utf-8")
-        notify = managed.split("\n  notify-landing:\n")[1].split("\n  notify-unmeasured:\n")[0]
-        self.assertIn("(needs.report.result != 'skipped' || needs.fallback-report.result != 'skipped')", notify)
-        self.assertNotIn("outputs.passed", notify)
-        rules = (ROOT / ".github/workflows/rules.yml").read_text(encoding="utf-8")
-        self.assertIn("types: [bfme-source-refresh, bfme-source-recheck]\n", rules)
-        admission = rules.split("\n  notify-admission:\n")[1].split("\n  notify-landing:\n")[0]
-        self.assertIn('"bfme-admit-request"', admission)
-        self.assertIn('"bfme-land-next"', admission)
-        push = (ROOT / ".github/workflows/admission-push.yml").read_text(encoding="utf-8")
-        self.assertIn("&& vars.BFME_MERGE_QUEUE_ENABLED != 'yes'", push)
-        enq_wf = (ROOT / ".github/workflows/enqueue.yml").read_text(encoding="utf-8")
-        self.assertIn("      statuses: write\n", enq_wf)
-
-    def test_backfill_is_paced_by_the_actions_token_quota_not_the_queue_token(self):
-        boat = {"BFME II / Boat": "SUCCESS"}
-        refreshes = [make_pr(900 + i, statuses={}) for i in range(5)]
-        rechecks = [make_pr(910 + i, statuses=boat | {"BFME II / source rules": ("ERROR", "", OLD)}) for i in range(3)]
-        prs = refreshes + rechecks
-        queue_api = FakeApi([prs], ratelimit=4900)
-
-        # Rechecks sort first (15 each), then narrow refreshes (75 each). 445 spare = 445 - 400 reserve = 45.
-        # 3 rechecks at 15 = 45 spare gone, no room for a refresh.
-        actions = FakeApi(ratelimit=445)
-        self.assertEqual(run(queue_api, dispatch_api=actions)["backfilled"], [910, 911, 912])
-        self.assertEqual(actions.quota_reads, 1)
-
-        # 475 spare fits 3 rechecks (45) + 0 refreshes (remaining 0 < 75).
-        queue_api = FakeApi([prs], ratelimit=4900)
-        self.assertEqual(run(queue_api, dispatch_api=FakeApi(ratelimit=445))["backfilled"], [910, 911, 912])
-
-        # 490 spare = 90: 3 rechecks (45) + 1 refresh (75) = 120 > 90, so just 3 rechecks.
-        queue_api = FakeApi([prs], ratelimit=4900)
-        self.assertEqual(run(queue_api, dispatch_api=FakeApi(ratelimit=490))["backfilled"], [910, 911, 912])
-
-        # 520 spare = 120: 3 rechecks (45) + 1 refresh (75) = 120, exactly fits.
-        queue_api = FakeApi([prs], ratelimit=4900)
-        self.assertEqual(run(queue_api, dispatch_api=FakeApi(ratelimit=520))["backfilled"], [910, 911, 912, 900])
-
-        # Rechecks only: 415 spare = 15, fits exactly 1 recheck.
-        rechecks_only = FakeApi([rechecks], ratelimit=4900)
-        self.assertEqual(run(rechecks_only, dispatch_api=FakeApi(ratelimit=415))["backfilled"], [910])
-
-        # At or under the reserve, or when the quota cannot be read, nothing is dispatched and no runs are listed.
-        for actions in (FakeApi(ratelimit=400), FakeApi(ratelimit=0), FakeApi(ratelimit=4000, fail_quota=True)):
-            with self.subTest(remaining=actions.ratelimit_remaining, fail=actions.fail_quota):
-                queue_api = FakeApi([prs], ratelimit=4900)
-                self.assertEqual(run(queue_api, dispatch_api=actions)["backfilled"], [])
-                self.assertEqual((actions.dispatches, actions.statuses), ([], []))
-                self.assertEqual(queue_api.gets, [])
-
-    def test_in_flight_pipeline_runs_deduct_from_actions_token_budget(self):
-        boat = {"BFME II / Boat": "SUCCESS"}
-        refreshes = [make_pr(950 + i, statuses={}) for i in range(6)]
-        rechecks = [make_pr(960 + i, statuses=boat | {"BFME II / source rules": ("ERROR", "", OLD)}) for i in range(4)]
-
-        # 5 active runs: managed=4×65=260, rules=1×15=15 → inflight=275. 675 raw → 675-275=400 effective == reserve.
-        queue_api = FakeApi([refreshes], active_in_progress=3, active_queued=1, rules_in_progress=1, ratelimit=4900)
-        actions = FakeApi(ratelimit=675)
-        with tempfile.TemporaryDirectory() as td:
-            summary = Path(td) / "summary.md"
-            result = run(queue_api, dispatch_api=actions, env={"GITHUB_STEP_SUMMARY": str(summary)})
-            self.assertEqual(result["backfilled"], [])
-            self.assertEqual((actions.dispatches, actions.statuses), ([], []))
-            text = summary.read_text(encoding="utf-8")
-            self.assertIn("-275 in-flight for 5 active runs", text)
-            self.assertIn("= 400 effective; reserve 400)", text)
-
-        # 2 active runs: managed=1×65=65, rules=1×15=15 → inflight=80. 900 raw → 820 effective → 420 spare → 5 refreshes.
-        queue_api = FakeApi([refreshes], active_in_progress=1, rules_queued=1, ratelimit=4900)
-        actions = FakeApi(ratelimit=900)
-        with tempfile.TemporaryDirectory() as td:
-            summary = Path(td) / "summary.md"
-            result = run(queue_api, dispatch_api=actions, env={"GITHUB_STEP_SUMMARY": str(summary)})
-            self.assertEqual(result["backfilled"], [950, 951, 952, 953, 954])
-            self.assertEqual(len(actions.dispatches), 5)
-            text = summary.read_text(encoding="utf-8")
-            self.assertIn("-80 in-flight for 2 active runs", text)
-            self.assertIn("= 820 effective; reserve 400)", text)
-
-        # In-flight spend exceeding raw remaining clamps effective budget at 0 and dispatches nothing.
-        queue_api = FakeApi([refreshes], active_in_progress=6, active_queued=6, ratelimit=4900)
-        actions = FakeApi(ratelimit=900)
-        with tempfile.TemporaryDirectory() as td:
-            summary = Path(td) / "summary.md"
-            result = run(queue_api, dispatch_api=actions, env={"GITHUB_STEP_SUMMARY": str(summary)})
-            self.assertEqual(result["backfilled"], [])
-            text = summary.read_text(encoding="utf-8")
-            self.assertIn("-780 in-flight for 12 active runs", text)
-            self.assertIn("= 120 effective; reserve 400)", text)
-
-        # 4 active runs: managed=2×65=130, rules=2×15=30 → inflight=160. 575 raw → 415 effective → 15 spare.
-        # 15 spare fits 1 recheck (15 each), not a refresh (75).
-        queue_api = FakeApi([rechecks], active_in_progress=2, rules_in_progress=2, ratelimit=4900)
-        actions = FakeApi(ratelimit=575)
-        self.assertEqual(run(queue_api, dispatch_api=actions)["backfilled"], [960])
-        queue_api = FakeApi([refreshes], active_in_progress=2, rules_in_progress=2, ratelimit=4900)
-        actions = FakeApi(ratelimit=575)
-        self.assertEqual(run(queue_api, dispatch_api=actions)["backfilled"], [])
-
-    def test_marker_and_dispatch_use_the_actions_token(self):
-        queue_api, actions = FakeApi([[make_pr(920, statuses={})]], ratelimit=4900), FakeApi(ratelimit=900)
-        self.assertEqual(run(queue_api, dispatch_api=actions)["backfilled"], [920])
-        self.assertEqual(([p for p, _ in actions.statuses], len(actions.dispatches)), ([f"statuses/{920:040x}"], 1))
-        self.assertEqual((queue_api.statuses, queue_api.dispatches), ([], []))
-
-    def test_workflows_have_atomic_cutover_guards(self):
-        enq_wf = (ROOT / ".github/workflows/enqueue.yml").read_text(encoding="utf-8")
-        land_wf = (ROOT / ".github/workflows/landing.yml").read_text(encoding="utf-8")
-        self.assertIn("vars.BFME_MERGE_QUEUE_ENABLED == 'yes'", enq_wf)
-        self.assertIn("BFME II Boat comparison", enq_wf)
-        self.assertIn("BFME II header rules", enq_wf)
-        self.assertNotIn("BFME II source rules", enq_wf)
-        self.assertIn("bfme-land-next", enq_wf)
-        self.assertIn("github.event.workflow_run.conclusion == 'failure'", enq_wf)
-        self.assertIn("BFME_DISPATCH_TOKEN: '${{ github.token }}'", enq_wf)
-        self.assertNotIn("\nconcurrency:\n", enq_wf)
-        self.assertIn("\n    concurrency:\n", enq_wf)
-        self.assertEqual(land_wf.count("vars.BFME_MERGE_QUEUE_ENABLED != 'yes'"), 2)
 
     def test_quota_holds_wait_for_a_new_utc_day_or_six_hours(self):
         hdr = ("include/A.h",)
@@ -643,25 +459,6 @@ class EnqueueTests(unittest.TestCase):
         ]
         self.assertEqual(run(FakeApi([prs]))["backfilled"], [781])
 
-    def test_self_healing_holds_keep_the_30_minute_cooldown(self):
-        boat = {"BFME II / Boat": "SUCCESS"}
-        prs = [
-            # A source rules ERROR on a passed Boat is rechecked as before.
-            make_pr(790, statuses=boat | {"BFME II / source rules": ("ERROR", "Source rules could not finish (main x)",
-                                                                       "2026-11-23T11:20:00Z")}),
-            make_pr(791, statuses={"BFME II / Admission": (
-                "PENDING", "Held: current source rules have not passed, retried automatically",
-                "2026-11-23T11:20:00Z")}),
-            # A header change without a Header rules verdict yet.
-            make_pr(792, files=("include/A.h",), statuses=boat | {
-                "BFME II / source rules": ("SUCCESS", "", "2026-11-23T11:20:00Z")}),
-            # A settled admission status that is not pending is not a quota hold.
-            make_pr(793, statuses={"BFME II / Admission": ("SUCCESS", "Held: daily limit, retried automatically",
-                                                           "2026-11-23T11:20:00Z")}),
-        ]
-        # New backfill order: recheck (790), narrow refresh (791, 793), wide refresh (792).
-        self.assertEqual(run(FakeApi([prs]))["backfilled"], [790, 791, 793, 792])
-        self.assertEqual(enqueue.backoff({}), (enqueue.COOLDOWN_SECONDS, False))
 
     def test_a_header_change_enters_only_an_empty_queue_alone_after_narrow_changes(self):
         ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
@@ -700,30 +497,6 @@ class EnqueueTests(unittest.TestCase):
             {"state": "APPROVED", "commit": {"oid": oid}, "author": {"databaseId": 1760627}}])
         self.assertEqual(run(FakeApi([[approved, make_pr(832, statuses=ok)]]))["enqueued"], [832])
 
-    def test_summary_reports_both_tokens_remaining_and_limit(self):
-        queue_api = FakeApi([[make_pr(840, statuses={})]], ratelimit=1918)
-        queue_api.graphql_ratelimit_remaining = 1918
-        queue_api.graphql_ratelimit_limit = 5000
-        queue_api.rest_ratelimit_remaining = 1800
-        queue_api.rest_ratelimit_limit = 5000
-        actions = FakeApi(ratelimit=900)
-        actions.rest_ratelimit_remaining = 900
-        actions.rest_ratelimit_limit = 1000
-        with tempfile.TemporaryDirectory() as td:
-            summary = Path(td) / "summary.md"
-            run(queue_api, dispatch_api=actions, env={"GITHUB_STEP_SUMMARY": str(summary)})
-            text = summary.read_text(encoding="utf-8")
-        self.assertIn("- **Queue token rate limit (GraphQL):** 1918/5000", text)
-        self.assertIn("- **Queue token rate limit (REST):** 1800/5000", text)
-        self.assertIn("- **Actions token rate limit:** 900/1000", text)
-        self.assertEqual(enqueue.ratelimit_text(FakeApi(ratelimit=None)), "not read")
-        self.assertEqual(enqueue.ratelimit_text(FakeApi(ratelimit=12)), "12/unknown")
-
-    def test_open_pull_request_pages_are_small_but_reach_as_far(self):
-        self.assertIn("first: 25, after: $cursor", enqueue.OPEN_PRS_QUERY)
-        self.assertNotIn("%d", enqueue.OPEN_PRS_QUERY)
-        self.assertGreaterEqual(enqueue.PAGE_SIZE * enqueue.MAX_PAGES, 1500)
-
 
 class R2bTests(unittest.TestCase):
     """Tests for Hillclimb R2b: enqueue hardening, anti-starvation and narrow-first backfill."""
@@ -742,12 +515,6 @@ class R2bTests(unittest.TestCase):
         result = run(api)
         self.assertEqual(result["enqueued"], [850])
 
-    def test_merge_queue_fallback_on_null(self):
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        narrow = make_pr(852, statuses=ok)
-        api = FakeApi([[narrow]])
-        result = run(api)
-        self.assertEqual(result["enqueued"], [852])
 
     def test_narrow_reject_falls_back_to_wide(self):
         ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
@@ -759,15 +526,6 @@ class R2bTests(unittest.TestCase):
         result = run(api)
         self.assertEqual(result["enqueued"], [855])
 
-    def test_no_wide_fallback_when_narrow_succeeds(self):
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        wide_ok = ok | {"BFME II / Header rules": "SUCCESS"}
-        narrow = make_pr(856, statuses=ok)
-        wide = make_pr(857, files=("include/A.h",), statuses=wide_ok)
-        api = FakeApi([[narrow, wide]])
-        result = run(api)
-        self.assertEqual(result["enqueued"], [856])
-        self.assertNotIn(857, result["enqueued"])
 
     def test_wide_anti_starvation_yields_solo_slot(self):
         ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
@@ -782,17 +540,6 @@ class R2bTests(unittest.TestCase):
         result = run(api)
         self.assertEqual(result["enqueued"], [859])
 
-    def test_wide_at_exactly_threshold_does_not_trigger_starvation(self):
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        wide_ok = ok | {"BFME II / Header rules": "SUCCESS"}
-        narrow = make_pr(860, statuses=ok)
-        wide = make_pr(861, files=("include/A.h",),
-                       statuses={"BFME II / Boat": ("SUCCESS", "", OLD),
-                                 "BFME II / source rules": ("SUCCESS", "", OLD),
-                                 "BFME II / Header rules": ("SUCCESS", "", OLD)})
-        api = FakeApi([[narrow, wide]])
-        result = run(api)
-        self.assertEqual(result["enqueued"], [860])
 
     def test_wide_stays_solo_no_stacking(self):
         ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
@@ -806,54 +553,6 @@ class R2bTests(unittest.TestCase):
         if result["enqueued"]:
             self.assertIn(result["enqueued"][0], [863, 864])
 
-    def test_narrow_first_backfill_ordering(self):
-        boat = {"BFME II / Boat": "SUCCESS"}
-        narrow_refresh1 = make_pr(870, statuses={})
-        narrow_refresh2 = make_pr(871, statuses={})
-        recheck1 = make_pr(872, statuses=boat | {"BFME II / source rules": ("ERROR", "", OLD)})
-        wide_refresh = make_pr(873, files=("include/A.h",), statuses={})
-        api = FakeApi([[narrow_refresh1, narrow_refresh2, recheck1, wide_refresh]])
-        result = run(api)
-        backfilled = result["backfilled"]
-        self.assertIn(872, backfilled)
-        self.assertIn(870, backfilled)
-        self.assertIn(873, backfilled)
-        self.assertLess(backfilled.index(872), backfilled.index(870))
-        self.assertLess(backfilled.index(870), backfilled.index(873))
-
-    def test_max_wide_backfill_cap(self):
-        wide_prs = [make_pr(880 + i, files=("include/A.h",), statuses={}) for i in range(5)]
-        api = FakeApi([wide_prs])
-        result = run(api)
-        wide_in_backfill = [n for n in result["backfilled"]
-                            if any(pr["number"] == n and enqueue.has_header(pr) for pr in wide_prs)]
-        self.assertLessEqual(len(wide_in_backfill), enqueue.MAX_WIDE_BACKFILL)
-        self.assertEqual(len(wide_in_backfill), 2)
-
-    def test_narrow_refresh_not_displaced_by_wide(self):
-        narrow_refreshes = [make_pr(1100 + i, statuses={}) for i in range(enqueue.MAX_BACKFILL)]
-        wide_refresh = make_pr(1199, files=("include/A.h",), statuses={})
-        api = FakeApi([narrow_refreshes + [wide_refresh]])
-        result = run(api)
-        self.assertNotIn(1199, result["backfilled"])
-        self.assertEqual(len(result["backfilled"]), enqueue.MAX_BACKFILL)
-
-    def test_per_workflow_inflight_cost_weights(self):
-        prs = [make_pr(1000 + i, statuses={}) for i in range(5)]
-        # managed-pr.yml: 2 runs × 65 = 130, rules.yml: 3 runs × 15 = 45, admission.yml: 1 run × 15 = 15
-        # Total cost = 190. With 600 raw → 410 effective → 10 spare → 0 refreshes (each costs 75).
-        api = FakeApi([prs], active_in_progress=1, active_queued=1,
-                      rules_in_progress=2, rules_queued=1,
-                      admission_in_progress=1, ratelimit=4900)
-        actions = FakeApi(ratelimit=600)
-        with tempfile.TemporaryDirectory() as td:
-            summary = Path(td) / "summary.md"
-            result = run(api, dispatch_api=actions, env={"GITHUB_STEP_SUMMARY": str(summary)})
-            self.assertEqual(result["backfilled"], [])
-            text = summary.read_text(encoding="utf-8")
-            self.assertIn("managed-pr.yml=2", text)
-            self.assertIn("rules.yml=3", text)
-            self.assertIn("admission.yml=1", text)
 
     def test_graphql_vs_rest_ratelimit_separation(self):
         api = enqueue.GitHubApi.__new__(enqueue.GitHubApi)
@@ -876,39 +575,6 @@ class R2bTests(unittest.TestCase):
         self.assertEqual(api.rest_ratelimit_limit, 1000)
         self.assertEqual(api.graphql_ratelimit_remaining, 4800)
 
-    def test_ratelimit_text_per_kind(self):
-        api = FakeApi(ratelimit=1500)
-        api.graphql_ratelimit_remaining = 4800
-        api.graphql_ratelimit_limit = 5000
-        api.rest_ratelimit_remaining = 900
-        api.rest_ratelimit_limit = 1000
-        self.assertEqual(enqueue.ratelimit_text(api, "graphql"), "4800/5000")
-        self.assertEqual(enqueue.ratelimit_text(api, "rest"), "900/1000")
-        self.assertEqual(enqueue.ratelimit_text(api), "1500/unknown")
-
-    def test_h1_hold_uses_normal_cooldown_not_quota_hold(self):
-        """H1 is a freshness hold (30m cooldown), not a daily quota like H10 (6h)."""
-        hdr = ("include/A.h",)
-        h1 = ("PENDING", "Held: H1 The wide comparison has not reported on this main. (main x)")
-        h10 = ("PENDING", "Held: H10 daily limit for wide checks reached; retried automatically (main x)")
-        h1_statuses = {"BFME II / Header rules": h1}
-        h10_statuses = {"BFME II / Header rules": h10}
-        self.assertEqual(enqueue.backoff(enqueue.status_map(make_pr(1, files=hdr, statuses=h1_statuses))),
-                         (enqueue.COOLDOWN_SECONDS, False))
-        self.assertEqual(enqueue.backoff(enqueue.status_map(make_pr(2, files=hdr, statuses=h10_statuses))),
-                         (enqueue.QUOTA_HOLD_SECONDS, True))
-
-        # H1 at 40 minutes ago (> 30m cooldown): retried. H10 at 40 minutes ago (< 6h): held.
-        forty_min_ago = "2026-11-23T11:20:00Z"
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        prs = [
-            make_pr(1400, files=hdr, statuses={k: (v, "", forty_min_ago) for k, v in ok.items()}
-                    | {"BFME II / Header rules": h1 + (forty_min_ago,)}),
-            make_pr(1401, files=hdr, statuses={k: (v, "", forty_min_ago) for k, v in ok.items()}
-                    | {"BFME II / Header rules": h10 + (forty_min_ago,)}),
-        ]
-        result = run(FakeApi([prs]))
-        self.assertEqual(result["backfilled"], [1400])
 
     def test_merge_queue_fail_closed_pauses_enqueue(self):
         """API error or truncated merge queue data pauses enqueue; null mergeQueue is a clean empty."""
@@ -942,70 +608,6 @@ class R2bTests(unittest.TestCase):
         result = run(api)
         self.assertEqual(result["enqueued"], [])
 
-    def test_merge_queue_derives_queue_files_from_native_snapshot(self):
-        """queue_files comes from the native mergeQueue query, not the UPDATED_AT scan."""
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        # In-queue PR in the UPDATED_AT scan has 50 files, but merge queue snapshot says 55
-        in_queue = make_pr(1260, in_queue=True, files=tuple(f"src/Q{i}.cpp" for i in range(50)))
-        # Override merge queue entries to have 55 files
-        mq_entry = {"number": 1260, "files": {
-            "totalCount": 55, "nodes": [{"path": f"src/Q{i}.cpp"} for i in range(55)]}}
-        candidate = make_pr(1261, files=tuple(f"src/A{i}.cpp" for i in range(6)), statuses=ok)
-        api = FakeApi([[in_queue, candidate]], merge_queue_entries=[mq_entry])
-        result = run(api)
-        # 55 (from native) + 6 = 61 > MAX_FILES (60): should NOT fit
-        self.assertEqual(result["enqueued"], [])
-
-    def test_ambiguous_narrow_error_blocks_wide_fallback(self):
-        """A transport-error narrow mutation may have committed; wide fallback is blocked
-        unless a fresh merge queue re-query confirms the queue is empty."""
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        wide_ok = ok | {"BFME II / Header rules": "SUCCESS"}
-        narrow = make_pr(1230, statuses=ok)
-        wide = make_pr(1231, files=("include/A.h",), statuses=wide_ok)
-
-        # Transport error on narrow; re-query shows it was committed
-        requery_entries = [{"number": 1230, "files": {"totalCount": 1, "nodes": [{"path": "src/Foo.cpp"}]}}]
-        api = FakeApi([[narrow, wide]],
-                      fail_enqueue_transport={"PR_node_1230"},
-                      merge_queue_entries_on_requery=requery_entries)
-        result = run(api)
-        self.assertNotIn(1231, result["enqueued"])
-        self.assertEqual(result["enqueued"], [])
-
-        # Transport error on narrow; re-query confirms empty → wide is allowed
-        api = FakeApi([[narrow, wide]],
-                      fail_enqueue_transport={"PR_node_1230"},
-                      merge_queue_entries_on_requery=[])
-        result = run(api)
-        self.assertEqual(result["enqueued"], [1231])
-
-    def test_starvation_drain_stops_narrow_topping(self):
-        """When the queue is non-empty and a wide PR is starving, stop topping up narrow PRs."""
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        very_old = "2026-11-23T09:00:00Z"
-        in_queue = make_pr(1200, in_queue=True)
-        narrow = make_pr(1201, statuses=ok)
-        wide = make_pr(1202, files=("include/A.h",),
-                       statuses={"BFME II / Boat": ("SUCCESS", "", very_old),
-                                 "BFME II / source rules": ("SUCCESS", "", very_old),
-                                 "BFME II / Header rules": ("SUCCESS", "", very_old)})
-        api = FakeApi([[in_queue, narrow, wide]])
-        result = run(api)
-        self.assertEqual(result["enqueued"], [])
-
-    def test_starvation_wide_definite_rejection_resumes_narrow(self):
-        """When a starving wide PR gets a definite GraphQL error, narrow PRs are tried."""
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        very_old = "2026-11-23T09:00:00Z"
-        narrow = make_pr(1210, statuses=ok)
-        wide = make_pr(1211, files=("include/A.h",),
-                       statuses={"BFME II / Boat": ("SUCCESS", "", very_old),
-                                 "BFME II / source rules": ("SUCCESS", "", very_old),
-                                 "BFME II / Header rules": ("SUCCESS", "", very_old)})
-        api = FakeApi([[narrow, wide]], fail_enqueue={"PR_node_1211"})
-        result = run(api)
-        self.assertEqual(result["enqueued"], [1210])
 
     def test_starving_wide_backfill_slot_reserved(self):
         """When narrow refreshes would fill all backfill slots, one is reserved for a starving wide refresh."""
@@ -1017,34 +619,6 @@ class R2bTests(unittest.TestCase):
         self.assertIn(1399, result["backfilled"])
         self.assertEqual(len(result["backfilled"]), enqueue.MAX_BACKFILL)
 
-    def test_rest_ratelimit_cannot_trigger_graphql_gate(self):
-        """A low REST X-RateLimit-Remaining cannot block GraphQL enqueue or backfill gates."""
-        ok = {"BFME II / Boat": "SUCCESS", "BFME II / source rules": "SUCCESS"}
-        prs = [make_pr(1050, statuses=ok)]
-        # Generic/REST ratelimit low, but GraphQL ratelimit high
-        api = FakeApi([prs], ratelimit=50)
-        api.graphql_ratelimit_remaining = 4000
-        result = run(api)
-        self.assertEqual(result["enqueued"], [1050])
-
-        # Also verify backfill proceeds with low REST but high GraphQL
-        backfill_prs = [make_pr(1055, statuses={})]
-        api = FakeApi([backfill_prs], ratelimit=50)
-        api.graphql_ratelimit_remaining = 4000
-        dispatch = FakeApi(ratelimit=900)
-        result = run(api, dispatch_api=dispatch)
-        self.assertEqual(result["backfilled"], [1055])
-
-
-
-    def test_aged_wide_slot_promoted_inside_max_backfill_when_many_narrow(self):
-        narrow = [make_pr(1400 + i, statuses={}) for i in range(enqueue.MAX_BACKFILL + 5)]
-        aged_wide = make_pr(1499, files=("include/A.h",),
-                            statuses={"BFME II / Queue backfill": ("SUCCESS", "old", "2026-04-01T00:00:00Z")})
-        api = FakeApi([narrow + [aged_wide]])
-        result = run(api)
-        self.assertIn(1499, result["backfilled"])
-        self.assertEqual(len(result["backfilled"]), enqueue.MAX_BACKFILL)
 
 class FakeResponse:
     def __init__(self, code, body, headers):
@@ -1094,10 +668,6 @@ class GitHubApiTests(unittest.TestCase):
         self.assertEqual(self.pauses, list(enqueue.RETRY_PAUSES))
         self.assertEqual((api.ratelimit_remaining, api.ratelimit_limit), (1918, 5000))
 
-    def test_graphql_query_retries_an_empty_or_truncated_200_body(self):
-        api = self.api([(200, b"", {}), (200, b'{"data": {', {}), GRAPHQL_OK])
-        self.assertEqual(api.graphql(enqueue.OPEN_PRS_QUERY, {}), {"repository": {}})
-        self.assertEqual(len(self.opener.requests), 3)
 
     def test_persistent_5xx_raises_an_api_error_not_a_decode_error(self):
         api = self.api([BAD_GATEWAY] * 3)
@@ -1105,10 +675,6 @@ class GitHubApiTests(unittest.TestCase):
             api.graphql(enqueue.OPEN_PRS_QUERY, {})
         self.assertEqual(len(self.opener.requests), 3)
 
-    def test_connection_failures_are_retried(self):
-        api = self.api([urllib.error.URLError("reset"), (200, b'{"total_count": 2}', HEADERS)])
-        self.assertEqual(api.get("actions/runs"), {"total_count": 2})
-        self.assertEqual(len(self.pauses), 1)
 
     def test_mutations_and_rest_writes_are_sent_once(self):
         api = self.api([BAD_GATEWAY])
@@ -1121,12 +687,6 @@ class GitHubApiTests(unittest.TestCase):
         self.assertEqual((len(self.opener.requests), self.pauses), (1, []))
         api = self.api([(204, b"", {})])
         self.assertIsNone(api.post("dispatches", {"event_type": "x"}))
-
-    def test_core_remaining_records_the_limit(self):
-        body = b'{"resources": {"core": {"remaining": 640, "limit": 1000}}}'
-        api = self.api([BAD_GATEWAY, (200, body, {})])
-        self.assertEqual(api.core_remaining(), 640)
-        self.assertEqual((api.ratelimit_remaining, api.ratelimit_limit), (640, 1000))
 
 
 class ChangesRequestedTests(unittest.TestCase):

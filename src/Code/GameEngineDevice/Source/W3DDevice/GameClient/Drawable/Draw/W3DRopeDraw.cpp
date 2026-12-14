@@ -75,7 +75,7 @@ Bool CameraSettings::isPositionAllowed(const Coord3D *position)
 {
 	if (m_triggerArea == 0)
 		return true;
-	if (ThePartitionManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), position) == CELLSHROUD_SHROUDED)
+	if (TheShroudManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), position) == CELLSHROUD_SHROUDED)
 		return false;
 	return m_triggerArea->rva002E3A39(*position) ? true : false;
 }
@@ -239,8 +239,8 @@ void CameraSettings::constrainPosition(Coord3D *position)
 		}
 	}
 	Int playerIndex = ThePlayerList->getLocalPlayer()->getPlayerIndex();
-	Bool lastVisible = ThePartitionManager->getShroudStatusForPlayer(playerIndex, &m_lastPos) != CELLSHROUD_SHROUDED;
-	Bool visible = ThePartitionManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), position) != CELLSHROUD_SHROUDED;
+	Bool lastVisible = TheShroudManager->getShroudStatusForPlayer(playerIndex, &m_lastPos) != CELLSHROUD_SHROUDED;
+	Bool visible = TheShroudManager->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex(), position) != CELLSHROUD_SHROUDED;
 	if (lastVisible && !visible)
 	{
 		*position = m_lastPos;

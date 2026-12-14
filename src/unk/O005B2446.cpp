@@ -14,7 +14,7 @@
 UnicodeString Rva005B2446Describe(CommandButton *button)
 {
 	if (button == 0)
-		return UnicodeString(L"");
+		return UnicodeString(L" ");
 	AsciiString key("CAH:");
 	key.concat(button->getName());
 	key.concat("_Name");

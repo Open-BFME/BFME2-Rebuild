@@ -62,6 +62,7 @@ public:
 	void Make_UV_Array_Unique(int pass, int stage);					// 0x00171760
 	void Make_Color_Array_Unique(int array);					// 0x00171770
 	int Get_Pass_Count(void) const { return CurMatDesc->Get_Pass_Count(); }
+	void Set_Pass_Count(int passes) { CurMatDesc->Set_Pass_Count(passes); }
 	// Forwarders through CurMatDesc (+0x94): W3DBuffBuffer's copy 0x000D204B.
 	Vector2 *Get_UV_Array(int index);							// 0x000D204B
 	// Forwarders through CurMatDesc (+0x94), expanded by MeshClass::Load_W3D 0x00149CC0.
@@ -122,7 +123,6 @@ protected:
 	void post_process_fog(void);								// 0x00189CD0
 	void install_materials(MeshLoadContextClass *context);					// 0x0018A070
 	bool read_Rva00189B50(ChunkLoadClass &cload, MeshLoadContextClass *context);		// 0x00189B50
-	void Set_Pass_Count(int passes) { CurMatDesc->Set_Pass_Count(passes); }
 	unsigned int get_sort_flags(int pass) const;					// 0x00189270
 	unsigned int get_sort_flags(void) const;					// 0x001892F0 (every pass's flags ORed)
 	void compute_static_sort_levels(void);						// 0x00189320

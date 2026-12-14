@@ -78,7 +78,7 @@ void W3DSnowManager::target_0009322D()
 		{
 			m_unk0x50 = true;
 			weather = TheWeatherSetting;
-			m_unk0x54 = (Int)((WWMath::Random_Float() * 0.5f + 0.7f) * weather->m_lightningDuration + 0.5f);
+			m_unk0x54 = (Int)((WWMath::Random_Float() * (1.2f - 0.7f) + 0.7f) * weather->m_lightningDuration + 0.5f);
 		}
 	}
 }

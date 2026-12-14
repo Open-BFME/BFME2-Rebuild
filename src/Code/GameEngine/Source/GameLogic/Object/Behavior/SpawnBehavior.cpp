@@ -4,6 +4,7 @@
 // Tier B; object=O0045F2F8 evidence=Z flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unproven right=unknown-rows
+// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/Module/SpawnBehavior.h"
 #include "GameLogic/Module/SpawnBehaviorModuleData.h"
 #include "Common/NameKeyGenerator.h"
@@ -21,6 +22,11 @@
 #include "Common/ThingTemplate.h"
 #include "Common/Player.h"
 #include "Common/KindOf.h"
+#include "Common/CreateMask.h"
+#include "Common/PlayerList.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/GameClient.h"
+#include "GameLogic/Module/ExitInterface.h"
 
 // 0x004A1828 (map: ?Rva004A1828Get@@YAHPAURva004A1828Owner@@@Z): a test on an object the slave walk applies before its callback.
 int Rva004A1828Get(Object *object);
@@ -130,8 +136,21 @@ Bool SpawnBehavior::requiresAllConflictingUpgrades() const
 }
 
 // FUNCTION: BFME2 0x0045F48D size=53 name=?notifyLookedUp@@YAXPAURva0020AA00Owner@@HH@Z evidence=N:ledger
+void getSpawnBehaviorAssetList(const SpawnBehaviorModuleData *data, Int assets, Int context)
+{
+	for (const AsciiString *name = data->m_spawnTemplateName.begin(); name != data->m_spawnTemplateName.end(); ++name)
+	{
+		const ThingTemplate *tmpl = TheThingFactory->findTemplate(*name);
+		if (tmpl)
+			const_cast<ThingTemplate *>(tmpl)->GetAssetList(assets, context);
+	}
+}
 
 // FUNCTION: BFME2 0x0045F4C2 size=21 name=?Rva0045F4C2NotEqual@@YA_NPBX0@Z evidence=?:placeholder
+Bool operator!=(const UpgradeMaskType &a, const UpgradeMaskType &b)
+{
+	return !(a == b);
+}
 
 // FUNCTION: BFME2 0x0045F4D7 size=170 name=?rva0045F4D7@SpawnBehavior@@QAEPAVObject@@XZ evidence=?:placeholder
 Object *SpawnBehavior::rva0045F4D7()
@@ -351,6 +370,119 @@ Bool SpawnBehavior::reclaimOrphanSpawn()
 }
 
 // FUNCTION: BFME2 0x0045FA57 size=676 name=?createSpawn@SpawnBehavior@@AAE_NXZ evidence=N:ledger
+Bool SpawnBehavior::createSpawn()
+{
+	Object *parent = getObject();
+	const SpawnBehaviorModuleData *data = static_cast<const SpawnBehaviorModuleData *>(m_moduleData);
+
+	ExitInterface *exitInterface = parent->getObjectExitInterface();
+	if (!exitInterface)
+		return false;
+	ExitDoorType exitDoor = exitInterface->reserveDoorForExit(0, 0);
+	if (exitDoor == EXIT_DOOR_NONE)
+		return false;
+
+	// The template is looked up again on every spawn; the cursor walks the SpawnTemplateName list.
+	m_spawnTemplate = TheThingFactory->findTemplate(*m_unk0x60);
+
+	if (data->m_respectCommandLimit && m_spawnTemplate) {
+		Player *player = parent->getControllingPlayer();
+		if (player) {
+			Command *command = player->getCommandPoints();
+			if (command) {
+				Int cost = m_spawnTemplate->m_commandPoints;
+				if (command->rva002A7548(1) < cost)
+					return false;
+			}
+		}
+	}
+
+	CreateMask mask;
+	memset(&mask, 0, sizeof(mask));
+	Object *newSpawn = TheThingFactory->newObject(m_spawnTemplate, parent->getTeam(), &mask, INVALID_ID);
+
+	// Count this unit towards the player's score.
+	newSpawn->getControllingPlayer()->onUnitCreated(parent, newSpawn);
+
+	if (data->m_spawnInsideBuilding) {
+		AIUpdateInterface *ai = newSpawn->getAI();
+		if (ai)
+			ai->ignoreObstacle(parent);
+	}
+
+	if (newSpawn->getDrawable()) {
+		if (parent->getShroudStatusForPlayer(ThePlayerList->getLocalPlayer()->getPlayerIndex()) >= 3)
+			newSpawn->getDrawable()->setFullyObscuredByShroud(true);
+		newSpawn->getDrawable()->fadeIn((UnsignedInt)(data->m_fadeInTime * BfmeClientFramesPerMillisecond));
+	}
+
+	++m_unk0x60;
+	if (m_unk0x60 == data->m_spawnTemplateName.end())
+		m_unk0x60 = data->m_spawnTemplateName.begin();
+
+	newSpawn->setProducer(parent);
+
+	// A slaved spawn learns who its slaver is.
+	for (BehaviorModule **module = newSpawn->m_behaviors; *module; ++module) {
+		SlavedUpdateInterface *slaved = (*module)->getSlavedUpdateInterface();
+		if (slaved) {
+			slaved->onEnslave(parent);
+			break;
+		}
+	}
+
+	Int newSpawnId = newSpawn->m_id;
+	m_slaves.push_back(newSpawnId);
+
+	if (data->m_exitByBudding) {
+		Bool barracksExitSuccess = false;
+		if (m_unk0x5C > 0) {
+			// The initial burst leaves through the producer's door when the producer is a structure.
+			Object *barracks = TheGameLogic->findObjectByID(parent->getProducerID());
+			if (barracks && barracks->isKindOf(KINDOF_STRUCTURE)) {
+				ExitInterface *barracksExitInterface = barracks->getObjectExitInterface();
+				if (barracksExitInterface) {
+					ExitDoorType barracksDoor = barracksExitInterface->reserveDoorForExit(0, 0);
+					barracksExitInterface->exitObjectViaDoor(newSpawn, barracksDoor);
+					newSpawn->setProducer(parent);
+					--m_unk0x5C;
+					barracksExitSuccess = true;
+				}
+			}
+		}
+
+		if (!barracksExitSuccess) {
+			// Bud from the existing slave closest to the spawner.
+			Object *budHost = 0;
+			Real closest = 999999.9f;
+			for (_STL::list<Int>::iterator slaveId = m_slaves.begin(); slaveId != m_slaves.end(); ++slaveId) {
+				Object *slave = TheGameLogic->findObjectByID((ObjectID)*slaveId);
+				if (slave) {
+					if (slave == newSpawn)
+						continue;
+					Real distSq = slave->rva002615E3(parent->getPosition());
+					if (distSq < closest) {
+						closest = distSq;
+						budHost = slave;
+					}
+				}
+			}
+			exitInterface->exitObjectByBudding(newSpawn, budHost);
+		}
+	} else {
+		exitInterface->exitObjectViaDoor(newSpawn, exitDoor);
+	}
+
+	if (data->m_oneShot)
+		--m_unk0x3C;
+
+	if (m_unk0x54 == -1)
+		m_unk0x54 = 1;
+	else
+		++m_unk0x54;
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x0045FCFB size=164 name=?onSpawnDeath@SpawnBehavior@@UAEXW4ObjectID@@PAVDamageInfo@@@Z evidence=N:ledger
 void SpawnBehavior::onSpawnDeath(ObjectID deadSlave, DamageInfo *damageInfo)

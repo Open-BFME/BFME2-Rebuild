@@ -37,7 +37,7 @@ jobs:
   source-rules:
     if: >-
       github.repository_id == '1464323350' &&
-      (vars.BFME_PR_COMPACT != 'yes' || github.event_name == 'merge_group' ||
+      (github.event_name == 'merge_group' ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'repository_dispatch' &&
            (github.event.action == 'bfme-source-refresh' || github.event.action == 'bfme-source-recheck') && github.actor_id == '41898282') ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&

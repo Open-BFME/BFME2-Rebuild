@@ -1,6 +1,6 @@
 
 """Vendored link planner module; see ci/nightly/PROVENANCE.md."""
-import argparse, collections, csv, hashlib, json, os, pickle, re, shutil, subprocess, sys, time
+import argparse, collections, csv, hashlib, json, os, re, shutil, subprocess, sys, time
 import concurrent.futures
 from pathlib import Path
 
@@ -12,7 +12,7 @@ BASE = L / "base/a4df5d39b2"
 RETAIL = Path(os.environ["NIGHTLY_BASELINE"])
 VC = Path(os.environ["NIGHTLY_VC_ROOT"])
 sys.path.insert(0, str(L))
-import coffsym, resolve
+import coffsym, refindex, resolve
 
 LINKER_KNOWN = {"___ImageBase"}
 IMPORT_ROOTS = ["__imp__GetVersion@0", "__imp__GetVersionExA@4", "__imp__SHGetSpecialFolderPathW@16"]
@@ -71,7 +71,7 @@ class Main:
                 self.obj_data[obj_path_main(r["source"])].append((a, r["name"], r["section"]))
                 self.name_rva[r["name"]].add(a)
                 self.rva_names[a].add(r["name"])
-        idx = pickle.loads((base / "index.pkl").read_bytes())
+        idx = refindex.load(base, log)
         idx["objects"].pop("build/exit_link/retail.def", None)
         self.order = [p for p in idx["order"] if p != "build/exit_link/retail.def"]
         self.objects = idx["objects"]

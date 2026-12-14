@@ -60,6 +60,7 @@ public:
 
 private:
 	void Reset_Sentence_Data();
+	void Release_Pending_Surfaces();
 
 	struct SentenceDataStruct
 	{

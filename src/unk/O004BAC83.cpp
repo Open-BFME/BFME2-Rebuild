@@ -3,12 +3,14 @@
 // Tier B; object=O004BAC83 evidence=invented flags=align=U;ehform=EH_prolog
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
+#define DEFINE_DAMAGE_NAMES
 #include "GameLogic/Module/EvacuateDamage.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/EvacuateDamageModuleData.h"
+#include "GameLogic/WeaponStore.h"
 // FUNCTION: BFME2 0x004BAC83 size=44 name=?xfer@EvacuateDamage@@MAEXPAVXfer@@@Z evidence=N:ledger
 void EvacuateDamage::xfer(Xfer *xfer)
 {
@@ -18,10 +20,19 @@ void EvacuateDamage::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x004BACAF size=97 name=?Rva004BACAF_ParseWeaponName@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder
+// WeaponThatCausesEvacuation: keeps the name only when the weapon store knows it.
+void Rva004BACAF_ParseWeaponName(INI *ini, void *instance, void *, const void *)
+{
+	const char *token = ini->getNextToken(0);
+	const WeaponTemplate *weapon = TheWeaponStore->findWeaponTemplate(AsciiString(token));
+	if (weapon != NULL)
+		static_cast<EvacuateDamageModuleData *>(instance)->m_unk0x8.set(token);
+}
 
 static const FieldParse s_evacuateDamageModuleDataFieldParse[] =
 {
-	{ "DamageTypeToTrack", INI::parseIndexList, 0, 0xC },
+	{ "WeaponThatCausesEvacuation", Rva004BACAF_ParseWeaponName, 0, 0 },
+	{ "DamageTypeToTrack", INI::parseIndexList, TheDamageNames, 0xC },
 	{ "DamageToPanicThreshold", INI::parsePercentToReal, 0, 0x10 },
 	{ "TrackingTimeSpan", INI::parseDurationUnsignedInt, 0, 0x14 },
 	{ 0, 0, 0, 0 }

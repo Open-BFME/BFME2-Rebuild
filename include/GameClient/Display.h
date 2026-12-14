@@ -77,7 +77,7 @@ public:
     virtual void slot52(float) = 0;
     virtual void slot53() = 0;
     virtual void slot54(float, float, float, float, float, int, int) = 0;
-    virtual void drawLine(float, float, float, float, float, unsigned int) = 0;
+    virtual void drawLine(float, float, float, float, float, unsigned long) = 0;
     virtual void drawOpenRect(float, float, float, float, float, unsigned int) = 0;
     virtual void drawFillRect(float, float, float, float, unsigned int) = 0;
     virtual void slot58() = 0;

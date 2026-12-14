@@ -11,6 +11,10 @@
 ShaderClass::AlphaTestType (ShaderClass::*ShaderClassGetAlphaTest)(void) const = &ShaderClass::Get_Alpha_Test;
 
 // FUNCTION: BFME2 0x00125FC7 size=9 name=?Get_Dst_Blend_Func@ShaderClass@@QBE?AW4DstBlendFuncType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::DstBlendFuncType (ShaderClass::*ShaderClassGetDstBlendFunc)(void) const = &ShaderClass::Get_Dst_Blend_Func;
 
 // FUNCTION: BFME2 0x00125FD0 size=9 name=?Get_Src_Blend_Func@ShaderClass@@QBE?AW4SrcBlendFuncType@1@XZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+ShaderClass::SrcBlendFuncType (ShaderClass::*ShaderClassGetSrcBlendFunc)(void) const = &ShaderClass::Get_Src_Blend_Func;
 

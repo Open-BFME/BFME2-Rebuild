@@ -70,7 +70,7 @@ public:
 	virtual void slot52(float);
 	virtual void slot53();
 	virtual void slot54(float, float, float, float, float, int, int);
-	virtual void drawLine(float, float, float, float, float, unsigned int);
+	virtual void drawLine(float, float, float, float, float, unsigned long);
 	virtual void drawOpenRect(float, float, float, float, float, unsigned int);
 	virtual void drawFillRect(float, float, float, float, unsigned int);
 	virtual void slot58();

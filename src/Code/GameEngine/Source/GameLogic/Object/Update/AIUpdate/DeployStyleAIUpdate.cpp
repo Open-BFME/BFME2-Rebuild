@@ -1,6 +1,6 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_CRTIMP= /EHs /EHc-
 // stlport46
-// Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <list>
 #include "GameLogic/Module/DeployStyleAIUpdate.h"
 #include "Common/Xfer.h"
@@ -341,3 +341,226 @@ void DeployStyleAIUpdate::rva0048EB53(DeployStateTypes state)
 }
 
 // FUNCTION: BFME2 0x0048EE8C size=1228 name=?update@DeployStyleAIUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
+UpdateSleepTime DeployStyleAIUpdate::update()
+{
+	Object *self = getObject();
+	const Weapon *weapon = self->getCurrentWeapon();
+	Bool inRange = FALSE;
+	Object *designatedTarget = NULL;
+	Bool isAttacking = FALSE;
+
+	if (weapon)
+	{
+		if (m_unk0x4D2)
+		{
+			inRange = const_cast<Weapon *>(weapon)->isWithinAttackRange(self, self->getPosition(), NULL, &m_unk0x4C4, 0.0f, 1);
+			isAttacking = TRUE;
+		}
+		else if (m_unk0x4D1)
+		{
+			designatedTarget = TheGameLogic->findObjectByID(m_unk0x4C0);
+			if (designatedTarget && designatedTarget->isEffectivelyDead())
+			{
+				designatedTarget = NULL;
+			}
+			if (designatedTarget)
+			{
+				inRange = weapon->isWithinAttackRange(static_cast<const Object *>(self), static_cast<const Object *>(designatedTarget), 0.0f, 1);
+				isAttacking = TRUE;
+			}
+		}
+		else if (m_unk0x4D0)
+		{
+			Bool newTarget = FALSE;
+			WhichTurretType tur = getWhichTurretForCurWeapon();
+			if (tur != TURRET_INVALID)
+			{
+				designatedTarget = getTurretTargetObject(tur);
+			}
+			else
+			{
+				designatedTarget = getStateMachine()->getGoalObject();
+			}
+			if (!designatedTarget)
+			{
+				designatedTarget = TheGameLogic->findObjectByID(m_unk0x4BC);
+			}
+			if (designatedTarget && designatedTarget->isEffectivelyDead())
+			{
+				designatedTarget = getNextMoodTarget(TRUE, FALSE);
+				newTarget = TRUE;
+			}
+			if (!designatedTarget && m_unk0x4D3)
+			{
+				designatedTarget = getNextMoodTarget(FALSE, FALSE);
+				if (designatedTarget)
+				{
+					inRange = weapon->isWithinAttackRange(static_cast<const Object *>(self), static_cast<const Object *>(designatedTarget), 0.0f, 1);
+					isAttacking = TRUE;
+					if (inRange)
+					{
+						rva0026C2D9(designatedTarget, NO_MAX_SHOTS_LIMIT, CMD_FROM_AI);
+						m_unk0x4D4 = TRUE;
+						m_unk0x4BC = designatedTarget->getID();
+					}
+					else
+					{
+						designatedTarget = NULL;
+					}
+				}
+				else
+				{
+					designatedTarget = NULL;
+				}
+			}
+			else if (designatedTarget)
+			{
+				inRange = weapon->isWithinAttackRange(static_cast<const Object *>(self), static_cast<const Object *>(designatedTarget), 0.0f, 1);
+				isAttacking = TRUE;
+				m_unk0x4BC = designatedTarget->getID();
+				if (m_unk0x4D4 && newTarget && inRange)
+				{
+					rva0026C2D9(designatedTarget, NO_MAX_SHOTS_LIMIT, CMD_FROM_AI);
+				}
+			}
+			else
+			{
+				m_unk0x4BC = INVALID_ID;
+			}
+		}
+	}
+
+	Bool remainDeployed = m_unk0x4D3 && !designatedTarget && !isMoving() && !isWaitingForPath();
+
+	if (isAttacking)
+	{
+		m_unk0x4B0 = inRange ? 2 : 3;
+	}
+	else if (!isMoving() && !isWaitingForPath())
+	{
+		m_unk0x4B0 = 0;
+	}
+	else
+	{
+		m_unk0x4B0 = 1;
+	}
+
+	UnsignedInt now = TheGameLogic->getFrame();
+	switch (m_unk0x4B4)
+	{
+	case READY_TO_MOVE:
+		if (m_unk0x4D5)
+		{
+			rva0048EB53(DEPLOY);
+			m_unk0x4D5 = FALSE;
+			if (m_unk0x4AC == 2)
+			{
+				m_unk0x4A9 = TRUE;
+			}
+			else if (m_unk0x4A8)
+			{
+				clearLastOutsideCommand();
+				reset();
+			}
+		}
+		else if (remainDeployed || (inRange && isAttacking && static_cast<const DeployStyleAIUpdateModuleData *>(m_moduleData)->m_mustDeployToAttack))
+		{
+			rva0048EB53(DEPLOY);
+			if (!m_unk0x4A8 || m_unk0x4AC != 0)
+			{
+				m_unk0x4A9 = TRUE;
+			}
+		}
+		break;
+
+	case READY_TO_ATTACK:
+		if ((!remainDeployed && ((!inRange && isAttacking) || (!isAttacking && (isWaitingForPath() || getPath())))) || m_unk0x4D6)
+		{
+			WhichTurretType tur = getWhichTurretForCurWeapon();
+			if (tur != TURRET_INVALID)
+			{
+				if (static_cast<const DeployStyleAIUpdateModuleData *>(m_moduleData)->m_turretsMustCenterBeforePacking)
+				{
+					rva0048EB53(ALIGNING_TURRETS);
+					break;
+				}
+			}
+			rva0048EB53(UNDEPLOY);
+			if (!m_unk0x4A8 || m_unk0x4AC != 0)
+			{
+				m_unk0x4A9 = TRUE;
+			}
+			if (m_unk0x4D6)
+			{
+				m_unk0x4D6 = FALSE;
+				if (static_cast<const DeployStyleAIUpdateModuleData *>(m_moduleData)->m_mustDeployToAttack
+					&& m_unk0x4A8
+					&& (m_unk0x4AC == 2 || m_unk0x4AC == 3))
+				{
+					clearLastOutsideCommand();
+					reset();
+				}
+			}
+		}
+		else if (!designatedTarget && m_unk0x4D4 && rva0048E61F())
+		{
+			doLastOutsideCommand();
+		}
+		break;
+
+	case DEPLOY:
+		if (m_unk0x4B8 != 0 && now >= m_unk0x4B8)
+		{
+			rva0048EB53(READY_TO_ATTACK);
+			if (m_unk0x4D0 && inRange && isAttacking && designatedTarget)
+			{
+				rva0026C2D9(designatedTarget, NO_MAX_SHOTS_LIMIT, CMD_FROM_AI);
+				m_unk0x4D4 = TRUE;
+			}
+		}
+		break;
+
+	case UNDEPLOY:
+		if (m_unk0x4B8 != 0 && now >= m_unk0x4B8)
+		{
+			rva0048EB53(READY_TO_MOVE);
+		}
+		break;
+
+	case ALIGNING_TURRETS:
+		{
+			WhichTurretType tur = getWhichTurretForCurWeapon();
+			if (tur != TURRET_INVALID)
+			{
+				if (isTurretInNaturalPosition(tur))
+				{
+					rva0048EB53(UNDEPLOY);
+				}
+			}
+			break;
+		}
+	}
+
+	UpdateSleepTime mine = UPDATE_SLEEP_FOREVER;
+	switch (m_unk0x4B4)
+	{
+	case READY_TO_ATTACK:
+	case READY_TO_MOVE:
+		mine = UPDATE_SLEEP_FOREVER;
+		break;
+
+	case DEPLOY:
+	case UNDEPLOY:
+		mine = m_unk0x4B8 > now ? UPDATE_SLEEP(m_unk0x4B8 - now) : UPDATE_SLEEP_NONE;
+		aiIdle(CMD_FROM_AI);
+		break;
+
+	case ALIGNING_TURRETS:
+		mine = UPDATE_SLEEP_NONE;
+		aiIdle(CMD_FROM_AI);
+		break;
+	}
+
+	UpdateSleepTime ret = AIUpdateInterface::update();
+	return (mine < ret) ? mine : ret;
+}

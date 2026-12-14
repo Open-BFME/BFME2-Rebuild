@@ -163,6 +163,7 @@ public:
 	void drawBackground(ICoord2D offset);
 
 	// INI block parser 0x001DB68C passes this table (VA 0x00C0CD88).
+	const FieldParse *getFieldParse() const;
 	static const FieldParse m_controlBarSchemeFieldParseTable[];
 
 	typedef _STL::list<ControlBarScheme *> ControlBarSchemeList;

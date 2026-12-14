@@ -324,13 +324,6 @@ def _attrs_ok(git, paths):
     return not attrs.returncode and not attrs.stdout and not attrs.stderr
 
 
-def _unfiltered(git, paths):
-    # Both exact trees lack .gitattributes. Check external attributes with
-    # an empty index so a different checkout cannot mask a filter. Directory
-    # attributes matter too (export-ignore). Avoid checkout EOL conversion.
-    return _plain_config(git) and _attrs_ok(git, paths)
-
-
 class SessionIncludes:
     """Keep one immutable base listing plus the last pair's parsed include operands."""
 
@@ -704,7 +697,6 @@ def main(work, out):
         out_route = "automatic-wide" if route == "wide" else "automatic"
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         output.write("route=" + out_route + "\n")
-
 
 
 if __name__ == "__main__":

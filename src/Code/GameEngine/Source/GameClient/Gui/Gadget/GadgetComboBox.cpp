@@ -17,6 +17,9 @@
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/Keyboard.h"
 #include "GameClient/KeyDefs.h"
+#include "Common/GameAudio.h"
+#include "Common/AudioEventRTS.h"
+#include "Common/MiscAudio.h"
 
 static inline GadgetComboBoxData *getComboBoxData(GameWindow *window)
 {
@@ -338,6 +341,71 @@ void Rva003229C5Hide(GameWindow *comboBox)
 }
 
 // FUNCTION: BFME2 0x00322A49 size=476 name=?OnComboBoxClick@@YAXPAVGameWindow@@@Z evidence=N:ledger tier=A
+void OnComboBoxClick(GameWindow *comboBox)
+{
+	if (comboBox == 0)
+		return;
+	GameWindow *dropDownButton = GadgetComboBoxGetDropDownButton(comboBox);
+	if (dropDownButton == 0 || dropDownButton->winIsHidden())
+		return;
+	GadgetComboBoxData *comboData = getComboBoxData(comboBox);
+	comboData->m_dontHide = false;
+	GameWindow *listBox = GadgetComboBoxGetListBox(comboBox);
+	if (listBox == 0)
+		return;
+	if (listBox->winIsHidden())
+	{
+		TheWindowManager->winSetLoneWindow(comboBox);
+		if (comboData->m_length <= 1)
+			return;
+		ICoord2D comboSize;
+		listBox->winHide(false);
+		comboBox->winGetSize(&comboSize.x, &comboSize.y);
+		WinInstanceData *listInstData = listBox->winGetInstanceData();
+		GadgetListBoxData *listData = getListboxData(listBox);
+		listData->m_x12 = true;
+		listData->m_gap0x13 = 1;
+		listData->m_gap0x30 = listData->m_selectPos;
+		int rows;
+		int listWidth;
+		if (comboData->m_length <= comboData->m_maxDisplay)
+		{
+			rows = comboData->m_length;
+			listWidth = comboSize.x;
+			if (listData->m_upButton)
+				listData->m_upButton->winHide(true);
+			if (listData->m_downButton)
+				listData->m_downButton->winHide(true);
+			if (listData->m_slider)
+				listData->m_slider->winHide(true);
+		}
+		else
+		{
+			rows = comboData->m_maxDisplay;
+			listWidth = comboSize.x;
+			if (listData->m_upButton)
+				listData->m_upButton->winHide(false);
+			if (listData->m_downButton)
+				listData->m_downButton->winHide(false);
+			if (listData->m_slider)
+				listData->m_slider->winHide(false);
+		}
+		int listHeight = (TheWindowManager->winFontHeight(listInstData->getFont()) + 1) * rows + 3;
+		comboBox->winSetSize(comboSize.x, comboSize.y + listHeight);
+		listBox->winSetPosition(0, comboSize.y);
+		listBox->winSetSize(listWidth, listHeight);
+	}
+	else
+	{
+		Rva003229C5Hide(comboBox);
+		TheWindowManager->winSetLoneWindow(0);
+	}
+	if (TheAudio)
+	{
+		AudioEventRTS click(TheAudio->getMiscAudio()->m_comboBoxClick, 2);
+		TheAudio->addAudioEvent(&click);
+	}
+}
 
 // FUNCTION: BFME2 0x00322C25 size=252 name=?GadgetComboBoxInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=A
 enum

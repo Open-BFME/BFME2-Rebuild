@@ -13,6 +13,9 @@
 // FUNCTION: BFME2 0x00171670 size=6 name=?Rva00171670GetByte@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00171680 size=11 name=?Set_Single_Material@MeshModelClass@@QAEXPAVVertexMaterialClass@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00171690 size=11 name=?Set_Material@MeshModelClass@@QAEXHPAVVertexMaterialClass@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+void (RefCountClass::*MeshModelClassSetMaterial)(int vidx, VertexMaterialClass *vmat, int pass) = static_cast<void (RefCountClass::*)(int vidx, VertexMaterialClass *vmat, int pass)>(&MeshModelClass::Set_Material);
 // FUNCTION: BFME2 0x001716E0 size=58 name=?rva001716E0UnregisterMeshModel@MeshModelClass@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void MeshModelClass::Unregister_For_Rendering(void)
 {

@@ -214,7 +214,7 @@ void ArmorStore::parseArmorDefinition(INI *ini)
 	static const FieldParse myFieldParse[] =
 	{
 		{ "DamageScalar", ArmorTemplate::parseDamageScalar, NULL, 0 },
-		{ "FlankedPenalty", INI::parseReal, NULL, 0 },
+		{ "FlankedPenalty", INI::parsePercentToReal, NULL, 0 },
 		{ "Armor", ArmorTemplate::parseArmorCoefficients, NULL, 0 },
 		{ NULL, NULL, NULL, 0 }
 	};

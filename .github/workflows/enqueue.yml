@@ -11,7 +11,7 @@ on:
       - BFME II header rules
     types: [completed]
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions: {}

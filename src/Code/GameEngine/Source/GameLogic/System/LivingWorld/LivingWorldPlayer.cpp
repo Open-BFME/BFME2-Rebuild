@@ -118,7 +118,7 @@ int LivingWorldPlayer::rva002E0BC0(int playerID)
 int LivingWorldPlayer::rva002E0C2B()
 {
 	const int level = m_moneyLevel;
-	const int limit = -100 - (int)(TheWritableGlobalData->m_resourceMultiplierLimit * 100.0f);
+	const int limit = -100 - (int)(TheWritableGlobalData->m_resourceMultiplierLimit * -100.0f);
 	return _STL::min(limit, level);
 }
 

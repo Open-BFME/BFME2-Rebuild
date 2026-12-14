@@ -1,0 +1,18 @@
+{
+ "why": "rebuilt STLport 4.6 library units are built from the release with the stock allocator (36Z: no _STLP_USE_MALLOC, no game allocator overlay). Their template COMDAT copies (basic_string<char>, __node_alloc, iostream bases) carry the same names as the reference objects' and won for the whole image: the 373-file start-up fault (28-). A library unit provides only its own rows unless a name is listed under contract_shown with the evidence that its allocator contract equals the game's.",
+ "prefixes": [
+  "src/stlport-4.6/"
+ ],
+ "contract_shown": {},
+ "address_guard": true,
+ "address_guard_why": "a rebuilt header-inline COMDAT (??0AIUpdateModuleData@@QAE@XZ, rebuild map 0x26E5D7) won the name the reference objects use for another function (reference ledger 0x58925D); reference callers ran the larger constructor and overran the heap during INI load. A rebuilt COMDAT that is not its file's own row and whose name the two ledgers place at different addresses is kept local to the rebuilt file.",
+ "content_guard": true,
+ "content_guard_why": "header-inline COMDAT copies in rebuilt files that differ from the reference objects' copies of the same name (size or bytes outside relocations) won for the whole image; found in the files that stop the 356-file plan at INI load. Such a copy is kept local to its rebuilt file.",
+ "table_guard": true,
+ "table_guard_why": "a rebuilt vtable COMDAT whose name the reference defines with another size; each side keeps its own table.",
+ "writable_comdat_shared": true,
+ "writable_comdat_shared_why": "the 7 STLport units the guard excluded for writable COMDAT data (_STLP_mutex_spin<0>::__max/__last, locale::id of the facets, __malloc_alloc<0>::__oom_handler) share every such name with reference objects that define it as a select-any COMDAT of the same size and initial value; the linker keeps one cell for all users, so excluding the unit protected nothing. Only that exact case passes; any definer that is not a select-any COMDAT, or differs in size or bytes, still excludes the unit.",
+ "writable_comdat_shared_off_why": "31Z: OFF. ios_base::Init (now the rebuilt iostream.cpp row) -> _S_initialize -> basic_istream -> ios_base -> locale::locale access violation (null ecx/edi) at retail row 0x710F (??0locale@_STL@@QAE@XZ / BfmeLocaleShim). The shared-cell reasoning holds for the cells; the admitted units own rows of the iostream/locale init path that need the rest of that path. Keep off until the STLport init path is admitted as a whole.",
+ "hold_init_state": true,
+ "hold_init_state_why": "40Z LIVE since : shared cells on, but a library unit with its own start-up state (.CRT$XCU initializers or private $S guard cells: locale_impl.cpp, monetary.cpp, iostream.cpp at c7f7) is held out; the 438 crash was their init path next to the reference one. u100-435s-l11 (435 files, the 4 units without start-up state in) 4/4 equal to retail."
+}

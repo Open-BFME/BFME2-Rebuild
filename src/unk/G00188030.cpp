@@ -5,6 +5,9 @@
 #include "WW3D2/MaterialInfoClass.h"
 
 // FUNCTION: BFME2 0x00188030 size=15 name=?Set_Pass_Count@MeshModelClass@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+void (RefCountClass::*MeshModelClassSetPassCount)(int passes) = static_cast<void (RefCountClass::*)(int passes)>(&MeshModelClass::Set_Pass_Count);
 // FUNCTION: BFME2 0x00188040 size=33 name=?Set_Shader@MeshModelClass@@QAEXHVShaderClass@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00188070 size=13 name=?set@Rva00188070ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00188080 size=7 name=?get@Rva00188080ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

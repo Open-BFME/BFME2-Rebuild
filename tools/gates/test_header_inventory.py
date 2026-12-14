@@ -11,7 +11,7 @@ from header_inline import InlineBody, classify_changed
 from header_inline_context import VirtualSlot, body_key
 from header_inventory import (Binding, BodyContext, VerifiedInlineContext, VerifiedInlineEvidence, VerifiedInventory,
                               changed_headers, check_h4, check_h6, evaluate_inventories)
-from header_removal import Declaration
+from header_inventory import Declaration
 
 HEADER = "include/A.h"
 OTHER = "include/B.h"
@@ -179,6 +179,17 @@ class InventoryTests(unittest.TestCase):
         unverifiable = check_h6(binding, files, transitive)
         self.assertEqual(unverifiable.state, "held")
         self.assertIn("retail table slot", unverifiable.findings[0].message)
+
+    def test_h4_removed_declaration_trailer_acknowledges_removal(self):
+        from header_inventory import acknowledgments, check_removals
+        old = (Declaration(HEADER, 3, "Foo::gone", "void gone();"),)
+        base = self.commit({HEADER: "class Foo { void gone(); };\n"})
+        head = self.commit({HEADER: "class Foo {};\n"}, message="Remove Foo::gone\n\nRemoved-Declaration: Foo::gone\n")
+        with Git(self.root) as repo:
+            acks = acknowledgments(repo, head)
+        self.assertIn("Foo::gone", acks)
+        self.assertEqual(check_removals(old, (), acks, complete=True), [])
+        self.assertEqual(len(check_removals(old, (), frozenset(), complete=True)), 1)
 
 
 if __name__ == "__main__":
