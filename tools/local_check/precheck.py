@@ -302,7 +302,10 @@ class JudgeRunner:
         env = {k: os.environ[k] for k in names if k in os.environ}
         env.update(backends.judge_environment(self.config, repo_git_dir=self.git_dir, retail=self.retail, state=state))
         if self.native_windows:
-            backends.windows_demangler_environment(env, run=self.run)
+            try:
+                backends.windows_demangler_environment(env, run=self.run)
+            except ValueError as err:
+                raise SetupError(str(err)) from err
             return env
         self._initialize_wine(env)
         return env

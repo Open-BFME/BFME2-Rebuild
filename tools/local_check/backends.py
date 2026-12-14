@@ -93,21 +93,19 @@ def judge_environment(config, *, repo_git_dir, retail, state=None, convert=str):
 
 def windows_demangler_environment(env, *, run=subprocess.run, wsl="wsl.exe"):
     """Native Windows host judge: a toolchain.json demangler recorded as a WSL (POSIX) path becomes its
-    \\wsl.localhost share path, which judge.py hashes from Windows and runs through WSL. If WSL cannot name it,
-    the pin is dropped and judge.py uses the bundled tools/judge/bin/demangle (also through WSL)."""
+    \\wsl.localhost share path, which judge.py hashes from Windows and runs through WSL. Fails closed if
+    WSL cannot map the configured demangler to an existing file so a configured pin is never silently dropped."""
     path = env.get("BFME_JUDGE_DEMANGLER")
     if not path or not path.startswith("/"):
         return env
     try:
         done = run([wsl, "-e", "wslpath", "-w", path], capture_output=True, text=True, timeout=60)
         share = (done.stdout or "").strip() if done.returncode == 0 else ""
-    except (OSError, subprocess.SubprocessError):
-        share = ""
-    if share and Path(share).is_file():
-        env["BFME_JUDGE_DEMANGLER"] = share
-    else:
-        env.pop("BFME_JUDGE_DEMANGLER", None)
-        env.pop("BFME_EXPECTED_DEMANGLER_SHA256", None)
+    except (OSError, subprocess.SubprocessError) as err:
+        raise ValueError(f"configured WSL demangler {path!r} could not be resolved via {wsl}: {err}") from err
+    if not share or not Path(share).is_absolute() or not Path(share).is_file():
+        raise ValueError(f"configured WSL demangler {path!r} could not be resolved to an existing Windows file")
+    env["BFME_JUDGE_DEMANGLER"] = share
     return env
 
 

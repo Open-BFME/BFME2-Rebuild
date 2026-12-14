@@ -714,13 +714,26 @@ class HostPairTests(unittest.TestCase):
             self.assertEqual(env["BFME_JUDGE_DEMANGLER"], str(share))
             self.assertEqual(env["BFME_EXPECTED_DEMANGLER_SHA256"], "ab" * 32)
 
-            # WSL cannot name it: drop the pin and let judge.py use the bundled demangler.
+            # WSL unavailable or path unresolvable: fail closed instead of dropping the configured pin.
             def no_wsl(argv, **kwargs):
                 raise FileNotFoundError(argv[0])
+            raw_env = {"BFME_JUDGE_DEMANGLER": "/home/u/.cache/bfme2-judge/demangle",
+                       "BFME_EXPECTED_DEMANGLER_SHA256": "ab" * 32}
+            with self.assertRaises(ValueError):
+                backends.windows_demangler_environment(raw_env, run=no_wsl)
+            self.assertEqual(raw_env["BFME_JUDGE_DEMANGLER"], "/home/u/.cache/bfme2-judge/demangle")
+            self.assertEqual(raw_env["BFME_EXPECTED_DEMANGLER_SHA256"], "ab" * 32)
             with mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": str(Path(scratch) / "state")}):
-                env = host_runner(config, run=no_wsl, native_windows=True)._host_env()
-            self.assertNotIn("BFME_JUDGE_DEMANGLER", env)
-            self.assertNotIn("BFME_EXPECTED_DEMANGLER_SHA256", env)
+                with self.assertRaises(precheck.SetupError):
+                    host_runner(config, run=no_wsl, native_windows=True)._host_env()
+
+            def missing_share(argv, **kwargs):
+                return subprocess.CompletedProcess(argv, 0, stdout=str(Path(scratch) / "missing") + "\n")
+            with self.assertRaises(ValueError):
+                backends.windows_demangler_environment(dict(raw_env), run=missing_share)
+            with mock.patch.dict(os.environ, {"BFME_JUDGE_STATE": str(Path(scratch) / "state")}):
+                with self.assertRaises(precheck.SetupError):
+                    host_runner(config, run=missing_share, native_windows=True)._host_env()
 
             # A Windows path is kept as it is, with no WSL call.
             seen.clear()
