@@ -21,7 +21,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: bfme-state-parity
+  group: "${{ (inputs.full == true || github.event.inputs.full == 'true') && 'bfme-heavy-boat-full' || 'bfme-state-parity' }}"
   cancel-in-progress: false
 
 jobs:
@@ -125,12 +125,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240)); runner_grace=$((SECONDS + 15))
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
             pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
             [ -z "$pending" ] && exit 0
             [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
-            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

@@ -14,7 +14,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: nightly-build
+  group: bfme-heavy-boat-full
   cancel-in-progress: false
 
 env:
@@ -41,12 +41,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240)); runner_grace=$((SECONDS + 15))
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
             pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
             [ -z "$pending" ] && exit 0
             [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
-            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out main
@@ -103,11 +103,12 @@ jobs:
         shell: bash
         env:
           SHARD: '${{ matrix.shard }}'
+          NIGHTLY_WORKERS: '${{ vars.BFME_NIGHTLY_COMPILE_WORKERS || ''1'' }}'
         run: |
           set -euo pipefail
           test -z "${GITHUB_TOKEN:-}"
           if ! [[ "$SHARD" =~ ^[0-9]+$ ]] || (( SHARD < 0 || SHARD >= SHARDS )); then echo "::error::expected a shard number 0 to $((SHARDS - 1)); found '$SHARD'"; exit 1; fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS=1 python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS="$NIGHTLY_WORKERS" python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
       - name: Save this shard's objects and verdicts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
