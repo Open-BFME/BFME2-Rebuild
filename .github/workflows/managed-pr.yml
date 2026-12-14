@@ -137,6 +137,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
         run: python3 -I -S -B tools/gates/workflow.py authorize
       - name: Fetch public Git objects without credentials
         if: steps.authorize.outputs.transport == 'public'
@@ -979,6 +980,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RULE_STATUS: ${{ needs.intake.outputs.source_decision }}
           SOURCE_TRUSTED_BATCH: ${{ needs.intake.outputs.source_trusted_batch }}
+          BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
         run: |
           set -euo pipefail
           rc=0
