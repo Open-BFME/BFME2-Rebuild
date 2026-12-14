@@ -38,6 +38,7 @@
 #include "GameLogic/WeaponStore.h"
 #include "GameLogic/FXList.h"
 #include "GameClient/Drawable.h"
+#include "GameClient/InGameUI.h"
 #include "Common/ThingFactory.h"
 #include "Common/CreateMask.h"
 #include "Common/Xfer.h"
@@ -67,6 +68,7 @@
 
 // The weapon store singleton (retail VA 0x00DFEFDC).
 WeaponStore *TheWeaponStore = NULL;
+static Bool s_weaponsReloaded = false;
 // The msec-to-frames factor the duration parsers multiply by (VA 0x00DBA4EC).
 extern float g_parseDurationMsecScale;
 // The duration parsers call msvcr71's ceil through its import slot (VA 0x00BBA578).
@@ -821,8 +823,27 @@ void WeaponStore::postProcessLoad()
 }
 
 // FUNCTION: BFME2 0x002CAE34 size=56 name=?rva002CAE34@Rva002CCD56@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool WeaponStore::attemptReload(Bool *needsRestart)
+{
+	if (loadIniFilesFromLegend())
+	{
+		TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: Weapon reloaded"));
+		s_weaponsReloaded = true;
+	}
+	return s_weaponsReloaded;
+}
 
 // FUNCTION: BFME2 0x002CAE6C size=55 name=?rva002CAE6C@Rva002CCD56@@QAE_NXZ evidence=?:placeholder tier=A
+Bool WeaponStore::attemptRefresh()
+{
+	if (s_weaponsReloaded)
+	{
+		TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: Weapons reloaded"));
+		s_weaponsReloaded = false;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002CAEA3 size=1070 name=?computeApproachTarget@Weapon@@QBE_NPBVObject@@0PBVCoord3D@@MAAU3@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Weapon::computeApproachTarget(const Object *source, const Object *target, const Coord3D *pos, Real angleOffset,
