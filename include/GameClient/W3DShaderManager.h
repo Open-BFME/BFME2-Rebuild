@@ -190,9 +190,15 @@ extern W3DFilterInterface *W3DFilters[];
 class ScreenBWFilter : public W3DFilterInterface
 {
 public:
+	virtual Int init(void);
 	virtual Int shutdown(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
-	static void setFadeParameters(Int fadeFrames, Int direction);
+	static void setFadeParameters(Int fadeFrames, Int direction)
+	{
+		m_curFadeFrame = 0;
+		m_fadeFrames = fadeFrames;
+		m_fadeDirection = direction;
+	}
 
 	static Int m_fadeDirection;
 	static Int m_fadeFrames;
@@ -201,8 +207,11 @@ public:
 
 protected:
 	virtual Int set(FilterModes mode);
+	virtual void reset(void);
 	IDirect3DPixelShader9 *m_pixelShader;
 };
+
+extern ScreenBWFilter screenBWFilter;
 
 class ScreenMotionBlurFilter : public W3DFilterInterface
 {
@@ -260,7 +269,12 @@ public:
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta);
 	virtual void reset(void);
-	static void setFadeParameters(Int fadeFrames, Int direction);
+	static void setFadeParameters(Int fadeFrames, Int direction)
+	{
+		m_curFadeFrame = 0;
+		m_fadeFrames = fadeFrames;
+		m_fadeDirection = direction;
+	}
 
 	static Int m_fadeDirection;
 	static Int m_fadeFrames;

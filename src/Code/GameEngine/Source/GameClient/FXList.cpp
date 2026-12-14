@@ -21,12 +21,15 @@
 #include "Common/PlayerList.h"
 #include "Common/Player.h"
 #include "GameLogic/PartitionManager.h"
+#include "GameLogic/TerrainLogic.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/INIException.h"
 #include "GameClient/Eva.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/GameClient.h"
+#include "GameClient/ProjectedShadowManager.h"
+#include "WW3D2/Shadow.h"
 #include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
 #include "Common/GlobalData.h"
@@ -65,6 +68,7 @@ void Rva001E1890Parse(INI *ini, void *instance, void *store, const void *userDat
 void parseTintColor(INI *ini, void *instance, void *store, const void *userData);
 void parseShakeType(INI *ini, void *instance, void *store, const void *userData);		// 0x001DFBC7
 void parseScorchType(INI *ini, void *instance, void *store, const void *userData);		// 0x001DFC09
+void adjustVector(Coord3D *vec, const Matrix3D *mtx);
 extern const char *DynamicDecalShaderNames[];		// .data 0x009B8DE8 (DynamicDecal's Shader index list)
 extern const char *const BuffTypeNames[];			// .rdata 0x00816F58 (BuffNugget's BuffType index list)
 
@@ -842,6 +846,53 @@ void CursorParticleSystemFXNugget::doFXObj(const Object *primary, const Object *
 // FUNCTION: BFME2 0x001E0DB9 size=50 name=?rva001E0DB9@Rva001E2AD9@@QAE_NH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001E0E43 size=567 name=?doFXPos@DynamicDecalFXNugget@@UBEXPBVCoord3D@@PBVMatrix3D@@M0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void DynamicDecalFXNugget::doFXPos(const Coord3D *primary, const Matrix3D *primaryMtx, Real primarySpeed,
+	const Coord3D *secondary) const
+{
+	if (primary)
+	{
+		Shadow::ShadowTypeInfo info;
+		info.m_texture = m_decalName;
+		info.m_allowUpdates = true;
+		info.m_allowWorldAlign = true;
+		info.m_type = (m_shader == 1) ? 0x800 : 0x400;
+		info.m_sizeX = m_size;
+		info.m_sizeY = m_size;
+		info.m_offsetX = 0.0f;
+		info.m_offsetY = 0.0f;
+
+		Coord3D offset(m_offset.x, m_offset.y, 0.0f);
+		if (primaryMtx && m_orientToObject)
+			adjustVector(&offset, primaryMtx);
+
+		Coord3D pos = *primary;
+		pos.x += offset.x;
+		pos.y += offset.y;
+		pos.z = TheTerrainLogic->getGroundHeight(pos.x, pos.y);
+
+		Shadow *decal = TheProjectedShadowManager->addDecal(&info);
+		if (decal != NULL)
+		{
+			if (primaryMtx && m_orientToObject)
+				decal->setAngle(primaryMtx->Get_Z_Rotation());
+			else
+				decal->setAngle(0.0f);
+
+			decal->setColor(((((Int)(m_color.red * 255.0) << 8) | (Int)(m_color.green * 255.0)) << 8) | (Int)(m_color.blue * 255.0));
+			decal->setPosition(pos);
+			decal->setOpacity((Int)(m_startingDelay > 0.0f ? 0.0f : m_opacityStart));
+			decal->rva00330A37(
+				(UnsignedInt)(m_startingDelay * BfmeClientFramesPerMillisecond),
+				(UnsignedInt)(m_lifetime * BfmeClientFramesPerMillisecond),
+				m_opacityStart,
+				(UnsignedInt)(m_opacityFadeTimeOne * BfmeClientFramesPerMillisecond),
+				m_opacityPeak,
+				(UnsignedInt)(m_opacityPeakTime * BfmeClientFramesPerMillisecond),
+				(UnsignedInt)(m_opacityFadeTimeTwo * BfmeClientFramesPerMillisecond),
+				m_opacityEnd);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001E11A6 size=48 name=?clear@FXList@@QAEXXZ evidence=N:ledger tier=A
 void FXList::clear()

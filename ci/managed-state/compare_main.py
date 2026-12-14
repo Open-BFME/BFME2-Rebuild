@@ -5,15 +5,16 @@ import sys
 import tempfile
 
 CHECK = Path(__file__).resolve().parent.parent / "managed-check"
+NT2 = Path(__file__).resolve().parent.parent / "managed-nt2"
 sys.path.insert(0, str(CHECK))
+sys.path.insert(1, str(NT2))
 
 from common import PIN, HEX40
 from compare import native_commands, protected_judge
 from gitrepo import Git
-from state_compact import compact
 from state_evidence import header, make_entry, native_record
 from measure import audit, data_entry, measure, pin
-from state_snapshot import MAX_PLAN_BYTES, MAX_SHARD_BYTES, canonical, digest, load, validate_plan
+from state_snapshot import MAX_PLAN_BYTES, MAX_SHARD_BYTES, canonical, compact, digest, load, validate_plan
 
 
 def measured(repository, main, units, *, capture=False):

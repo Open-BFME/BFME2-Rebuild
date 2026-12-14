@@ -5,7 +5,83 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+#include <ctype.h>
+#include <new>
+#include <string.h>
+#include "Common/GameMemory.h"
+#include "Common/PooledString.h"
+#include "sys_util/Synchronization.h"
+
+enum
+{
+	POOLED_STRING_HASH_BUCKETS = 11131,
+	POOLED_STRING_BLOCK_SIZE = 256 * 1024
+};
+
+static PooledString::StringEntry *s_hashTable[POOLED_STRING_HASH_BUCKETS];
+PooledString::StringEntry PooledString::m_null;
+static char *s_pool;
+static unsigned int s_poolPos;
+
 // FUNCTION: BFME2 0x006CB780 size=60 name=?getHash@PooledString@@ABEIPBDH@Z evidence=N:ledger tier=B hypothesis:K
+unsigned int PooledString::getHash(const char *str, int len) const
+{
+	unsigned int hash = 0;
+	while (len > 0)
+	{
+		hash = ((hash << 4) | (hash >> 28)) ^ tolower(*str++);
+		--len;
+	}
+	return hash;
+}
 
 // FUNCTION: BFME2 0x006CB7C0 size=492 name=?setString@PooledString@@AAEXPBD@Z evidence=N:ledger tier=B hypothesis:name:invented
+void PooledString::setString(const char *text)
+{
+	if (text == 0 || *text == '\0')
+	{
+		m_entry = &m_null;
+		return;
+	}
+
+	unsigned int hash = getHash(text, strlen(text));
+
+	static CriticalSection poolLock(1);
+	ScopedCriticalSection lock(&poolLock);
+
+	StringEntry *&bucket = s_hashTable[hash % POOLED_STRING_HASH_BUCKETS];
+	for (StringEntry *existing = bucket; existing != 0; existing = existing->m_next)
+	{
+		if (strcmp(text, existing->m_text) == 0)
+		{
+			m_entry = existing;
+			return;
+		}
+	}
+
+	unsigned int size = sizeof(StringEntry) + strlen(text);
+	if (s_poolPos + size > POOLED_STRING_BLOCK_SIZE)
+	{
+		s_pool = new (allocateBlock(POOLED_STRING_BLOCK_SIZE, 'str')) char;
+		s_poolPos = 0;
+	}
+	StringEntry *entry = new (s_pool + s_poolPos) StringEntry;
+	s_poolPos += size;
+	strcpy(entry->m_text, text);
+
+	StringEntry *noCase = bucket;
+	while (noCase != 0)
+	{
+		if (_strcmpi(text, noCase->m_text) == 0)
+		{
+			if (noCase->m_noCase != 0)
+				noCase = noCase->m_noCase;
+			break;
+		}
+		noCase = noCase->m_next;
+	}
+	entry->m_noCase = noCase;
+	entry->m_next = bucket;
+	bucket = entry;
+}
 

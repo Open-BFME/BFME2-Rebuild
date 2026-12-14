@@ -93,7 +93,9 @@ private:
 	UnsignedInt m_lastUpdateTime;								// +0xEC
 	Bool m_unk0xF0;												// +0xF0
 	WaterType m_waterType;										// +0xF4
+public:
 	TextureAsset m_reflectionTexture;							// +0xF8
+private:
 	CameraClass *m_reflectionCamera;								// +0xFC
 	WaterTracksRenderSystem *m_waterTrackSystem;					// +0x100
 	AreaSet<StandingWaveArea> *m_standingWaveAreas;				// +0x104

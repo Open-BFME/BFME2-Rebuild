@@ -11,4 +11,6 @@
 void (Image::*ImageSetUV)(Region2D *) = &Image::setUV;
 
 // FUNCTION: BFME2 0x0004D717 size=18 name=?setImageSize@Image@@QAEXPAUICoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (Image::*ImageSetImageSize)(ICoord2D *) = &Image::setImageSize;
 

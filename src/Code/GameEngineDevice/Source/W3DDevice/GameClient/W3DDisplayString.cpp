@@ -163,10 +163,6 @@ W3DDisplayString::W3DDisplayString()
 }
 
 // FUNCTION: BFME2 0x00106153 size=15 name=?getTextLength@DisplayString@@UAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
-int DisplayString::getTextLength()
-{
-	return m_textString.getLength();
-}
 
 // FUNCTION: BFME2 0x00106162 size=92 name=??1W3DDisplayString@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 W3DDisplayString::~W3DDisplayString()

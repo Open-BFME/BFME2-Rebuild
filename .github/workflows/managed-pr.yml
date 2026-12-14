@@ -33,45 +33,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pending:
-    if: >-
-      vars.BFME_PR_COMPACT != 'yes' &&
-      github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
-      github.repository == 'Open-BFME/BFME2-Rebuild' &&
-      (github.event.action != 'edited' || github.event.changes.base.ref.from != '') &&
-      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
-        github.event.label.name == 'boat-ok' || github.event.label.name == 'trusted-batch')
-    name: Start exact-head status
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-      statuses: write
-    steps:
-      - name: Check out protected status writer
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ github.sha }}'
-          persist-credentials: false
-          sparse-checkout: |
-            ci/managed-check
-            ci/managed-nt2
-      - name: Start exact-head status
-        shell: bash
-        env:
-          BFME_STATUS_TOKEN: '${{ github.token }}'
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
-          python3 -B ci/managed-check/github_io.py start
-
-  # With automatic admission, an outside fork's own pull_request_target event can never start the compiler here
-  # (fork_admission.authority: only a bot dispatch carries a reservation), and rules.yml already checks its source
-  # rules and wakes admission, which dispatches bfme-remeasure. Skip that event instead of binding, fetching and
-  # re-reading GitHub for nothing; a boat-ok label event, maintainer and same-repository pull requests, and every
-  # dispatch still run.
   intake:
     if: >-
       github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
@@ -79,7 +40,7 @@ jobs:
       (github.event.action != 'edited' || github.event.changes.base.ref.from != '') &&
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
         github.event.label.name == 'boat-ok' || github.event.label.name == 'trusted-batch') &&
-      !(vars.BFME_AUTO_ADMISSION == 'yes' && vars.BFME_PR_COMPACT == 'yes' &&
+      !(vars.BFME_AUTO_ADMISSION == 'yes' &&
         github.event_name == 'pull_request_target' &&
         github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
         github.event.pull_request.head.repo.id != 1464323350 &&
@@ -108,17 +69,14 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
       - name: Start exact-head status
-        if: vars.BFME_PR_COMPACT == 'yes'
         shell: bash
         env:
           BFME_STATUS_TOKEN: '${{ github.token }}'
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           python3 -B ci/managed-check/github_io.py start
       - name: Check the current pull request and read its admission
@@ -133,9 +91,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/github_io.py fetch "$RUNNER_TEMP/bfme-receive"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/github_io.py fetch "$RUNNER_TEMP/bfme-receive"
       - name: Fetch provider evidence for the protected checkout
         shell: bash
         env:
@@ -151,12 +107,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            GITHUB_OUTPUT="$GITHUB_OUTPUT" TMPDIR="$RUNNER_TEMP" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" \
-            python3 -B ci/managed-check/intake.py "$RUNNER_TEMP/bfme-receive" "$RUNNER_TEMP/bfme-plan"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C GITHUB_OUTPUT="$GITHUB_OUTPUT" TMPDIR="$RUNNER_TEMP" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" python3 -B ci/managed-check/intake.py "$RUNNER_TEMP/bfme-receive" "$RUNNER_TEMP/bfme-plan"
       - name: Save protected source decision
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -171,30 +122,27 @@ jobs:
           path: '${{ runner.temp }}/bfme-plan/decision.json'
           if-no-files-found: error
           retention-days: 1
+      # This step also owns trusted-batch (un)label events. `gh pr create --label` fires `opened` before the
+      # label exists; the opened and labeled runs share the `active` group above, so whichever survives reads
+      # the live label here. rules.yml never runs on label events.
       - name: Confirm the current change and repository visibility
         id: authorize
         if: >-
-          vars.BFME_PR_COMPACT == 'yes' &&
           !(vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&
-           github.event.action != 'labeled' &&
-           github.event.pull_request.head.repo.id != 1464323350 &&
-           !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+            github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
+            github.event.pull_request.head.repo.id != 1464323350 &&
+            !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
         run: python3 -I -S -B tools/gates/workflow.py authorize
       - name: Fetch public Git objects without credentials
         if: steps.authorize.outputs.transport == 'public'
         id: fetch-public
         shell: bash
         run: |
-          env -i PATH=/usr/bin:/bin HOME="$HOME" RUNNER_TEMP="$RUNNER_TEMP" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
-            GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" \
-            GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            SOURCE_TRANSPORT=public \
-            python3 -I -S -B tools/gates/workflow.py fetch
+          env -i PATH=/usr/bin:/bin HOME="$HOME" RUNNER_TEMP="$RUNNER_TEMP" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" SOURCE_TRANSPORT=public python3 -I -S -B tools/gates/workflow.py fetch
       - name: Receive same-repository changes in the private repository
         if: steps.authorize.outputs.transport == 'private'
         id: fetch-private
@@ -205,7 +153,7 @@ jobs:
         run: python3 -I -S -B tools/gates/workflow.py fetch
       - name: Evaluate the source rules without credentials
         if: >-
-          always() && !cancelled() && vars.BFME_PR_COMPACT == 'yes' &&
+          always() && !cancelled() &&
           steps.plan.outcome == 'success' && steps.authorize.outcome == 'success'
         id: evaluate
         shell: bash
@@ -214,20 +162,13 @@ jobs:
           FETCH_REASON: ${{ steps.authorize.outputs.reason || steps.fetch-public.outputs.reason || steps.fetch-private.outputs.reason }}
           SOURCE_TRUSTED_BATCH: ${{ steps.authorize.outputs.trusted_batch }}
         run: |
-          env -i PATH=/usr/bin:/bin HOME="$HOME" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
-            GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" \
-            GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" SOURCE_OBJECTS="$SOURCE_OBJECTS" \
-            FETCH_REASON="$FETCH_REASON" SOURCE_TRUSTED_BATCH="$SOURCE_TRUSTED_BATCH" \
-            python3 -I -S -B tools/gates/workflow.py evaluate
+          env -i PATH=/usr/bin:/bin HOME="$HOME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_API_URL="$GITHUB_API_URL" GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" SOURCE_OBJECTS="$SOURCE_OBJECTS" FETCH_REASON="$FETCH_REASON" SOURCE_TRUSTED_BATCH="$SOURCE_TRUSTED_BATCH" python3 -I -S -B tools/gates/workflow.py evaluate
 
   claim:
     needs: intake
     if: >-
       needs.intake.result == 'success' && (needs.intake.outputs.route == 'automatic' || needs.intake.outputs.route == 'automatic-wide') &&
-      vars.BFME_AUTO_ADMISSION == 'yes' && vars.BFME_PR_COMPACT == 'yes' &&
+      vars.BFME_AUTO_ADMISSION == 'yes' &&
       fromJSON(needs.intake.outputs.source_decision || '{}').state == 'pass' &&
       github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
       github.event_name == 'repository_dispatch' && github.actor_id == '41898282' &&
@@ -268,10 +209,10 @@ jobs:
           python3 -B ci/managed-check/fork_admission.py "$RUNNER_TEMP/bfme-admission-status/decision.json"
 
   compare:
-    needs: [pending, intake, claim]
+    needs: [intake, claim]
     if: >-
       ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) &&
-      (always() && !cancelled() && needs.intake.result == 'success' && (vars.BFME_PR_COMPACT == 'yes' || needs.pending.result == 'success') && (needs.intake.outputs.route == 'compile' || (needs.intake.outputs.route == 'automatic' && needs.claim.result == 'success' && needs.claim.outputs.allowed == 'yes')))
+      (always() && !cancelled() && needs.intake.result == 'success' &&  (needs.intake.outputs.route == 'compile' || (needs.intake.outputs.route == 'automatic' && needs.claim.result == 'success' && needs.claim.outputs.allowed == 'yes')))
     name: Isolated Boat compiler and native comparison
     runs-on: ${{ ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) && (vars.BFME_PR_RUNS_ON || vars.BFME_PR_RUNNER || 'boat-small/from=bfme2-compiler-v1') || 'ubuntu-24.04' }}
     timeout-minutes: 20
@@ -287,42 +228,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
@@ -330,6 +241,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read protected source plan from this run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -339,27 +256,13 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/header-witness && sha256sum -c --quiet bundle.sha256)
-          (
-            cd ci/managed-nt2
-            sha256sum -c --quiet bundle.sha256
-            got=$(printf '%s\n' '?f@X@@QAEHXZ' | engine/gen/bin/demangle)
-            test "$got" = 'public: int __thiscall X::f(void)'
-          )
-          cd /opt/boat-compiler
-          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
-            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
-            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
-            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
-            sha256sum -c --quiet input.sha256 & p1=$!
-            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
-            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
-            wait "$p1"; wait "$p2"; wait "$p3"
-          else
-            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
-          fi
+          (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
+          got=$(printf '%s\n' '?f@X@@QAEHXZ' | tools/judge/bin/demangle)
+          test "$got" = 'public: int __thiscall X::f(void)'
+          (cd /opt/boat-compiler && sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256)
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Restore trusted base object cache
         continue-on-error: true
@@ -377,24 +280,17 @@ jobs:
         env:
           # Header layout evidence runs under the same switch as the header declaration probe.
           H5_ON: >-
-            ${{ vars.BFME_PR_COMPACT == 'yes' && (vars.BFME_AUTO_HEADERS == 'yes' ||
+            ${{ (vars.BFME_AUTO_HEADERS == 'yes' ||
                 (github.event_name == 'pull_request_target' && github.actor_id == '1760627' &&
                  github.event.action == 'labeled' && github.event.label.name == 'boat-ok')) }}
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
           h5_export=""
           if [ "$H5_ON" = true ]; then
             h5_export="$RUNNER_TEMP/bfme-h5"
           fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_INLINE_EXPORT="$RUNNER_TEMP/bfme-inline-narrow" BFME_H5_EXPORT="$h5_export" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-verdict"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_INLINE_EXPORT="$RUNNER_TEMP/bfme-inline-narrow" BFME_H5_EXPORT="$h5_export" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-verdict"
       - name: Save capped structured verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -412,18 +308,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Save advisory narrow virtual evidence
-        continue-on-error: true
-        if: vars.BFME_PR_COMPACT != 'yes' && steps.compile.outputs.inline_matrix_sha != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-inline-narrow-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-inline-narrow'
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Evaluate narrow inline virtual behaviour using this receipt
-        if: vars.BFME_PR_COMPACT == 'yes' && steps.compile.outputs.inline_matrix_sha != ''
+        if: steps.compile.outputs.inline_matrix_sha != ''
         id: narrow-inline
         continue-on-error: true
         env:
@@ -433,13 +319,7 @@ jobs:
           set -euo pipefail
           test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
           dir="$RUNNER_TEMP/bfme-inline-narrow"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" BFME_INLINE_OWNER_SCOPE="$BFME_INLINE_OWNER_SCOPE" \
-            BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/managed_inline_action.py "$RUNNER_TEMP/bfme-plan/plan.json" \
-              "$dir/matrix.json" "$dir" "$NARROW_SHA" "$RUNNER_TEMP/bfme-inline-report"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" BFME_INLINE_OWNER_SCOPE="$BFME_INLINE_OWNER_SCOPE" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/managed_inline_action.py "$RUNNER_TEMP/bfme-plan/plan.json"   "$dir/matrix.json" "$dir" "$NARROW_SHA" "$RUNNER_TEMP/bfme-inline-report"
 
       - name: Check whether trusted base cache updated
         id: base_cache_check
@@ -459,7 +339,7 @@ jobs:
           key: bfme-base-obj-v1-n-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Keep sanitized narrow inline outcome
-        if: vars.BFME_PR_COMPACT == 'yes' && steps.narrow-inline.outcome == 'success'
+        if: steps.narrow-inline.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: bfme-inline-report-${{ github.run_attempt }}
@@ -470,7 +350,7 @@ jobs:
       - name: Probe declarations in the admitted narrow header trees
         id: h2_probe
         if: >-
-          steps.compile.outcome == 'success' && vars.BFME_PR_COMPACT == 'yes' &&
+          steps.compile.outcome == 'success' &&
           needs.intake.outputs.source_decision != '' &&
           fromJSON(needs.intake.outputs.source_decision).overall == 'success' &&
           (vars.BFME_AUTO_HEADERS == 'yes' ||
@@ -487,11 +367,7 @@ jobs:
             exit 0
           fi
           printf 'attempted=yes\n' >> "$GITHUB_OUTPUT"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 90s \
-            python3 -B ci/managed-check/header_h2_action.py probe "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h2"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" /usr/bin/timeout --kill-after=5s 90s python3 -B ci/managed-check/header_h2_action.py probe "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h2"
           test -s "$RUNNER_TEMP/bfme-h2/header-h2.json"
           test "$(wc -c < "$RUNNER_TEMP/bfme-h2/header-h2.json")" -le 131072
           printf 'available=yes\n' >> "$GITHUB_OUTPUT"
@@ -514,11 +390,7 @@ jobs:
           BFME_H2_SOURCE: ${{ needs.intake.outputs.source_decision }}
         run: |
           set -euo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 60s \
-            python3 -B ci/managed-check/header_trusted_action.py produce "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-ht"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" /usr/bin/timeout --kill-after=5s 60s python3 -B ci/managed-check/header_trusted_action.py produce "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-ht"
           test -s "$RUNNER_TEMP/bfme-ht/header-trusted.json"
           test "$(wc -c < "$RUNNER_TEMP/bfme-ht/header-trusted.json")" -le 524288
           printf 'available=yes\n' >> "$GITHUB_OUTPUT"
@@ -534,21 +406,16 @@ jobs:
           retention-days: 1
 
   wide-plan:
-    needs: [pending, intake, claim]
+    needs: [intake, claim]
     if: >-
       ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) &&
-      (always() && !cancelled() && needs.intake.result == 'success' && (vars.BFME_PR_COMPACT == 'yes' || needs.pending.result == 'success') && (needs.intake.outputs.route == 'wide' || (needs.intake.outputs.route == 'automatic-wide' && needs.claim.result == 'success' && needs.claim.outputs.allowed == 'yes')))
+      (always() && !cancelled() && needs.intake.result == 'success' &&  (needs.intake.outputs.route == 'wide' || (needs.intake.outputs.route == 'automatic-wide' && needs.claim.result == 'success' && needs.claim.outputs.allowed == 'yes')))
     name: Plan the paired Boat matrix
     timeout-minutes: 10
     outputs:
       shards: '${{ steps.plan.outputs.shards }}'
       matrix_sha: '${{ steps.plan.outputs.matrix_sha }}'
       base_cache_keys: '${{ steps.plan.outputs.base_cache_keys }}'
-      primary_parts: '${{ steps.plan.outputs.primary_parts }}'
-      groups: '${{ steps.plan.outputs.groups }}'
-      started: '${{ steps.clock.outputs.started }}'
-      primary_cutoff: '${{ steps.clock.outputs.primary_cutoff }}'
-      reserve_cutoff: '${{ steps.clock.outputs.reserve_cutoff }}'
     runs-on: ${{ ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) && (vars.BFME_PR_RUNS_ON || vars.BFME_PR_RUNNER || 'boat-small/from=bfme2-compiler-v1') || 'ubuntu-24.04' }}
     permissions:
       contents: read
@@ -558,42 +425,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
@@ -601,6 +438,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read this run's source-free recovery decision
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -615,37 +458,11 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
-          cd /opt/boat-compiler
-          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
-            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
-            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
-            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
-            sha256sum -c --quiet input.sha256 & p1=$!
-            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
-            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
-            wait "$p1"; wait "$p2"; wait "$p3"
-          else
-            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
-          fi
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
+          (cd /opt/boat-compiler && sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256)
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
-      - name: Set exact attempt recovery deadlines
-        shell: bash
-        id: clock
-        env:
-          BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Set exact attempt recovery deadlines" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/recovery_broker.py clock "$RUNNER_TEMP/bfme-admission-status"
       - name: Create exact compile plan and shard assignments
         shell: bash
         id: plan
@@ -654,12 +471,7 @@ jobs:
           MANAGED_WIDE_TUS_PER_SHARD: "${{ vars.BFME_WIDE_TUS_PER_SHARD || '32' }}"
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" MANAGED_WIDE_SHARDS="$MANAGED_WIDE_SHARDS" \
-            MANAGED_WIDE_TUS_PER_SHARD="$MANAGED_WIDE_TUS_PER_SHARD" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide.py plan "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" MANAGED_WIDE_SHARDS="$MANAGED_WIDE_SHARDS" MANAGED_WIDE_TUS_PER_SHARD="$MANAGED_WIDE_TUS_PER_SHARD" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/wide.py plan "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix"
       - name: Save the protected paired plan
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -682,8 +494,6 @@ jobs:
       matrix:
         index: '${{ fromJSON(needs.wide-plan.outputs.shards) }}'
     env:
-      # A runner index can serve unrelated TU sets. Prefer an archive for the
-      # same protected base commands before falling back to its other runs.
       BASE_CACHE_SET: ${{ fromJSON(needs.wide-plan.outputs.base_cache_keys || '[]')[matrix.index] || 'fallback' }}
     runs-on: ${{ ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) && (vars.BFME_PR_RUNS_ON || vars.BFME_PR_RUNNER || 'boat-small/from=bfme2-compiler-v1') || 'ubuntu-24.04' }}
     permissions:
@@ -693,42 +503,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
@@ -736,6 +516,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read the protected source decision from this run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -750,21 +536,10 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
-          cd /opt/boat-compiler
-          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
-            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
-            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
-            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
-            sha256sum -c --quiet input.sha256 & p1=$!
-            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
-            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
-            wait "$p1"; wait "$p2"; wait "$p3"
-          else
-            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
-          fi
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
+          (cd /opt/boat-compiler && sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256)
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Restore trusted base object cache
         continue-on-error: true
@@ -778,210 +553,15 @@ jobs:
             bfme-base-obj-v1-s${{ matrix.index }}-${{ github.sha }}-
             bfme-base-obj-v1-s${{ matrix.index }}-
             bfme-base-obj-v1-
-      - name: Compile paired primary group 0
-        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 0)
+      - name: Compile and judge assigned paired shard
         shell: bash
-        id: group0
         env:
           PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
           SHARD: '${{ matrix.index }}'
-          PART: '0'
-          TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
-          TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
         run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 0" "$rc" "$LINENO" >&2' ERR
-          left=$((CUTOFF - $(date -u +%s) - 5))
-          if (( left <= 0 )); then
-            echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ "$TRUSTED_HEAD" == a88a136a54c7f1456d7a670960ffcff0ee831f5e && "$TEST_DELAY" == "$SHARD" && "$PART" != 0 ]]; then
-            echo "Protected delayed primary shard $SHARD group $PART waits for reassignment."
-            sleep "$left"
-            echo "deferred=forced-reserve-canary" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          set -Eeuo pipefail
           test -z "${BFME_RECOVERY_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
-          rc=0
-          timeout --kill-after=2 "$left" env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide_recovery.py \
-            compile "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$SHARD" "$PART" \
-            "$RUNNER_TEMP/bfme-paired-$PART" || rc=$?
-          if (( rc == 124 || rc == 137 )); then
-            echo "Primary shard $SHARD group $PART reached its deadline."
-            echo "deferred=compile-deadline" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          (( rc == 0 ))
-          echo "complete=true" >> "$GITHUB_OUTPUT"
-      - name: Save paired primary checkpoint 0
-        id: checkpoint0
-        if: steps.group0.outputs.complete == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-primary-${{ github.run_attempt }}-${{ matrix.index }}-0
-          path: '${{ runner.temp }}/bfme-paired-0/group.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Compile paired primary group 1
-        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 1)
-        shell: bash
-        id: group1
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          SHARD: '${{ matrix.index }}'
-          PART: '1'
-          TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
-          TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 1" "$rc" "$LINENO" >&2' ERR
-          left=$((CUTOFF - $(date -u +%s) - 5))
-          if (( left <= 0 )); then
-            echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ "$TRUSTED_HEAD" == a88a136a54c7f1456d7a670960ffcff0ee831f5e && "$TEST_DELAY" == "$SHARD" && "$PART" != 0 ]]; then
-            echo "Protected delayed primary shard $SHARD group $PART waits for reassignment."
-            sleep "$left"
-            echo "deferred=forced-reserve-canary" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          test -z "${BFME_RECOVERY_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
-          rc=0
-          timeout --kill-after=2 "$left" env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide_recovery.py \
-            compile "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$SHARD" "$PART" \
-            "$RUNNER_TEMP/bfme-paired-$PART" || rc=$?
-          if (( rc == 124 || rc == 137 )); then
-            echo "Primary shard $SHARD group $PART reached its deadline."
-            echo "deferred=compile-deadline" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          (( rc == 0 ))
-          echo "complete=true" >> "$GITHUB_OUTPUT"
-      - name: Save paired primary checkpoint 1
-        id: checkpoint1
-        if: steps.group1.outputs.complete == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-primary-${{ github.run_attempt }}-${{ matrix.index }}-1
-          path: '${{ runner.temp }}/bfme-paired-1/group.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Compile paired primary group 2
-        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 2)
-        shell: bash
-        id: group2
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          SHARD: '${{ matrix.index }}'
-          PART: '2'
-          TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
-          TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 2" "$rc" "$LINENO" >&2' ERR
-          left=$((CUTOFF - $(date -u +%s) - 5))
-          if (( left <= 0 )); then
-            echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ "$TRUSTED_HEAD" == a88a136a54c7f1456d7a670960ffcff0ee831f5e && "$TEST_DELAY" == "$SHARD" && "$PART" != 0 ]]; then
-            echo "Protected delayed primary shard $SHARD group $PART waits for reassignment."
-            sleep "$left"
-            echo "deferred=forced-reserve-canary" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          test -z "${BFME_RECOVERY_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
-          rc=0
-          timeout --kill-after=2 "$left" env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide_recovery.py \
-            compile "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$SHARD" "$PART" \
-            "$RUNNER_TEMP/bfme-paired-$PART" || rc=$?
-          if (( rc == 124 || rc == 137 )); then
-            echo "Primary shard $SHARD group $PART reached its deadline."
-            echo "deferred=compile-deadline" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          (( rc == 0 ))
-          echo "complete=true" >> "$GITHUB_OUTPUT"
-      - name: Save paired primary checkpoint 2
-        id: checkpoint2
-        if: steps.group2.outputs.complete == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-primary-${{ github.run_attempt }}-${{ matrix.index }}-2
-          path: '${{ runner.temp }}/bfme-paired-2/group.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Compile paired primary group 3
-        if: contains(fromJSON(needs.wide-plan.outputs.primary_parts)[matrix.index], 3)
-        shell: bash
-        id: group3
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          SHARD: '${{ matrix.index }}'
-          PART: '3'
-          TEST_DELAY: '${{ vars.BFME_RECOVERY_TEST_SHARD }}'
-          TRUSTED_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Compile paired primary group 3" "$rc" "$LINENO" >&2' ERR
-          left=$((CUTOFF - $(date -u +%s) - 5))
-          if (( left <= 0 )); then
-            echo "deferred=deadline-before-start" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ "$TRUSTED_HEAD" == a88a136a54c7f1456d7a670960ffcff0ee831f5e && "$TEST_DELAY" == "$SHARD" && "$PART" != 0 ]]; then
-            echo "Protected delayed primary shard $SHARD group $PART waits for reassignment."
-            sleep "$left"
-            echo "deferred=forced-reserve-canary" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          test -z "${BFME_RECOVERY_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
-          rc=0
-          timeout --kill-after=2 "$left" env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide_recovery.py \
-            compile "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$SHARD" "$PART" \
-            "$RUNNER_TEMP/bfme-paired-$PART" || rc=$?
-          if (( rc == 124 || rc == 137 )); then
-            echo "Primary shard $SHARD group $PART reached its deadline."
-            echo "deferred=compile-deadline" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          (( rc == 0 ))
-          echo "complete=true" >> "$GITHUB_OUTPUT"
-      - name: Save paired primary checkpoint 3
-        id: checkpoint3
-        if: steps.group3.outputs.complete == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-primary-${{ github.run_attempt }}-${{ matrix.index }}-3
-          path: '${{ runner.temp }}/bfme-paired-3/group.json'
-          if-no-files-found: error
-          retention-days: 1
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/wide.py compile "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix"   "$PLAN_SHA" "$SHARD" "$RUNNER_TEMP/bfme-shard"
       - name: Check whether trusted base cache updated
         id: wide_cache_check
         if: always() && !cancelled()
@@ -998,324 +578,20 @@ jobs:
         with:
           path: '${{ runner.temp }}/bfme-base-cache'
           key: bfme-base-obj-v1-s${{ matrix.index }}-${{ env.BASE_CACHE_SET }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Account for every planned primary checkpoint
-        if: always() && !cancelled()
-        shell: bash
-        env:
-          SHARD: '${{ matrix.index }}'
-          PLANNED_GROUPS: '${{ needs.wide-plan.outputs.groups }}'
-          CHECKPOINT_0: '${{ steps.checkpoint0.outputs.artifact-id }}'
-          UPLOAD_0: '${{ steps.checkpoint0.outcome }}'
-          DEFERRED_0: '${{ steps.group0.outputs.deferred }}'
-          CHECKPOINT_1: '${{ steps.checkpoint1.outputs.artifact-id }}'
-          UPLOAD_1: '${{ steps.checkpoint1.outcome }}'
-          DEFERRED_1: '${{ steps.group1.outputs.deferred }}'
-          CHECKPOINT_2: '${{ steps.checkpoint2.outputs.artifact-id }}'
-          UPLOAD_2: '${{ steps.checkpoint2.outcome }}'
-          DEFERRED_2: '${{ steps.group2.outputs.deferred }}'
-          CHECKPOINT_3: '${{ steps.checkpoint3.outputs.artifact-id }}'
-          UPLOAD_3: '${{ steps.checkpoint3.outcome }}'
-          DEFERRED_3: '${{ steps.group3.outputs.deferred }}'
-        run: |
-          set -euo pipefail
-          python3 -B - <<'PY'
-          import json
-          import os
-          import re
-
-          shard = int(os.environ["SHARD"])
-          planned = sorted(row["part"] for row in json.loads(os.environ["PLANNED_GROUPS"]) if row["shard"] == shard)
-          if not planned or len(planned) != len(set(planned)) or any(part not in range(4) for part in planned):
-              raise SystemExit(f"Primary shard {shard}: invalid or missing protected group schedule")
-          missing = []
-          reasons = {"deadline-before-start", "forced-reserve-canary", "compile-deadline"}
-          for part in planned:
-              artifact = os.environ[f"CHECKPOINT_{part}"]
-              if os.environ[f"UPLOAD_{part}"] == "success" and re.fullmatch(r"[1-9][0-9]*", artifact):
-                  continue
-              reason = os.environ[f"DEFERRED_{part}"]
-              missing.append(f"{shard}-{part} ({reason if reason in reasons else 'checkpoint not uploaded'})")
-          line = f"Primary shard {shard}: uploaded {len(planned) - len(missing)}/{len(planned)} planned checkpoints."
-          if missing:
-              line += f" Incomplete primary groups: {', '.join(missing)}."
-          print(line)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              print(line, file=summary)
-          if missing:
-              print(f"::warning::{line}")
-              raise SystemExit(1)
-          PY
-
-  wide-freeze:
-    needs: [intake, wide-plan]
-    if: >-
-      ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) &&
-      (always() && !cancelled() && needs.wide-plan.result == 'success')
-    name: Freeze primary wide checkpoints
-    continue-on-error: true
-    timeout-minutes: 25
-    outputs:
-      lease_sha: '${{ steps.freeze.outputs.lease_sha }}'
-      reserve_needed: '${{ steps.freeze.outputs.reserve_needed }}'
-      reserve_slots: '${{ steps.freeze.outputs.reserve_slots }}'
-      has_primaries: '${{ steps.freeze.outputs.has_primaries }}'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - name: Read the wide recovery tools from protected main
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ github.sha }}'
-          persist-credentials: false
-          sparse-checkout: |
-            ci/managed-check
-            ci/managed-nt2
-      - name: Read this run's source-free recovery decision
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-admission-status-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-admission-status'
-      - name: Read this run's exact compile assignments
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-matrix-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-matrix'
-      - name: Verify protected recovery tools
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
-          (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
-      - name: Freeze verified primaries and bind unfinished work to reserve slots
-        shell: bash
-        id: freeze
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'
-          FORCE_FALLBACK: '${{ vars.BFME_PRIMARY_FALLBACK_TEST }}'
-          EXACT_HEAD: '${{ github.event.pull_request.head.sha || github.event.client_payload.head }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Freeze verified primaries and bind unfinished work to reserve slots" "$rc" "$LINENO" >&2' ERR
-          if [[ "$FORCE_FALLBACK" == 'yes' && "$EXACT_HEAD" == a88a136a54c7f1456d7a670960ffcff0ee831f5e ]]; then
-            printf '%s\n' 'Expected the primary collector to run. Found the owner-approved fallback test.' >&2
-            exit 64
-          fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/recovery_broker.py freeze "$RUNNER_TEMP/bfme-admission-status" \
-              "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-groups" \
-              "$RUNNER_TEMP/lease.json" "$STARTED" "$CUTOFF"
-      - name: Publish the protected reserve assignment
+      - name: Save paired shard receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: bfme-recovery-lease-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/lease.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Save collected primary checkpoints for join
-        if: steps.freeze.outputs.has_primaries == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-frozen-primaries-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-groups/'
-          if-no-files-found: error
-          retention-days: 1
-
-  wide-reserve:
-    needs: [wide-plan, wide-freeze]
-    if: >-
-      ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) &&
-      (always() && !cancelled() && needs.wide-plan.result == 'success' && needs.wide-freeze.result == 'success' && needs.wide-freeze.outputs.reserve_needed == 'true')
-    name: Reassign paired files on reserve ${{ matrix.slot }}
-    continue-on-error: true
-    timeout-minutes: 18
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        slot: ${{ fromJSON(needs.wide-freeze.outputs.reserve_needed == 'true' && needs.wide-freeze.outputs.reserve_slots || '[0]') }}
-    runs-on: ${{ ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) && (vars.BFME_PR_RUNS_ON || vars.BFME_PR_RUNNER || 'boat-small/from=bfme2-compiler-v1') || 'ubuntu-24.04' }}
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - name: Wait for runner filesystem hydration
-        shell: bash
-        run: |
-          set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
-          while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
-            sleep "1.$((RANDOM % 10))"
-          done
-      - name: Check out the same protected main
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ github.sha }}'
-          persist-credentials: false
-      - name: Read this run's source-free recovery decision
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-admission-status-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-admission-status'
-      - name: Read the protected source decision from this run
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-plan-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-plan'
-      - name: Read this run's exact compile assignments
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-matrix-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-matrix'
-      - name: Verify protected comparison and sealed image
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
-          (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
-          cd /opt/boat-compiler
-          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
-            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
-            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
-            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
-            sha256sum -c --quiet input.sha256 & p1=$!
-            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
-            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
-            wait "$p1"; wait "$p2"; wait "$p3"
-          else
-            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
-          fi
-          sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
-      - name: Wait for protected paired-work lease
-        shell: bash
-        id: lease
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Wait for protected paired-work lease" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/recovery_broker.py lease "$RUNNER_TEMP/bfme-admission-status" \
-              "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-recovery-lease" "$STARTED" "$CUTOFF"
-      - name: Restore trusted base object cache
-        if: steps.lease.outputs.reserve_needed == 'true'
-        continue-on-error: true
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: '${{ runner.temp }}/bfme-base-cache'
-          key: bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}
-          restore-keys: |
-            bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}-
-            bfme-base-obj-v1-r${{ matrix.slot }}-
-            bfme-base-obj-v1-
-      - name: Supervise the isolated leased reserve compile
-        shell: bash
-        id: reserve
-        if: steps.lease.outputs.reserve_needed == 'true'
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          SLOT: '${{ matrix.slot }}'
-          LEASE_SHA: '${{ steps.lease.outputs.lease_sha }}'
-          BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected the leased reserve to finish. Found exit %s at line %s.\n" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
-            BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/recovery_broker.py reserve "$RUNNER_TEMP/bfme-admission-status" \
-              "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" \
-              "$RUNNER_TEMP/bfme-recovery-lease/lease.json" "$LEASE_SHA" "$SLOT" \
-              "$RUNNER_TEMP/bfme-reserve" "$STARTED" "$CUTOFF"
-      - name: Check whether trusted base cache updated
-        id: reserve_cache_check
-        if: always() && !cancelled()
-        shell: bash
-        run: |
-          if [ -f "$RUNNER_TEMP/bfme-base-cache/.updated" ]; then
-            rm -f "$RUNNER_TEMP/bfme-base-cache/.updated"
-            echo "save=yes" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Save trusted base object cache
-        if: always() && !cancelled() && steps.reserve_cache_check.outputs.save == 'yes'
-        continue-on-error: true
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: '${{ runner.temp }}/bfme-base-cache'
-          key: bfme-base-obj-v1-r${{ matrix.slot }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Save this runner's leased groups
-        if: steps.reserve.outputs.complete == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-reserve-${{ github.run_attempt }}-${{ matrix.slot }}
-          path: '${{ runner.temp }}/bfme-reserve/'
+          name: bfme-wide-${{ github.run_attempt }}-${{ matrix.index }}
+          path: '${{ runner.temp }}/bfme-shard/'
           if-no-files-found: error
           retention-days: 1
 
   wide-join:
-    needs: [intake, wide-plan, wide-freeze, wide-reserve]
+    needs: [intake, wide-plan, wide-compare]
     if: >-
       ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) &&
-      (always() && !cancelled() && needs.wide-plan.result == 'success' && needs.wide-freeze.result == 'success')
-    name: Freeze, recover and verify wide receipts
+      (always() && !cancelled() && needs.wide-plan.result == 'success' && needs.wide-compare.result == 'success')
+    name: Join and verify wide receipts
     continue-on-error: true
     timeout-minutes: 25
     outputs:
@@ -1332,42 +608,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out the same protected main
@@ -1375,6 +621,12 @@ jobs:
         with:
           ref: '${{ github.sha }}'
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Read this run's source-free recovery decision
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -1394,88 +646,24 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
           (cd ci/header-witness && sha256sum -c --quiet bundle.sha256)
-          cd /opt/boat-compiler
-          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
-            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
-            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
-            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
-            sha256sum -c --quiet input.sha256 & p1=$!
-            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
-            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
-            wait "$p1"; wait "$p2"; wait "$p3"
-          else
-            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
-          fi
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
+          (cd /opt/boat-compiler && sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256)
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
-      - name: Read the frozen recovery lease
+      - name: Download all paired shard receipts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: bfme-recovery-lease-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-lease'
-      - name: Read the collected primary checkpoints
-        if: needs.wide-freeze.outputs.has_primaries == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-frozen-primaries-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-groups'
-      - name: Ensure primary group directory exists
-        shell: bash
-        run: mkdir -p "$RUNNER_TEMP/bfme-groups"
-      - name: Collect exact leased results before the deadline
-        shell: bash
-        if: needs.wide-freeze.outputs.reserve_needed == 'true'
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'
-          LEASE_SHA: '${{ needs.wide-freeze.outputs.lease_sha }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Collect exact leased results before the deadline" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/recovery_broker.py gather "$RUNNER_TEMP/bfme-admission-status" \
-              "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-lease/lease.json" "$LEASE_SHA" \
-              "$RUNNER_TEMP/bfme-groups" "$STARTED" "$CUTOFF"
-      - name: Verify exactly one result per paired assignment
-        shell: bash
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          LEASE_SHA: '${{ needs.wide-freeze.outputs.lease_sha }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Verify exactly one result per paired assignment" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide_recovery.py join "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" \
-              "$RUNNER_TEMP/bfme-lease/lease.json" "$LEASE_SHA" "$RUNNER_TEMP/bfme-groups" "$RUNNER_TEMP/bfme-shards"
+          pattern: bfme-wide-${{ github.run_attempt }}-*
+          path: '${{ runner.temp }}/bfme-wide-shards'
       - name: Join complete paired outcomes
         shell: bash
         env:
           PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          LEASE_SHA: '${{ needs.wide-freeze.outputs.lease_sha }}'
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide.py join-selected "$RUNNER_TEMP/bfme-plan" \
-              "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-shards" "$RUNNER_TEMP/bfme-verdict" \
-              "$RUNNER_TEMP/bfme-lease/lease.json" "$LEASE_SHA"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/wide.py join "$RUNNER_TEMP/bfme-plan"   "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-wide-shards" "$RUNNER_TEMP/bfme-verdict"
       - name: Save complete capped comparison
         id: verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1484,19 +672,11 @@ jobs:
           path: '${{ runner.temp }}/bfme-verdict/verdict.json'
           if-no-files-found: error
           retention-days: 1
-      - name: Save selected sanitized advisory groups
-        continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-selected-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-shards/'
-          if-no-files-found: error
-          retention-days: 1
 
       - name: Probe declarations on the admitted header trees
         id: h2_probe
         if: >-
-          steps.verdict.outcome == 'success' && vars.BFME_PR_COMPACT == 'yes' &&
+          steps.verdict.outcome == 'success' &&
           needs.intake.outputs.source_decision != '' &&
           fromJSON(needs.intake.outputs.source_decision).overall == 'success' &&
           (vars.BFME_AUTO_HEADERS == 'yes' ||
@@ -1513,11 +693,7 @@ jobs:
             exit 0
           fi
           printf 'attempted=yes\n' >> "$GITHUB_OUTPUT"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 90s \
-            python3 -B ci/managed-check/header_h2_action.py probe "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h2"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" /usr/bin/timeout --kill-after=5s 90s python3 -B ci/managed-check/header_h2_action.py probe "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h2"
           test -s "$RUNNER_TEMP/bfme-h2/header-h2.json"
           test "$(wc -c < "$RUNNER_TEMP/bfme-h2/header-h2.json")" -le 131072
           printf 'available=yes\n' >> "$GITHUB_OUTPUT"
@@ -1540,11 +716,7 @@ jobs:
           BFME_H2_SOURCE: ${{ needs.intake.outputs.source_decision }}
         run: |
           set -euo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 60s \
-            python3 -B ci/managed-check/header_trusted_action.py produce "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-ht"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" /usr/bin/timeout --kill-after=5s 60s python3 -B ci/managed-check/header_trusted_action.py produce "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-ht"
           test -s "$RUNNER_TEMP/bfme-ht/header-trusted.json"
           test "$(wc -c < "$RUNNER_TEMP/bfme-ht/header-trusted.json")" -le 524288
           printf 'available=yes\n' >> "$GITHUB_OUTPUT"
@@ -1561,7 +733,7 @@ jobs:
       - name: Measure header layout on the admitted header trees
         id: h5_wide
         if: >-
-          steps.verdict.outcome == 'success' && vars.BFME_PR_COMPACT == 'yes' &&
+          steps.verdict.outcome == 'success' &&
           needs.intake.outputs.source_decision != '' &&
           fromJSON(needs.intake.outputs.source_decision).overall == 'success' &&
           (vars.BFME_AUTO_HEADERS == 'yes' ||
@@ -1575,11 +747,7 @@ jobs:
              ! jq -e '.changed_paths | any(startswith("include/"))' "$RUNNER_TEMP/bfme-plan/plan.json" >/dev/null; then
             exit 0
           fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 420s \
-            python3 -B ci/header-witness/h5_wide.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h5"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" /usr/bin/timeout --kill-after=5s 420s python3 -B ci/header-witness/h5_wide.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h5"
           printf 'available=yes\n' >> "$GITHUB_OUTPUT"
       - name: Save the bounded header layout receipt
         if: steps.h5_wide.outputs.available == 'yes'
@@ -1595,7 +763,7 @@ jobs:
     needs: [intake, compare, wide-plan, wide-join]
     if: >-
       always() && !cancelled() &&
-      ((vars.BFME_PR_COMPACT != 'yes' && needs.compare.outputs.inline_matrix_sha != '') || needs.wide-join.outputs.complete == 'true')
+      needs.wide-join.outputs.complete == 'true'
     name: Inline virtual behaviour (report only)
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -1613,12 +781,6 @@ jobs:
         with:
           name: bfme-plan-${{ github.run_attempt }}
           path: '${{ runner.temp }}/bfme-plan'
-      - name: Read private narrow advisory evidence
-        if: needs.compare.outputs.inline_matrix_sha != ''
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-inline-narrow-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-inline-narrow'
       - name: Read protected wide matrix for this attempt
         if: needs.wide-join.outputs.complete == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1629,32 +791,19 @@ jobs:
         if: needs.wide-join.outputs.complete == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: bfme-recovery-selected-${{ github.run_attempt }}
+          pattern: bfme-wide-${{ github.run_attempt }}-*
           path: '${{ runner.temp }}/bfme-shards'
       - name: Evaluate and render advisory result
         shell: bash
         env:
-          NARROW_SHA: '${{ needs.compare.outputs.inline_matrix_sha }}'
           WIDE_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
-          dir="$RUNNER_TEMP/bfme-inline-narrow"
-          matrix="$dir/matrix.json"
-          sha="$NARROW_SHA"
-          if test -z "$sha"; then
-              dir="$RUNNER_TEMP/bfme-shards"
-              matrix="$RUNNER_TEMP/bfme-matrix/matrix.json"
-              sha="$WIDE_SHA"
-          fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" BFME_INLINE_OWNER_SCOPE="$BFME_INLINE_OWNER_SCOPE" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/managed_inline_action.py "$RUNNER_TEMP/bfme-plan/plan.json" \
-              "$matrix" "$dir" "$sha" "$RUNNER_TEMP/bfme-inline-report"
+          (cd ci/header-witness && sha256sum -c --quiet bundle.sha256)
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" BFME_INLINE_OWNER_SCOPE="$BFME_INLINE_OWNER_SCOPE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/managed_inline_action.py "$RUNNER_TEMP/bfme-plan/plan.json" "$RUNNER_TEMP/bfme-matrix/matrix.json" "$RUNNER_TEMP/bfme-shards" "$WIDE_SHA" "$RUNNER_TEMP/bfme-inline-report"
       - name: Retain report-only state and summary
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -1664,11 +813,9 @@ jobs:
           retention-days: 1
 
   inline-report:
-    needs: [pending, intake, claim, compare, wide-plan, wide-join, inline-virtual]
+    needs: [intake, claim, compare, wide-plan, wide-join, inline-virtual]
     if: >-
-      always() && !cancelled() && (vars.BFME_PR_COMPACT != 'yes' || needs.intake.outputs.route == 'wide' || (needs.intake.outputs.route == 'automatic-wide' && needs.claim.outputs.allowed == 'yes')) &&
-      (vars.BFME_PR_COMPACT == 'yes' || needs.pending.result == 'success') &&
-      (needs.intake.outputs.route == 'compile' || needs.intake.outputs.route == 'wide' || (needs.intake.outputs.route == 'automatic-wide' && needs.claim.outputs.allowed == 'yes')) && (needs.wide-plan.result != 'success' || needs.wide-join.outputs.complete == 'true')
+      always() && !cancelled() && (needs.intake.outputs.route == 'wide' || (needs.intake.outputs.route == 'automatic-wide' && needs.claim.outputs.allowed == 'yes')) && needs.wide-join.outputs.complete == 'true'
     name: Publish inline virtual commit status
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -1687,7 +834,6 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
       - name: Read this attempt's sanitized inline status
         id: receipt
@@ -1711,7 +857,6 @@ jobs:
           RECEIPT: '${{ steps.receipt.outcome }}'
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           if [[ "$RECEIPT" == success ]]; then
             path="$RUNNER_TEMP/bfme-inline-status/inline-status.json"
           else
@@ -1726,13 +871,12 @@ jobs:
           exit "$rc"
 
   report:
-    needs: [pending, intake, claim, compare, wide-plan, wide-join]
-    if: always() && !cancelled() && needs.intake.result != 'skipped' && (vars.BFME_PR_COMPACT == 'yes' || (needs.wide-plan.result != 'success' || needs.wide-join.outputs.complete == 'true'))
+    needs: [intake, claim, compare, wide-plan, wide-join]
+    if: always() && !cancelled() && needs.intake.result != 'skipped'
     name: Report on the pull request head
     outputs:
       stale: ${{ (steps.native.outputs.stale == 'yes' || steps.publish.outputs.stale == 'yes') && 'yes' || 'no' }}
       passed: ${{ steps.native.outcome == 'success' && steps.native.outputs.verdict == 'success' && 'yes' || 'no' }}
-      unmeasured: ${{ steps.native.outputs.verdict == 'unavailable' && 'yes' || 'no' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1749,13 +893,15 @@ jobs:
           sparse-checkout: |
             ci/managed-check
             ci/managed-nt2
+            tools/judge
             tools/gates
       - name: Verify protected writer
         shell: bash
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
+          (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
       - name: Read this run's admission
         if: needs.intake.result == 'success'
         continue-on-error: true
@@ -1776,9 +922,7 @@ jobs:
           H2_DIGEST: ${{ needs.wide-join.outputs.h2_digest || needs.compare.outputs.h2_digest }}
         run: |
           set -euo pipefail
-          python3 -B ci/managed-check/header_h2_action.py collect \
-            "$RUNNER_TEMP/bfme-admission-status/decision.json" "$RUNNER_TEMP/bfme-h2-verified" \
-            "$H2_ARTIFACT" "$H2_DIGEST"
+          python3 -B ci/managed-check/header_h2_action.py collect "$RUNNER_TEMP/bfme-admission-status/decision.json" "$RUNNER_TEMP/bfme-h2-verified" "$H2_ARTIFACT" "$H2_DIGEST"
           printf '\n## Header declaration evidence\n\nAuthenticated H2 receipt from this exact Boat attempt.\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Read this run's comparison
         if: needs.compare.result == 'success'
@@ -1796,7 +940,6 @@ jobs:
           path: '${{ runner.temp }}/bfme-verdict'
       - name: Publish job summary and exact-head commit status
         id: native
-        if: (needs.wide-plan.result != 'success' || needs.wide-join.outputs.complete == 'true')
         shell: bash
         env:
           BFME_STATUS_TOKEN: '${{ github.token }}'
@@ -1804,7 +947,6 @@ jobs:
           MANAGED_PUBLIC_REPORT: '${{ runner.temp }}/bfme-report'
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           rc=0
           python3 -B ci/managed-check/github_io.py finish "$RUNNER_TEMP/bfme-admission-status" "$RUNNER_TEMP/bfme-verdict" || rc=$?
           if [[ "$rc" == 2 ]]; then
@@ -1823,7 +965,7 @@ jobs:
           retention-days: 7
       - name: Read this attempt's sanitized inline status
         id: receipt
-        if: always() && !cancelled() && vars.BFME_PR_COMPACT == 'yes' && (needs.intake.outputs.route == 'compile' || (needs.intake.outputs.route == 'automatic' && needs.claim.outputs.allowed == 'yes')) && needs.compare.result == 'success'
+        if: always() && !cancelled() && (needs.intake.outputs.route == 'compile' || (needs.intake.outputs.route == 'automatic' && needs.claim.outputs.allowed == 'yes')) && needs.compare.result == 'success'
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -1831,13 +973,12 @@ jobs:
           path: '${{ runner.temp }}/bfme-inline-status'
       - name: Publish exact-head inline virtual status
         shell: bash
-        if: always() && !cancelled() && vars.BFME_PR_COMPACT == 'yes' && (needs.intake.outputs.route == 'compile' || (needs.intake.outputs.route == 'automatic' && needs.claim.outputs.allowed == 'yes'))
+        if: always() && !cancelled() && (needs.intake.outputs.route == 'compile' || (needs.intake.outputs.route == 'automatic' && needs.claim.outputs.allowed == 'yes'))
         env:
           BFME_STATUS_TOKEN: '${{ github.token }}'
           RECEIPT: '${{ steps.receipt.outcome }}'
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
           if [[ "$RECEIPT" == success ]]; then
             path="$RUNNER_TEMP/bfme-inline-status/inline-status.json"
           else
@@ -1853,13 +994,14 @@ jobs:
       - name: Recheck current main and publish source-rule statuses
         id: publish
         if: >-
-          always() && !cancelled() && vars.BFME_PR_COMPACT == 'yes' && needs.intake.outputs.source_decision != '' &&
+          always() && !cancelled() && needs.intake.outputs.source_decision != '' &&
           (needs.intake.outputs.automatic_external != 'yes' || needs.claim.outputs.allowed == 'yes')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RULE_STATUS: ${{ needs.intake.outputs.source_decision }}
           SOURCE_TRUSTED_BATCH: ${{ needs.intake.outputs.source_trusted_batch }}
+          BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
         run: |
           set -euo pipefail
           rc=0
@@ -1871,13 +1013,13 @@ jobs:
           fi
           exit "$rc"
       - name: Retain the exact checked source-rules decision
-        if: always() && !cancelled() && vars.BFME_PR_COMPACT == 'yes' && steps.publish.outcome == 'success' && steps.publish.outputs.stale != 'yes' && (github.event_name == 'pull_request_target' || github.event_name == 'repository_dispatch')
+        if: always() && !cancelled() && steps.publish.outcome == 'success' && steps.publish.outputs.stale != 'yes' && (github.event_name == 'pull_request_target' || github.event_name == 'repository_dispatch')
         shell: bash
         env:
           SOURCE_RULE_RECEIPT: '${{ steps.publish.outputs.receipt }}'
         run: python3 -I -S -B tools/gates/landing_receipt.py "$RUNNER_TEMP/bfme-source-receipt"
       - name: Upload the exact source-rules decision
-        if: always() && !cancelled() && vars.BFME_PR_COMPACT == 'yes' && steps.publish.outcome == 'success' && steps.publish.outputs.stale != 'yes' && (github.event_name == 'pull_request_target' || github.event_name == 'repository_dispatch')
+        if: always() && !cancelled() && steps.publish.outcome == 'success' && steps.publish.outputs.stale != 'yes' && (github.event_name == 'pull_request_target' || github.event_name == 'repository_dispatch')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: bfme-source-receipt-${{ github.run_attempt }}
@@ -1885,560 +1027,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  wide-fallback:
-    needs: [intake, wide-plan, wide-freeze, wide-join, wide-compare]
-    if: >-
-      ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) &&
-      (always() && !cancelled() && needs.wide-plan.result == 'success' && needs.wide-join.outputs.complete != 'true')
-    name: Verify all primary checkpoints after collector failure
-    continue-on-error: true
-    timeout-minutes: 25
-    outputs:
-      complete: "${{ steps.verdict.outcome == 'success' }}"
-      h2_artifact: ${{ steps.h2_upload.outputs.artifact-id }}
-      h2_digest: ${{ steps.h2_upload.outputs.artifact-digest }}
-      h2_attempted: ${{ steps.h2_probe.outputs.attempted }}
-    runs-on: ${{ ((github.actor_id == '1760627' || (github.actor_id == '41898282' && github.event_name == 'repository_dispatch')) && (github.triggering_actor == 'Ancalgonn' || github.triggering_actor == 'github-actions[bot]')) && (vars.BFME_PR_RUNS_ON || vars.BFME_PR_RUNNER || 'boat-small/from=bfme2-compiler-v1') || 'ubuntu-24.04' }}
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - name: Wait for runner filesystem hydration
-        shell: bash
-        run: |
-          set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
-          while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
-            sleep "1.$((RANDOM % 10))"
-          done
-      - name: Check out the same protected main
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ github.sha }}'
-          persist-credentials: false
-      - name: Read this run's source-free recovery decision
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-admission-status-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-admission-status'
-      - name: Read the protected source decision from this run
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-plan-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-plan'
-      - name: Read this run's exact compile assignments
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-matrix-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-matrix'
-      - name: Verify protected comparison and sealed image
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
-          (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
-          cd /opt/boat-compiler
-          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
-            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
-            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
-            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
-            sha256sum -c --quiet input.sha256 & p1=$!
-            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
-            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
-            wait "$p1"; wait "$p2"; wait "$p3"
-          else
-            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
-          fi
-          sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
-      - name: Verify the complete and timely primary set
-        shell: bash
-        id: freeze
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          BFME_RECOVERY_READ_TOKEN: '${{ github.token }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Verify the complete and timely primary set" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" \
-            BFME_RECOVERY_READ_TOKEN="$BFME_RECOVERY_READ_TOKEN" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/recovery_broker.py fallback "$RUNNER_TEMP/bfme-admission-status" \
-              "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-groups" \
-              "$RUNNER_TEMP/lease.json" "$STARTED" "$CUTOFF"
-      - name: Retain the exact primary-only recovery lease
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-fallback-lease-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/lease.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Verify exactly one result per paired assignment
-        shell: bash
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          STARTED: '${{ needs.wide-plan.outputs.started }}'
-          CUTOFF: '${{ needs.wide-plan.outputs.primary_cutoff }}'
-          LEASE_SHA: '${{ steps.freeze.outputs.lease_sha }}'
-        run: |
-          set -euo pipefail
-          trap 'rc=$?; printf "Expected %s to finish; found exit %s at shell line %s.\n" "Verify exactly one result per paired assignment" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide_recovery.py join "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" \
-              "$RUNNER_TEMP/lease.json" "$LEASE_SHA" "$RUNNER_TEMP/bfme-groups" "$RUNNER_TEMP/bfme-shards"
-      - name: Join complete paired outcomes
-        shell: bash
-        env:
-          PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-          LEASE_SHA: '${{ steps.freeze.outputs.lease_sha }}'
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/wide.py join-selected "$RUNNER_TEMP/bfme-plan" \
-              "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-shards" "$RUNNER_TEMP/bfme-verdict" \
-              "$RUNNER_TEMP/lease.json" "$LEASE_SHA"
-      - name: Save complete capped comparison
-        id: verdict
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-verdict-wide-fallback-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-verdict/verdict.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Save selected sanitized advisory groups
-        continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-recovery-selected-fallback-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-shards/'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Probe declarations on the admitted header trees
-        id: h2_probe
-        if: >-
-          steps.verdict.outcome == 'success' && vars.BFME_PR_COMPACT == 'yes' &&
-          needs.intake.outputs.source_decision != '' &&
-          fromJSON(needs.intake.outputs.source_decision).overall == 'success' &&
-          (vars.BFME_AUTO_HEADERS == 'yes' ||
-           (github.event_name == 'pull_request_target' && github.actor_id == '1760627' &&
-            github.event.action == 'labeled' && github.event.label.name == 'boat-ok'))
-        continue-on-error: true
-        shell: bash
-        env:
-          BFME_H2_SOURCE: ${{ needs.intake.outputs.source_decision }}
-        run: |
-          set -euo pipefail
-          if ! jq -e '.report.kind == "ok"' "$RUNNER_TEMP/bfme-verdict/verdict.json" >/dev/null ||
-             ! jq -e '.changed_paths | any(startswith("include/"))' "$RUNNER_TEMP/bfme-plan/plan.json" >/dev/null; then
-            exit 0
-          fi
-          printf 'attempted=yes\n' >> "$GITHUB_OUTPUT"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 90s \
-            python3 -B ci/managed-check/header_h2_action.py probe "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h2"
-          test -s "$RUNNER_TEMP/bfme-h2/header-h2.json"
-          test "$(wc -c < "$RUNNER_TEMP/bfme-h2/header-h2.json")" -le 131072
-          printf 'available=yes\n' >> "$GITHUB_OUTPUT"
-      - name: Save the bounded declaration receipt
-        id: h2_upload
-        if: steps.h2_probe.outputs.available == 'yes'
-        continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-header-h2-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-h2/header-h2.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Produce bounded trusted header observations
-        id: ht_produce
-        if: steps.h2_probe.outputs.attempted == 'yes'
-        continue-on-error: true
-        shell: bash
-        env:
-          BFME_H2_SOURCE: ${{ needs.intake.outputs.source_decision }}
-        run: |
-          set -euo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_H2_SOURCE="$BFME_H2_SOURCE" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 60s \
-            python3 -B ci/managed-check/header_trusted_action.py produce "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-ht"
-          test -s "$RUNNER_TEMP/bfme-ht/header-trusted.json"
-          test "$(wc -c < "$RUNNER_TEMP/bfme-ht/header-trusted.json")" -le 524288
-          printf 'available=yes\n' >> "$GITHUB_OUTPUT"
-      - name: Save bounded trusted header observations
-        id: ht_upload
-        if: steps.ht_produce.outputs.available == 'yes'
-        continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-header-trusted-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-ht/header-trusted.json'
-          if-no-files-found: error
-          retention-days: 1
-      - name: Measure header layout on the admitted header trees
-        id: h5_wide
-        if: >-
-          steps.verdict.outcome == 'success' && vars.BFME_PR_COMPACT == 'yes' &&
-          needs.intake.outputs.source_decision != '' &&
-          fromJSON(needs.intake.outputs.source_decision).overall == 'success' &&
-          (vars.BFME_AUTO_HEADERS == 'yes' ||
-           (github.event_name == 'pull_request_target' && github.actor_id == '1760627' &&
-            github.event.action == 'labeled' && github.event.label.name == 'boat-ok'))
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! jq -e '.report.kind == "ok"' "$RUNNER_TEMP/bfme-verdict/verdict.json" >/dev/null ||
-             ! jq -e '.changed_paths | any(startswith("include/"))' "$RUNNER_TEMP/bfme-plan/plan.json" >/dev/null; then
-            exit 0
-          fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            /usr/bin/timeout --kill-after=5s 420s \
-            python3 -B ci/header-witness/h5_wide.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-h5"
-          printf 'available=yes\n' >> "$GITHUB_OUTPUT"
-      - name: Save the bounded header layout receipt
-        if: steps.h5_wide.outputs.available == 'yes'
-        continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-header-h5-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-h5/header-h5.json'
-          if-no-files-found: error
-          retention-days: 1
-
-  inline-fallback-virtual:
-    needs: [intake, compare, wide-plan, wide-fallback]
-    if: >-
-      always() && !cancelled() && needs.wide-fallback.outputs.complete == 'true' &&
-      (needs.compare.outputs.inline_matrix_sha != '' || needs.wide-fallback.outputs.complete == 'true')
-    name: Inline virtual behaviour after primary fallback
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    continue-on-error: true
-    permissions:
-      contents: read
-    steps:
-      - name: Check out protected evaluator and reference
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ github.sha }}'
-          persist-credentials: false
-      - name: Read private source admission for this attempt
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-plan-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-plan'
-      - name: Read private narrow advisory evidence
-        if: needs.compare.outputs.inline_matrix_sha != ''
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-inline-narrow-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-inline-narrow'
-      - name: Read protected wide matrix for this attempt
-        if: needs.wide-fallback.outputs.complete == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-matrix-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-matrix'
-      - name: Read same-attempt compact wide receipts
-        if: needs.wide-fallback.outputs.complete == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-recovery-selected-fallback-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-shards'
-      - name: Evaluate and render advisory result
-        shell: bash
-        env:
-          NARROW_SHA: '${{ needs.compare.outputs.inline_matrix_sha }}'
-          WIDE_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
-          (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
-          dir="$RUNNER_TEMP/bfme-inline-narrow"
-          matrix="$dir/matrix.json"
-          sha="$NARROW_SHA"
-          if test -z "$sha"; then
-              dir="$RUNNER_TEMP/bfme-shards"
-              matrix="$RUNNER_TEMP/bfme-matrix/matrix.json"
-              sha="$WIDE_SHA"
-          fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" BFME_INLINE_OWNER_SCOPE="$BFME_INLINE_OWNER_SCOPE" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/managed_inline_action.py "$RUNNER_TEMP/bfme-plan/plan.json" \
-              "$matrix" "$dir" "$sha" "$RUNNER_TEMP/bfme-inline-report"
-      - name: Retain report-only state and summary
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-inline-report-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-inline-report'
-          if-no-files-found: error
-          retention-days: 1
-
-  inline-fallback-report:
-    needs: [pending, intake, claim, compare, wide-plan, wide-join, wide-fallback, inline-fallback-virtual]
-    if: >-
-      always() && !cancelled() && (vars.BFME_PR_COMPACT == 'yes' || needs.pending.result == 'success') &&
-      (needs.intake.outputs.route == 'compile' || needs.intake.outputs.route == 'wide' || (needs.intake.outputs.route == 'automatic-wide' && needs.claim.outputs.allowed == 'yes')) && (needs.wide-plan.result == 'success' && needs.wide-join.outputs.complete != 'true')
-    name: Publish inline virtual status after primary fallback
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-      statuses: write
-    steps:
-      - name: Check out protected status writer
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ github.sha }}'
-          persist-credentials: false
-          sparse-checkout: ci/managed-check
-      - name: Verify protected writer
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
-      - name: Read this attempt's sanitized inline status
-        id: receipt
-        if: needs.inline-fallback-virtual.result == 'success'
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-inline-report-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-inline-status'
-      - name: Read this attempt's source-free admission decision
-        if: steps.receipt.outcome == 'success'
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-admission-status-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-admission-status'
-      - name: Publish exact-head inline virtual status
-        shell: bash
-        env:
-          BFME_STATUS_TOKEN: '${{ github.token }}'
-          RECEIPT: '${{ steps.receipt.outcome }}'
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          if [[ "$RECEIPT" == success ]]; then
-            path="$RUNNER_TEMP/bfme-inline-status/inline-status.json"
-          else
-            path="$RUNNER_TEMP/bfme-inline-unavailable/inline-status.json"
-          fi
-          rc=0
-          python3 -B ci/managed-check/inline_status.py "$path" "$RUNNER_TEMP/bfme-admission-status/decision.json" || rc=$?
-          if [[ "$rc" == 2 ]]; then
-            printf '%s\n' 'Stale measurement: the pull request or protected main moved before publication.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          exit "$rc"
-
-  fallback-report:
-    needs: [pending, intake, claim, compare, wide-plan, wide-join, wide-fallback]
-    if: always() && !cancelled() && needs.intake.result != 'skipped' && (needs.wide-plan.result == 'success' && needs.wide-join.outputs.complete != 'true')
-    name: Report verified wide fallback on the pull request head
-    outputs:
-      stale: ${{ steps.native.outputs.stale }}
-      passed: ${{ steps.native.outcome == 'success' && steps.native.outputs.verdict == 'success' && 'yes' || 'no' }}
-      unmeasured: ${{ steps.native.outputs.verdict == 'unavailable' && 'yes' || 'no' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
-      statuses: write
-    steps:
-      - name: Check out protected report writer
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: '${{ github.sha }}'
-          persist-credentials: false
-          sparse-checkout: |
-            ci/managed-check
-            ci/managed-nt2
-      - name: Verify protected writer
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
-      - name: Read this run's admission
-        if: needs.intake.result == 'success'
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-admission-status-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-admission-status'
-      - name: Authenticate the exact header declaration receipt
-        id: h2_collector
-        if: needs.wide-fallback.outputs.h2_artifact != '' && needs.wide-fallback.outputs.h2_digest != ''
-        continue-on-error: true
-        shell: bash
-        env:
-          BFME_RECOVERY_READ_TOKEN: ${{ github.token }}
-          H2_ARTIFACT: ${{ needs.wide-fallback.outputs.h2_artifact }}
-          H2_DIGEST: ${{ needs.wide-fallback.outputs.h2_digest }}
-        run: |
-          set -euo pipefail
-          python3 -B ci/managed-check/header_h2_action.py collect \
-            "$RUNNER_TEMP/bfme-admission-status/decision.json" "$RUNNER_TEMP/bfme-h2-verified" \
-            "$H2_ARTIFACT" "$H2_DIGEST"
-          printf '\n## Header declaration evidence\n\nAuthenticated H2 receipt from this exact Boat attempt.\n' >> "$GITHUB_STEP_SUMMARY"
-      - name: Read this run's comparison
-        if: needs.compare.result == 'success'
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-verdict-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-verdict'
-      - name: Read this run's joined wide comparison
-        if: needs.wide-fallback.outputs.complete == 'true'
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: bfme-verdict-wide-fallback-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-verdict'
-      - name: Publish job summary and exact-head commit status
-        id: native
-        shell: bash
-        env:
-          BFME_STATUS_TOKEN: '${{ github.token }}'
-          BFME_AUTOMATIC_CLAIM: '${{ needs.claim.outputs.allowed }}'
-          MANAGED_PUBLIC_REPORT: '${{ runner.temp }}/bfme-report'
-        run: |
-          set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected protected workflow step to finish. Found exit %s at shell line %s.\n" "$rc" "$LINENO" >&2' ERR
-          rc=0
-          python3 -B ci/managed-check/github_io.py finish "$RUNNER_TEMP/bfme-admission-status" "$RUNNER_TEMP/bfme-verdict" || rc=$?
-          if [[ "$rc" == 2 ]]; then
-            printf '%s\n' 'Stale measurement: the pull request or protected main moved before publication.' >> "$GITHUB_STEP_SUMMARY"
-            printf "stale=yes\n" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          exit "$rc"
-      - name: Retain readable summary for the owner
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bfme-report-${{ github.run_attempt }}
-          path: '${{ runner.temp }}/bfme-report'
-          if-no-files-found: ignore
-          retention-days: 7
-
-
-  stale-refresh:
-    needs: [intake, report, fallback-report]
-    if: >-
-      always() && !cancelled() && github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
-      vars.BFME_AUTO_ADMISSION != 'yes' && github.event_name == 'pull_request_target' &&
-      github.actor_id == '1760627' && github.triggering_actor == 'Ancalgonn' && github.run_attempt == '1' &&
-      (needs.intake.outputs.route == 'compile' || needs.intake.outputs.route == 'wide') &&
-      (needs.report.outputs.stale == 'yes' || needs.fallback-report.outputs.stale == 'yes')
-    name: Request a fresh admitted comparison
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: read
-    steps:
-      - name: Rebind the same admitted head to the new protected main
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          [[ "$NUMBER" =~ ^[1-9][0-9]*$ && "$HEAD_SHA" =~ ^[a-f0-9]{40}$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
-          repo=Open-BFME/BFME2-Rebuild
-          base=$(gh api "repos/$repo/git/ref/heads/main" --jq '.object.sha')
-          [[ "$base" =~ ^[a-f0-9]{40}$ ]]
-          if [[ "$base" == "$GITHUB_SHA" ]]; then
-            echo 'Protected main is unchanged. The current head event will start its own check.'
-            exit 0
-          fi
-          pr=$(gh api "repos/$repo/pulls/$NUMBER")
-          if ! jq -e --arg head "$HEAD_SHA" '
-              .state == "open" and .head.sha == $head and .base.ref == "main" and .base.repo.id == 1464323350 and
-              (.head.repo.id == 1464323350 or .author_association == "OWNER" or .author_association == "MEMBER" or
-               .author_association == "COLLABORATOR")
-            ' <<< "$pr" >/dev/null; then
-            echo 'The previously admitted head is no longer current or approved.'
-            exit 0
-          fi
-          jq -n --argjson number "$NUMBER" --arg head "$HEAD_SHA" --arg base "$base" \
-            '{event_type: "bfme-remeasure", client_payload: {number: $number, head: $head, base: $base}}' |
-            gh api --method POST "repos/$repo/dispatches" --input -
-          printf 'Requested a fresh comparison of the admitted head on main %s.\n' "${base:0:12}" >> "$GITHUB_STEP_SUMMARY"
-
-  # GitHub starts no workflow_run event for a run whose trigger was sent with the Actions token, so the landing and
-  # enqueue workflows never hear that a dispatch-started check finished. After this run reported, whatever the
-  # verdict, ask them to look now: a pass can land and a refusal or outage frees a backfill slot. It cannot loop, as
-  # enqueue never re-requests a head within its cooldown. No checkout, no pull request content, no payload.
+  # The enqueue workflow's only fast signal after a Boat run that reported. It replaces a workflow_run trigger
+  # that GitHub fired for every pull request run, even skipped ones, and never for these dispatches.
   notify-landing:
-    needs: [report, fallback-report]
+    needs: [report]
     if: >-
       always() && !cancelled() &&
-      (needs.report.result != 'skipped' || needs.fallback-report.result != 'skipped') &&
+      (needs.report.result != 'skipped') &&
       github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'repository_dispatch' && github.actor_id == '41898282'
+      ((github.event_name == 'repository_dispatch' && github.actor_id == '41898282') ||
+       github.event_name == 'pull_request_target')
     name: Ask the landing workflow to look now
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -2454,47 +1052,13 @@ jobs:
           jq -n '{event_type: "bfme-land-next", client_payload: {}}' |
             gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input - >/dev/null
 
-  # A check that claimed its automatic reservation and then measured nothing (a machine fault) leaves no verdict, and
-  # only an admission run can re-issue that reservation, after this run has completed and been quiet for 120 s
-  # (admit.unmeasured_claim). Hand the wait to admission-unmeasured.yml. Only for a claimed reservation, so the
-  # bound is the ledger's: at most two re-issues per commit per main, then a plain hold.
-  notify-unmeasured:
-    needs: [claim, report, fallback-report]
-    if: >-
-      always() && !cancelled() && needs.claim.outputs.allowed == 'yes' &&
-      (needs.report.outputs.unmeasured == 'yes' || needs.fallback-report.outputs.unmeasured == 'yes') &&
-      github.repository_id == '1464323350' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'repository_dispatch' && github.actor_id == '41898282'
-    name: Ask admission to look again after this run
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    permissions:
-      contents: write
-    steps:
-      - name: Send bfme-unmeasured
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.client_payload.number }}
-          RUN: ${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$NUMBER" =~ ^[1-9][0-9]{0,8}$ || ! "$RUN" =~ ^[1-9][0-9]{0,19}$ ]]; then
-            echo "Expected one pull request number and this run id. Found something else." >&2
-            exit 1
-          fi
-          jq -n --argjson number "$NUMBER" --arg run "$RUN" \
-            '{event_type: "bfme-unmeasured", client_payload: {number: $number, run: $run}}' |
-            gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input - >/dev/null
-
   notify-header-rules:
-    needs: [compare, wide-join, wide-fallback, report, fallback-report]
+    needs: [compare, wide-join, report]
     if: >-
       always() && !cancelled() && github.repository_id == '1464323350' &&
       github.ref == 'refs/heads/main' &&
-      (needs.wide-join.outputs.h2_attempted == 'yes' || needs.wide-fallback.outputs.h2_attempted == 'yes' || needs.compare.outputs.h2_attempted == 'yes') &&
-      ((needs.report.result == 'success' && needs.report.outputs.stale != 'yes') ||
-       (needs.fallback-report.result == 'success' && needs.fallback-report.outputs.stale != 'yes'))
+      (needs.wide-join.outputs.h2_attempted == 'yes' || needs.compare.outputs.h2_attempted == 'yes') &&
+      (needs.report.result == 'success' && needs.report.outputs.stale != 'yes')
     name: Ask the hosted header rules to refresh
     runs-on: ubuntu-24.04
     timeout-minutes: 3

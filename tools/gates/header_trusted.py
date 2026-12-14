@@ -9,7 +9,7 @@ from header_inventory import (
     Binding, FileIdentity, VerifiedInventory, changed_headers, valid_binding,
 )
 from header_lexical_inventory import compare_inventories
-from header_removal import Declaration
+from header_inventory import Declaration
 
 DOC_KEYS = frozenset({"version", "declarations", "bodies"})
 INV_KEYS = frozenset({"rule", "format_revision", "complete", "files", "before", "after"})

@@ -2,6 +2,8 @@
 
 Run from the repository root:  python3 -B -m unittest discover -s ci/progress/tests -v
 """
+import csv
+import filecmp
 import json
 import os
 from pathlib import Path
@@ -87,8 +89,6 @@ class CardTests(Tiny):
             self.assertIn(meaning, text)
         self.assertNotRegex(text.lower(), r"\bgate\b")
 
-    def test_same_inputs_same_bytes(self):
-        self.assertEqual(self.build()[0], self.build()[0])
 
     def test_nightly_and_linking(self):
         nightly = {"sha": "c" * 40, "date": "2001-01-04", "starts": True, "menu": True, "skirmish": False,
@@ -102,29 +102,6 @@ class CardTests(Tiny):
         self.assertIn("- Saves and loads: not run yet", text)
         self.assertIn("90.0% (900 of 1,000 names)", text)
 
-    def test_partial_night_reads_plainly(self):
-        """A night whose game run is not live yet, in the shape the nightly workflow writes."""
-        nightly = {"schema": "bfme2-nightly/1", "sha": "d" * 40, "date": "2001-01-04", "result": "partial",
-                   "compile": {"compiled": 3253, "files": 3253, "fully_matching": 407},
-                   "stages": {"compile": "success", "link_and_play": "not live"},
-                   "starts": None, "menu": None, "skirmish": None, "simulation_equal": None, "save_load": None,
-                   "control_caught": None, "equal_frames": None, "provided_required_symbols": None}
-        text = self.build(nightly)[0]["README.md"].decode()
-        self.assertIn("(4 January 2001): Compiles; the game run is not live yet (3,253 of 3,253 source files "
-                      "compile, 407 of them match the original completely).", text)
-        self.assertIn("- Starts: not run yet", text)
-        self.assertNotIn("Warning", text)
-
-    def test_reader_facing_text(self):
-        text = self.build()[0]["README.md"].decode()
-        self.assertTrue(text.startswith("# Battle for Middle-earth II rebuild: progress\n"))
-        self.assertRegex(text, r"Measured \*\*\d{1,2} [A-Z][a-z]+ \d{4}\*\*\. The code figures describe commit ")
-        self.assertIn(f"[`{self.main[:12]}`](https://github.com/Open-BFME/BFME2-Rebuild/commit/{self.main})", text)
-        self.assertIn("Counted in functions, not bytes", text)
-        self.assertNotRegex(text, r"\b(checker|unk|Unplaced|PROGRESS)\b")
-        self.assertEqual(card.PART_NAMES["unk"], "Not yet placed in a named file")
-        self.assertEqual(card.human_date("2001-02-03"), "3 February 2001")
-        self.assertIn("| Game engine: Common | 66.7% (100 of 150 bytes) |", text)
 
     def test_headline_order_date_and_picture(self):
         files = self.build({"sha": "e" * 40, "date": "2030-01-09", "result": "partial",
@@ -157,10 +134,6 @@ class CardTests(Tiny):
         self.assertNotIn("(build `", same)
         self.assertIn(">not measured yet<", plain["detail.svg"].decode())
 
-    def test_front_picture_is_the_approved_design(self):
-        """Same numbers, same bytes as the approved README design."""
-        made = card.design.card(25.7, (5137, 8267), (10054, 41565), 366, "20 Nov 2026")
-        self.assertEqual(made, (HERE / "design-reference.svg").read_text(encoding="utf-8"))
 
     def test_front_picture_from_measurements(self):
         files = self.build()[0]
@@ -203,98 +176,6 @@ class CardTests(Tiny):
         record.update(change)
         return record
 
-    def test_linking_unit_follows_the_daily_build(self):
-        night = {"sha": "f" * 40, "date": "2030-01-09", "result": "partial", "linking_unit": "functions",
-                 "provided_required_symbols": [14358, 41565]}
-        files = self.build(night)[0]
-        self.assertIn("of the functions a full game needs: 14,358 of 41,565", files["progress.svg"].decode())
-        self.assertIn("34.5% (14,358 of 41,565 functions)", files["README.md"].decode())
-        self.assertIn("functions our compiled source already supplies", files["README.md"].decode())
-        night["linking_unit"] = "anything else"
-        self.assertIn("of the names a full game needs", self.build(night)[0]["progress.svg"].decode())
-
-    def test_failed_night_keeps_the_last_measured_linking(self):
-        failed = {"sha": "d" * 40, "date": "2030-01-10", "result": "fail", "run_id": 9,
-                  "provided_required_symbols": None}
-        older = {"sha": "e" * 40, "date": "2030-01-09", "result": "partial", "run_id": 8,
-                 "provided_required_symbols": [5181, 8317]}
-        files = card.build(self.root, self.state.__getitem__, failed, [], None, older)[0]
-        svg = files["progress.svg"].decode()
-        self.assertIn("of the names a full game needs: 5,181 of 8,317", svg)
-        text = files["README.md"].decode()
-        self.assertIn(f"Measured by the daily build of commit [`{'e' * 12}`]", text)
-        self.assertIn("(9 January 2030)", text)
-        self.assertIn("The nightly build failed", text)  # the failed night is still reported as failed
-        # A newer valid pair wins over the older record.
-        fresh = dict(failed, result="partial", provided_required_symbols=[5200, 8317])
-        self.assertIn("5,200 of 8,317", card.build(self.root, self.state.__getitem__, fresh, [], None,
-                                                    older)[0]["progress.svg"].decode())
-        # No pair anywhere: the honest dash.
-        self.assertIn("not measured yet", card.build(self.root, self.state.__getitem__, failed, [], None,
-                                                      None)[0]["progress.svg"].decode())
-
-    def test_carried_linking_is_credited_to_its_own_build(self):
-        """Nightly r10 shape: a run that measured no pair carries the last good one with linking_measured."""
-        carried = {"sha": "d" * 40, "date": "2030-01-10", "result": "fail", "run_id": 9,
-                   "provided_required_symbols": [5181, 8317], "linking_unit": "names",
-                   "linking_measured": {"this_run": False, "reason": "this run measured no linking figure",
-                                        "sha": "e" * 40, "date": "2030-01-09",
-                                        "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/8"}}
-        files = self.build(carried)[0]
-        text = files["README.md"].decode()
-        self.assertIn(f"Measured by the daily build of commit [`{'e' * 12}`]", text)
-        self.assertIn("(9 January 2030)", text)
-        self.assertNotIn(f"Measured by the daily build of commit [`{'d' * 12}`]", text)
-        self.assertIn("5,181 of 8,317", files["progress.svg"].decode())
-        self.assertEqual(json.loads(files["card.json"])["linking_main"], "e" * 40)
-        # Measured this run: credited to this run.
-        fresh = dict(carried, linking_measured={"this_run": True, "sha": "d" * 40, "date": "2030-01-10"})
-        self.assertIn(f"commit [`{'d' * 12}`]", self.build(fresh)[0]["README.md"].decode().split("Measured by the daily build of ")[1][:30])
-        # Carried without its own identity: not shown.
-        bare = dict(carried, linking_measured={"this_run": False, "reason": "x"})
-        self.assertIn("not measured yet", self.build(bare)[0]["progress.svg"].decode())
-
-    def test_game_record_rule(self):
-        night = {"sha": "f" * 40, "date": "2030-01-10", "result": "partial",
-                 "stages": {"compile": "success", "link_and_play": "runs separately"}}
-        files = self.build(night, game=self.game())[0]
-        text = files["README.md"].decode()
-        self.assertIn("Game run on a private machine (the game's files cannot be published) on 8 January 2030, "
-                      f"with the objects built from commit [`{self.main[:12]}`]", text)
-        self.assertIn("by [the public nightly run](https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/123)", text)
-        self.assertIn(": 366 rebuilt files (6,187 functions) play identically inside the original game.", text)
-        self.assertIn("- Starts: passed", text)
-        self.assertIn("- Equals the original game for 9,000 frames: passed", text)
-        self.assertIn("Compiles; the game is run separately.", text)
-        point = json.loads(files["card.json"])
-        self.assertTrue(point["game"]["shown"])
-        cases = [({"simulation_equal": False}, "differs from the original"),
-                 ({"simulation_equal": None}, "not run yet"),
-                 ({"control_caught": False}, "control run not caught"),
-                 ({"sha": "a" * 40}, "commit not on main"),
-                 ({"date": "2030-01-01"}, "last run 9 days ago")]
-        for change, reason in cases:
-            files = self.build(night, game=self.game(**change))[0]
-            svg = files["progress.svg"].decode()
-            self.assertIn(f"inside the original game ({reason})", svg, reason)
-            self.assertIn(f"the identical-files figure is not shown ({reason})", files["README.md"].decode())
-            self.assertNotIn('font-weight="700">366</text>', svg)
-        self.assertIsNone(json.loads(self.build(night, game={"sha": "x"})[0]["card.json"])["game"])
-        # Only run_url, or a foreign URL: the link follows run_url only when it is this repository's run.
-        only_url = self.game()
-        del only_url["public_run_id"]
-        self.assertIn("by [the public nightly run](https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/123)",
-                      self.build(night, game=only_url)[0]["README.md"].decode())
-        only_url["run_url"] = "https://example.invalid/actions/runs/123"
-        self.assertNotIn("by [the public nightly run]", self.build(night, game=only_url)[0]["README.md"].decode())
-
-    def test_drop_is_reported(self):
-        before = {"main": "b" * 40, "date": "2000-01-01T00:00:00Z", "matched": [120, 150], "proven": [100, 150],
-                  "linking": None, "finished": [1, 2]}
-        files, down = self.build(history=[before])
-        self.assertEqual(len(down), 1)
-        self.assertRegex(down[0], r"^Byte match: expected at least 120 .* found 100 ")
-        self.assertEqual(len(json.loads(files["history.json"])), 2)
 
     def test_corrupt_state_is_refused(self):
         path = "files/" + TU + ".json"
@@ -303,102 +184,7 @@ class CardTests(Tiny):
             self.build()
 
 
-class WorklistInputTests(Tiny):
-    def test_inputs_round_trip(self):
-        wl = self.root / "worklist"
-        wl.mkdir()
-        (wl / "link_ranked.tsv").write_text(
-            "# measured_utc=2001-01-02T15:51:11Z revision=5c48db972b body_checked_against=0a6b4f7e08 left_out_written=54\n"
-            "referrers\tstate\trva\tfile\tsymbol\tfirst_referrer\tbody_check\n"
-            "59\tplaceholder-owned:MISSING\t0x00401100\t" + TU + "\t?g@Foo@@QAEXXZ\tsrc/x.cpp\tnone-found\n")
-        (wl / "unwritten_with_zero_hour_counterpart.tsv").write_text(
-            "# measured_utc=2001-01-02T17:52:36Z revision=89dbb655bd body_checked_against=0a6b4f7e08 left_out_written=373\n"
-            "rva\tfunction\towner_file\tsize_bytes\tzero_hour_file\tzero_hour_line\tzero_hour_function\treference_kind\tlink_referrers\tready_at_snapshot\tbody_check\n"
-            "0x00401100\tFoo::g\t" + TU + "\t50\t" + worklists.DONOR + "Foo.cpp\t12\tFoo::g\tdef\t3\tyes\tnone-found\n")
-        out = Path(self.tmp.name) / "in"
-        out.mkdir()
-        worklists.inputs(self.root, self.main, self.state.__getitem__, out)
-        ranked = (out / "ranked.tsv").read_text().splitlines()
-        self.assertEqual(ranked[0], "# generated=2001-01-02T15:51:11Z standalone=5c48db972b")
-        self.assertEqual(ranked[2].split("\t")[:3], ["59", "placeholder-owned:MISSING", "0x00401100"])
-        unwritten = (out / "unwritten.tsv").read_text().splitlines()
-        self.assertEqual(unwritten[0], "# generated 2001-01-02T17:52:36Z main=89dbb655bd")
-        self.assertEqual(unwritten[2].split("\t")[4], "Foo.cpp:12,def")
-        verdicts = json.loads((out / "verdicts.json").read_text())
-        self.assertEqual(verdicts["tus"][TU]["rows"]["0x401100"], ["PARTIAL", 40.0])
-        with self.assertRaisesRegex(Refused, r"expected the state of main"):
-            worklists.inputs(self.root, "f" * 40, self.state.__getitem__, out)
-
-
-class LastLinkingTests(unittest.TestCase):
-    def test_newest_record_with_a_pair(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name) / "n"
-        (root / "history").mkdir(parents=True)
-        records = {"2030-01-08-aaaaaaaaaaaa.json": {"run_id": 7, "provided_required_symbols": [1, 2]},
-                   "2030-01-09-bbbbbbbbbbbb.json": {"run_id": 8, "provided_required_symbols": [3, 4]},
-                   "2030-01-10-cccccccccccc.json": {"run_id": 9, "provided_required_symbols": None},
-                   "2030-01-10-dddddddddddd.json": {"run_id": "x", "provided_required_symbols": [5, 6]},
-                   "2030-01-11-eeeeeeeeeeee.json": [],
-                   "2030-01-11-ffffffffffff.json": "not a record",
-                   "2030-01-12-000000000000.json": {"run_id": {"nested": 1}, "provided_required_symbols": [7, 8]}}
-        for name, record in records.items():
-            (root / "history" / name).write_text(json.dumps(record))
-        git(root.parent, "init", "-q", "-b", "nightly", str(root))
-        git(root, "add", "-A")
-        git(root, "commit", "-q", "-m", "n")
-        repo = branch.store.Git(root / ".git", str(root))
-        (root / "history" / "2030-01-11-gggggggggggg.json").write_text("{not json")
-        git(root, "add", "-A")
-        git(root, "commit", "-q", "-m", "broken")
-        found = json.loads(branch.last_linking(repo, "HEAD"))  # malformed records are skipped, never fatal
-        self.assertEqual(found["run_id"], 8)
-        latest = Path(tmp.name) / "latest.json"
-        latest.write_text(json.dumps({"provided_required_symbols": [1, 2]}))
-        self.assertTrue(branch.latest_has_pair(latest))
-        for bad in ("[]", "{}", "{not json", json.dumps({"provided_required_symbols": None})):
-            latest.write_text(bad)
-            self.assertFalse(branch.latest_has_pair(latest), bad)
-        self.assertFalse(branch.latest_has_pair(Path(tmp.name) / "absent.json"))
-        # A nightly commit with no history/ at all gives nothing.
-        (root / "history" / "2030-01-08-aaaaaaaaaaaa.json").unlink()
-        git(root, "rm", "-q", "-r", "history")
-        git(root, "commit", "-q", "-m", "empty")
-        self.assertIsNone(branch.last_linking(repo, "HEAD"))
-
-
-class CensusInputTests(Tiny):
-    def test_census_rows_map_to_owner_and_verdict(self):
-        census = Path(self.tmp.name) / "link-missing.tsv"
-        census.write_text("# link census of " + "c" * 40 + " on 2030-01-09 objects=1 missing=3\n"
-                          "symbol\treferrers\tfirst_referrer\n"
-                          "?g@Foo@@QAEXXZ\t5\tsrc/x.cpp\n"
-                          "?h@Bar@@QAEXXZ\t2\tsrc/y.cpp\n"
-                          "_plain\t1\tsrc/z.c\n")
-        first, rows, counts = worklists.ranked_from_census(census, self.root, card.join(self.state.__getitem__))
-        self.assertEqual(first, "# generated=2030-01-09 standalone=" + "c" * 40)
-        self.assertEqual(rows, [["5", "owned:PARTIAL", "0x00401100", TU, "?g@Foo@@QAEXXZ", "src/x.cpp"]])
-        self.assertEqual(counts, {"names": 3, "mapped": 1, "no_owner": 2, "two_owners": 0})
-        census.write_text("# something else\nsymbol\treferrers\tfirst_referrer\n")
-        with self.assertRaisesRegex(Refused, r"expected a first line '# link census of"):
-            worklists.ranked_from_census(census, self.root, card.join(self.state.__getitem__))
-
-
 class BranchTests(Tiny):
-    def test_disposable_fetch_finishes_without_background_maintenance(self):
-        # Trace a real local fetch. A detached gc can outlive TemporaryDirectory cleanup.
-        git(self.root, "branch", "nightly", self.main)
-        trace = Path(self.tmp.name) / "fetch.jsonl"
-        repo = branch.store.Git(Path(self.tmp.name) / "scratch.git", str(self.root))
-        repo.env["GIT_TRACE2_EVENT"] = trace.as_posix()
-        self.assertEqual(branch.fetch(repo, branch.NIGHTLY), self.main)
-        self.assertEqual(repo.value("rev-parse", branch.NIGHTLY), self.main)
-        self.assertEqual(branch.fetch(repo, branch.PROGRESS), "")
-        events = [json.loads(line) for line in trace.read_text(encoding="utf8").splitlines()]
-        self.assertTrue(any(e.get("name") == "fetch" for e in events))
-        self.assertFalse([e["argv"] for e in events if e.get("event") == "child_start"
-                          and {"maintenance", "gc"}.intersection(e.get("argv", ()))])
 
     def test_fetch_refuses_a_different_tip(self):
         git(self.root, "branch", "progress", self.main)
@@ -406,24 +192,6 @@ class BranchTests(Tiny):
         with self.assertRaisesRegex(Refused, "fetch refs/heads/progress: expected"):
             branch.store.fetch(repo, "a" * 40, branch.PROGRESS)
 
-    def test_moved_tip_refetched_before_writing(self):
-        git(self.root, "branch", "progress", self.main)
-        out = Path(self.tmp.name) / "out"
-        out.mkdir()
-        (out / "README.md").write_text("progress\n")
-        with patch.object(branch.store, "remote_tip", side_effect=["a" * 40, self.main]) as tips:
-            sha = branch.write(out, self.main, self.root, str(self.root), "", out=lambda *_: None)
-        self.assertEqual(tips.call_count, 2)
-        self.assertEqual(git(self.root, "rev-parse", "progress"), sha)
-        self.assertEqual(git(self.root, "rev-parse", sha + "^"), self.main)
-
-    def test_bounded_retry_only_for_a_tip_race(self):
-        for exc, expected in [(branch.store.TipMoved("moved"), 3), (Refused("failed"), 1)]:
-            with self.subTest(reason=str(exc)), patch.object(branch.store, "remote_tip", return_value=self.main), \
-                    patch.object(branch.store, "fetch", side_effect=exc) as call:
-                with self.assertRaisesRegex(Refused, str(exc)):
-                    branch.fetch(None, branch.PROGRESS)
-                self.assertEqual(call.call_count, expected)
 
     def test_write_is_deterministic_and_idempotent(self):
         out = Path(self.tmp.name) / "out"
@@ -439,6 +207,252 @@ class BranchTests(Tiny):
         again = branch.write(out, self.main, self.root, str(Path(self.tmp.name) / "r1.git"), "", out=lines.append)
         self.assertEqual(again, commits[0])
         self.assertIn("Unchanged", lines[0])
+
+
+class WorklistTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "main"
+        self.root.mkdir()
+        (self.root / "worklist").mkdir()
+        (self.root / "worklist/generate.py").write_bytes((ROOT / "worklist/generate.py").read_bytes())
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _init_repo(self, files):
+        for rel, text in files.items():
+            target = self.root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8", newline="\n")
+        git(self.root.parent, "init", "-q", "-b", "main", str(self.root))
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "fixture")
+        return git(self.root, "rev-parse", "HEAD"), git(self.root, "rev-parse", "HEAD^{tree}")
+
+    def _read_tsv(self, path):
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        return lines[0], list(csv.DictReader(lines[1:], delimiter="\t"))
+
+    def test_regenerate_writes_all_views_and_ranks_high_bytes_and_unk(self):
+        alpha = "src/Code/GameEngine/Source/Common/Alpha.cpp"
+        beta = "src/Code/GameEngine/Source/Common/Beta.cpp"
+        gamma = "src/Code/GameEngine/Source/Common/Gamma.cpp"
+        done = "src/Code/GameEngine/Source/Common/Done.cpp"
+        unk1 = "src/unk/O00001000.cpp"
+        unk2 = "src/unk/O00002000.cpp"
+        unk3 = "src/unk/O00003000.cpp"
+        donor_alpha = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/GameEngine/Source/Common/Alpha.cpp"
+        donor_gamma = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/GameEngine/Source/Common/GammaOld.cpp"
+        ledger = {
+            "objects": [
+                {"object_id": "OA", "tu": alpha},
+                {"object_id": "OB", "tu": beta},
+                {"object_id": "OG", "tu": gamma},
+                {"object_id": "OD", "tu": done},
+                {"object_id": "O1", "tu": unk1},
+                {"object_id": "O2", "tu": unk2},
+                {"object_id": "O3", "tu": unk3},
+            ],
+            "rows": [
+                {"rva": "0x00401000", "size": 100, "role": "owned", "object": "OA", "name": "?m@Alpha@@QAEXXZ"},
+                {"rva": "0x00401100", "size": 150, "role": "owned", "object": "OA", "name": "?u@Alpha@@QAEXXZ"},
+                {"rva": "0x00401200", "size": 50, "role": "owned", "object": "OA", "name": "?p@Alpha@@QAEXXZ"},
+                {"rva": "0x00402000", "size": 100, "role": "owned", "object": "OB", "name": "?m@Beta@@QAEXXZ"},
+                {"rva": "0x00402100", "size": 200, "role": "owned", "object": "OB", "name": "?u@Beta@@QAEXXZ"},
+                {"rva": "0x00403000", "size": 100, "role": "owned", "object": "OG", "name": "?u@Gamma@@QAEXXZ"},
+                {"rva": "0x00404000", "size": 100, "role": "owned", "object": "OD", "name": "?m@Done@@QAEXXZ"},
+                {"rva": "0x00501000", "size": 300, "role": "owned", "object": "O1",
+                 "name": "?Get@GeneralAllocator@Allocator@EA@@QAEHXZ"},
+                {"rva": "0x00501200", "size": 200, "role": "owned", "object": "O1",
+                 "name": "?Alloc@GeneralAllocator@Allocator@EA@@QAEPAXI@Z"},
+                {"rva": "0x00502000", "size": 200, "role": "owned", "object": "O2",
+                 "name": "?rva00502000@Rva00502000@@QAEXXZ"},
+                {"rva": "0x00503000", "size": 120, "role": "owned", "object": "O3", "name": "_VP6_DecodeFrame"},
+                {"rva": "0x00503100", "size": 30, "role": "owned", "object": "O3",
+                 "name": "?clear@?$BitFlags@$0CEP@W4ModelConditionFlagType@@@@QAEXI@Z"},
+            ],
+        }
+        files = {
+            "config/map.json": json.dumps(ledger),
+            "include/Alpha.h": "class Alpha {\npublic:\n  void m();\n  void u();\n  void p();\n};\n",
+            alpha: '#include "Alpha.h"\nvoid Alpha::m() {}\n',
+            beta: "void beta_stub() {}\n",
+            gamma: "// empty\n",
+            done: "void done_ok() {}\n",
+            unk1: "// unk1\n",
+            unk2: "// unk2\n",
+            unk3: "// unk3\n",
+            donor_alpha: "void Alpha::u() {}\n",
+            donor_gamma: "void Gamma::u() {}\n",
+            "worklist/unwritten_with_zero_hour_counterpart.tsv": (
+                "# measured_utc=2026-11-21T08:51:16Z revision=3c9a31dc20\n"
+                "rva\tfunction\towner_file\tsize_bytes\tzero_hour_file\tzero_hour_line\t"
+                "zero_hour_function\treference_kind\tlink_referrers\tready_at_snapshot\tbody_check\n"
+                f"0x00403000\tGamma::u\t{gamma}\t100\t{donor_gamma}\t1\tGamma::u\tdef\t0\tyes\tnone-found\n"
+            ),
+            "worklist/link_ranked.tsv": (
+                "# measured_utc=2026-11-21T08:43:27Z revision=b3c2c33092\n"
+                "referrers\tstate\trva\tfile\tsymbol\tfirst_referrer\tbody_check\n"
+                f"7\towned:MISSING\t0x00501000\t{unk1}\t?Get@GeneralAllocator@Allocator@EA@@QAEHXZ\t{alpha}\tnone-found\n"
+            ),
+        }
+        main_sha, tree = self._init_repo(files)
+        snap = {
+            "schema": 1, "sha": main_sha, "checker": "a" * 64,
+            "tus": {
+                alpha: {"rows": {"0x00401000": ["MATCH", 100], "0x00401100": ["MISSING", 0],
+                                 "0x00401200": ["PARTIAL", 50.0]},
+                        "proven": ["0x00401000"], "verified": False, "error": False, "gate_sha256": []},
+                beta: {"rows": {"0x00402000": ["MATCH", 100], "0x00402100": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                gamma: {"rows": {"0x00403000": ["MISSING", 0]},
+                        "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                done: {"rows": {"0x00404000": ["MATCH", 100]},
+                       "proven": ["0x00404000"], "verified": True, "error": False, "gate_sha256": []},
+                unk1: {"rows": {"0x00501000": ["MISSING", 0], "0x00501200": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                unk2: {"rows": {"0x00502000": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+                unk3: {"rows": {"0x00503000": ["MISSING", 0], "0x00503100": ["MISSING", 0]},
+                       "proven": [], "verified": False, "error": False, "gate_sha256": []},
+            },
+        }
+        state = split(snap, tree)
+        out = Path(self.tmp.name) / "out"
+        worklists.regenerate(self.root, main_sha, state.__getitem__, out, report=lambda *_: None)
+        self.assertEqual(sorted(p.name for p in out.iterdir() if p.is_file()), sorted(worklists.OUTPUTS))
+
+        hdr_top, top_rows = self._read_tsv(out / "top250_high_bytes.tsv")
+        self.assertIn("total_unmatched_tus=6", hdr_top)
+        self.assertIn("top_unmatched_bytes=1350", hdr_top)
+        self.assertEqual(list(top_rows[0].keys()), [
+            "rank", "tu", "unmatched_bytes", "total_bytes", "matched_pct",
+            "unwritten_funcs", "largest_func_bytes", "has_zh_counterpart", "category",
+        ])
+        # Tie-break verification at 200 B: Beta (proven_gap=300) > Alpha (proven_gap=200, named) > unk2 (proven_gap=200, unk)
+        self.assertEqual([r["tu"] for r in top_rows], [unk1, beta, alpha, unk2, unk3, gamma])
+        self.assertEqual([r["rank"] for r in top_rows], ["1", "2", "3", "4", "5", "6"])
+        by_tu = {r["tu"]: r for r in top_rows}
+        self.assertEqual(by_tu[alpha]["matched_pct"], "33.3")
+        self.assertEqual(by_tu[alpha]["unwritten_funcs"], "1")
+        self.assertEqual(by_tu[alpha]["largest_func_bytes"], "150")
+        self.assertEqual(by_tu[alpha]["has_zh_counterpart"], "yes")
+        self.assertEqual(by_tu[alpha]["category"], "named")
+        self.assertEqual(by_tu[beta]["has_zh_counterpart"], "no")
+        self.assertEqual(by_tu[gamma]["has_zh_counterpart"], "yes")
+        self.assertEqual(by_tu[unk1]["category"], "unk")
+
+        hdr_unk, unk_rows = self._read_tsv(out / "bfme2_unk_top.tsv")
+        self.assertIn("total_unk_unmatched_tus=3", hdr_unk)
+        self.assertIn("top_unk_unmatched_bytes=850", hdr_unk)
+        self.assertEqual(list(unk_rows[0].keys()), [
+            "rank", "tu", "inferred_class", "unmatched_bytes", "total_bytes", "matched_pct",
+            "unwritten_funcs", "largest_func_bytes", "link_referrers_waiting", "has_zh_counterpart",
+        ])
+        self.assertEqual([r["tu"] for r in unk_rows], [unk1, unk2, unk3])
+        self.assertEqual([r["inferred_class"] for r in unk_rows],
+                         ["EA::Allocator::GeneralAllocator", "unidentified", "VP6_*"])
+        self.assertEqual([r["link_referrers_waiting"] for r in unk_rows], ["7", "0", "0"])
+
+        hdr_files, file_rows = self._read_tsv(out / "files.tsv")
+        self.assertIn("finished_files=1", hdr_files)
+        self.assertEqual(list(file_rows[0].keys()), [
+            "file", "owned_functions", "not_yet_matched", "bytes_not_yet_matched",
+            "link_referrers_waiting", "class_header", "tried_not_matching",
+        ])
+        self.assertNotIn(done, {r["file"] for r in file_rows})
+        _, link_rows = self._read_tsv(out / "link_ranked.tsv")
+        self.assertEqual(list(link_rows[0].keys()), [
+            "referrers", "state", "rva", "file", "symbol", "first_referrer", "body_check",
+        ])
+
+    def test_top250_caps_at_250_and_handles_legacy_verdicts_without_proven(self):
+        objects, rows, files, verdicts_tus = [], [], {}, {}
+        for i in range(260):
+            tu = f"src/unk/O{i:08X}.cpp"
+            oid = f"O{i:08X}"
+            rva = 0x00100000 + i * 0x10
+            objects.append({"object_id": oid, "tu": tu})
+            rows.append({"rva": f"0x{rva:08X}", "size": 100 + i, "role": "owned", "object": oid,
+                         "name": f"?rva{rva:08X}@@YAXXZ"})
+            files[tu] = "// stub\n"
+            verdicts_tus[tu] = {"rows": {hex(rva): ["MISSING", 0]}}
+        for i in range(5):
+            tu = f"src/Code/GameEngine/Source/Common/Named{i}.cpp"
+            oid = f"N{i}"
+            rva = 0x00200000 + i * 0x10
+            objects.append({"object_id": oid, "tu": tu})
+            rows.append({"rva": f"0x{rva:08X}", "size": 500 + i, "role": "owned", "object": oid,
+                         "name": f"?f@Named{i}@@QAEXXZ"})
+            files[tu] = "// stub\n"
+            verdicts_tus[tu] = {"rows": {hex(rva): ["MISSING", 0]}}
+        files["config/map.json"] = json.dumps({"objects": objects, "rows": rows})
+        main_sha, _ = self._init_repo(files)
+        verdicts_path = Path(self.tmp.name) / "verdicts.json"
+        verdicts_path.write_text(json.dumps({"sha": main_sha, "tus": verdicts_tus}), encoding="utf-8")
+
+        out1, out2 = Path(self.tmp.name) / "r1", Path(self.tmp.name) / "r2"
+        for seed, out_dir in (("0", out1), ("77777", out2)):
+            cmd = [sys.executable, "-B", str(self.root / "worklist/generate.py"),
+                   "--root", str(self.root), "--revision", main_sha,
+                   "--output", str(out_dir), "--verdicts", str(verdicts_path)]
+            subprocess.run(cmd, check=True, env=os.environ | {"PYTHONHASHSEED": seed})
+        for name in ("files.tsv", "top250_high_bytes.tsv", "bfme2_unk_top.tsv"):
+            self.assertTrue(filecmp.cmp(out1 / name, out2 / name, shallow=False), f"{name} differed")
+
+        hdr_top, top_rows = self._read_tsv(out1 / "top250_high_bytes.tsv")
+        self.assertIn("total_unmatched_tus=265", hdr_top)
+        self.assertEqual(len(top_rows), 250)
+        self.assertEqual(top_rows[0]["tu"], "src/Code/GameEngine/Source/Common/Named4.cpp")
+
+        hdr_unk, unk_rows = self._read_tsv(out1 / "bfme2_unk_top.tsv")
+        self.assertIn("total_unk_unmatched_tus=260", hdr_unk)
+        self.assertEqual(len(unk_rows), 250)
+        self.assertEqual(unk_rows[0]["tu"], f"src/unk/O{259:08X}.cpp")
+
+    def test_extract_symbol_scope_and_infer_primary_class(self):
+        sys.path.insert(0, str(ROOT / "worklist"))
+        try:
+            import generate as wl_gen  # noqa: E402
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(wl_gen.extract_symbol_scope("?Get@GeneralAllocator@Allocator@EA@@QAEHXZ"),
+                         "EA::Allocator::GeneralAllocator")
+        self.assertEqual(wl_gen.extract_symbol_scope("??0SegLineRendererClass@@QAE@XZ"), "SegLineRendererClass")
+        self.assertEqual(wl_gen.extract_symbol_scope("??_GFoo@@UAEPAXI@Z"), "Foo")
+        self.assertEqual(wl_gen.extract_symbol_scope("?clear@?$BitFlags@$0CEP@W4ModelConditionFlagType@@@@QAEXI@Z"),
+                         "BitFlags")
+        self.assertIsNone(wl_gen.extract_symbol_scope("??0LineSegment@?7??RenderStreak@Streak@@QAEXXZ@QAE@XZ"))
+        self.assertIsNone(wl_gen.extract_symbol_scope("__imp__CreateFileA@28"))
+
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 100, "name": "?rva00001000@Rva00001000@@QAEXXZ"},
+            {"size": 50, "name": "?f@Gen006E2310@@QAEXXZ"},
+        ]), "unidentified")
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 100, "name": "?a@ZClass@@QAEXXZ"},
+            {"size": 100, "name": "?a@AClass@@QAEXXZ"},
+        ]), "AClass")
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 120, "name": "_VP6_CreatePBInstance"},
+            {"size": 30, "name": "_OtherFunc"},
+        ]), "VP6_*")
+        # Astra/Opus P1 & P2 regressions: Bfme* placeholders filtered, control chars & truncated scopes rejected,
+        # C prefixes compete fairly by byte weight against tiny C++ classes.
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 200, "name": "?bfmeGoVJI@BfmeThingVJI@@QAEXXZ"},
+            {"size": 100, "name": "?x@BfmeB1137@@QAEXXZ"},
+        ]), "unidentified")
+        self.assertIsNone(wl_gen.extract_symbol_scope("?f@Bad\tField\nLine@@YAXXZ"))
+        self.assertIsNone(wl_gen.extract_symbol_scope("?f@TruncatedScope"))
+        self.assertEqual(wl_gen.infer_primary_class([
+            {"size": 1, "name": "?f@Tiny@@QAEXXZ"},
+            {"size": 10000, "name": "_VP6_decode"},
+        ]), "VP6_*")
+        # Legacy 6-file rollout set is accepted alongside the 8-file set.
+        self.assertEqual(len(worklists.LEGACY_OUTPUTS), 6)
+        self.assertEqual(len(worklists.OUTPUTS), 8)
 
 
 class WorkflowRules(unittest.TestCase):

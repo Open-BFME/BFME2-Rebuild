@@ -29,13 +29,10 @@
 #include "Common/NameKeyGenerator.h"
 #include "WWMath/Vector3.h"
 #include "Common/Xfer.h"
-extern const FieldParse BfmeRubbleRiseUpdateFields[];
-int Rva004CE52EGet();
 float GetGameClientRandomValueReal(float,float,char*,int);
 int GetGameLogicRandomValue(int,int,char*,int);
 float GetGameLogicRandomValueReal(float,float,char*,int);
 #define TheGlobalData ((const GlobalData *)TheWritableGlobalData)
-static const char *TheRubbleRisePhaseNames[]={"INITIAL","DELAY","BURST","FINAL",0};
 bool inList(int,int,const int *);
 // GameLogic/Object/Update/RubbleRiseUpdate.cpp: retail translation unit (skeleton).
 // cl: 
@@ -274,51 +271,7 @@ UpdateSleepTime RubbleRiseUpdate::update()
 }
 
 
-void RubbleRiseUpdateModuleData::parseFXList(INI *ini, void *instance, void * /*store*/, const void * /*userData*/)
-{
-	RubbleRiseUpdateModuleData *self = (RubbleRiseUpdateModuleData *)instance;
-	int phase = ini->scanIndexList(ini->getNextToken(NULL), TheRubbleRisePhaseNames);
-	for (const char *token = ini->getNextToken(); token != NULL; token = ini->getNextTokenOrNull())
-	{
-		const FXList *fxl = TheFXListStore->findFXList(token);	// could be null! this is OK!
-		self->m_fxs[phase].push_back(fxl);
-	}
-}
 
-
-void RubbleRiseUpdateModuleData::parseOCL(INI *ini, void *instance, void * /*store*/, const void * /*userData*/)
-{
-	RubbleRiseUpdateModuleData *self = (RubbleRiseUpdateModuleData *)instance;
-	int phase = ini->scanIndexList(ini->getNextToken(NULL), TheRubbleRisePhaseNames);
-	for (const char *token = ini->getNextToken(); token != NULL; token = ini->getNextTokenOrNull())
-	{
-		const ObjectCreationList *ocl = TheObjectCreationListStore->findObjectCreationList(token);	// could be null! this is OK!
-		self->m_ocls[phase].push_back(ocl);
-	}
-}
-
-
-// RVA 0x852960
-const FieldParse BfmeRubbleRiseUpdateFields[] =
-{
-	{ "MinRubbleRiseDelay", INI::parseDurationUnsignedInt, 0, offsetof(RubbleRiseUpdateModuleData, m_minRubbleRiseDelay) },
-	{ "MaxRubbleRiseDelay", INI::parseDurationUnsignedInt, 0, offsetof(RubbleRiseUpdateModuleData, m_maxRubbleRiseDelay) },
-	{ "MinBurstDelay", INI::parseDurationUnsignedInt, 0, offsetof(RubbleRiseUpdateModuleData, m_minBurstDelay) },
-	{ "MaxBurstDelay", INI::parseDurationUnsignedInt, 0, offsetof(RubbleRiseUpdateModuleData, m_maxBurstDelay) },
-	{ "RubbleRiseDamping", INI::parseReal, 0, offsetof(RubbleRiseUpdateModuleData, m_rubbleRiseDamping) },
-	{ "RubbleHeight", INI::parseReal, 0, offsetof(RubbleRiseUpdateModuleData, m_rubbleHeight) },
-	{ "MaxShudder", INI::parseReal, 0, offsetof(RubbleRiseUpdateModuleData, m_maxShudder) },
-	{ "BigBurstFrequency", INI::parseInt, 0, offsetof(RubbleRiseUpdateModuleData, m_bigBurstFrequency) },
-	{ "OCL", RubbleRiseUpdateModuleData::parseOCL, 0, 0 },
-	{ "FXList", RubbleRiseUpdateModuleData::parseFXList, 0, 0 },
-	{ 0, 0, 0, 0 }
-};
-
-void RubbleRiseUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
-{
-	parse.add(BfmeRubbleRiseUpdateFields, 0);
-	parse.add(reinterpret_cast<const FieldParse *>(Rva004CE52EGet()), 8);
-}
 
 void RubbleRiseUpdate::loadPostProcess()
 {

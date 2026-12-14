@@ -38,9 +38,7 @@ jobs:
             echo "Expected a 40-hex merge_group base_sha." >&2
             exit 1
           fi
-          main=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25 \
-            --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main" \
-            <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.object.sha')
+          main=$(curl --fail --silent --proto '=https' --connect-timeout 8 --max-time 25 --config - "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main" <<< "header = \"Authorization: Bearer $QUEUE_READ_TOKEN\"" | jq -er '.object.sha')
           if [[ ! "$main" =~ ^[0-9a-f]{40}$ ]]; then
             echo "Expected a 40-hex current main SHA." >&2
             exit 1
@@ -74,18 +72,12 @@ jobs:
         shell: bash
         env:
           BFME_MQ_MAIN_SHA: '${{ steps.main.outputs.sha }}'
-          BFME_MQ_SHARD_SIZE: "${{ vars.BFME_MQ_SHARD_SIZE || '4' }}"
+          # Eight is merge_queue_plan.SHARD_SIZE, the most compare.py accepts in one Boat job; it halves the
+          # Boat machines a merge group starts compared with four. Larger values fall back to unbalanced chunks.
+          BFME_MQ_SHARD_SIZE: "${{ vars.BFME_MQ_SHARD_SIZE || '8' }}"
         run: |
           set -Eeuo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" \
-            GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
-            GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" \
-            GITHUB_SHA="$GITHUB_SHA" BFME_MQ_MAIN_SHA="$BFME_MQ_MAIN_SHA" \
-            BFME_MQ_SHARD_SIZE="${BFME_MQ_SHARD_SIZE:-}" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" \
-            python3 -B ci/managed-check/merge_queue_plan.py "$RUNNER_TEMP/bfme-mq-plans"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" BFME_MQ_MAIN_SHA="$BFME_MQ_MAIN_SHA" BFME_MQ_SHARD_SIZE="${BFME_MQ_SHARD_SIZE:-}" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" python3 -B ci/managed-check/merge_queue_plan.py "$RUNNER_TEMP/bfme-mq-plans"
       - name: Upload merge group plans
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -115,42 +107,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out trusted main base
@@ -159,6 +121,12 @@ jobs:
           ref: '${{ needs.plan.outputs.main_sha }}'
           fetch-depth: 1
           persist-credentials: false
+          # Boat never reads the Zero Hour reference/ tree (names only, never compiled); skipping it
+          # drops about a quarter of the checkout. Every other path stays, so nothing Boat reads moves.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
       - name: Download merge group plans
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -170,24 +138,11 @@ jobs:
           set -Eeuo pipefail
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/header-witness && sha256sum -c --quiet bundle.sha256)
-          (
-            cd ci/managed-nt2
-            sha256sum -c --quiet bundle.sha256
-            got=$(printf '%s\n' '?f@X@@QAEHXZ' | engine/gen/bin/demangle)
-            test "$got" = 'public: int __thiscall X::f(void)'
-          )
-          cd /opt/boat-compiler
-          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
-            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
-            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
-            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
-            sha256sum -c --quiet input.sha256 & p1=$!
-            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p2=$!
-            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet & p3=$!
-            wait "$p1"; wait "$p2"; wait "$p3"
-          else
-            sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256
-          fi
+          (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
+          got=$(printf '%s\n' '?f@X@@QAEHXZ' | tools/judge/bin/demangle)
+          test "$got" = 'public: int __thiscall X::f(void)'
+          (cd /opt/boat-compiler && sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256)
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
       - name: Restore trusted base object cache
         continue-on-error: true
@@ -203,15 +158,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C \
-            TMPDIR="$RUNNER_TEMP" GITHUB_SHA="${{ needs.plan.outputs.main_sha }}" \
-            GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
-            BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" \
-            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/managed-check/compare.py \
-            "$RUNNER_TEMP/bfme-mq-plans/shard-${{ matrix.shard }}" \
-            "$RUNNER_TEMP/bfme-mq-verdict"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="${{ needs.plan.outputs.main_sha }}" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-mq-plans/shard-${{ matrix.shard }}" "$RUNNER_TEMP/bfme-mq-verdict"
       - name: Upload shard verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -268,5 +215,4 @@ jobs:
           BFME_MQ_MAIN_SHA: '${{ needs.plan.outputs.main_sha }}'
         run: |
           set -Eeuo pipefail
-          python3 -B ci/managed-check/merge_queue_report.py \
-            "$RUNNER_TEMP/bfme-mq-plans" "$RUNNER_TEMP/bfme-mq-verdicts"
+          python3 -B ci/managed-check/merge_queue_report.py "$RUNNER_TEMP/bfme-mq-plans" "$RUNNER_TEMP/bfme-mq-verdicts"

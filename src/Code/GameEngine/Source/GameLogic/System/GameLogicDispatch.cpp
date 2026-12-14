@@ -9,6 +9,7 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/Object.h"
+#include "Common/ThingTemplate.h"
 #include "GameLogic/RallyPoint.h"
 #include "Common/Player.h"
 #include "Common/GameAudio.h"
@@ -17,6 +18,8 @@
 #include "GameClient/InGameUI.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/Drawable.h"
+
+Bool Rva0037711ADoSetRallyPoint(Object *object, const Coord3D *position, Bool showFeedback, Object *positionSource);
 
 // FUNCTION: BFME2 0x00376E92 size=466 name=?clearGameData@GameLogic@@QAEX_N0@Z evidence=N:ledger tier=B hypothesis:Z
 
@@ -31,6 +34,13 @@ void Object::rva0037710C(ObjectStatusTypes bit)
 // FUNCTION: BFME2 0x0037711A size=866 name=?Rva0037711ADoSetRallyPoint@@YA_NPAVObject@@PBVCoord3D@@_N0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0037747C size=47 name=?Rva0037747CSetGlobalRallyPoint@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0037747CSetGlobalRallyPoint(Object *object, void *userData)
+{
+	GlobalRallyPointData *data = static_cast<GlobalRallyPointData *>(userData);
+	if (object->getTemplate()->isKindOf(KINDOF_AUTO_RALLYPOINT) && Rva0037711ADoSetRallyPoint(object, &data->position, false, NULL))
+		++data->changed;
+	return 1;
+}
 
 // FUNCTION: BFME2 0x003774AB size=332 name=?Rva003774ABSetGlobalRallyPoint@@YAXPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 void Rva003774ABSetGlobalRallyPoint(Object *object, const Coord3D *position)

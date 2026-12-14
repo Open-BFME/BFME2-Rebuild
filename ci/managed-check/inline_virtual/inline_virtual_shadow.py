@@ -9,13 +9,10 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
-import argparse
 import hashlib
 import json
-from pathlib import Path
 import re
 import struct
-import subprocess
 
 TABLE = re.compile(r"^\?\?_7(.+)@@6[BE].*$")
 PURE_NAMES = {"_purecall", "__purecall", "___purecall"}
@@ -132,11 +129,6 @@ def return_contract(name):
     return None if width is None else ("integer", width)
 
 
-def return_width(name):
-    contract = return_contract(name)
-    return None if contract is None else contract[1]
-
-
 def compare(ours, native, symbol, *, protected_return=None):
     declared = return_contract(symbol)
     if protected_return is not None and declared is not None and declared != protected_return:
@@ -244,108 +236,6 @@ def read_image_effect(pe, target, pure_targets):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
-
-
-class Commit:
-    """Immutable tracked inputs, batched through Git by blob hash."""
-    def __init__(self, repo, pin):
-        self.repo, self.pin = Path(repo), pin
-        if not PIN.fullmatch(pin):
-            raise ValueError("scope must name a full commit pin")
-        actual = self.git("rev-parse", "--verify", pin + "^{commit}").decode().strip()
-        if actual != pin:
-            raise ValueError("invalid pinned commit")
-        self.paths = {}
-        for record in self.git("ls-tree", "-r", "-z", pin).split(b"\0"):
-            if not record:
-                continue
-            meta, path = record.split(b"\t", 1)
-            mode, kind, oid = meta.decode().split()
-            if kind == "blob" and mode in ("100644", "100755"):
-                self.paths[path.decode("utf-8")] = oid
-
-    def git(self, *args, input=None):
-        return subprocess.check_output(["git", "--git-dir", str(self.repo), *args], input=input)
-
-    def digests(self, paths):
-        wanted = {self.paths[path] for path in paths if path in self.paths}
-        if not wanted:
-            return {}
-        cmd = b"".join(oid.encode() + b"\n" for oid in sorted(wanted))
-        output = self.git("cat-file", "--batch", input=cmd)
-        pos, result = 0, {}
-        while pos < len(output):
-            end = output.index(b"\n", pos)
-            oid, kind, size = output[pos:end].decode().split()
-            if kind != "blob" or oid not in wanted or oid in result:
-                raise ValueError("unexpected Git blob while validating receipt")
-            end += 1
-            pos = end + int(size)
-            result[oid] = sha256(output[end:pos])
-            if output[pos:pos + 1] != b"\n":
-                raise ValueError("invalid Git blob extent")
-            pos += 1
-        if set(result) != wanted:
-            raise ValueError("incomplete Git blob read")
-        return {path: result[self.paths[path]] for path in paths if path in self.paths}
-
-
-@lru_cache(maxsize=8192)
-def external_digest(path):
-    return sha256(Path(path).read_bytes())
-
-
-def inputs(repo, manifest, required, contracts, external_roots):
-    """Index only source/object certificates belonging to this exact staged pin."""
-    pin = manifest["pin"]
-    tree = Commit(repo, pin)
-    default_root = manifest.get("compile_root")
-    if not isinstance(default_root, str) or not default_root:
-        raise ValueError("the trusted manifest requires a compile root")
-    source_roots = manifest.get("compile_roots", {})
-    paths = set(required)
-    records, holes = {}, []
-    for tu in required:
-        artifact = manifest["objects"].get(tu)
-        if artifact is None:
-            holes.append((tu, "no authenticated candidate object"))
-            continue
-        obj = Path(artifact)
-        try:
-            root = Path(source_roots.get(tu, default_root))
-            if not root.is_absolute() or ".." in root.parts or len(root.parts) < 4:
-                raise ValueError("invalid trusted compile job root")
-            prefix = str(root).rstrip("/") + "/"
-            receipt = json.loads(obj.with_suffix(".obj.compile.json").read_text())
-            accepted_contracts = contracts.get(tu, ()) if isinstance(contracts, dict) else contracts
-            if isinstance(accepted_contracts, str):
-                accepted_contracts = (accepted_contracts,)
-            if receipt["compiler_contract"] not in accepted_contracts or receipt["include_capture"] != "msvc-showIncludes-v1":
-                raise ValueError("compiler or include-capture contract differs")
-            if receipt["object_sha256"] != sha256(obj.read_bytes()):
-                raise ValueError("object digest differs from receipt")
-            dependencies = {}
-            for absolute, digest in receipt["headers"].items():
-                if absolute.startswith(prefix):
-                    relative = absolute[len(prefix):]
-                    dependencies[relative] = digest
-                    paths.add(relative)
-                elif any(absolute.startswith(root) for root in external_roots):
-                    if not HASH.fullmatch(digest) or external_digest(absolute) != digest:
-                        raise ValueError("external compiler header digest differs")
-                else:
-                    raise ValueError("dependency is outside the pinned candidate tree and compiler roots")
-            records[tu] = obj, receipt["source_sha256"], dependencies
-        except (OSError, TypeError, KeyError, ValueError) as failure:
-            holes.append((tu, str(failure)))
-    current = tree.digests(paths)
-    accepted = {}
-    for tu, (obj, source_digest, dependencies) in records.items():
-        if current.get(tu) != source_digest or any(current.get(p) != d for p, d in dependencies.items()):
-            holes.append((tu, "tracked source or include does not match pinned commit"))
-        else:
-            accepted[tu] = obj
-    return accepted, holes
 
 
 def table_cells(coff, index):
@@ -465,18 +355,6 @@ def collect_into(tables, bodies, tu, units, effects):
         bodies[name][effect].add(tu)
 
 
-def scan(pe, catalog, objects, owners, coff_reader, known=(), keep_comparable=False):
-    selected = set(owners) if owners is not None else None
-    tables, bodies = collections()
-    holes = []
-    for tu, path in sorted(objects.items()):
-        try:
-            collect_into(tables, bodies, tu, *collect_one(coff_reader(path), selected))
-        except (IndexError, KeyError, OSError, TypeError, ValueError, struct.error) as problem:
-            holes.append((tu, str(problem)))
-    return scan_collected(pe, catalog, tables, bodies, selected, holes, known, keep_comparable)
-
-
 def scan_collected(pe, catalog, tables, bodies, selected, holes, known=(), keep_comparable=False,
                    *, return_types=None, parent_slots=None, scanned_slots=None,
                    required_tables=(), retained_slots=()):
@@ -592,77 +470,7 @@ def mark_parent(candidate, prior):
     candidate["parent_observations"] = dict(counts)
 
 
-
 def fingerprint(finding):
     fields = ("table", "table_rva", "slot", "retail_target", "symbol", "ours", "reference")
     return sha256(json.dumps({field: finding[field] for field in fields},
                              sort_keys=True, separators=(",", ":")).encode())
-
-
-def tsv_owners(path):
-    return [line.strip() for line in Path(path).read_text().splitlines()
-            if line.strip() and not line.startswith("#")]
-
-
-def shell_main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo", required=True)
-    parser.add_argument("--manifest", required=True)
-    parser.add_argument("--catalog", required=True)
-    parser.add_argument("--retail", required=True)
-    parser.add_argument("--owners", required=True, help="one decorated class owner per line")
-    parser.add_argument("--tus", required=True, help="complete candidate TU closure, one path per line")
-    contracts = parser.add_mutually_exclusive_group(required=True)
-    contracts.add_argument("--contract", action="append")
-    contracts.add_argument("--contracts-file", help="trusted TU-to-compiler-contract JSON")
-    parser.add_argument("--external-root", default=[], action="append")
-    parser.add_argument("--known", help="pinned exact-behavior open findings")
-    parser.add_argument("--base-manifest")
-    parser.add_argument("--base-tus")
-    parser.add_argument("--base-contracts-file", help="trusted TU-to-compiler-contract JSON for base")
-    args = parser.parse_args()
-    from binary_model import COFF, PE
-    import build
-    manifest = json.loads(Path(args.manifest).read_text())
-    catalog = json.loads(Path(args.catalog).read_text())
-    selected = tsv_owners(args.owners)
-    required = tsv_owners(args.tus)
-    if len(selected) != len(set(selected)) or len(required) != len(set(required)):
-        raise ValueError("duplicate owner or required TU")
-    known = json.loads(Path(args.known).read_text())["fingerprints"] if args.known else []
-    expected = json.loads(Path(args.contracts_file).read_text()) if args.contracts_file else set(args.contract)
-    pe = PE(args.retail)
-    roots = tuple(root.rstrip("/") + "/" for root in args.external_root)
-
-    def inspect(compiled, tus, contract, keep_comparable=False):
-        paths, missing = inputs(args.repo, compiled, tus, contract, roots)
-        verdict = scan(pe, catalog, paths, selected, lambda path: COFF(path, build), known,
-                       keep_comparable=keep_comparable)
-        verdict["coverage_holes"] += missing
-        verdict["pin"] = compiled["pin"]
-        verdict["required_tus"] = len(tus)
-        verdict["authenticated_tus"] = len(paths)
-        return verdict
-
-    report = inspect(manifest, required, expected)
-    report["requested_owners"] = selected
-    if args.base_manifest:
-        if not args.base_tus or (args.contracts_file and not args.base_contracts_file):
-            parser.error("--base-manifest needs --base-tus and, with --contracts-file, --base-contracts-file")
-        base = json.loads(Path(args.base_manifest).read_text())
-        baseline_paths = tsv_owners(args.base_tus)
-        if len(baseline_paths) != len(set(baseline_paths)):
-            parser.error("duplicate base TU")
-        if not PIN.fullmatch(base["pin"]):
-            parser.error("invalid full base pin")
-        subprocess.run(["git", "--git-dir", args.repo, "merge-base", "--is-ancestor",
-                        base["pin"], manifest["pin"]], check=True)
-        baseline_contract = (json.loads(Path(args.base_contracts_file).read_text())
-                             if args.base_contracts_file else expected)
-        mark_parent(report, inspect(base, baseline_paths, baseline_contract, keep_comparable=True))
-    print(json.dumps(report, sort_keys=True, indent=2))
-
-
-if __name__ == "__main__":
-    shell_main()
-

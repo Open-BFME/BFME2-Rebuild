@@ -22,7 +22,15 @@ void StrategicHUD::BattlePromptArmyPanelMovieClip::Impl::OnClicked(const char *)
 		m_owner->notifyClicked();
 }
 // FUNCTION: BFME2 0x005F6916 size=7 name=?OnBackButtonRollOver@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::OnBackButtonRollOver(void *)
+{
+	m_backButtonRolledOver = true;
+}
 // FUNCTION: BFME2 0x005F691D size=7 name=?OnBackButtonRollOut@Impl@BuildQueueDetailsMovieClip@StrategicHUD@@QAEXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+void StrategicHUD::BuildQueueDetailsMovieClip::Impl::OnBackButtonRollOut(void *)
+{
+	m_backButtonRolledOver = false;
+}
 // FUNCTION: BFME2 0x005F697C size=18 name=?rva005F697C@Rva005F697C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x005F698E size=18 name=?rva005F698E@Rva005F698E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

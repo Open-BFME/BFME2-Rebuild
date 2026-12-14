@@ -127,6 +127,44 @@ void ProductionUpdate::rva0049CD24(Object *obj)
 }
 
 // FUNCTION: BFME2 0x0049CD4F size=170 name=?calcTotalProductionFrames@ProductionUpdate@@QAEHPAVRva0049CD4FArg@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+Int ProductionUpdate::calcTotalProductionFrames(ProductionEntry *entry)
+{
+	Real scale;
+	Object *object = getObject();
+	if (object)
+	{
+		Player *player = object->getControllingPlayer();
+		if (player && entry)
+		{
+			Int frames;
+			switch (entry->m_unk0x04)
+			{
+			case 1:
+			{
+				Object *producer = getObject();
+				frames = entry->m_unk0x08->calcTimeToBuild(player, (Int)producer, -1);
+				break;
+			}
+			case 2:
+				frames = entry->m_unk0x0C->calcTimeToBuild(player, getObject());
+				break;
+			case 3:
+				frames = player->m_unitRevivalTracker.getDiscountedTimeToBuildById(entry->m_unk0x10, getObject());
+				break;
+			default:
+				frames = 1;
+				break;
+			}
+			if (frames < 1)
+				frames = 1;
+			scale = 1.0f;
+			if (getObject()->rva0028C15E(13, &scale, 0, 1))
+				frames = (Int)((Real)frames / scale);
+			return frames;
+		}
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0049CDF9 size=47 name=?isUpgradeInQueue@ProductionUpdate@@UBE_NPBVUpgradeTemplate@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 Bool ProductionUpdate::isUpgradeInQueue(const UpgradeTemplate *upgrade) const
@@ -303,12 +341,76 @@ ProductionModifierEntry::~ProductionModifierEntry()
 }
 
 // FUNCTION: BFME2 0x0049D1CA size=122 name=?rva0049D1CA@Rva0049D1CA@@QAEMPBVThingTemplate@@@Z evidence=?:placeholder tier=A
+Real ProductionUpdate::pslot26(const ThingTemplate *unitType)
+{
+	Real result = 1.0f;
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
+	for (_STL::list<ProductionModifierEntry *>::const_iterator it = data->m_productionModifiers.begin(); !(it == data->m_productionModifiers.end()); ++it)
+	{
+		ProductionModifierEntry *entry = *it;
+		if (entry->m_filter.testTemplate(unitType, NULL, NULL))
+		{
+			const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(entry->m_name);
+			if (upgrade == NULL || getObject()->hasUpgrade(upgrade))
+				result *= entry->m_unk0x08;
+		}
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0049D244 size=122 name=?rva0049D244@Rva0049D244@@QAEMPBVThingTemplate@@@Z evidence=?:placeholder tier=A
+Real ProductionUpdate::pslot27(const ThingTemplate *unitType)
+{
+	Real result = 1.0f;
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
+	for (_STL::list<ProductionModifierEntry *>::const_iterator it = data->m_productionModifiers.begin(); !(it == data->m_productionModifiers.end()); ++it)
+	{
+		ProductionModifierEntry *entry = *it;
+		if (entry->m_filter.testTemplate(unitType, NULL, NULL))
+		{
+			const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(entry->m_name);
+			if (upgrade == NULL || getObject()->hasUpgrade(upgrade))
+				result *= entry->m_unk0x0C;
+		}
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0049D2BE size=127 name=?rva0049D2BE@Rva0049D2BE@@QAEME@Z evidence=?:placeholder tier=A
+Real ProductionUpdate::pslot28(UnsignedByte flag)
+{
+	Real result = 1.0f;
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
+	for (_STL::list<ProductionModifierEntry *>::const_iterator it = data->m_productionModifiers.begin(); !(it == data->m_productionModifiers.end()); ++it)
+	{
+		ProductionModifierEntry *entry = *it;
+		if ((entry->m_unk0x11 && flag) || (entry->m_unk0x10 && !flag))
+		{
+			const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(entry->m_name);
+			if (upgrade == NULL || getObject()->hasUpgrade(upgrade))
+				result *= entry->m_unk0x08;
+		}
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0049D33D size=127 name=?rva0049D33D@Rva0049D33D@@QAEME@Z evidence=?:placeholder tier=A
+Real ProductionUpdate::pslot29(UnsignedByte flag)
+{
+	Real result = 1.0f;
+	const ProductionUpdateModuleData *data = getProductionUpdateModuleData();
+	for (_STL::list<ProductionModifierEntry *>::const_iterator it = data->m_productionModifiers.begin(); !(it == data->m_productionModifiers.end()); ++it)
+	{
+		ProductionModifierEntry *entry = *it;
+		if ((entry->m_unk0x11 && flag) || (entry->m_unk0x10 && !flag))
+		{
+			const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(entry->m_name);
+			if (upgrade == NULL || getObject()->hasUpgrade(upgrade))
+				result *= entry->m_unk0x0C;
+		}
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0049D3BC size=362 name=?rva0049D3BC@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=A
 void ProductionUpdate::updateDoors()

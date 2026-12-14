@@ -132,31 +132,33 @@ bool MeshGeometryClass::read_aabtree(ChunkLoadClass &cload)
 	return true;
 }
 
-template <>
-void ShareBufferClass<Vector3>::Resize(int newsize)
+template <class T>
+void ShareBufferClass<T>::Resize(int newsize)
 {
 	if (newsize < 0 || newsize == Count)
 		return;
 
 	char *new_raw;
-	Vector3 *new_array;
+	T *new_array;
 	if (Alignment == 0) {
-		new_array = new Vector3[newsize];
+		new_array = new T[newsize];
 		new_raw = (char *)new_array;
 	} else {
-		new_raw = new char[newsize * sizeof(Vector3) + Alignment];
-		new_array = (Vector3 *)(((unsigned int)new_raw + Alignment - 1) & ~(Alignment - 1));
+		new_raw = new char[newsize * sizeof(T) + Alignment];
+		new_array = (T *)(((unsigned int)new_raw + Alignment - 1) & ~(Alignment - 1));
 	}
 
 	if (Count > 0 && newsize > 0) {
 		int copycount = (Count < newsize) ? Count : newsize;
-		memcpy(new_raw, RawBuffer, copycount * sizeof(Vector3));
+		memcpy(new_raw, RawBuffer, copycount * sizeof(T));
 	}
 	delete[] RawBuffer;
 	Array = new_array;
 	RawBuffer = new_raw;
 	Count = newsize;
 }
+
+template void ShareBufferClass<Vector3>::Resize(int newsize);
 
 // FUNCTION: BFME2 0x00169450 size=9 name=?scaled@Rva00169450ScaledField@@QBEIXZ evidence=?:placeholder tier=B hypothesis:Z
 

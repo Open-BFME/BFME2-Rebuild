@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
 from urllib.error import URLError
@@ -12,8 +13,7 @@ from common import APPROVED_IMAGE_PROFILES, HEX40, HEX64, PIN, REPO_ID, policy, 
 from fork_admission import read_source_receipt, source_receipt_matches
 from gitrepo import Git
 from measure import COMPILER
-from recovery_artifacts import Actions, ArtifactPending, epoch
-from wide_recovery import active_run
+from recovery_artifacts import Actions, ArtifactPending, active_run, epoch
 from compact_matrix import run_id
 
 MAX_H2_BYTES = 128 * 1024
@@ -131,7 +131,9 @@ def collect(admission, output, ident, digest):
 def published_issuer(api, binding):
     # The status is a locator. Authenticate the selected workflow, attempt,
     # admission artifact, H2 artifact and paper trail against protected Git.
-    from landing_read import BOT_ID, CONTEXT, URL
+    from common import CONTEXT, REPO
+    BOT_ID = 41898282
+    URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/actions/runs/([1-9][0-9]{{0,19}})\Z")
 
     statuses = api.get(f"commits/{binding['head']}/statuses?per_page=100")
     chosen = max((item for item in statuses if item.get("context") == CONTEXT),

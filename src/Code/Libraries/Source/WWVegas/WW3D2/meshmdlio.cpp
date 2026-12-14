@@ -100,12 +100,6 @@ TextureClass *MeshLoadContextClass::Peek_Texture(int index)
 
 // FUNCTION: BFME2 0x00188700 size=40 name=?Peek_Texture@MeshLoadContextClass@@AAE?AVBfmeHandleCX@@H@Z evidence=N:ledger tier=B hypothesis:K
 
-// Inline, as Zero Hour defines the matching Peek_Texture in the class body.
-inline TextureAsset MeshLoadContextClass::Peek_Texture_Handle(int index)
-{
-	return TextureHandles[index];
-}
-
 // FUNCTION: BFME2 0x00188730 size=7 name=?get@Rva00188730DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 int MeshLoadContextClass::Shader_Count(void) const
 {

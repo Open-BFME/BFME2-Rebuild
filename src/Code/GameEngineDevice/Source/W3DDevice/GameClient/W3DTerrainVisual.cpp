@@ -89,6 +89,12 @@ void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, co
 // FUNCTION: BFME2 0x00091E83 size=90 name=?rva00091E83@Rva00091E83@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091EDD size=15 name=?rva00091EDD@Rva00091EDDNullForwarder@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+// Zero Hour's removeTree.
+void W3DTerrainVisual::rva00091EDD(Int id)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeTree(id);
+}
 
 // FUNCTION: BFME2 0x00091EEC size=62 name=?rva00091EEC@W3DTerrainVisual@@UAEXVVector3@@M@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

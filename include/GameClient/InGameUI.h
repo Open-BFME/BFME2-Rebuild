@@ -22,6 +22,7 @@ enum WeaponSlotType;
 #include "Common/RadiusDecal.h"
 #include "Common/UnicodeString.h"
 #include "Common/GlobalLanguage.h"
+#include "Common/BitFlags.h"
 class DisplayString; struct RGBColor;
 class Drawable; class Object; class Player; class CommandButton;
 class ThingTemplate; class SpecialPowerTemplate; class GameMessage;
@@ -46,6 +47,15 @@ public:
     enum SelectionRules { SELECTION_ANY = 0, SELECTION_ALL = 1 };
     // Values from getCanSelectedObjectsAttack 0x0029C779: 1 is the attack action, 14 the rally point action.
     enum ActionType { ACTIONTYPE_ATTACK_OBJECT = 1, ACTIONTYPE_SET_RALLY_POINT = 14 };
+    struct PlaceIcon {
+        Drawable *drawable;
+        Real angle;
+    };
+    struct LassoSelectUserData {
+        UnsignedByte m_unknown00[0x24];
+        BitFlags<218> m_excludeKindOf;
+    };
+    typedef Int (*LassoDrawableCallback)(Drawable *, LassoSelectUserData *);
     class FormationPreviewPoolObject;
     // One particle of the Anim2D particle cursor (0x24 bytes; the cursor particle code adds them and
     // moves them: each drifts by its velocity, which its drag scales every frame).
@@ -216,6 +226,9 @@ public:
     void updateFiringArcTarget(const Coord3D *pos);
     void postFiringArcRotation();
     void setMouseCursorWhenIdle(Mouse::MouseCursor cursor);   // unless selecting or scrolling
+    void freePlaceIconDrawables();
+    void clearMissionHelpText();
+    bool hasValidSpecialPowerTarget(const CommandButton *command, const Object *obj, const Coord3D *pos, SelectionRules rule, UnsignedInt commandOptions, Object *ignoreSelObj) const;
     bool canSelectedObjectsReach(const Coord3D *pos); // true for shrouded ground, or when a selected mobile unit can path there
     void setInputEnabled(bool);
     void resetCamera();
@@ -244,6 +257,8 @@ public:
     Coord2D rva0029D9F9();
     void clearFormationPreviewDrawables();
     void rva002A3E24();
+    bool rva0029C163(const ICoord2D &);
+    Int iterateDrawablesInLasso(LassoDrawableCallback callback, LassoSelectUserData *userData);
     bool rva0029CC19(const Object *);
     bool rva0029FCD9(const char *);
     float rva0029B3C1(const Object *) const;
@@ -308,7 +323,7 @@ public:
     char opaque23C[0x53C - 0x23C];
     const ThingTemplate *m_pendingPlaceType;
     ObjectID m_pendingPlaceSourceObjectID;
-    Drawable **m_placeIcon;       // +0x544 drawables that follow the cursor while placing a building (m_placeIcon[0] is the anchor)
+    PlaceIcon *m_placeIcon;       // +0x544 drawables that follow the cursor while placing a building (m_placeIcon[0] is the anchor)
 #if defined(_STLPORT_VERSION)
     _STL::vector<DrawableID> m_placeIconDrawableIDs; // +0x548 ids of the build-placement drawables; loadPostProcess 0x002A2184 (Snapshot +0xC: [ecx+0x53C]) hides and destroys them
 #else
@@ -383,7 +398,7 @@ public:
     HelpBoxFontDesc m_helpBoxDescriptionFont;   // +0x7DC
     unsigned int field7EC;
     MilitarySubtitleData *m_militarySubtitle;   // +0x7F0 the typed military subtitle being shown, or null (removeMilitarySubtitle 0x002A0C87)
-    char opaque7F4[0x7F8 - 0x7F4];
+    SubsystemInterface *m_ingameNoticeDisplay;
     bool m_isScrolling;
     bool m_isSelecting;
     int m_mouseMode;          // 0 default, 2 GUI-command targeting (setGUICommand 0x0029A889)
@@ -442,7 +457,10 @@ public:
     char opaque8C7[0x8CC - 0x8C7];
     _STL::list<WorldAnimationData *> m_worldAnimationList;
 
-    char opaque8D0[0x928 - 0x8D0];
+    char opaque8D0[0x910 - 0x8D0];
+    _STL::list<ICoord2D> m_lassoPolygon;
+    IRegion2D m_lassoBounds;
+    char opaque924[0x928 - 0x924];
     _STL::list<Object *, FreelistAllocator<Object *> > m_idleWorkers[20];	// pooled: addIdleWorker 0x002A3D98 calls the pooled push_back 0x001EC03C
 
     GameWindow *m_idleWorkerWin;

@@ -39,7 +39,7 @@ public:
     void setTextureWidth(int width) { m_textureSize.x=width; }
     void setTextureHeight(int height) { m_textureSize.y=height; }
     const ICoord2D *getTextureSize() const { return &m_textureSize; }
-    void setImageSize(ICoord2D *size) { if (size) m_imageSize = *size; }
+    void setImageSize(ICoord2D *size) { m_imageSize = *size; }
     const ICoord2D *getImageSize() const { return &m_imageSize; }
     int getImageWidth() const { return m_imageSize.x; }
     int getImageHeight() const { return m_imageSize.y; }

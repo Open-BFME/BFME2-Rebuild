@@ -7,10 +7,11 @@ import sys
 
 from gate import encode, policy_at, policy_digest
 from git_objects import Git, ObjectError
-from header_draft_scope import VerifiedDraftScope, check_draft_scope
+from header_draft import VerifiedDraftScope, check_draft_scope
 from header_force_evidence import NativeProof, changes_in, decide, donor_from_repo, owner_key
 from header_inventory import (Binding, Result, VerifiedInlineContext, VerifiedInlineEvidence, VerifiedInventory,
-                              changed_headers, check_h4, check_h6, file_text)
+                              acknowledgments, changed_headers, check_h4, check_h6, file_text)
+from header_lexical_inventory import compare_inventories
 from header_macro_policy import MacroProof, change_in, verify_change
 from header_noinline import check_noinline
 from header_qualified import check_identities
@@ -113,6 +114,35 @@ def check_header_source(repo, policy, binding, trusted=None):
                           proof=trusted.draft_scope if trusted else None),
         check_h8(repo, policy, binding, trusted),
     )
+
+
+def declaration_review(repo, binding, files):
+    """List apparent source differences as leads for the declaration comparison."""
+    before, after, unclassified = compare_inventories(files)
+    accepted = acknowledgments(repo, binding.head) if before else ()
+    remaining = Counter((row.qualified, row.identity) for row in after)
+    candidates = []
+    for row in sorted(before):
+        key = (row.qualified, row.identity)
+        if remaining[key]:
+            remaining[key] -= 1
+        elif row.qualified not in accepted:
+            candidates.append({"path": row.path, "line": row.line, "declaration": row.qualified})
+    return {
+        "candidates": candidates,
+        "unclassified": [{"path": path, "line": line}
+                         for path, line in sorted({(item.path, item.line) for item in unclassified})],
+    }
+
+
+def source_preview(repo, policy, binding, trusted=None):
+    """Return deterministic source results with declaration leads kept outside them."""
+    components = check_header_source(repo, policy, binding, trusted=trusted)
+    return {
+        "preview": [asdict(item) for item in components],
+        "declaration_review": declaration_review(repo, binding, changed_headers(repo, binding, policy)),
+        "trusted": trusted is not None,
+    }
 
 
 def main(argv=None):

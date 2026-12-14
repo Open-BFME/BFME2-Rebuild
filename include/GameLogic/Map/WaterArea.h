@@ -7,14 +7,23 @@
 #include "Common/AsciiString.h"
 #include "Common/DataChunk.h"
 
+// What TerrainLogic hands out for a body of water: the water area itself.
+// Only rivers answer true to isRiver (the base and standing water share the
+// `xor al,al` body); Locomotor applies its RiverModifier only on a river.
+class WaterHandle
+{
+public:
+	virtual ~WaterHandle();										// slot 0
+	virtual Bool isRiver() const;								// slot 1
+};
+
 // A water area as the map stores it: two texture names, a scalar setting and a
 // flag. Each setter only notifies through its own virtual change hook when the
 // stored value actually changes.
-class WaterArea
+class WaterArea : public WaterHandle
 {
 public:
 	virtual ~WaterArea();										// slot 0
-	virtual void onAreaChanged();								// slot 1
 	virtual void onTextureNameChanged();						// slot 2
 	virtual void onSecondaryTextureNameChanged();				// slot 3
 	virtual void onFlagChanged();								// slot 4

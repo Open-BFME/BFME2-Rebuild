@@ -22,6 +22,8 @@ public:
 	DamagerModule(Thing *thing, const ModuleData *moduleData);
 	virtual ~DamagerModule();
 
+	virtual void setTargetObjectID(ObjectID targetID);
+
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void loadPostProcess();

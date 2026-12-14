@@ -34,6 +34,8 @@ extern PlayerList *ThePlayerList;
 #include "Common/NameKeyGenerator.h"
 extern NameKeyGenerator *TheNameKeyGenerator;
 #include <map>
+#include "GameClient/CommandXlat.h"
+#include "GameLogic/Rva0022AD10Subsystem.h"
 #include "GameClient/FloatingTextData.h"
 #include "Common/Color.h"
 #include "GameLogic/PartitionManager.h"
@@ -57,6 +59,9 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "GameLogic/Module/AIUpdate.h"
 #include "WWMath/FloatToLong.h"
 #include "Lib/trig.h"
+#include "GameClient/W3DTerrainVisual.h"
+
+UnsignedInt Rva0030F099(Bool forceAttackMode);
 
 // The in-game UI singleton (retail VA 0x00DFEDF0).
 InGameUI *TheInGameUI = NULL;
@@ -265,7 +270,7 @@ void InGameUI::setGUICommand(const CommandButton *command)
 {
 	if (TheRecorder && TheRecorder->getMode() == RECORDERMODETYPE_PLAYBACK)
 		return;
-	if (command == 0 || (int)command->getCommandType() == 0x35) {
+	if (command == 0 || command->getCommandType() == 0x35) {
 		m_mouseMode = 0;
 	} else if ((command->getOptions() & 0x227) == 0) {
 		m_currentCommand = 0;
@@ -287,6 +292,19 @@ void InGameUI::setGUICommand(const CommandButton *command)
 }
 
 // FUNCTION: BFME2 0x0029A94F size=101 name=?rva0029A94F@Rva0029A94F@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void InGameUI::freePlaceIconDrawables()
+{
+	for (Int i = 0; i < TheWritableGlobalData->m_maxLineBuildObjects; ++i)
+	{
+		if (m_placeIcon[i].drawable)
+		{
+			TheTerrainVisual->removeFactionBibDrawable(m_placeIcon[i].drawable);
+			TheGameClient->destroyDrawable(m_placeIcon[i].drawable);
+		}
+		m_placeIcon[i].drawable = 0;
+	}
+	TheTerrainVisual->removeAllBibs();
+}
 
 // FUNCTION: BFME2 0x0029A9B4 size=7 name=?rva0029A9B4@Rva0029A9B4@@QAEHXZ evidence=?:placeholder tier=B hypothesis:Z
 const ThingTemplate *InGameUI::getPendingPlaceType()
@@ -391,8 +409,8 @@ void InGameUI::clearPlacementAnchor()
 // FUNCTION: BFME2 0x0029AB0B size=23 name=?getPlacementAngle@InGameUI@@UAEMXZ evidence=N:ledger tier=B hypothesis:Z
 float InGameUI::getPlacementAngle()
 {
-	if (m_placeIcon[0])
-		return m_placeIcon[0]->getOrientation();
+	if (m_placeIcon[0].drawable)
+		return m_placeIcon[0].drawable->getOrientation();
 	return 0.0f;
 }
 
@@ -524,6 +542,15 @@ void InGameUI::drawMilitarySubtitle()
 }
 
 // FUNCTION: BFME2 0x0029AEF9 size=35 name=?rva0029AEF9@InGameUI@@QBE_NPAURva0029AEF9Item@@HHHHH@Z evidence=?:placeholder tier=B hypothesis:Z
+bool InGameUI::hasValidSpecialPowerTarget(const CommandButton *command, const Object *obj, const Coord3D *, SelectionRules, UnsignedInt, Object *) const
+{
+	unsigned int options = command->getOptions();
+	if (options & 0x20)
+		return true;
+	if (options & 0x07)
+		return obj != 0;
+	return false;
+}
 
 // FUNCTION: BFME2 0x0029AF1C size=35 name=?selectUnitsMatchingCurrentSelection@InGameUI@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
 int InGameUI::selectUnitsMatchingCurrentSelection()
@@ -615,6 +642,10 @@ InGameUI::CursorParticle::CursorParticle()
 // FUNCTION: BFME2 0x0029B16A size=18 name=?setMissionHelpText@Rva0029B16A@@QAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029B17C size=11 name=?clearMissionHelpText@Rva0029B17C@@QAEXXZ evidence=?:placeholder tier=A
+void InGameUI::clearMissionHelpText()
+{
+	m_ingameNoticeDisplay->reset();
+}
 
 // FUNCTION: BFME2 0x0029B187 size=26 name=?rva0029B187@Rva0029B187@@QAEXPAURva004E57E6Pair@@M@Z evidence=?:placeholder tier=A
 
@@ -699,8 +730,8 @@ float InGameUI::rva0029B3C1(const Object *obj) const
 void InGameUI::getPlacementPoints(ICoord2D *start, ICoord2D *end)
 {
 	if (start) {
-		if (m_pendingPlaceType->isKindOf(KINDOF_PORT) && m_placeIcon[0])
-			TheTacticalView->worldToScreen(m_placeIcon[0]->getPosition(), start);
+		if (m_pendingPlaceType->isKindOf(KINDOF_PORT) && m_placeIcon[0].drawable)
+			TheTacticalView->worldToScreen(m_placeIcon[0].drawable->getPosition(), start);
 		else
 			*start = m_placeAnchorStart;
 	}
@@ -966,6 +997,46 @@ Bool InGameUI::isAllSelectedKindOf(KindOfType kindOf) const
 // FUNCTION: BFME2 0x0029C138 size=43 name=?rva0029C138@Rva0029C138@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029C163 size=219 name=?rva0029C163@Rva0029C138@@QAE_NABUICoord2D@@@Z evidence=?:placeholder tier=A
+bool InGameUI::rva0029C163(const ICoord2D &point)
+{
+	if (point.x < m_lassoBounds.lo.x)
+		return false;
+	if (point.y < m_lassoBounds.lo.y)
+		return false;
+	if (point.x > m_lassoBounds.hi.x)
+		return false;
+	if (point.y > m_lassoBounds.hi.y)
+		return false;
+
+	bool inside = false;
+	for (_STL::list<ICoord2D>::iterator it = m_lassoPolygon.begin(); it != m_lassoPolygon.end(); )
+	{
+		ICoord2D p1 = *it;
+		++it;
+		ICoord2D p2;
+		if (it != m_lassoPolygon.end())
+			p2 = *it;
+		else
+			p2 = *m_lassoPolygon.begin();
+		if (p1.y == p2.y)
+			continue;
+		if (p1.y < point.y)
+		{
+			if (p2.y < point.y)
+				continue;
+		}
+		else
+		{
+			if (p2.y >= point.y)
+				continue;
+		}
+		if (p1.x < point.x && p2.x < point.x)
+			continue;
+		if ((Real)((point.y - p1.y) * (p2.x - p1.x)) / (Real)(p2.y - p1.y) + (Real)p1.x >= (Real)point.x)
+			inside = !inside;
+	}
+	return inside;
+}
 
 // FUNCTION: BFME2 0x0029C23E size=43 name=?createControlBar@InGameUI@@IAEXXZ evidence=N:ledger tier=A
 void InGameUI::createControlBar()
@@ -1409,6 +1480,42 @@ void InGameUI::resetIdleWorker()
 // FUNCTION: BFME2 0x0029D9F9 size=360 name=?rva0029D9F9@InGameUI@@QAE?AVCoord2D@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029DB61 size=328 name=?rva0029DB61@InGameUI@@UAE_NXZ evidence=?:placeholder tier=A
+bool InGameUI::finishFormationPreview()
+{
+	bool result = false;
+	m_formationPreviewFadeFrame = (UnsignedInt)(TheGameClient->getFrame() + BfmeClientFramesPerSecond * 1.5);
+	if (m_formationPreviewFadeFrame == 0)
+		m_formationPreviewFadeFrame = 1;
+	if (m_formationPreviewShown)
+	{
+		Real angle;
+		{
+			Coord2D dir = rva0029D9F9();
+			angle = dir.toAngle();
+		}
+		bool attackMove = false;
+		const CommandButton *cmd = TheInGameUI->getGUICommand();
+		if (cmd && cmd->getCommandType() == 10)
+			attackMove = true;
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_DO_MOVETO_FORMATION);
+		Coord3D pos;
+		pos.x = m_formationStart.x;
+		pos.y = m_formationStart.y;
+		pos.z = m_formationStart.z;
+		msg->appendLocationArgument(pos);
+		msg->appendRealArgument(angle);
+		msg->appendIntegerArgument(m_formationType);
+		msg->appendBooleanArgument(attackMove);
+
+		PickAndPlayInfo info;
+		info.m_position = m_formationStart;
+		pickAndPlayUnitVoiceResponse(getAllSelectedDrawables(), GameMessage::MSG_DO_MOVETO_FORMATION, &info);
+		result = true;
+		TheFormationAssistant->m_formationOrderIssued = true;
+	}
+	beginFormationPreview(NULL);
+	return result;
+}
 
 // FUNCTION: BFME2 0x0029DCA9 size=461 name=?notifyHeroEarnedAward@InGameUI@@QAEXPAVCreateAHeroHero@@H@Z evidence=N:ledger tier=A
 
@@ -1725,6 +1832,66 @@ void InGameUI::removeLocalPhantomStructureID(int id)
 // FUNCTION: BFME2 0x0029FEBB size=324 name=?rva0029FEBB@Rva0029FEBB@@QAEXUICoord2D@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029FFFF size=354 name=?rva0029FFFF@Rva0029C138@@QAEHP6AHPAVDrawable@@PAX@Z1@Z evidence=?:placeholder tier=A
+Int InGameUI::iterateDrawablesInLasso(LassoDrawableCallback callback, LassoSelectUserData *userData)
+{
+	Int count = 0;
+	Bool isPoint = false;
+	if (m_lassoPolygon.size() < 3)
+	{
+		isPoint = true;
+	}
+	else
+	{
+		IRegion2D *bounds = &m_lassoBounds;
+		if (bounds->hi.y - bounds->lo.y == 0 && bounds->hi.x - bounds->lo.x == 0)
+			isPoint = true;
+	}
+	Drawable *onlyDrawableToTest = 0;
+
+	if (isPoint)
+	{
+		Bool forceAttack = isInForceAttackMode();
+		onlyDrawableToTest = TheTacticalView->pickDrawable(&m_lassoBounds.lo, true, Rva0030F099(forceAttack));
+		if (!onlyDrawableToTest)
+			return 0;
+	}
+
+	for (Drawable *draw = TheGameClient->firstDrawable(); draw; draw = draw->getNextDrawable())
+	{
+		if (onlyDrawableToTest)
+		{
+			draw = onlyDrawableToTest;
+		}
+		else
+		{
+			if (userData->m_excludeKindOf.test(&draw->getTemplate()->m_kindof))
+				continue;
+
+			Coord3D pos;
+			const_cast<GeometryInfo *>(draw->getGeometryInfo())->getLocalCenter(&pos);
+			const Coord3D *drawPos = draw->rva00276470();
+			pos.x += drawPos->x;
+			pos.y += drawPos->y;
+			pos.z += drawPos->z;
+
+			ICoord2D screenPos;
+			TheTacticalView->worldToScreenTriReturn(&pos, &screenPos);
+			if (!rva0029C163(screenPos))
+				continue;
+		}
+
+		Int result = callback(draw, userData);
+		if (result == 0)
+			++count;
+		else if (result == 1)
+			count = 1;
+
+		if (onlyDrawableToTest)
+			break;
+	}
+
+	return count;
+}
 
 // FUNCTION: BFME2 0x002A0161 size=2854 name=?postDraw@InGameUI@@UAEXXZ evidence=N:ledger tier=A
 

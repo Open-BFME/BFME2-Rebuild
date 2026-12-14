@@ -82,6 +82,8 @@ public:
 		BUDDYRESPONSE_MESSAGE,
 		BUDDYRESPONSE_REQUEST,
 		BUDDYRESPONSE_STATUS,
+		BUDDYRESPONSE_ACCOUNT_ERROR,		// the EA Online account login failed
+		BUDDYRESPONSE_ACCOUNT_DISCONNECT,	// the EA Online session was refused while logging in
 		BUDDYRESPONSE_GAME_INVITE = 7,
 		BUDDYRESPONSE_MAX
 	} buddyResponseType;
@@ -148,6 +150,20 @@ private:
 };
 
 class BuddyThreadClass;
+
+// The EA Online (FESL) account service's event sink.
+class FeslAccountListener
+{
+public:
+	virtual void onEvent(Int type, UnsignedInt arg, const Int *data) = 0;
+};
+
+// Hears the account service's connect and error events while the buddy thread logs in.
+class BuddyFeslListener : public FeslAccountListener
+{
+public:
+	virtual void onEvent(Int type, UnsignedInt arg, const Int *data);
+};
 
 class GameSpyBuddyMessageQueueInterface
 {

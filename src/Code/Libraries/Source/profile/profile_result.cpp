@@ -16,18 +16,6 @@ enum
 	MAX_CSV_CALLERS = 50
 };
 
-// Copies a function name for a CSV field, replacing the field separator.
-static inline const char *CsvField(const char *name)
-{
-	static char buffer[300];
-	strncpy(buffer, name, sizeof(buffer));
-	buffer[sizeof(buffer) - 1] = 0;
-	for (char *p = buffer; *p; p++)
-		if (*p == ',')
-			*p = ';';
-	return buffer;
-}
-
 // True when at least one caller of the function was recorded in the frame.
 static inline bool HasCallers(const ProfileFuncLevel::Id &id, unsigned int frame)
 {
@@ -42,6 +30,17 @@ static inline bool HasCallers(const ProfileFuncLevel::Id &id, unsigned int frame
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:L, hypothesis:padding
 // FUNCTION: BFME2 0x006C6E80 size=70 name=?rva006C6E80CsvName@@YAPBDPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+static const char *CsvField(const char *name)
+{
+	static char buffer[300];
+	strncpy(buffer, name, sizeof(buffer));
+	buffer[sizeof(buffer) - 1] = 0;
+	for (char *p = buffer; *p; p++)
+		if (*p == ',')
+			*p = ';';
+	return buffer;
+}
+
 // FUNCTION: BFME2 0x006C6ED0 size=158 name=??0ProfileResultFileDOT@@QAE@PBD0H@Z evidence=N:ledger tier=L hypothesis:name:L
 ProfileResultFileDOT::ProfileResultFileDOT(const char *fileName, const char *frameName, int foldThreshold)
 {

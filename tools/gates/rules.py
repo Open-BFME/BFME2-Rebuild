@@ -100,6 +100,7 @@ class Comparison:
         self.deltas = sorted(repo.diff(base, head), key=lambda item: item.path)
         self.edits = {}
         self.uninspectable = False
+        self.reference_units = None
 
     def snapshot(self, names=None, *, deleted=None):
         self.index.move(self.base, names, deleted=deleted)
@@ -855,25 +856,124 @@ def g3(ctx):
 def stand_in_counts(source, path, index, base):
     """Discount only exact built-in void-pointer slots proved by a protected row."""
     kind = index.policy.kind(path)
+    first_party = not path.startswith(index.policy.vendored)
     if kind == "header":
         claims = void_abi.header_candidates(source)
     else:
         claims = void_abi.candidates(source) if path.endswith(".cpp") else ()
     if not claims:
-        return ratchets.counts(source)
+        return ratchets.counts(source, first_party=first_party)
     ledger = index.base_ledger(index.repo.ledger_oid(base))
     owned = ledger.unique_header_void_names if kind == "header" else ledger.void_abi_rows
     exempt = {offset for binding, spans in claims if binding in owned for offset in spans}
-    return ratchets.counts(source, void_exempt=exempt)
+    return ratchets.counts(source, void_exempt=exempt, first_party=first_party)
+
+
+def reference_owners(ctx, path):
+    """Class names Zero Hour defines methods of in a reference source with the stem of PATH (Issue #2795 evidence)."""
+    units = ctx.reference_units
+    if units is None:
+        units = defaultdict(list)
+        for name, entry in ctx.repo.tree(ctx.base, 'reference'):
+            if entry.regular and name.lower().endswith('.cpp'):
+                units[ratchets.stem_key(name)].append(entry.oid)
+        ctx.reference_units = units
+    owners = set()
+    for oid in units.get(ratchets.stem_key(path), ()):
+        raw = ctx.repo.blob(oid, ctx.policy.limits['bytes_per_file'])[1]
+        if raw is None:
+            continue
+        # Reference sources keep their original encodings; Latin-1 reads every byte.
+        source = Source(raw.decode('latin-1').replace('\r\n', '\n'))
+        owners.update(owner.rsplit('::', 1)[-1] for found, _ in ratchets.member_definitions(source) for owner in found)
+    return owners
+
+
+def foreign_method_lines(ctx):
+    """foreign_method positions (Issue #2795) of each changed named unit, as {path: (old lines, new lines)}.
+
+    Only definitions whose owner count changes are classified: an owner defined as often before as after adds
+    nothing to the delta. The old side is read against the base tree; the new side also against the head
+    version of every edited file, so a class or typedef the same change adds is known. Class typedefs are
+    resolved first. The base tree is then searched only for owners not at home by their names, the unit's own
+    types or Zero Hour evidence, and the ledger only for owners still foreign after that."""
+    units = {}
+    for edit in ctx.edits.values():
+        if edit.path.startswith(ctx.policy.vendored) or not ratchets.named_unit(edit.path):
+            continue
+        members = [ratchets.member_definitions(source) for source in (edit.old, edit.new)]
+        if ratchets.changed_owners(*members):
+            units[edit.path] = edit
+    if not units:
+        return {}
+    # Head facts of every edited file: its class typedefs and its types.
+    head_aliases, head_types = {}, defaultdict(set)
+    for edit in ctx.edits.values():
+        for d in definitions(edit.new, aliases=True):
+            if d.kind == 'alias':
+                head_aliases[d.name] = d.target
+            elif d.kind == 'type':
+                head_types[d.name.split('<')[0]].add(edit.path)
+    edited = set(ctx.edits)
+    raw = {path: [ratchets.member_definitions(source) for source in (edit.old, edit.new)]
+           for path, edit in units.items()}
+    index = ctx.index
+    index.move(ctx.base, aliases={name for sides in raw.values() for side in sides
+                                  for name in ratchets.first_qualifiers(side)})
+    base_aliases = {name: next(iter(paths.values())) for name, paths in index.aliases.items()
+                    if len(set(paths.values())) == 1}
+    new_aliases = {**{name: target for name, paths in index.aliases.items() for path, target in paths.items()
+                      if path not in edited and len(set(paths.values())) == 1}, **head_aliases}
+
+    pending, names = {}, set()
+    for path, edit in units.items():
+        members = [ratchets.member_definitions(source, aliases)
+                   for source, aliases in ((edit.old, base_aliases), (edit.new, new_aliases))]
+        changed = ratchets.changed_owners(*members)
+        if not changed:
+            continue
+        evidence = reference_owners(ctx, path)
+        pending[path] = sides = tuple(ratchets.unsettled_members(source, found, path, changed, evidence)
+                                      for source, found in zip((edit.old, edit.new), members))
+        names.update(owner for side in sides for owners, _ in side for owner in owners)
+    if not names:
+        return {}
+    index = ctx.snapshot(sorted(names))
+
+    def base_defined_in(name):
+        return {path for internal in (False, True) for path in index.defs.get(('type', name, internal), ())}
+
+    def head_defined_in(name):
+        return (base_defined_in(name) - edited) | head_types.get(name, set())
+
+    ledger = None
+
+    def ledger_units(name):
+        nonlocal ledger
+        if ledger is None:
+            oid = ctx.repo.ledger_oid(ctx.base, optional=True)
+            ledger = index.ledger_class_units(oid) if oid else {}
+        return ledger.get(name, {})
+
+    def foreign(owners, path, defined_in):
+        return (ratchets.defined_elsewhere(owners, path, defined_in)
+                and not ratchets.ledger_homed(owners, path, ledger_units))
+
+    return {path: tuple([line for owners, line in side if foreign(owners, path, defined_in)]
+                        for side, defined_in in zip(sides, (base_defined_in, head_defined_in)))
+            for path, sides in pending.items()}
 
 
 def g4(ctx):
     """Report positive deltas of explicit stand-in patterns across touched files."""
     totals = Counter()
     added = defaultdict(list)
+    foreign = foreign_method_lines(ctx)
     for edit in ctx.edits.values():
         old, new = (stand_in_counts(source, edit.path, ctx.index, ctx.base)
                     for source in (edit.old, edit.new))
+        if edit.path in foreign:
+            old['foreign_method'], new['foreign_method'] = foreign[edit.path]
         lines = edit.added_lines()
         for kind in ratchets.RULES:
             change = len(new[kind]) - len(old[kind])
@@ -1059,6 +1159,8 @@ class FileFacts:
     defs: tuple
     addresses: frozenset
     includes: tuple
+    # Class typedefs as (name, type), kept apart from DEFS so G7 does not count them.
+    aliases: tuple = ()
 
 
 def address_components(spelling, pattern):
@@ -1138,6 +1240,27 @@ class LedgerNames:
 
 
 C_SYMBOL = re.compile(r'[_@]([A-Za-z_]\w*?)(?:@\d+)?')
+# A decorated member function: ?name@Class@ or a special member ??0Class@, ??_GClass@, then the scopes and an
+# access code A-X (Y and Z are free functions). Group 1 is the innermost class.
+MEMBER_SYMBOL = re.compile(r'\?(?:[A-Za-z_]\w*@|\?(?:_[0-9A-Z]|[0-9A-Z]))([A-Za-z_]\w*)@(?:[A-Za-z_]\w*@)*@[A-X]')
+
+
+def class_units(raw):
+    """{class name: {unit: owned rows}} of a ledger: where the ledger places each class's member functions."""
+    units = defaultdict(Counter)
+    try:
+        ledger = json.loads(raw)
+        tus = {o.get('object_id'): o.get('tu') for o in ledger.get('objects', ()) if isinstance(o, dict)}
+        for row in ledger['rows']:
+            if row.get('role') != 'owned' or not isinstance(row['name'], str):
+                continue
+            found = MEMBER_SYMBOL.match(row['name'])
+            unit = tus.get(row.get('object'))
+            if found and isinstance(unit, str):
+                units[found.group(1)][unit] += 1
+    except (TypeError, ValueError, KeyError, AttributeError) as error:
+        raise ObjectError('The trusted base ledger has an invalid row table.') from error
+    return {name: dict(counts) for name, counts in units.items()}
 
 
 def c_object(entry):
@@ -1161,6 +1284,16 @@ def _needle_matcher(needles):
         needle = next(iter(needles))
         return lambda path, text: needle in text
     return lambda path, text: any(word in text for word in needles)
+
+
+def _alias_matcher(names):
+    """Match a file that may typedef one of NAMES: typedef ... Name;. A file without one has no alias of
+    them, so it can stay deferred for every other lookup."""
+    if not names:
+        return lambda path, text: False
+    words = b'|'.join(re.escape(name.encode('utf-8')) for name in sorted(names))
+    pattern = re.compile(rb'\btypedef\b[^;{}]*?\b(?:' + words + rb')\b[^;{}]*;')
+    return lambda path, text: b'typedef' in text and pattern.search(text) is not None
 
 
 def _include_matcher(deleted):
@@ -1206,6 +1339,7 @@ class Index:
         # earlier repositories and their deferred blobs alive.
         self.facts = lru_cache(maxsize=11000)(self.facts)
         self.base_ledger = lru_cache(maxsize=24)(self.base_ledger)
+        self.ledger_class_units = lru_cache(maxsize=2)(self.ledger_class_units)
         self.accepted_symbols = lru_cache(maxsize=8)(self.accepted_symbols)
         self._pending_addresses = None
         self._reset_tree()
@@ -1214,6 +1348,7 @@ class Index:
         self.revision = None
         self.files = {}
         self.defs = defaultdict(dict)
+        self.aliases = defaultdict(dict)
         self.addresses = Counter()
         self._deferred = {}
         self._searched = set()
@@ -1226,10 +1361,12 @@ class Index:
             source = Source(decode(raw))
         except UnicodeDecodeError:
             return FileFacts((), frozenset(), ())
+        found = tuple(definitions(source, is_c=is_c, aliases=True))
         return FileFacts(
-            tuple(definitions(source, is_c=is_c)),
+            tuple(d for d in found if d.kind != 'alias'),
             frozenset(t.value for t in source.tokens if t.kind == 'word' and self.policy.address.fullmatch(t.value)),
             tuple(include_sites(source)),
+            tuple((d.name, d.target) for d in found if d.kind == 'alias'),
         )
 
     def change(self, path, entry):
@@ -1241,6 +1378,8 @@ class Index:
                 owners = self.defs.get((d.kind, d.name, d.internal))
                 if owners is not None:
                     owners.pop(path, None)
+            for name, _ in old.aliases:
+                self.aliases.get(name, {}).pop(path, None)
         if entry and entry.regular and self.policy.kind(path):
             facts = self.facts(entry.oid, path.lower().endswith('.c'))
             self.files[path] = facts
@@ -1248,6 +1387,8 @@ class Index:
             defs = Counter((d.kind, d.name, d.internal) for d in facts.defs)
             for key, count in defs.items():
                 self.defs[key][path] = count
+            for name, target in facts.aliases:
+                self.aliases[name][path] = target
 
     def _needles(self, names):
         """A simple definition or address must spell its final identifier literally.
@@ -1302,13 +1443,18 @@ class Index:
                     continue
             self.change(path, entry)
 
-    def move(self, revision, names=None, *, deleted=None):
-        """Cover requested identifiers or deleted includes, or materialize the whole tree."""
+    def move(self, revision, names=None, *, deleted=None, aliases=None):
+        """Cover requested identifiers or deleted includes, or materialize the whole tree. ALIASES covers
+        only the class typedefs of those names, a far narrower search than the names themselves."""
         try:
-            # If both dimensions are requested, materialize the union conservatively.
-            needles = self._needles(names) if not deleted else None
-            matcher = (_include_matcher(deleted) if deleted and names is None
-                       else _needle_matcher(needles))
+            if aliases is not None:
+                needles = {b''}
+                matcher = _alias_matcher(aliases)
+            else:
+                # If both dimensions are requested, materialize the union conservatively.
+                needles = self._needles(names) if not deleted else None
+                matcher = (_include_matcher(deleted) if deleted and names is None
+                           else _needle_matcher(needles))
             if self.revision is None:
                 self._populate(revision, matcher)
             else:
@@ -1321,7 +1467,7 @@ class Index:
                         if matcher is None or matcher(path, text):
                             self.change(path, entry)
             self.revision = revision
-            if needles:
+            if needles and aliases is None:
                 self._searched.update(needles)
         except Exception:
             # A failed delta must not leave partially updated facts eligible for reuse.
@@ -1383,6 +1529,10 @@ class Index:
 
     def accepted(self, oid):
         return self.base_ledger(oid).accepted
+
+    def ledger_class_units(self, oid):
+        """class_units of the trusted ledger blob OID, read only for foreign_method (Issue #2795)."""
+        return class_units(self.repo.read_blob(oid, 1 << 30)[1])
 
     def accepted_symbols(self, oid):
         if oid is None:

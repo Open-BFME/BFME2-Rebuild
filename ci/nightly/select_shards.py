@@ -6,23 +6,29 @@ import shutil
 import sys
 
 
-def select(src, dst, prefix, max_attempt, expected):
+def pick(names, prefix, max_attempt, expected):
+    """{shard: (attempt, name)}: the highest attempt (<= max_attempt) of each shard index below `expected`."""
     pattern = re.compile(rf"^{re.escape(prefix)}([0-9]+)-a([1-9][0-9]*)\Z")
     winners = {}
+    for name in sorted(names):
+        m = pattern.fullmatch(name)
+        if not m:
+            continue
+        shard, attempt = int(m.group(1)), int(m.group(2))
+        if not (0 <= shard < expected and 1 <= attempt <= max_attempt):
+            continue
+        if shard not in winners or attempt > winners[shard][0]:
+            winners[shard] = (attempt, name)
+    return winners
+
+
+def select(src, dst, prefix, max_attempt, expected):
     src_path, dst_path = Path(src), Path(dst)
     dst_path.mkdir(parents=True, exist_ok=True)
-    if src_path.is_dir():
-        for entry in sorted(src_path.iterdir()):
-            if not entry.is_dir() or entry.is_symlink():
-                continue
-            m = pattern.fullmatch(entry.name)
-            if not m:
-                continue
-            shard, attempt = int(m.group(1)), int(m.group(2))
-            if not (0 <= shard < expected and 1 <= attempt <= max_attempt):
-                continue
-            if shard not in winners or attempt > winners[shard][0]:
-                winners[shard] = (attempt, entry)
+    entries = ({e.name: e for e in sorted(src_path.iterdir()) if e.is_dir() and not e.is_symlink()}
+               if src_path.is_dir() else {})
+    winners = {shard: (attempt, entries[name])
+               for shard, (attempt, name) in pick(entries, prefix, max_attempt, expected).items()}
     reused = 0
     for shard, (attempt, entry) in sorted(winners.items()):
         if attempt < max_attempt:

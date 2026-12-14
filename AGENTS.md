@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Rebuild *Battle for Middle-earth II* (`game.dat` 1.06) as clean, readable C++ compiling 1-to-1 with Visual C++ 7.1 (`cl.exe 13.10.3077`).
-Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](docs/agents.md) · [tools/README.md](tools/README.md) · [RULES.md](RULES.md).
+Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](docs/agents.md) · [docs/bootstrap-playbook.md](docs/bootstrap-playbook.md) · [tools/README.md](tools/README.md) · [RULES.md](RULES.md).
 
 ## Repo map
 
@@ -14,12 +14,12 @@ Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](do
 | `worklist/` | Priority queues: `unwritten_with_zero_hour_counterpart.tsv`, `files.tsv`, `draft_headers_in_use.tsv` |
 | `config/`, `expected/`, `tools/`, `ci/` | Ledger (`config/map.json`), check records, local precheck (`tools/local_check/precheck.py`), local gate (`tools/gates/gate.py`), local judge (`tools/judge/bin/judge.py`), CI — **never edit in contributor PRs** |
 
-## Zero-human auto-landing lanes (Ready fork PRs, non-owner token only)
+## Zero-human auto-landing lanes
 
-- **Merge Queue:** passing Ready fork PRs are **automatically enqueued into GitHub's Merge Queue** — batched and squash-merged after `BFME II / source rules` and `BFME II / Boat` pass (plus `Header rules` on wide PRs).
-- **Narrow (`src/` only, fastest):** 1–8 files (`<= 3` substantive per G6), `<= 8` affected TUs, configured via `BFME_ADMISSION_DAILY_*` (same-day per-commit dedup). Auto-enqueues on `source rules` + `Boat` pass (`Inline virtual` pending can land; fresh failure blocks).
-- **Wide (`include/`):** up to 60 `src/`+`include/` paths and up to **`512` affected TUs**, configured via `BFME_ADMISSION_WIDE_DAILY_*` (H10), with dependency-verified hosted wide base-object caching (`#2425`) and isolated `state.yml` Seed concurrency (`#2421`). Auto-enqueues on `Boat` + `Header rules` (H1–H10) pass: H2 ledger-matched methods, access updates, H5 plain non-inline/non-pure virtual overrides (no default args/private-base errors), non-virtual-base abstract classes, and H5 typed-access member witnesses. Anything outside H5's subset (`> 4` classes, unproved layout/base edits, virtual-base abstract, H9 ledger requests) holds safely for a maintainer.
-- **Opt-in maintainer `trusted-batch` lane (`#2432`):** gated behind `BFME_TRUSTED_BATCH_LANE=yes` (off by default) for same-repo maintainer (`OWNER`/`MEMBER`/`COLLABORATOR`) PRs labeled `trusted-batch`; waives only G6 multi-file count (up to `60` paths / `512` affected TUs) while enforcing `G1–G5`/`G7–G8`, `Header rules`, and full paired `Boat` on the exact final composed tree. **Public-fork rules and limits are unchanged.**
+- **Merge Queue:** passing Ready PRs are **automatically enqueued into GitHub's Merge Queue** — batched and squash-merged after `BFME II / source rules` and `BFME II / Boat` pass (plus `Header rules` on wide PRs).
+- **Narrow (`src/` only, fastest — public Ready fork PRs):** 1–8 files (`<= 3` substantive per G6), `<= 8` affected TUs, configured via `BFME_ADMISSION_DAILY_*` (same-day per-commit dedup). Auto-enqueues on `source rules` + `Boat` pass (`Inline virtual` pending can land; fresh failure blocks).
+- **Wide (`include/` — public Ready fork PRs):** up to 60 `src/`+`include/` paths and up to **`512` affected TUs**, configured via `BFME_ADMISSION_WIDE_DAILY_*` (H10), with dependency-verified hosted wide base-object caching (`#2425`) and isolated `state.yml` Seed concurrency (`#2421`). Auto-enqueues on `Boat` + `Header rules` (H1–H10) pass: H2 ledger-matched methods, access updates, H5 plain non-inline/non-pure virtual overrides (no default args/private-base errors), non-virtual-base abstract classes, and H5 typed-access member witnesses. Anything outside H5's subset (`> 4` classes, unproved layout/base edits, virtual-base abstract, H9 ledger requests) holds safely for a maintainer.
+- **Maintainer `trusted-batch` lane (LIVE, `BFME_TRUSTED_BATCH_LANE=yes`):** for same-repo maintainer (`OWNER`/`MEMBER`/`COLLABORATOR`) PRs labeled `trusted-batch` — maintainers do **not** need forks for `trusted-batch` or maintenance PRs. Waives only G6 multi-file count (up to `60` paths / `512` affected TUs) while enforcing `G1–G5`/`G7–G8`, `Header rules`, and full paired `Boat` on the exact final composed tree. **Public contributors still use Ready fork PRs with unchanged rules and daily budgets.**
 - **Never touch canary PRs** (`#3`, `#4`, `#21`, `#27`, `#29` — intentional permanent refusal controls).
 
 ## High-impact strategy (TU-first & BFME2-only subsystems)
@@ -41,15 +41,21 @@ Swarm prompts & playbooks: [docs/swarm.md](docs/swarm.md) · [docs/agents.md](do
    ```sh
    python3 tools/local_check/precheck.py --base upstream/main
    ```
-   This runs `tools/gates/gate.py` first, then compiles and judges the affected TUs with the real VC++ 7.1 compiler (`host` Wine on Linux, `wsl` on Windows, or `--backend docker` on any OS; see [tools/README.md](tools/README.md)). **Do NOT push a PR while your target function reports `PARTIAL` / `MISMATCH` or `COMPILE ERROR`** — iterate locally (use `judge.py --diff HEAD <tu>` to inspect byte diffs) until `precheck.py` exits `0` with `PASS (gained)` / `MATCH`. Keep all scratch files/objects outside Git; never paste raw disassembly dumps.
+   This runs `tools/gates/gate.py` first, then compiles and judges the affected TUs with the real VC++ 7.1 compiler (`host` Wine on Linux, `wsl` on Windows, or `--backend docker` on any OS; see [tools/README.md](tools/README.md)). **Do NOT push a PR while your target function reports `PARTIAL` / `MISMATCH` or `COMPILE ERROR`** — iterate locally (use `tools/judge/bin/judge.py HEAD <tu> --diff 0x<RVA>` to inspect byte diffs) until `precheck.py` exits `0` with `PASS (gained)` / `MATCH`. Keep all scratch files/objects outside Git; never paste raw disassembly dumps.
    - *Restricted sandboxes without Wine, WSL, or Docker:* run `python3 tools/gates/gate.py . <upstream-main-ref> HEAD --json /tmp/gate-<slug>.json` (plus `precheck.py --compile-only` on Windows if available), keep at most **1–2 open PRs** at a time, and fix or close failures before opening more.
-   - *`claude.ai/code` (web/cloud sandboxes attached only to your fork):* enable GitHub Actions once on your fork (Actions tab → Enable workflows). Every push to a non-`main` branch on your fork automatically runs `.github/workflows/fork-precheck.yml` (`gate.py` + cached Wine/VC++ 7.1 `precheck.py --backend host` on free Ubuntu runners) and writes the full verdict to `refs/precheck/<branch>` on your fork. Read it autonomously inside `claude.ai/code` with plain git — no org membership or manual copy/pasting needed:
+   - *Web/cloud sandboxes attached only to your fork:* enable GitHub Actions once on your fork (Actions tab → Enable workflows). Every push to a non-`main` branch on your fork automatically runs `.github/workflows/fork-precheck.yml` (`gate.py` + cached Wine/VC++ 7.1 `precheck.py --backend host` on free Ubuntu runners) and writes the full verdict to `refs/precheck/<branch>` on your fork. Read it autonomously with plain git — no org membership or manual copy/pasting needed:
      ```sh
      git fetch origin refs/precheck/<branch> && git show FETCH_HEAD:report.md
      ```
      Iterate until `report.md` shows `PASS`, then open a Ready PR to `Open-BFME/BFME2-Rebuild`. (If outbound read-only HTTPS is allowed, you can also inspect upstream PR comments with `curl -s https://api.github.com/repos/Open-BFME/BFME2-Rebuild/issues/<PR>/comments`.)
-6. **Push to your fork & open a Ready PR:** enable `Allow edits by maintainers`; put concise target/evidence and your local `precheck.py` / `gate.py` summary in the PR body (auto-admission ignores Drafts and same-repo branches; hosted Boat remains the sole authoritative proof).
+6. **Push & open a Ready PR:** public contributors push to a fork and enable `Allow edits by maintainers` (auto-admission requires a Ready fork PR; drafts are ignored); maintainers may use same-repo branches for `trusted-batch` or maintenance PRs. Put concise target/evidence and your local `precheck.py` / `gate.py` summary in the PR body (hosted Boat remains the sole authoritative proof).
 7. **Iterate cleanly (max 3 Boat rounds):** wait on `Held: daily limit` / `checking the source rules` / `runners unavailable` (auto-retried); once `source rules` and `Boat` pass, the PR is automatically queued into GitHub's Merge Queue and merged in a batch. Never leave failing PRs piling up: if still refused after 3 Boat rounds, log findings in `docs/hard_rows.md` or an issue and close the PR.
+
+## Local Hybrid Link & Lockstep Replay
+
+Anyone on Windows can link and boot-test a hybrid `game.dat` locally in ~2 minutes using [`ci/nightly/local.py`](ci/nightly/local.py) (full guide: [ci/nightly/LOCAL.md](ci/nightly/LOCAL.md)) and the public 48.2 MB Reference Base Release ([`hybrid-link-ref-a4df5d39b2`](https://github.com/Open-BFME/BFME2-Rebuild/releases/tag/hybrid-link-ref-a4df5d39b2), backed by the 18 proven diagnostic-stub rebinds in `ci/nightly/inputs/rebinds.json`).
+Download nightly compile shards (`python3 ci/nightly/local.py shards SHARDS`), link the hybrid executable (`python3 ci/nightly/local.py link SHARDS REF OUT` — verified manifest, 0 unresolved, 0 duplicates, strict data-size check), and optionally run deterministic skirmish & save/load lockstep CRC replay against your BFME II 1.06 install (`python3 ci/nightly/local.py play OUT --game-dir <GAME> --harness <OPEN_BFME_2> --records <RECORDS> --tests udun,control`).
+Nothing modifies your game install or harness checkout; `link` uses native VC++ 7.1 `link.exe` on Windows (Wine on Linux) from `tools/local_check/setup_toolchain.py`.
 
 ## Hard rules (G1–G8 & H1–H10)
 

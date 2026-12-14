@@ -5,7 +5,16 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/VictorySystem.h"
 #include "Common/CellGrid.h"
+#include "Common/Xfer.h"
 // FUNCTION: BFME2 0x0040471B size=65 name=?rva0040471B@Rva0040471B@@QAEXPAVRva0040471BXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void FactionVictoryParameters::xfer(Xfer *xfer)
+{
+    *xfer == m_name;
+    *xfer == m_unk0x4;
+    *xfer == m_unk0x8;
+    *xfer == m_unk0xC;
+    *xfer == m_unk0x10;
+}
 // FUNCTION: BFME2 0x0040475C size=37 name=?rva0040475C@Rva00404781@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 void CellGridCell::clear()
 {
@@ -92,6 +101,17 @@ void CellGridCell::decay(Real scale, Real subtract)
 // FUNCTION: BFME2 0x00404A29 size=73 name=?rva00404A29@Rva004053C2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00404AA5 size=12 name=?rva00404AA5@Rva00404781@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00404AB1 size=82 name=?rva00404AB1@Rva00404AB1@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void CellGridCell::xfer(Xfer *xfer)
+{
+    xfer->Version1();
+    for (UnsignedInt i = 0; i < 20; ++i)
+    {
+        *xfer == m_first[i];
+        *xfer == m_second[i];
+    }
+    *xfer == m_firstCount;
+    *xfer == m_secondCount;
+}
 // FUNCTION: BFME2 0x00404B03 size=105 name=?rva00404B03@VictorySystem@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00404BA3 size=34 name=?rva00404BA3@Rva00404BA3InitializationView@@QAEPAU1@XZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x00404BC5 size=46 name=??0BfmeStringRecord00404BF3@@QAE@ABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
@@ -128,4 +148,3 @@ const char *VictorySystem::GetSnapshotName() const
 // FUNCTION: BFME2 0x00405684 size=105 name=?rva00405684@Rva00404D70@@QAEPAUBfmeStringRecord00404BF3@@ABVAsciiString@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x004056ED size=639 name=?DoXfer@VictorySystem@@UAEXPAVXfer@@@Z evidence=N:ledger
-

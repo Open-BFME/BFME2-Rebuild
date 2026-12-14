@@ -173,28 +173,31 @@ def assemble(plan, shards, repository, *, required=None):
     return {"schema": 1, "sha": plan["main"], "checker": plan["checker"], "tus": units}
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("repository", type=Path)
-    commands = p.add_subparsers(dest="operation", required=True)
-    plan_cmd = commands.add_parser("plan")
-    plan_cmd.add_argument("main")
-    plan_cmd.add_argument("checker")
-    plan_cmd.add_argument("--per-batch", type=int, default=32)
-    merge_cmd = commands.add_parser("assemble")
-    merge_cmd.add_argument("plan", type=Path)
-    merge_cmd.add_argument("shard", type=Path, nargs="+")
-    a = p.parse_args()
-    if a.operation == "plan":
-        data = make_plan(a.repository, a.main, a.checker, a.per_batch)
-    else:
-        if len(a.shard) > MAX_SHARDS:
-            raise ValueError("State refresh exceeds the allowed batch count.")
-        data = assemble(load(a.plan, MAX_PLAN_BYTES),
-                        (load(file, MAX_SHARD_BYTES) for file in a.shard), a.repository)
-    sys.stdout.buffer.write(canonical(data))
-
-
-if __name__ == "__main__":
-    main()
+def compact(raw, units, *, prehashed=False):
+    if not isinstance(raw, dict) or set(raw) != {"binding", "results"} or not isinstance(raw["results"], list):
+        raise ValueError("The installed comparator did not return a bound result.")
+    checks = {}
+    for result in raw["results"]:
+        name = result["tu"]
+        rows, proof = {}, []
+        if name in checks:
+            raise ValueError("The comparator repeated a translation unit.")
+        for row in result["rows"]:
+            key, status = row["rva"], row["status"]
+            if key in rows:
+                raise ValueError("The comparator repeated a function row.")
+            rows[key] = [status, row.get("pct", 100 if status == "MATCH" else 0)]
+            if row.get("credited") is True and row.get("proof") == "proven":
+                proof.append(key)
+        raw_gates = result["gates"]
+        if (not isinstance(raw_gates, list) or len(raw_gates) > 512
+                or not all(isinstance(g, str) and g and len(g) <= 2048 for g in raw_gates)):
+            raise ValueError("The native checker returned invalid gate diagnostics.")
+        gates = sorted({g.rsplit(" ", 1)[-1] if prehashed else hashlib.sha256(g.encode("utf-8")).hexdigest()
+                        for g in raw_gates})
+        checks[name] = unit_status({"rows": rows, "proven": proof, "gate_sha256": gates,
+                                    "verified": result["object_verified"], "error": bool(result.get("error"))})
+    if set(checks) != set(units):
+        raise ValueError("The installed comparator did not measure every assigned translation unit.")
+    return checks
 

@@ -87,7 +87,7 @@ agent reads by itself; this page is for you, and for the agent to read once.
    the [template](../.github/pull_request_template.md): `Claim: 0x005DA563` for
    one function, `Claim: src/path/File.cpp` for a file, plus your local `precheck.py` result.
 9. **Read the exact statuses and fix.** Check **BFME II / Admission**,
-   **BFME II / Boat**, and **BFME II / Landing**. Fix any measured code refusal
+   **BFME II / Boat**, and the GitHub Merge Queue. Fix any measured code refusal
    locally with `precheck.py` and push (up to three rounds). Wait on automatic
    budget/infra retries. Never leave failing PRs piling up: if it still does not
    match cleanly after three measured rounds, record what you learned in
@@ -211,7 +211,7 @@ Task: write one unwritten function.
    if the sandbox truly has neither Wine, WSL, nor Docker, keeping <= 2 open PRs).
 6. Push to your fork and open a Ready pull request with `Claim: <address>` and
    your local precheck + evidence summary.
-7. Read the Admission, Boat, and Landing statuses. Fix measured code refusals
+7. Read the Admission, source rules, and Boat statuses (and Merge Queue state). Fix measured code refusals
    locally and push, three rounds at most (wait on automatic budget/infra retries).
    If it passes, it will land automatically. If not, record what you learned in
    docs/hard_rows.md or an issue and close the PR.

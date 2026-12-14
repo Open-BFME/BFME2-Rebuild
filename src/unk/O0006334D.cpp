@@ -12,4 +12,5 @@
 void (RefCountClass::*RenderObjClassSetSubObjectTransformsDirty)(bool onoff) = static_cast<void (RefCountClass::*)(bool)>(&RenderObjClass::Set_Sub_Object_Transforms_Dirty);
 
 // FUNCTION: BFME2 0x00063361 size=13 name=?Get_Transform@RenderObjClass@@QBEABVMatrix3D@@XZ evidence=N:ledger tier=B hypothesis:Z
+const Matrix3D &(RefCountClass::*RenderObjClassGetTransform)(void) const = static_cast<const Matrix3D &(RefCountClass::*)(void) const>(&RenderObjClass::Get_Transform);
 

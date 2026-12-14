@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
@@ -6,6 +7,8 @@
 #include "GameLogic/AIStates.h"
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
+#include "Common/Team.h"
+#include "Common/TeamFactory.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Weapon.h"
@@ -696,6 +699,30 @@ StateReturnType AIGiantBirdAttackState::update()
 // FUNCTION: BFME2 0x0036A5BB size=417 name=?onEnter@GiantBirdGuardOuterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0036A75C size=127 name=?update@GiantBirdGuardOuterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
+StateReturnType GiantBirdGuardOuterState::update()
+{
+	if (m_unk0x40)
+	{
+		m_unk0x40 = false;
+		return onEnter();
+	}
+	if (m_attackState == NULL)
+		return STATE_SUCCESS;
+
+	// If the guarded object or team has moved, move the guard centre with it.
+	AIGuardMachine *machine = getGuardMachine();
+	Object *targetToGuard = TheGameLogic->findObjectByID(machine->getTargetToGuardID());
+	Team *teamToGuard = TheTeamFactory->findTeamByID(machine->getTeamToGuardID());
+	if (targetToGuard)
+		m_exitConditions.m_center = *targetToGuard->getPosition();
+	else if (teamToGuard)
+		teamToGuard->rva0039E5B9(&m_exitConditions.m_center);
+
+	StateReturnType ret = m_attackState->update();
+	if (attackStateQuery())
+		return STATE_SUCCESS;
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0036A7DB size=175 name=?onEnter@GiantBirdGuardReturnState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 

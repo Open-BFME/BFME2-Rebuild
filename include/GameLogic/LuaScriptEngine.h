@@ -42,11 +42,11 @@ struct LuaEventList
 
 class EventParameter : public Snapshot
 {
+	friend class DelayedLuaEventList;							// its xfer 0x003316D2 calls the protected xfer of each parameter
 public:
 	EventParameter();											// 0x000B694C
 	EventParameter &operator=(const EventParameter &other);		// 0x004A8D17
 	// The destructor 0x000B6971 is the implicit one: retail's does not store this class's table on entry.
-	virtual void xfer(Xfer *xfer);								// slot 3: 0x003318F7 (the list's own xfer calls it)
 
 	// Each setter stores its value and records in m_unk0x14 which kind the parameter now holds.
 	void setReal(Real value);
@@ -56,6 +56,7 @@ public:
 protected:
 	virtual void loadPostProcess() {}							// slot 1: the shared `ret` 0x000B3FD0
 	virtual const char *GetSnapshotName() const;				// slot 2: 0x000B696B
+	virtual void xfer(Xfer *xfer);								// slot 3: 0x003318F7 (the list's own xfer calls it)
 
 public:
 	Real m_unk0x04;												// 0x04

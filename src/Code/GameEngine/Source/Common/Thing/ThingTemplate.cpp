@@ -301,9 +301,9 @@ Int ThingTemplate::calcTimeToBuild(const Player *player, Int producer, Int time)
 	{
 		Real limit = 1.0f;
 		Real discount = (limit > TheSkirmishAIManager->m_aiRevivalTimeDiscountLimit) ? TheSkirmishAIManager->m_aiRevivalTimeDiscountLimit : limit;
-		return Float_To_Long(ceilf((Real)(BfmeLogicFramesPerSecond * buildTime) * (limit - discount)));
+		return Float_To_Long(floorf((Real)(BfmeLogicFramesPerSecond * buildTime) * (limit - discount)));
 	}
-	return Float_To_Long(ceilf((Real)(BfmeLogicFramesPerSecond * buildTime)));
+	return Float_To_Long(floorf((Real)(BfmeLogicFramesPerSecond * buildTime)));
 }
 
 // FUNCTION: BFME2 0x0033ACC5 size=35 name=?rva0033ACC5@Rva0033AC7F@@QAE_NAAVAsciiString@@@Z evidence=?:placeholder tier=A

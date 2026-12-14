@@ -10,6 +10,11 @@
 #include "GameClient/ControlBar.h"
 #include "GameClient/ControlBarScheme.h"
 extern ControlBar *TheControlBar;
+const FieldParse *ControlBarSchemeManager::getFieldParse() const
+{
+    return m_controlBarSchemeFieldParseTable;
+}
+
 void INI::parseControlBarSchemeDefinition(INI *ini)
 {
     AsciiString name;

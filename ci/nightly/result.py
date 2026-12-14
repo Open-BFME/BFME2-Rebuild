@@ -1,18 +1,23 @@
 """Assemble nightly.json, the job summary and the alarm decisions from the stage outputs.
 
-  python3 -B ci/nightly/result.py SHARDS_DIR STAGE2_DIR OUT_DIR --compile-job RESULT --game-job RESULT --game-live true|false|external [--jobs JOBS.json]
+  python3 -B ci/nightly/result.py SHARDS_DIR STAGE2_DIR OUT_DIR --compile-job RESULT --game-job RESULT --game-live true|false|external [--jobs JOBS.json] [--hybrid-link HYBRID.json]
 
 SHARDS_DIR holds the compile shards' shard.json files, STAGE2_DIR the link-and-play stage2.json (absent when that
 stage did not run). RESULT is the GitHub job result (success, failure, cancelled, skipped). JOBS.json is the run's job
 list from the GitHub API, used for wall time and machine minutes. Writes OUT_DIR/nightly.json, OUT_DIR/summary.md and
 OUT_DIR/alarms.json ({kind: {"failed": true|false, "detail": text}}; a kind that was not measured is left out).
+HYBRID.json is hybrid_link.py's record of the public hybrid link (Mode A, no game files); it is published as
+`hybrid_link` and shown in the summary, and never changes the night's result or an alarm.
 """
 import argparse
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
+
+import hybrid_link
 
 SCHEMA = "bfme2-nightly/1"
 TEST_ORDER = ("udun", "control", "fords", "long", "save")
@@ -65,10 +70,32 @@ def machine_time(jobs):
         if a and b and b >= a and j.get("status", "completed") == "completed":
             name = j.get("name") or ""
             stage = ("compile" if name.startswith("Compile") else "link_and_play" if name.startswith("Link")
+                     else "hybrid_link" if name.startswith("Hybrid link")
                      else "publish" if name.startswith("Publish") else "other")
             per_stage[stage] = round(per_stage.get(stage, 0) + (b - a).total_seconds() / 60, 1)
     return {"wall_minutes": round((max(ends) - min(starts)).total_seconds() / 60, 1) if starts and ends else None,
             "runner_minutes": per_stage, "jobs": len(jobs)}
+
+
+def resolution_counts(data, needed, missing):
+    """Keep only checked numeric evidence. Multiple COMDAT candidates never prove LINK selection."""
+    direct = ("strong", "comdat", "common", "library")
+    statuses = direct + ("missing", "multiply_defined", "ambiguous", "alias", "weak_default")
+    counts = data.get("by_status") if isinstance(data, dict) else None
+    if (not isinstance(counts, dict) or set(counts) != set(statuses)
+            or any(type(n) is not int or n < 0 for n in counts.values())
+            or counts["missing"] != missing or sum(counts.values()) != needed):
+        return None
+    total = sum(counts[k] for k in direct)
+    if type(data.get("resolved")) is not int or data["resolved"] != total or data.get("pair") != [total, needed]:
+        return None
+    out = {"by_status": counts, "resolved": total, "pair": [total, needed]}
+    for key in ("selection_not_asserted", "object_shadows_library"):
+        value = data.get(key)
+        if type(value) is not int or not 0 <= value <= needed - missing:
+            return None
+        out[key] = value
+    return out
 
 
 def read_link(path):
@@ -83,10 +110,25 @@ def read_link(path):
     if not all(type(v) is int and v >= 0 for v in keep.values()) or keep["needed"] <= 0 \
             or keep["provided"] + keep["missing"] != keep["needed"]:
         return None
+    if "revision" in d:
+        if not isinstance(d["revision"], str) or not re.fullmatch("[0-9a-f]{40}", d["revision"]):
+            return None
+        keep["revision"] = d["revision"]
+        resolution = resolution_counts(d.get("resolution"), keep["needed"], keep["missing"])
+        if resolution:
+            keep["resolution"] = resolution
+        names = d.get("names_sha256")
+        if isinstance(names, str) and re.fullmatch("[0-9a-f]{64}", names):
+            keep["names_sha256"] = names
+        side = d.get("sidecar")
+        keys = ("header_sha256", "records_sha256", "object_set_sha256")
+        if (isinstance(side, dict) and side.get("schema") == "bfme2-link-sidecar/1"
+                and all(isinstance(side.get(k), str) and re.fullmatch("[0-9a-f]{64}", side[k]) for k in keys)):
+            keep["sidecar"] = {k: side[k] for k in ("schema", *keys)}
     by_kind = d.get("missing_by_kind")
     keep["missing_by_kind"] = {str(k): v for k, v in by_kind.items() if type(v) is int} if isinstance(by_kind, dict) else {}
     dup = d.get("duplicate_names")
-    keep["duplicate_names"] = [str(x) for x in dup][:50] if isinstance(dup, list) else []
+    keep["duplicate_names"] = [str(x) for x in dup[:2000]] if isinstance(dup, list) else []
     prog = d.get("program_functions")
     if isinstance(prog, list) and len(prog) == 2 and all(type(v) is int and v >= 0 for v in prog) \
             and prog[1] > 0 and prog[0] <= prog[1]:
@@ -107,6 +149,25 @@ def carried_link(previous, sha):
         return read_link(f.name)
     finally:
         os.unlink(f.name)
+
+
+def hybrid_fields(record, meta):
+    """The public hybrid link of this commit: this run's record, else the one the nightly branch already shows for
+    the same commit (the fold-in republishes a commit the compile run linked), else not measured. Only a record in
+    the published form is shown (hybrid_link.check_record), so a "linked" one always carries its counts."""
+    sha = meta["sha"]
+    given = record is not None
+    record = hybrid_link.check_record(record)
+    if record and record["sha"] == sha:
+        return record
+    previous = meta.get("previous") if isinstance(meta.get("previous"), dict) else {}
+    carried = hybrid_link.check_record(previous.get("hybrid_link"))
+    if carried and carried["sha"] == sha and carried["status"] != "not measured":
+        return carried
+    why = ("expected a hybrid link of this commit; found one of another commit" if record
+           else "expected a hybrid link record in the published form; found a malformed one" if given
+           else "this run published no hybrid link record")
+    return hybrid_link.report(None, sha, why)
 
 
 GAME_FIELDS = ("files_substituted", "functions", "starts", "menu", "skirmish", "simulation_equal", "equal_frames",
@@ -225,6 +286,8 @@ def build(compile_info, stage2, meta):
     ctl = (tests.get("control") or {}).get("status")
     ci = compile_info or {}
     link = check_link(meta.get("link"), compile_info)
+    if link and "revision" in link and link["revision"] != meta["sha"]:
+        link = {"refused": "the compiled objects belong to a different commit"}
     compiled = f"{ci.get('compiled', 0)} of {ci.get('files', 0)} files compile, {ci.get('fully_matching', 0)} match completely"
     if result == "partial" and live:
         headline = (f"links and checks: {(s2.get('plan') or {}).get('files')} rebuilt files, 0 unresolved, "
@@ -247,6 +310,7 @@ def build(compile_info, stage2, meta):
         "save_load": flag.get(rows["save_load"]), "simulation_equal": sim_equal, "equal_frames": frames_equal if tests else None,
         "control_caught": None if ctl is None else ctl == "pass",
         **linking_fields(link, meta),
+        "hybrid_link": hybrid_fields(meta.get("hybrid_link"), meta),
         "commit": meta["sha"], "run_id": meta.get("run_id"), "run_url": meta.get("run_url"),
         "event": meta.get("event"), "result": result, "compile_ok": compile_ok,
         "games_skipped": bool(s2.get("games_skipped")),
@@ -314,6 +378,13 @@ def summary(n):
         prog = lc.get("program_functions")
         L.append(f"| Linking | {lc['provided']:,} of {lc['needed']:,} names our written code refers to are provided "
                  f"({100 * lc['provided'] / lc['needed']:.1f}%); {lc['missing']:,} missing, {lc['duplicates']:,} defined twice |")
+        if "resolution" in lc:
+            r = lc["resolution"]
+            counts = r["by_status"]
+            L.append(f"| Static providers | {r['resolved']:,} of {lc['needed']:,} names have direct candidates with "
+                     f"consistent metadata. {counts['multiply_defined']:,} have conflicting definitions and "
+                     f"{counts['ambiguous']:,} are ambiguous. {r['selection_not_asserted']:,} have multiple "
+                     "candidates. Actual linker selection remains untested here. |")
         if prog:
             L.append(f"| Whole program | {prog[0]:,} of {prog[1]:,} functions of the original program are defined "
                      f"({100 * prog[0] / prog[1]:.1f}%) |")
@@ -324,6 +395,18 @@ def summary(n):
         if pair and not lm.get("this_run"):
             L.append(f"| Linking shown | {pair[0]:,} of {pair[1]:,} from the earlier run of {lm.get('date')} "
                      f"(commit {str(lm.get('sha'))[:10]}); the newest run did not measure it |")
+    hl = n.get("hybrid_link") or {}
+    if hl.get("status") == "linked":
+        L.append(f"| Hybrid link (public inputs) | image linked: {hl['files_substituted']} of {hl['candidate_files']} "
+                 f"matching files substituted ({hl['functions']} functions), 0 unresolved, 0 duplicate names, "
+                 "0 blocking size findings |")
+    elif hl.get("status") == "refused":
+        L.append(f"| Hybrid link (public inputs) | **refused**: {hl.get('reason')} (image "
+                 f"{'written' if hl.get('image') else 'not written'}, {hl.get('unresolved', '?')} unresolved, "
+                 f"{hl.get('duplicates', '?')} duplicate names, {hl.get('size_check_blocking', '?')} blocking size "
+                 "findings) |")
+    else:
+        L.append(f"| Hybrid link (public inputs) | not measured this run: {hl.get('reason') or 'no record'} |")
     if n["stages"]["link_and_play"] == "not live":
         L.append("| Link and play | not live yet: the private game image for this stage is not configured |")
     elif n["stages"]["link_and_play"] == "runs separately":
@@ -364,6 +447,7 @@ def main():
     ap.add_argument("--link", help="link_census.py output; absent or unreadable means linking was not measured")
     ap.add_argument("--game-live", choices=["true", "false", "external"], required=True)
     ap.add_argument("--previous", help="the nightly branch's current latest.json (its link census is reused for the same commit)")
+    ap.add_argument("--hybrid-link", help="hybrid_link.py's record; absent or unreadable means not measured")
     ap.add_argument("--linking-headline", choices=["referenced", "program"], default="referenced",
                     help="which pair the card's Linking field carries")
     a = ap.parse_args()
@@ -376,7 +460,8 @@ def main():
     meta = {"sha": os.environ.get("NIGHTLY_SHA") or os.environ.get("GITHUB_SHA", ""), "run_id": run, "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "event": os.environ.get("GITHUB_EVENT_NAME"),
             "run_url": f"{server}/{repo}/actions/runs/{run}" if run else None,
             "compile_job": a.compile_job, "game_job": a.game_job, "game_live": a.game_live == "true", "game_external": a.game_live == "external",
-            "machine": machine_time(jobs), "link": read_link(a.link), "linking_headline": a.linking_headline}
+            "machine": machine_time(jobs), "link": read_link(a.link), "linking_headline": a.linking_headline,
+            "hybrid_link": hybrid_link.read_report(a.hybrid_link)}
     if a.previous and Path(a.previous).is_file():
         try:
             meta["previous"] = json.loads(Path(a.previous).read_text())

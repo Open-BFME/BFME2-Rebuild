@@ -360,6 +360,8 @@ protected:
 	virtual const char *GetSnapshotName() const;	// 0x00367EDB
 	virtual void xfer(Xfer *xfer);
 
+	AIGuardMachine *getGuardMachine() const { return static_cast<AIGuardMachine *>(m_machine); }
+
 	GiantBirdExitConditions m_exitConditions;	// +0x20
 	AIAttackState *m_attackState;				// +0x3C
 	Bool m_unk0x40;								// +0x40

@@ -19,7 +19,7 @@ import tempfile
 from types import SimpleNamespace
 
 from common import HEX40, PIN, digest, encoded, read, validate_binding, write
-from config_reads import shard_repository
+from common import shard_repository
 from intake import reconstruct
 from gitrepo import Git, git_environment, safe_path
 from pool_compare import TrustedPaths
@@ -27,7 +27,7 @@ from pool_protocol import decode
 import measure as canary_measure
 from measure import audit, pin, setup_home
 from edited_functions import edited
-from diff_scope import diff_lines
+from edited_functions import diff_lines
 from finished_index import (GLOBAL as _FI_GLOBAL, MAX_SOURCE_ARCHIVE as _FI_MAX_ARCHIVE,
                             MEMBER as _FI_MEMBER, Owners, REAL_HEADERS as _FI_REAL_HEADERS,
                             RealHeaders, is_named_tu as _fi_is_named_tu)
@@ -82,8 +82,9 @@ def _install_config_and_ledger_memos(judge):
     if callable(orig_config_read):
         by_digest = {}
 
-        def cached_config_read(path):
-            payload = Path(path).read_bytes()
+        def cached_config_read(path, payload=None):
+            if payload is None:
+                payload = Path(path).read_bytes()
             sig = hashlib.sha256(payload).digest()
             if config_lock is not None:
                 with config_lock:
@@ -108,7 +109,7 @@ def _install_config_and_ledger_memos(judge):
     if callable(orig_ledger):
         state = {"key": None, "digests": None, "ledger": None}
 
-        def cached_ledger(job):
+        def cached_ledger(job, verified_blobs=None):
             job_path = Path(job)
             bare = str(getattr(judge, "BARE", ""))
             names = ("map.json", "header_manifest.json", "symbols.json")
@@ -121,7 +122,7 @@ def _install_config_and_ledger_memos(judge):
             if (digests is not None and main_ref is not None and state["ledger"] is not None
                     and state["key"] == key and state["digests"] == digests):
                 return state["ledger"]
-            loaded = orig_ledger(job_path)
+            loaded = orig_ledger(job_path, verified_blobs=verified_blobs)
             if digests is not None and main_ref is not None:
                 state["key"] = key
                 state["digests"] = digests

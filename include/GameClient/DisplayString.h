@@ -17,7 +17,7 @@ public:
     virtual ~DisplayString();
     virtual void setText(UnicodeString);
     virtual UnicodeString getText() { return m_textString; }
-    virtual int getTextLength();
+    virtual int getTextLength() { return m_textString.getLength(); }
     virtual void notifyTextChanged() {}
     virtual void reset();
     virtual void setFont(GameFont *font) { m_font=font; }

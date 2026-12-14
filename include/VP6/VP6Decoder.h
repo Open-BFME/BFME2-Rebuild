@@ -1,5 +1,7 @@
 #pragma once
 
+#include "VP6/VP6BoolCoder.h"
+
 // The VP6 playback library: decoder instance, post-processor, quantizer and
 // memory hooks. The library is C++ code exporting a C interface, so its entry
 // points keep C linkage.
@@ -123,6 +125,10 @@ void SetAddNoiseMode(POSTPROC_INSTANCE *ppi, int mode);
 void VP6_BuildQuantIndex_Generic(QUANTIZER *q);
 
 void InitVPUtil();
+
+void VP6_StartEncode(VP6BoolEncoder *coder, unsigned char *buffer);
+void InitHeaderBuffer(VP6BoolDecoder *decoder, const unsigned char *data);
+
 void fillidctconstants();
 void UtilMachineSpecificConfig();
 

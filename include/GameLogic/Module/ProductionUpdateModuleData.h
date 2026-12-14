@@ -18,9 +18,11 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/AsciiString.h"
 #include "Common/Vector.h"
+#include "Common/StlList.h"
 
 class INI;
 class MultiIniFieldParse;
+class ProductionModifierEntry;
 
 class INI;
 
@@ -56,7 +58,7 @@ public:
 	Bool m_giveNoXP;                                       // +0x30 GiveNoXP
 	UnsignedInt m_unitInvulnerableTime;                    // +0x34 UnitInvulnerableTime; duration, frames
 	UnsignedInt m_specialPrepModelconditionTime;           // +0x38 SpecialPrepModelconditionTime; duration, frames
-	UnsignedByte m_unk0x3C[0x4];
+	_STL::list<ProductionModifierEntry *> m_productionModifiers;	// +0x3C ProductionModifier
 	Bool m_veteranUnitsFromVeteranFactory;                 // +0x40 VeteranUnitsFromVeteranFactory
 	Bool m_setBonusModelConditionOnSpeedBonus;             // +0x41 SetBonusModelConditionOnSpeedBonus
 	AsciiString m_bonusForType;                            // +0x44 BonusForType

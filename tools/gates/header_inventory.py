@@ -7,13 +7,54 @@ from cpp import Source, decode
 from git_objects import ObjectError
 from header_inline import BehaviorEvidence, InlineBody, classify_changed, missing_behavior
 from header_inline_context import ArrayMember, VirtualSlot, body_key, contextual_shape, needs_slot
-from header_removal import Declaration, acknowledgments, check_removals
 from rules import Finding
 
 OID = re.compile(r"[0-9a-f]{40}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 HEADER = re.compile(r"include/[A-Za-z0-9_./+-]+\Z")
 ACCESS = re.compile(r"[^A-Za-z0-9_:~<> *&^,()[\]/%!=+-]")
+_H4_PREFIX = r"(?:[A-Za-z_]\w*::)*"
+_H4_IDENT = r"~?[A-Za-z_]\w*"
+_H4_OP = r"operator(?:\[\]|\(\)|[-+*%/^!=<>&|~]+|[ ][A-Za-z_]\w*(?:[ ][A-Za-z_]\w*)*[ *&]*)"
+NAME = re.compile(_H4_PREFIX + "(?:" + _H4_IDENT + "|" + _H4_OP + r")\Z", re.ASCII)
+_TRAILERS = "--format=%(trailers:key=Removed-Declaration,valueonly,separator=%x00,unfold)"
+
+
+@dataclass(frozen=True, order=True)
+class Declaration:
+    path: str
+    line: int
+    qualified: str
+    identity: str
+
+
+def acknowledgments(repo, author_head):
+    if not isinstance(author_head, str) or not OID.fullmatch(author_head):
+        raise ObjectError("H4 needs the exact submitted commit to read removal trailers.")
+    raw = repo.run("show", "-s", "--no-show-signature", _TRAILERS, author_head, "--")
+    return frozenset(v.strip() for v in raw.decode("utf-8", "replace").strip().split("\0") if NAME.fullmatch(v.strip()))
+
+
+def check_removals(before, after, approved, *, complete):
+    if complete is not True:
+        raise ObjectError("H4 needs a complete before-and-after declaration inventory.")
+    before, after = tuple(before), tuple(after)
+    for item in before + after:
+        if (not isinstance(item, Declaration) or not item.path.startswith("include/") or not item.identity
+                or not NAME.fullmatch(item.qualified) or type(item.line) is not int or item.line < 1):
+            raise ObjectError("H4 cannot identify a declaration in the protected inventory.")
+    remaining = Counter((r.qualified, r.identity) for r in after)
+    findings = []
+    for old in sorted(before):
+        key = old.qualified, old.identity
+        if remaining[key]:
+            remaining[key] -= 1
+        elif old.qualified not in approved:
+            findings.append(Finding(
+                old.path, old.line, "H4", f"This change removes or renames {old.qualified}.",
+                f"Restore it or add Removed-Declaration: {old.qualified} to the last commit.",
+            ))
+    return sorted(set(findings))
 
 
 @dataclass(frozen=True)
