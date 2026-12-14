@@ -17,6 +17,7 @@
 #include "WW3D2/RenderObjClass.h"
 #include "WW3D2/DX8CleanupHook.h"
 #include "WW3D2/TextureAsset.h"
+#include "GameClient/W3DSnowManager.h"
 #include "WWMath/Vector3.h"
 
 class W3DTerrainLogic;
@@ -34,6 +35,9 @@ class FrustumClass;
 class RefRenderObjListIterator;
 class VertexBufferClass;
 class IndexBufferClass;
+class VertexMaterialClass;
+class W3DTreeDrawModuleData;
+class Matrix3D;
 class Vector3;
 enum Scorches;
 
@@ -89,9 +93,18 @@ public:
 	virtual Real getMaxCellHeight(Real x, Real y) const;
 	virtual Int vslot147() = 0;
 
+	Real getMaxHeight() const;
+	Bool isInitialized() const;
 	void updateScorches(void);	// 0x000678BB
+	void freeScorchBuffers(void);
+	void clearAllScorches(void);
 	void addScorch(Vector3 location, Real radius, Scorches type);	// 0x00067EA3
+	void removeScorchesInRadius(Vector3 location, Real radius);
 	void drawScorches(void);	// 0x000693AE
+	void clearTreeShadows(void);
+	void setTerrainDefaultStates(void);
+	void allocateTreeShadowBuffers(void);
+	void freeTreeShadowBuffers(void);
 	Bool isClearLineOfSight(const Coord3D &start, const Coord3D &end) const;
 	Real EstimateMaxHeightAlongLine(const Coord3D &start, const Coord3D &end) const;
 	void CheckCorners(Int x, Int y, Int heightMax, Int heightMin, Int slopeMax, Int slopeMin, Bool *heightIn, Bool *slopeIn);
@@ -107,7 +120,9 @@ public:
 	void rva0006ABE7(AsciiString textureName, Bool flag);
 	void rva0006ACBD(AsciiString textureName);
 	Bool evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad);
+	Bool evaluateAsVisibleImpassable(Int x, Int y, Real maxSlope);
 	void updateViewImpassableAreas(Bool partial, Int minX, Int maxX, Int minY, Int maxY);
+	void setTimeOfDay(Int tod);
 	void loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame);
 	Bool getMaximumVisibleBox(const FrustumClass &frustum, AABoxClass *box, Bool ignoreMaxHeight);
 	void addTerrainBib(Vector3 corners[4], ObjectID id, Bool highlight);
@@ -116,9 +131,19 @@ public:
 	void removeTerrainBibDrawable(DrawableID id);
 	void removeAllTerrainBibs();
 	void removeTerrainBibHighlighting();
+	Bool updateTreePosition(DrawableID id, Coord3D location, const Matrix3D *transform);
+	void removePropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
+	void addTree(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+		Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+		const AsciiString &shadowTextureName, const AsciiString &templateName);
+	Bool pushAsideTree(DrawableID id, const Coord3D *direction);
+	Bool morphTree(DrawableID id, Int morphMode);
+	Bool fadeTree(DrawableID id, Bool fade);
+	Bool isTreeFaded(DrawableID id);
 	void removeTree(Int id);	// Zero Hour's: forwards the tree id to the tree buffer
 	void removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
+	void removeProp(Int id);
 	Bool rva000683AC(Int id, Coord3D location, Real angle, Real scale);	// moves a prop already in the prop buffer
 
 	WorldHeightMap *getMap() const { return m_map; }
@@ -143,7 +168,14 @@ public:
 	Int m_scorchesInBuffer;
 	Int m_scorchRingHead;
 	Real m_curImpassableSlope;
-	UnsignedByte m_unk0x37A0[0x20];
+	UnsignedByte m_unk0x37A0[4];
+	VertexBufferClass *m_vertexTreeShadow;
+	IndexBufferClass *m_indexTreeShadow;
+	Int m_treeShadowsInBuffer;
+	Int m_curNumTreeShadowVertices;
+	Int m_curNumTreeShadowIndices;
+	Int m_maxTreeShadowVertices;
+	Int m_maxTreeShadowIndices;
 	WorldHeightMap *m_map;
 	UnsignedByte m_unk0x37C4[0x10];
 	Bool m_unk0x37D4;
@@ -155,13 +187,20 @@ public:
 	Real m_minWaterOpacity;
 	std::vector<bool> m_showAsVisibleCliff;
 	std::vector<bool> m_showAsVisibleImpassable;
-	UnsignedByte m_unk0x3814[0xC];
+	UnsignedByte m_unk0x3814[4];
+	VertexMaterialClass *m_vertexMaterialClass;
+	BfmeResetTextureRef m_stageThreeTexture;
 	AsciiString m_unk0x3820;	// the second string writeEnvironmentData saves
-	UnsignedByte m_unk0x3824[8];
+	UnsignedByte m_unk0x3824[4];
+	BfmeResetTextureRef m_stageTwoTexture;
 	AsciiString m_unk0x382C;	// the first string writeEnvironmentData saves
 	UnsignedByte m_unk0x3830[4];
 	Bool m_unk0x3834;		// the byte writeEnvironmentData saves after the water values
-	UnsignedByte m_unk0x3835[0x1B];
+	UnsignedByte m_unk0x3835[3];
+	BfmeResetTextureRef m_detailTexture1;
+	UnsignedByte m_detailTexture1Names[8];
+	BfmeResetTextureRef m_detailTexture2;
+	UnsignedByte m_detailTexture2Names[8];
 	W3DTreeBuffer *m_treeBuffer;
 	Snapshot *m_unk0x3854;
 	W3DPropBuffer *m_propBuffer;
