@@ -73,6 +73,8 @@ jobs:
             ci/managed-state
             ci/managed-check
             ci/managed-nt2
+            tools/gates
+            tools/judge
       - name: Fetch pre-push commit for report-only classification
         if: github.event_name == 'push' && github.actor_id == '118344674'
         shell: bash
