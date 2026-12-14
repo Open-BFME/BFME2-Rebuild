@@ -423,8 +423,10 @@ def member_declarator(head):
             return None
         following = head[close+1] if close + 1 < len(head) else None
         if following == '(':
+            next_close = matching(head, close + 1)
+            next_after = head[next_close + 1] if (next_close is not None and next_close + 1 < len(head)) else None
             unwrapped = _unwrap_declarator_name(head[i+1:close])
-            if unwrapped is not None:
+            if unwrapped is not None and next_after != '(':
                 return unwrapped
         found = name or plain_name(head, i)
         if found is not None and (len(found[0]) > 1 or following in DECLARATOR_TAIL):

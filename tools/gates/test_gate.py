@@ -396,6 +396,7 @@ class Fixture(unittest.TestCase):
             'typedef int T;\nT Coord3D::length() const { return 0; }\n',
             'float ((Coord3D::size))() const { return 0; }\n',
             '#define RET(T) T\nRET(float) (Coord3D::width)() const { return 0; }\n',
+            'typedef float Real;\n#define RET(T) T\nRET(Real) (Coord3D::length)() const { return 0; }\n',
             'float (Coord3D::length)() const { return 0; }\n',
             'float (*Coord3D::length())(int) { return 0; }\n',
             'Coord3D (Coord3D::length)() { return *this; }\n',
