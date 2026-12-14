@@ -78,5 +78,9 @@
  "?getProductionUpdateInterface@Object@@QAEPAVProductionUpdateInterface@@_N@Z": {
   "to": "?rva0028BC58@Object@@QAEPAXH@Z",
   "why": "Object::getProductionUpdateInterface(Bool checkProductionState) is retail 0x28BC58 (walks the behaviors' slot 28, optionally checks the answer through slot 30, ret 4); retail SpawnUnitBehavior::update (0x4B886F) calls it after push 0. The base names that body rva0028BC58 (thiscall, one int: the same 4 bytes popped). Without this the name bridge picked the only other spelling the base defines, the no-argument overload (0x28BC94, plain ret), and every call left 4 bytes on the stack: the hybrid's frame-6 crash in GameLogic::update."
+ },
+ "?getHealth@ActiveBody@@UBEMXZ": {
+  "to": "?getMaximumValue@GameClientRandomVariable@@QBEMXZ",
+  "why": "the base binds this name only through an /ALTERNATENAME in immortal^body^constructor.obj to ?getModuleNameKey@ImmortalBody@@UBE?AW4NameKeyType@@XZ, whose code is ImmortalBody's name-key getter (EH prolog + nameToKey), not a health getter. Retail BodyModuleInterface slot 4 (getHealth) of StructureBody's vtable 0xC5B5B0 (and the other ActiveBody subclasses) is 0x4F5F92, d9 41 08 c3 (fld dword [ecx+8]; ret), the matched ?getMaximumValue@GameClientRandomVariable@@QBEMXZ fold, which the base defines. A rebuilt vtable that names getHealth (StructureBody.cpp) otherwise calls getModuleNameKey for every structure's health: Udun lockstep diverged from frame 25."
  }
 }
