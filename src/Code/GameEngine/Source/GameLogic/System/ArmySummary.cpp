@@ -10,11 +10,22 @@
 #include "Common/GlobalData.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/ObjectTypes.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "GameLogic/LivingWorldArmy.h"
+#include "GameLogic/LivingWorldLogic.h"
 
 // Logic frames per second as a real (VA 0x00DBA4F4, after the msec-per-frame factor).
 extern Real LOGICFRAMES_PER_SECONDS_REAL;
 
 // FUNCTION: BFME2 0x0040C94A size=35 name=?Rva0040C94ALookup@@YAPAVPlayer@@H@Z evidence=?:placeholder tier=A
+Player *Rva0040C94ALookup(Int id)
+{
+	LivingWorldArmy *army = TheLivingWorldLogic->findPlayerArmy(id);
+	if (!army)
+		return NULL;
+	return ThePlayerList->Rva002A7A6F(army->m_ownerPlayerID);
+}
 
 // FUNCTION: BFME2 0x0040C96D size=24 name=?XferReinforcementState@@YAXPAVXfer@@PAX@Z evidence=N:ledger tier=A
 void XferReinforcementState(Xfer *xfer, void *value)
