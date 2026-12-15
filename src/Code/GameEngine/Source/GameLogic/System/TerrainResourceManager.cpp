@@ -76,6 +76,16 @@ void TerrainResourceManager::enumerateRegisteredClaimants(Int playerMask, Cb0035
 }
 
 // FUNCTION: BFME2 0x00359D99 size=107 name=?rva00359D99@Rva0035A238@@QAEXPAVRva000CBA20@@M@Z evidence=?:placeholder tier=B hypothesis:K
+void TerrainResourceManager::rva00359D99(Object *object, Real range)
+{
+	Real rangeSq = range * range;
+	for (std::list<TerrainClaimant>::iterator it = m_claimants.begin(); it != m_claimants.end(); ++it)
+	{
+		Object *claimant = TheGameLogic->findObjectByID(it->m_objectID);
+		if (claimant && object->rva002615E3(claimant->getPosition()) <= rangeSq)
+			rva00359E93(claimant, it->m_radius, false, it->m_09);
+	}
+}
 
 // FUNCTION: BFME2 0x00359E04 size=15 name=?rva00359E04@Rva00359E04Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
