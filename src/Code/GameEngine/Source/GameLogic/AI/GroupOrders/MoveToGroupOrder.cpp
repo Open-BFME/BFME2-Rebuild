@@ -7,6 +7,7 @@
 // Hypothesis rules: none; hard membership, hypothetical extent
 #include "Common/MessageStream.h"
 #include "GameLogic/MoveToGroupOrder.h"
+#include "GameLogic/Object.h"
 
 // FUNCTION: BFME2 0x00547188 size=21 name=?rva00547188@MoveToGroupOrder@@QAE_NPAVObject@@H@Z evidence=?:placeholder tier=A
 
@@ -44,6 +45,12 @@ Bool MoveToGroupOrder::slot11Command(Int *messageType, GroupOrderCommand *comman
 // FUNCTION: BFME2 0x00547223 size=34 name=?rva00547223@Rva00547223@@QAEPAV1@PAH0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00547263 size=52 name=?Rva00547263@@YA_NPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Rva00547263(Object *obj, const Coord3D *pos)
+{
+	if (obj == NULL || obj->isEffectivelyDead())
+		return true;
+	return obj->rva002C97E8(obj->getPosition(), pos) < 20.0f;
+}
 
 // FUNCTION: BFME2 0x00547297 size=22 name=?Rva00547297Init@@YAPAVRva00547223@@PAV1@PAH1@Z evidence=?:placeholder tier=A
 
