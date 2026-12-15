@@ -1,8 +1,11 @@
-"""Regenerate worklist/*.tsv for one main commit with worklist/generate.py, then run it again and compare.
+"""Regenerate the worklists for one main commit with the sealed generator, then run it again and compare.
 
-    python3 -B ci/progress/worklists.py --checkout . --main SHA --state-dir STATE --out OUT [--link-missing TSV]
+    python3 -B ci/progress/worklists.py --checkout at-main --main SHA --state-dir STATE --out OUT \
+        [--link-missing TSV] [--forcers EMISSION-FORCERS.json]
 
-The checkout must be at SHA. Inputs:
+The generator is `ci/progress/generate_worklists.py` beside this file (sealed in ci/progress/bundle.sha256 with
+its harvesters and the tools/gates modules they import); it runs with `--root` set to the measured checkout and
+never runs that checkout's own `worklist/generate.py`. The checkout must be at SHA. Inputs:
   - the source tree at SHA (Draft headers in use and unused, stand-in types);
   - the `state` branch for SHA (per-file verdicts and proven flags for files.tsv,
     top250_high_bytes.tsv, and bfme2_unk_top.tsv);
@@ -13,13 +16,15 @@ The checkout must be at SHA. Inputs:
   - the dated unwritten-functions table in worklist/ at SHA, turned back into generate.py's input
     form. Every row is re-checked against the bodies on SHA and rows now written drop out; its
     measurement date and revision stay what they were.
-generate.py runs twice, in separate output folders and with different hash seeds; the two
-outputs must be byte-identical, else the step fails and says which file differs.
+  - the forcer audit (--forcers, emission-forcers.json from branch nightly; optional): held forcers per TU
+    in defects.tsv when it describes SHA, else defects.tsv says historical or unavailable.
+The generator runs twice, in separate output folders and with PYTHONHASHSEED 0 and 12345; both runs must write
+exactly the ten files of OUTPUTS, byte-identical, else the step fails and says which file is missing, extra or
+different. The full harvester report of the first run is kept as inputs/names_report.json.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
-import filecmp
 import json
 import os
 from pathlib import Path
@@ -36,12 +41,12 @@ DONOR = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/"
 META = re.compile(r"^# measured_utc=(\S+) revision=([0-9a-f]{7,40})")
 CENSUS = re.compile(r"^# link census of ([0-9a-f]{40}) on (\d{4}-\d\d-\d\d)\b")
 RANKED_COLUMNS = ["referrers", "state", "rva", "file", "symbol", "first_referrer"]
-LEGACY_OUTPUTS = ("draft_headers_in_use.tsv", "draft_headers_unused.tsv",
-                  "files.tsv", "link_ranked.tsv", "stand_in_types.tsv",
-                  "unwritten_with_zero_hour_counterpart.tsv")
-OUTPUTS = ("bfme2_unk_top.tsv", "draft_headers_in_use.tsv", "draft_headers_unused.tsv",
-           "files.tsv", "link_ranked.tsv", "stand_in_types.tsv",
-           "top250_high_bytes.tsv", "unwritten_with_zero_hour_counterpart.tsv")
+GENERATOR = HERE / "generate_worklists.py"
+VIEWS = ("bfme2_unk_top.tsv", "draft_headers_in_use.tsv", "draft_headers_unused.tsv",
+         "files.tsv", "link_ranked.tsv", "stand_in_types.tsv",
+         "top250_high_bytes.tsv", "unwritten_with_zero_hour_counterpart.tsv")
+OUTPUTS = VIEWS + ("names_ready.tsv", "defects.tsv")
+SEEDS = ("0", "12345")
 
 
 def read_table(path):
@@ -155,18 +160,41 @@ def inputs(checkout, main, state_read, folder, link_missing=None):
     return counts
 
 
-def run_generate(checkout, main, folder, out, seed):
-    command = [sys.executable, "-B", str(Path(checkout) / "worklist/generate.py"), "--root", str(checkout),
+def run_generate(checkout, main, folder, out, seed, forcers=None):
+    report = folder / f"names_report.{seed}.json"
+    command = [sys.executable, "-B", str(GENERATOR), "--root", str(checkout),
                "--revision", main, "--output", str(out), "--unwritten", str(folder / "unwritten.tsv"),
-               "--ranked", str(folder / "ranked.tsv"), "--verdicts", str(folder / "verdicts.json")]
-    done = subprocess.run(command, capture_output=True, text=True, env=os.environ | {"PYTHONHASHSEED": seed})
+               "--ranked", str(folder / "ranked.tsv"), "--verdicts", str(folder / "verdicts.json"),
+               "--names-report", str(report)]
+    if forcers and Path(forcers).is_file():
+        command += ["--forcers", str(forcers)]
+    env = os.environ | {"PYTHONHASHSEED": seed, "PYTHONDONTWRITEBYTECODE": "1"}
+    done = subprocess.run(command, capture_output=True, text=True, env=env)
     if done.returncode:
         tail = (done.stderr.strip().splitlines() or ["no message"])[-1]
-        raise Refused(f"worklist/generate.py: expected exit 0, found {done.returncode}: {tail}")
-    return " ".join(command[3:]).replace(str(folder), "worklist/inputs").replace(str(out), "OUT")
+        raise Refused(f"ci/progress/generate_worklists.py: expected exit 0, found {done.returncode}: {tail}")
+    return (" ".join(command[3:]).replace(str(folder), "worklist/inputs").replace(str(out), "OUT")
+            .replace(str(checkout), "."))
 
 
-def regenerate(checkout, main, state_read, out, link_missing=None, report=print):
+def compare_runs(first, second):
+    """Both runs wrote exactly OUTPUTS, byte for byte; else Refused naming what is missing, extra or different."""
+    one, two = sorted(p.name for p in first.iterdir()), sorted(p.name for p in second.iterdir())
+    for made, label in ((one, "the first run"), (two, "the second run")):
+        if made != sorted(OUTPUTS):
+            missing, extra = sorted(set(OUTPUTS) - set(made)), sorted(set(made) - set(OUTPUTS))
+            raise Refused(f"worklists: expected {label} to write exactly {sorted(OUTPUTS)}, "
+                          f"found missing {missing} and extra {extra}")
+    if one != two:
+        raise Refused(f"worklists: expected both runs to write the same files, found {one} and {two}")
+    for name in one:
+        if (first / name).read_bytes() != (second / name).read_bytes():
+            raise Refused(f"worklists: expected two runs (PYTHONHASHSEED {SEEDS[0]} and {SEEDS[1]}) to write "
+                          f"identical {name}, found a difference")
+    return one
+
+
+def regenerate(checkout, main, state_read, out, link_missing=None, report=print, forcers=None):
     out = Path(out)
     with tempfile.TemporaryDirectory(prefix="bfme-worklist-") as folder:
         folder = Path(folder)
@@ -179,22 +207,21 @@ def regenerate(checkout, main, state_read, out, link_missing=None, report=print)
             report("Link input: no daily census export yet; using the dated table in worklist/.")
         first, second = folder / "first", folder / "second"
         with ThreadPoolExecutor(max_workers=2) as pool:
-            f1 = pool.submit(run_generate, checkout, main, folder, first, "0")
-            f2 = pool.submit(run_generate, checkout, main, folder, second, "12345")
+            f1 = pool.submit(run_generate, checkout, main, folder, first, SEEDS[0], forcers)
+            f2 = pool.submit(run_generate, checkout, main, folder, second, SEEDS[1], forcers)
             command = f1.result()
             f2.result()
-        made = sorted(p.name for p in first.iterdir())
-        if made not in (sorted(OUTPUTS), sorted(LEGACY_OUTPUTS)):
-            raise Refused(f"worklists: expected {sorted(OUTPUTS)} (or legacy {sorted(LEGACY_OUTPUTS)}), found {made}")
-        for name in made:
-            if not filecmp.cmp(first / name, second / name, shallow=False):
-                raise Refused(f"worklists: expected two runs of generate.py to write identical {name}, found a difference")
+        made = compare_runs(first, second)
+        reports = [(folder / f"names_report.{seed}.json").read_bytes() for seed in SEEDS]
+        if reports[0] != reports[1]:
+            raise Refused("worklists: expected two runs to write identical harvester reports, found a difference")
         out.mkdir(parents=True, exist_ok=True)
         for name in made:
             (out / name).write_bytes((first / name).read_bytes())
         (out / "inputs").mkdir(exist_ok=True)
         for name in ("verdicts.json", "ranked.tsv", "unwritten.tsv"):
             (out / "inputs" / name).write_bytes((folder / name).read_bytes())
+        (out / "inputs" / "names_report.json").write_bytes(reports[0])
     return command
 
 
@@ -205,16 +232,17 @@ def main():
     parser.add_argument("--state-dir", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--link-missing", default="")
+    parser.add_argument("--forcers", default="", help="emission-forcers.json from branch nightly, when present")
     args = parser.parse_args()
     root = Path(args.state_dir)
     try:
         command = regenerate(Path(args.checkout).resolve(), args.main, lambda p: (root / p).read_bytes(), args.out,
-                             args.link_missing or None)
+                             args.link_missing or None, forcers=args.forcers or None)
     except (Refused, OSError, ValueError) as error:
         print(f"::error::{error}")
         return 1
     print(f"Worklists regenerated for main {args.main}; two runs identical. Same as a local run of:")
-    print("  python3 worklist/generate.py " + command)
+    print("  python3 -B ci/progress/generate_worklists.py " + command)
     return 0
 
 
