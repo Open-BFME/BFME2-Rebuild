@@ -4,6 +4,7 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/ModelConditionSoundSelectorClientBehaviorModuleData.h"
+#include "GameLogic/Module/UpgradeSoundSelectorClientBehaviorModuleData.h"
 void Rva004CB047Parse(INI *ini, void *instance, void *store, const void *userData);
 static const FieldParse s_modelConditionSoundSelectorClientBehaviorModuleDataFieldParse[] =
 {
@@ -18,5 +19,12 @@ void ModelConditionSoundSelectorClientBehaviorModuleData::buildFieldParse(MultiI
 }
 
 // FUNCTION: BFME2 0x004CB104 size=33 name=?parseVoicePriority@UpgradeSoundSelectorClientBehaviorModuleData@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Reads a sound upgrade entry's VoicePriority and remembers that one was given.
+void UpgradeSoundSelectorClientBehaviorModuleData::parseVoicePriority(INI *ini, void *instance, void *store, const void *userData)
+{
+	BfmeRecordOwner900 *entry = static_cast<BfmeRecordOwner900 *>(instance);
+	entry->m_hasVoicePriority = true;
+	INI::parseInt(ini, instance, store, userData);
+}
 // FUNCTION: BFME2 0x004CB125 size=21 name=?rva004CB125@Rva004CB125@@QBE_NPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004CB13A size=14 name=?get@Rva004CB13ADivMovField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
