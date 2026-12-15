@@ -87,6 +87,7 @@ public:
 	void moveTowardsPositionStep(Object *obj, const Coord3D *pos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E6007 (map placeholder class Rva001E46E1)
 	void moveTowardsPositionSteered(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E9045 (map placeholder class Rva001E9045)
 	void steerTowardsPosition(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E8C1B (map placeholder class Rva001E8C1B)
+	void moveTowardsPositionShip(Object *obj, const Coord3D *goalPos, Real onPathDistToGoal, Real desiredSpeed);
 	void clearMovingCondition(Object *obj);							// 0x001E6516: clears MODELCONDITION 61 (MOVING) (map placeholder class Rva001E6516)
 	Bool updateWadeConditions(Object *obj, const Coord3D *pos, Real *ground);	// 0x001E5F1D (map placeholder class Rva001E46E1; provisional name)
 	Real getSurfaceHtAtPt(Real x, Real y);					// the water surface where the point is under water, else the ground
