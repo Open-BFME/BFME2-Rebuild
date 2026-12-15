@@ -772,7 +772,8 @@
       "parent": null,
       "object": "O001542D0",
       "accepted_names": [
-        "?Add@?$DynamicVectorClassWide@UTextureStatisticsStructWide@@@@QAE_NABUTextureStatisticsStructWide@@@Z"
+        "?Add@?$DynamicVectorClassWide@UTextureStatisticsStructWide@@@@QAE_NABUTextureStatisticsStructWide@@@Z",
+        "?Add@?$DynamicVectorClass@USentenceDataStruct@Render2DSentenceClass@@@@QAE_NABUSentenceDataStruct@Render2DSentenceClass@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1898,7 +1899,8 @@
       "parent": null,
       "object": "O001542D0",
       "accepted_names": [
-        "??A?$map@GHU?$less@G@_STL@@V?$allocator@U?$pair@$$CBGH@_STL@@@2@@_STL@@QAEAAHABG@Z"
+        "??A?$map@GHU?$less@G@_STL@@V?$allocator@U?$pair@$$CBGH@_STL@@@2@@_STL@@QAEAAHABG@Z",
+        "??A?$map@GPAUFontCharsClassCharDataStruct@@U?$less@G@_STL@@V?$allocator@U?$pair@$$CBGPAUFontCharsClassCharDataStruct@@@_STL@@@3@@_STL@@QAEAAPAUFontCharsClassCharDataStruct@@ABG@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -3274,7 +3276,8 @@
       "parent": "0x00157FF0",
       "object": "O001542D0",
       "accepted_names": [
-        "__ehhandler$?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z"
+        "__ehhandler$?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z",
+        "__ehhandler$?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBUFontCharsClassCharDataStruct@@G@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"

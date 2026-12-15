@@ -3,7 +3,7 @@
 // object=O006656E0 name-evidence=F
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "fesl/FeslConnectionHandler.h"
-#include "Fesl/transactor.h"
+#include "fesl/transactor.h"
 
 // FUNCTION: BFME2 0x006656E0 size=37 name=?onConnectionMade@FeslConnectionHandler@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path
 // FUNCTION: BFME2 0x00665710 size=37 name=?onConnectionBroken@FeslConnectionHandler@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-file-string-path

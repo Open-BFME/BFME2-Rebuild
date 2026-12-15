@@ -211,6 +211,11 @@ void Team::setTeamTargetObject(Object *target)
 // FUNCTION: BFME2 0x0039D889 size=49 name=?rva0039D889@Team@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0039D8BA size=18 name=?rva0039D8BA@Team@@QAEXPAVObject@@@Z evidence=?:placeholder tier=A
+void Team::rva0039D8BA(Object *)
+{
+	m_unk0x5C[0] = true;
+	TheScriptEngine->notifyOfTeamEnteredOrExited();
+}
 
 // FUNCTION: BFME2 0x0039D8CC size=7 name=?rva0039D8CC@Rva0039D8CC@@QBEHHHHH@Z evidence=?:placeholder tier=A
 

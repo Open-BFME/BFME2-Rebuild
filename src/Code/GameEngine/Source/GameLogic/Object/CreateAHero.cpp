@@ -8,6 +8,10 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes, hypothesis:padding
 // FUNCTION: BFME2 0x0021917A size=18 name=?Rva0021917A@@YAHPBH0@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0021917A(const int *a, const int *b)
+{
+	return *b == *a;
+}
 
 #include <windows.h>
 #include <algorithm>
@@ -154,6 +158,19 @@ Int CreateAHeroManager::rva002196EC()
 // FUNCTION: BFME2 0x00219701 size=18 name=?Rva000BEED0@@YAPAVR1DwordPair@@PAV1@HH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00219713 size=68 name=?Rva00219713@@YAPAVObject@@XZ evidence=?:placeholder tier=A
+Object *Rva00219713()
+{
+	for (Object *obj = TheGameLogic->getFirstObject(); obj != 0; obj = obj->getNextObject())
+	{
+		if (obj->getTemplate()->isKindOf(KINDOF_CREATE_A_HERO))
+		{
+			Player *player = obj->getControllingPlayer();
+			if (player != 0 && player->isLocalPlayer())
+				return obj;
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00219757 size=79 name=?UnbindHeroFromObjectAndUpdate@CreateAHeroManager@@QAEXPAVObject@@@Z evidence=N:ledger tier=A
 void CreateAHeroManager::UnbindHeroFromObjectAndUpdate(Object *object)

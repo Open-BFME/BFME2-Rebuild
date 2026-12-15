@@ -20,6 +20,8 @@ public:
 	void CancelUpgrades();
 	void Parse(INI *ini);	// 0x0040C5FA
 
+	friend class ArmySummary;	// sumUnflagged 0x0040CF55 reads m_unk0xC5
+
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x0040C586
 	virtual void xfer(Xfer *xfer);	// 0x0040C4FE
