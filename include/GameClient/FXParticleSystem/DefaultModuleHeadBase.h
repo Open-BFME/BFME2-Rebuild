@@ -5,18 +5,22 @@
 #include <stddef.h>
 #include "GameClient/ParticleSys.h"
 
+namespace FXParticleSystem {
+class ModuleTemplate;
+}
+
 // Common head of the default FX particle modules: a handle to the particle system
-// the module drives, followed by an int the constructor copies from its second
-// argument. No reader of that int is known yet.
+// the module drives, followed by the template the module is made from. The wind and
+// point-emission constructors pass their own templates down to this constructor.
 class DefaultModuleHeadBase
 {
 public:
-	DefaultModuleHeadBase(const ParticleSystemHandle &handle, int value);
+	DefaultModuleHeadBase(const ParticleSystemHandle &handle, const FXParticleSystem::ModuleTemplate *moduleTemplate);
 	virtual ~DefaultModuleHeadBase();
 	virtual void vslot1() = 0;
 
 	ParticleSystemHandle m_handle;							// +0x04
-	int m_unk0x10;											// +0x10
+	const FXParticleSystem::ModuleTemplate *m_unk0x10;		// +0x10
 };
 typedef char DefaultModuleHeadBase_size[(sizeof(DefaultModuleHeadBase) == 0x14) ? 1 : -1];
 typedef char DefaultModuleHeadBase_off_m_handle[(offsetof(DefaultModuleHeadBase, m_handle) == 0x4) ? 1 : -1];
