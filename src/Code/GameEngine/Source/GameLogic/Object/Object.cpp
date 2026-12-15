@@ -51,6 +51,7 @@
 #include "Common/Region3D.h"
 ModelConditionFlags getFiringConditionForWeapon(WeaponSlotType slot, Bool includeAim);
 ModelConditionFlags getClearFiringConditionForWeapon(WeaponSlotType slot);
+void Rva004CE245(UpgradeModuleInterface *upgrade);
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AICommandInterface.h"
@@ -1812,6 +1813,16 @@ Bool Object::hasUpgradeMask(Int maskIndex) const
 }
 
 // FUNCTION: BFME2 0x0028DA28 size=63 name=?rva0028DA28@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva0028DA28()
+{
+	memset(&m_upgrades, 0, sizeof(m_upgrades));
+	for (BehaviorModule **m = m_behaviors; *m; ++m)
+	{
+		UpgradeModuleInterface *u = (*m)->getUpgrade();
+		if (u)
+			Rva004CE245(u);
+	}
+}
 
 // FUNCTION: BFME2 0x0028DA67 size=82 name=?rva0028DA67@Object@@QAEXXZ evidence=?:placeholder tier=A
 
