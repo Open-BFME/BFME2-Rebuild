@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameLogic/LivingWorldCampaignManager.h"
+#include "GameLogic/LivingWorldCampaign.h"
 
 // FUNCTION: BFME2 0x003B8B61 size=26 name=?Rva003B8B61Destroy@@YAXPAURva003B8B61Elem@@0H@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -40,6 +41,15 @@ void *LivingWorldCampaignManager::GetCampaign(int index)
 // FUNCTION: BFME2 0x003B8E13 size=24 name=?Rva003B8E13DestroyRange@@YAXPAURva003B8B61Elem@@0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003B8E2B size=65 name=?rva003B8E2B@LivingWorldCampaignManager@@AAEHABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int LivingWorldCampaignManager::rva003B8E2B(const AsciiString &name)
+{
+	for (UnsignedInt i = 0; i < m_campaigns.size(); ++i)
+	{
+		if (m_campaigns[i]->m_name.compare(name) == 0)
+			return i;
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x003B8E6C size=29 name=?StartNewCampaign@LivingWorldCampaignManager@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void LivingWorldCampaignManager::StartNewCampaign(const AsciiString &name)
