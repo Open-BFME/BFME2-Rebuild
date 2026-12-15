@@ -87,10 +87,10 @@ public:
 	int Get_Frame_Mode() const { return FrameMode; }
 	float Get_Initial_Orientation_Random() const { return InitialOrientationRandom; }
 	float Get_Particle_Size() const;
-	Vector3 Get_Acceleration() const;
-	float Get_Lifetime() const;
-	float Get_Future_Start_Time() const;
-	float Get_Fade_Time() const;
+	Vector3 Get_Acceleration() const { return Accel * 1000000.0F; }
+	float Get_Lifetime() const { return (float(MaxAge)) / 1000.0F; }
+	float Get_Future_Start_Time() const { return (float(FutureStartTime)) / 1000.0f; }
+	float Get_Fade_Time() const { return (NumColorKeyFrames > 1) ? (((float)ColorKeyFrameTimes[1]) / 1000.0f) : 0.0f; }
 	void Set_Current_GroupID(unsigned char grp) { CurrentGroupID = grp; }	// emitter's Start 0x001A1B20 inlines it (row 0x001A0AE0 is retail's separate copy)
 	unsigned int Get_Buffer_Size() const { return MaxNum; }
 
