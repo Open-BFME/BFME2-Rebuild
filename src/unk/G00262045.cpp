@@ -1,3 +1,5 @@
+#include "GameLogic/Path.h"
+#include "GameLogic/PathNode.h"
 #include "GameClient/DisplayStringManager.h"
 #include "GameClient/DisplayString.h"
 #include "Common/Rva002620ADIntGetter.h"
@@ -102,6 +104,16 @@ Rva0026E4A0 &Rva0026E4A0::set(Rva0026E4A0 *list)
 	return *this;
 }
 // FUNCTION: BFME2 0x00262176 size=29 name=?rva00262176@Rva00262176@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Bool Path::hasPortalAtCurrentNode() const
+{
+	if (m_path == NULL)
+		return false;
+	PathNode *node = m_unk0x10;
+	if (node == NULL)
+		return false;
+	return node->m_id != 0x7FFFFFFF;
+}
+
 // FUNCTION: BFME2 0x00262193 size=7 name=?get@Rva262193PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva262193PtrChaseField::get() const
 {

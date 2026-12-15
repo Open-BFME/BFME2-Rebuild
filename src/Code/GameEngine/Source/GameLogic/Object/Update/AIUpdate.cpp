@@ -561,6 +561,28 @@ bool AIUpdateInterface::isPathAvailable(const Coord3D *destination) const
 // FUNCTION: BFME2 0x00262B7D size=44 name=?rva00262B7D@Rva00262B7D@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00262BA9 size=67 name=?rva00262BA9@AIUpdateInterface@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
+Bool AIUpdateInterface::rva00262BA9()
+{
+	if (m_curLocomotor == NULL)
+		return false;
+	switch (m_unk0x1FC)
+	{
+		case 1:
+		case 4:
+		{
+			Path *path = m_path;
+			if (path != NULL)
+			{
+				if (path->rva001E3591())
+					return true;
+				if (path->hasPortalAtCurrentNode())
+					return true;
+			}
+			break;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00262BEC size=39 name=?rva00262BEC@AIUpdateInterface@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:name:invented
 Bool AIUpdateInterface::rva00262BEC()
