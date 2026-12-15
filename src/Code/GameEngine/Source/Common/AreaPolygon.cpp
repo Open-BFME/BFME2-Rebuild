@@ -124,6 +124,15 @@ Real AreaPolygonBase::getRadius() const
 }
 
 // FUNCTION: BFME2 0x0030B72C size=67 name=?rva0030B72C@AreaPolygonBase@@QBE?AURva0030B72CPoint@@XZ evidence=?:placeholder tier=B hypothesis:K
+Rva0030B72CPoint AreaPolygonBase::rva0030B72C() const
+{
+	if (m_boundsDirty)
+		const_cast<AreaPolygonBase *>(this)->rva0030B3D1();
+	Rva0030B72CPoint center(m_bounds.hi.x + m_bounds.lo.x, m_bounds.hi.y + m_bounds.lo.y);
+	center.x *= 0.5f;
+	center.y *= 0.5f;
+	return center;
+}
 
 // FUNCTION: BFME2 0x0030B76F size=78 name=?rva0030B76F@Rva0030B76F@@QAEXPAU1@@Z evidence=?:placeholder tier=B hypothesis:K
 template <class T>
