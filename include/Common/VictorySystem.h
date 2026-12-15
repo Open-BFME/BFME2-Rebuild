@@ -4,7 +4,6 @@
 // allocates 0x140 before that constructor. newMap404DE5 is primary slot14.
 // Constructor/destructor, init4055F2 and update405315 establish these fields;
 // member spellings below describe roles, not recovered original identifiers.
-// The root-cell type at +78 and vector element at +120 remain unresolved.
 // Snapshot's xfer slot is the map's DoXfer4056ED; the C++ spelling differs.
 #pragma once
 #ifndef BFME2_VICTORYSYSTEM_H
@@ -13,21 +12,22 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
 #include "Common/AsciiString.h"
-class CellGrid;
+#include "Common/CellGrid.h"
+#include <vector>
 class AsciiString;
-// One faction's victory tuning: the faction name, then the reals its INI block sets
-// (FactionVictoryFieldParse gives each field's name and offset).
+class CellGrid;
+class Xfer;
+
+// One faction's victory tuning: its name and five reals (the INI block's fields).
 class FactionVictoryParameters
 {
 public:
+    FactionVictoryParameters() : m_allyDeathScaleFactor(0.0f), m_enemyKillScaleFactor(0.0f),
+        m_mapToCellVictoryRatio(0.0f), m_victoryThreshold(0.0f), m_majorUnitValue(0.0f) {}
     void xfer(Xfer *xfer);
-
     AsciiString m_name; //0
-    Real m_allyDeathScaleFactor; //4
-    Real m_enemyKillScaleFactor; //8
-    Real m_mapToCellVictoryRatio; //C
-    Real m_victoryThreshold; //10
-    Real m_majorUnitValue; //14
+    float m_allyDeathScaleFactor, m_enemyKillScaleFactor, m_mapToCellVictoryRatio; //4..C
+    float m_victoryThreshold, m_majorUnitValue; //10..14
 };
 class VictorySystem : public SubsystemInterface, public Snapshot
 {
@@ -47,8 +47,8 @@ public:
     unsigned int m_playerCount; //14
     float m_firstScale, m_secondScale, m_unk0x20, m_unk0x24; //18..24
     int m_playerParameterIndex[20]; //28
-    unsigned char m_unk0x78[0xA8]; // root cell; measured extent, type unresolved
-    unsigned char m_unk0x120[0xC]; // vector<24-byte faction record>; type unresolved
+    CellGridCell m_rootCell; //78
+    _STL::vector<FactionVictoryParameters> m_factionVictoryParameters; //120
     CellGrid *m_grids[2]; //12C
     bool m_initialized; //134
     unsigned int m_activeGrid; //138
