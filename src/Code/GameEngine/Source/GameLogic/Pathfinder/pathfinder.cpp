@@ -127,8 +127,19 @@ Bool PathfindCell::IsObstaclePresent(ObjectID objID) const
 // FUNCTION: BFME2 0x002E6D2F size=19 name=?rva002E6D2F@Rva002E6CFE@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E6D42 size=18 name=?rva002E6D42@@YAHHH@Z evidence=?:placeholder tier=A
+Int rva002E6D42(Int index, Int count)
+{
+	Int next = index + 1;
+	return next == count ? 0 : next;
+}
 
 // FUNCTION: BFME2 0x002E6D54 size=14 name=?rva002E6D54@@YAHHH@Z evidence=?:placeholder tier=A
+Int rva002E6D54(Int index, Int count)
+{
+	if (index != 0)
+		return index - 1;
+	return count - 1;
+}
 
 // FUNCTION: BFME2 0x002E6D62 size=86 name=?getCell@Pathfinder@@QAEPAVPathfindCell@@W4PathfindLayerEnum@@HH@Z evidence=N:ledger tier=A
 PathfindCell *Pathfinder::getCell(PathfindLayerEnum layer, Int x, Int y)
