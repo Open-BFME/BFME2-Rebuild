@@ -41,6 +41,15 @@ void AptValue::setGCRootCount(unsigned int nRoot)
     mValueBitfield.mGCRootCount = nRoot;
 }
 // FUNCTION: BFME2 0x006DBCC0 size=100 name=?incrementGCRootCount@AptValue@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void AptValue::incrementGCRootCount()
+{
+    if (!(mValueBitfield.mGCRootCount < 0x7F)) {
+        g_bfmeAptAssertAtE17734("mValueBitfield.mnGCRootCount < MAX_GCROOT", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x1a9);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    if (mValueBitfield.mGCRootCount < 0x7F)
+        ++mValueBitfield.mGCRootCount;
+}
 // FUNCTION: BFME2 0x006DBD30 size=78 name=?decrementGCRootCount@AptValue@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void AptValue::decrementGCRootCount()
 {
