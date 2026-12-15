@@ -7,6 +7,12 @@
 // FUNCTION: BFME2 0x001E3478 size=5 name=?get@Rva001E3478MovzxByteField@@QBEIXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001E347D size=11 name=?rva001e347d@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x001E3488 size=17 name=?rva001e3488@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+extern Real g_secondsPerLogicFrame;
+
+Real rva001e3488(Real value)
+{
+	return g_secondsPerLogicFrame * g_secondsPerLogicFrame * value;
+}
 // FUNCTION: BFME2 0x001E3499 size=25 name=?stdAngleDiff@@YAMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 float normalizeAngle(float angle);
 

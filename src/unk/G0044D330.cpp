@@ -6,6 +6,7 @@
 #include "Common/GlobalData.h"
 #include "Common/PlayerTemplate.h"
 #include "GameNetwork/GameInfo.h"
+#include "Common/MultiplayerSettings.h"
 AsciiString AsciiStringToQuotedPrintable(AsciiString original);
 AsciiString QuotedPrintableToAsciiString(AsciiString original);
 void Rva00559F11Parse(const char *str, Int *out);
@@ -81,6 +82,16 @@ int GameModePreferences::getInt(const AsciiString &key, int defaultValue) const
 }
 // FUNCTION: BFME2 0x0044D774 size=194 name=?rva0044D774@GameModePreferences@@QAE_NPAVGameSlot@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D836 size=86 name=?rva0044D836@GameModePreferences@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int GameModePreferences::rva0044D836()
+{
+	const_iterator it = find(makeKey("Color"));
+	if (it == end())
+		return -1;
+	int color = atoi(it->second.str());
+	if (color < -1 || color >= TheMultiplayerSettings->getNumColors())
+		return -1;
+	return color;
+}
 // FUNCTION: BFME2 0x0044D88C size=180 name=?rva0044D88C@GameModePreferences@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int GameModePreferences::rva0044D88C()
 {

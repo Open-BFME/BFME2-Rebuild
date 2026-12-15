@@ -149,10 +149,6 @@ void W3DGhostObjectManager::setLocalPlayerIndex(Int index)
 // FUNCTION: BFME2 0x00063693 size=11 name=?ShroudSetData@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006369E size=10 name=?ShroudSetData@GhostObject@@UAEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
-void GhostObject::ShroudSetData(PartitionData *data)
-{
-	m_partitionData = data;
-}
 
 // FUNCTION: BFME2 0x000636A8 size=11 name=?ShroudGetData@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 

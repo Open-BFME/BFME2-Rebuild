@@ -621,7 +621,8 @@ bool W3DTerrainLogic::rva0027DA6A(const float *pos, float *color)
 
 
 // FUNCTION: BFME2 0x0027DC65 size=141 name=?Rva0027DC65Check@@YA_NPAM@Z evidence=?:placeholder tier=A
-// Moves a position outside the map to the nearest point on its edge; true when the position is not underwater.
+// A descriptive name; the ledger has only a placeholder. Moves a position outside the active boundary to the
+// nearest point on its edge, and is true when the position is not underwater.
 Bool constrainToMapLand(Coord3D *pos)
 {
 	if (TheTerrainLogic)
