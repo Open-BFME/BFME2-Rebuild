@@ -59,8 +59,8 @@ public:
 	void takeGroups(ScriptList *source, ScriptGroupLink **sourceHead, ScriptGroupLink **destHead);
 	void takeScripts(ScriptList *source, ScriptLink **sourceHead, ScriptLink **destHead);
 	void doTakeGroup(ScriptList *source, ScriptGroupLink **link, ScriptGroupLink **dest);	// (pending register allocation match).
-	void bfmeMoveZK(ScriptList *source, ScriptLink **from, ScriptLink **to);	// 0x003B847B: relinks one script link from the source into this list (the map's spelling of the types differs)
-	void takeScript(ScriptList *source, ScriptListBase *head, ScriptLink *wanted, ScriptListBase *fallback, ScriptLink **where);	// 0x003B8556
+	void bfmeMoveZK(ScriptList *source, ScriptLink **from, ScriptLink **to);
+	void takeScript(ScriptList *source, ScriptListBase *head, ScriptLink *wanted, ScriptListBase *fallback, ScriptLink **where);
 	void takeGroup(ScriptList *source, ScriptGroupLink **head, ScriptGroupLink *wanted, ScriptGroupLink **first, ScriptGroupLink **after);
 	void takeAllFrom(ScriptList *source);					// 0x003B897C: moves every group link, then every script link, of the source into this list
 	void mergeFrom(ScriptList *source);					// 0x003B89A7: swaps with the source, flags everything, then takes the source back
