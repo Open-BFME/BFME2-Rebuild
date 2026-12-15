@@ -10,11 +10,22 @@
 #include "Common/GlobalData.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/ObjectTypes.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "GameLogic/LivingWorldArmy.h"
+#include "GameLogic/LivingWorldLogic.h"
 
 // Logic frames per second as a real (VA 0x00DBA4F4, after the msec-per-frame factor).
 extern Real LOGICFRAMES_PER_SECONDS_REAL;
 
 // FUNCTION: BFME2 0x0040C94A size=35 name=?Rva0040C94ALookup@@YAPAVPlayer@@H@Z evidence=?:placeholder tier=A
+Player *Rva0040C94ALookup(Int id)
+{
+	LivingWorldArmy *army = TheLivingWorldLogic->findPlayerArmy(id);
+	if (!army)
+		return NULL;
+	return ThePlayerList->Rva002A7A6F(army->m_ownerPlayerID);
+}
 
 // FUNCTION: BFME2 0x0040C96D size=24 name=?XferReinforcementState@@YAXPAVXfer@@PAX@Z evidence=N:ledger tier=A
 void XferReinforcementState(Xfer *xfer, void *value)
@@ -157,6 +168,17 @@ Bool ArmySummary::HasDelayedCarryoverUnitOfTypes(ObjectTypes *types)
 // FUNCTION: BFME2 0x0040CF36 size=31 name=??RRva0040F454Cmp@@QBE_NABVRva0040CB11Entry@@0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0040CF55 size=60 name=?sumUnflagged@Rva0040CF55Owner@@QBEHXZ evidence=?:placeholder tier=A
+Int ArmySummary::sumUnflagged() const
+{
+	Int total = 0;
+	for (UnsignedInt i = 0; i < m_entries.size(); ++i)
+	{
+		const ArmySummaryEntry *entry = m_entries[i].entry.get();
+		if (!entry->m_unk0xC5)
+			total += entry->m_unk0x90;
+	}
+	return total;
+}
 
 // FUNCTION: BFME2 0x0040CF91 size=54 name=?bfmeVal1038@BfmeY1038@@QAEHXZ evidence=N:ledger tier=A
 Int ArmySummary::bfmeVal1038()

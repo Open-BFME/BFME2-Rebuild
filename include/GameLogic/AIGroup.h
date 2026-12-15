@@ -35,6 +35,7 @@ enum WeaponSetType;
 class Coord3D;
 class Coord2D;
 class Player;
+class UpgradeTemplate;
 enum AttitudeType;
 class PolygonTrigger;
 class Team;
@@ -46,18 +47,19 @@ enum GuardMode
 	GUARDMODE_GUARD_FLYING_UNITS_ONLY
 };
 
-// The request AIGroup::groupMoveToPosition reads; the destination is the only field callers choose here.
+// The request AIGroup::groupMoveToPosition reads.
 struct Rva00372571Params
 {
-	const Coord3D *m_position;	// +0x00
-	Bool m_unk0x04;				// +0x04
-	Int m_unk0x08;				// +0x08
-	Int m_unk0x0C;				// +0x0C
-	Int m_unk0x10;				// +0x10
-	Int m_unk0x14;				// +0x14
-	Int m_unk0x18;				// +0x18
-	Bool m_unk0x1C;				// +0x1C
+	const Coord3D *m_position;
+	Bool m_unk0x04;
+	Object *m_unk0x08;
+	Object *m_unk0x0C;
+	const Real *m_unk0x10;
+	Int m_unk0x14;
+	Player *m_unk0x18;
+	Bool m_unk0x1C;
 };
+typedef char GroupMoveToPositionParamsSize[(sizeof(Rva00372571Params) == 0x20) ? 1 : -1];
 
 class AIGroup : public Snapshot
 {
@@ -144,6 +146,19 @@ public:
 	void groupForceAttackObject(Object *victim, Int maxShotsToFire, CommandSourceType cmdSource);
 	void groupAttackMoveToPosition(const Coord3D *pos, Int maxShotsToFire, CommandSourceType cmdSource);	// 0x00372B09
 	Bool privateGatherAndMoveInFormationToPosition(const Coord3D *pos, CommandSourceType cmdSource, Int count, Object *leader, Bool flag);
+	Bool computeGroundPath(const Coord3D *pos, CommandSourceType cmdSource);
+	Bool removeInvalidObjectsFromGroup(Rva00372571Params *params);
+	Bool groupDoSpecialPower(UnsignedInt specialPowerID, UnsignedInt commandOptions, Int cmdSource);
+	Bool groupDoSpecialPowerAtLocation(UnsignedInt specialPowerID, const Coord3D *location, const Object *objectInWay, UnsignedInt commandOptions, Int cmdSource);
+	void rva0036DF14(const UpgradeTemplate *upgrade);
+	void cohereMoveSpeed();
+	void groupOverrideSpecialPowerDestination(SpecialPowerType spType, const Coord3D *loc, CommandSourceType cmdSource);
+	void groupTightenToPosition(const Coord3D *pos, Bool addWaypoint, CommandSourceType cmdSource);
+	void groupRotateFiringarc(const Coord3D *pos, CommandSourceType cmdSource);
+	void moveFormationToPos(const Coord3D *pos, CommandSourceType cmdSource, Int mode, Bool flag1, Bool flag2);
+	void rva00372541(const Coord3D *pos, CommandSourceType cmdSource, Bool flag1, Bool flag2);
+	void groupGatherAndMoveInFormationToPosition(const Coord3D *pos, CommandSourceType cmdSource, Object *leader, Bool flag);
+	void groupGatherAndAttackInFormationToPosition(const Coord3D *pos, CommandSourceType cmdSource, Object *leader, Bool flag);
 
 protected:
 	friend class AI;

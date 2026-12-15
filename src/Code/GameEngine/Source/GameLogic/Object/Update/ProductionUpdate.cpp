@@ -48,7 +48,24 @@ extern KindOfMaskType KINDOFMASK_NONE;
 
 // FUNCTION: BFME2 0x0049CB95 size=11 name=?rva0049CB95@Rva0049CB95@@QAEPAHH@Z evidence=?:placeholder tier=B hypothesis:K
 
+static const FieldParse s_productionUpdateProcFieldParse[] =
+{
+	{ "RequiredUpgrade", INI::parseAsciiString, 0, offsetof(ProductionModifierEntry, m_name) },
+	{ "ModifierFilter", iniParseObjectFilter, 0, offsetof(ProductionModifierEntry, m_filter) },
+	{ "CostMultiplier", INI::parseReal, 0, offsetof(ProductionModifierEntry, m_unk0x08) },
+	{ "TimeMultiplier", INI::parseReal, 0, offsetof(ProductionModifierEntry, m_unk0x0C) },
+	{ "HeroPurchase", INI::parseBool, 0, offsetof(ProductionModifierEntry, m_unk0x10) },
+	{ "HeroRevive", INI::parseBool, 0, offsetof(ProductionModifierEntry, m_unk0x11) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x0049CBA0 size=58 name=?Rva0049CBA0_InitObject@@YAXPAVINI@@PAXHH@Z evidence=?:placeholder tier=B hypothesis:K
+void Rva0049CBA0_InitObject(INI *ini, void *obj, int, int)
+{
+	MultiIniFieldParse fields;
+	fields.add(s_productionUpdateProcFieldParse, 0);
+	ini->initFromINIMulti(obj, fields);
+}
 
 // FUNCTION: BFME2 0x0049CBDA size=50 name=?rva0049CBDA@Rva0049CBDA@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 

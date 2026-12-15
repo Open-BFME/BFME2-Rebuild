@@ -13,4 +13,7 @@ Bool VictoryConditions::getForceSinglePlayerDefeat() const
 }
 
 // FUNCTION: BFME2 0x00094AE3 size=7 name=?get@Rva00094AE3ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
-
+Bool VictoryConditions::rva00094AE3() const
+{
+	return m_unk0x91;
+}

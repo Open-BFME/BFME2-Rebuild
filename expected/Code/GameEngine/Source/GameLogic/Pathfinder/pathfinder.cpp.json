@@ -338,7 +338,7 @@
       "role": "comdat",
       "parent_rva": "",
       "fold_group": "",
-      "name": "??0Rva002E8BCF@@QAE@PBURva002E8BCFSrc@@_NH1@Z",
+      "name": "??0PathfindMoveCheck@@QAE@PBVLocomotorSet@@_NH1@Z",
       "name_evidence": "N:ledger",
       "confidence": "low",
       "evidence": "?:no-compiler-generated-signal;N:special-member(may be implicit);O:placed-among-Pathfinder;N+O:special member placed in another class's object (implicit/inline)",
@@ -351,7 +351,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "??0Rva002E8BCF@@QAE@PBURva002E8BCFSrc@@_NH1@Z"
+        "??0Rva002E8BCF@@QAE@PBURva002E8BCFSrc@@_NH1@Z",
+        "??0PathfindMoveCheck@@QAE@PBVLocomotorSet@@_NH1@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -602,7 +603,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "??0Pathfinder_IsCheckForAdjust@@QAE@PAVPathfinder@@PAVObject@@PAXABVCoord3D@@PBU3@MH@Z",
-        "??0Pathfinder_IsCheckForAdjust@@QAE@PAVPathfinder@@PAVObject@@PAXABUCoord3D@@PBU3@MH@Z"
+        "??0Pathfinder_IsCheckForAdjust@@QAE@PAVPathfinder@@PAVObject@@PAXABUCoord3D@@PBU3@MH@Z",
+        "??0Pathfinder_IsCheckForAdjust@@QAE@PAVPathfinder@@PAVObject@@ABVLocomotorSet@@ABVCoord3D@@PBV4@MH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -636,7 +638,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "??0Pathfinder_IsCheckForMeleeHordeAdjust@@QAE@PAVPathfinder@@PAVObject@@PAXABVCoord3D@@M@Z",
-        "??0Pathfinder_IsCheckForMeleeHordeAdjust@@QAE@PAVPathfinder@@PAVObject@@PAXABUCoord3D@@M@Z"
+        "??0Pathfinder_IsCheckForMeleeHordeAdjust@@QAE@PAVPathfinder@@PAVObject@@PAXABUCoord3D@@M@Z",
+        "??0Pathfinder_IsCheckForMeleeHordeAdjust@@QAE@PAVPathfinder@@PAVObject@@ABVLocomotorSet@@ABVCoord3D@@M@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -1053,7 +1056,8 @@
       "parent": null,
       "object": "O002E6BE2",
       "accepted_names": [
-        "??0?$_Rb_tree@VAsciiString@@V1@U?$_Identity@VAsciiString@@@_STL@@U?$less@VAsciiString@@@3@V?$allocator@VAsciiString@@@3@@_STL@@QAE@ABU?$less@VAsciiString@@@1@ABV?$allocator@VAsciiString@@@1@@Z"
+        "??0?$_Rb_tree@VAsciiString@@V1@U?$_Identity@VAsciiString@@@_STL@@U?$less@VAsciiString@@@3@V?$allocator@VAsciiString@@@3@@_STL@@QAE@ABU?$less@VAsciiString@@@1@ABV?$allocator@VAsciiString@@@1@@Z",
+        "??0?$_Rb_tree@W4ObjectID@@W41@U?$_Identity@W4ObjectID@@@_STL@@U?$less@W4ObjectID@@@3@V?$allocator@W4ObjectID@@@3@@_STL@@QAE@ABU?$less@W4ObjectID@@@1@ABV?$allocator@W4ObjectID@@@1@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1872,7 +1876,10 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "__ehhandler$?BuildActualPath@Pathfinder@@QAEPAVPath@@PAVObject@@HPBVCoord3D@@PAVPathfindCell@@_N33@Z",
-        "__ehhandler$?BuildActualPath@Pathfinder@@QAEPAVPath@@PAVObject@@HPBUCoord3D@@PAVPathfindCell@@_N33@Z"
+        "__ehhandler$?BuildActualPath@Pathfinder@@QAEPAVPath@@PAVObject@@HPBUCoord3D@@PAVPathfindCell@@_N33@Z",
+        "__ehhandler$?SetDebugPath@Pathfinder@@QAEXPAVPath@@@Z",
+        "__ehhandler$?BuildGroundPath@Pathfinder@@QAEPAVPath@@PBVCoord3D@@PAVPathfindCell@@_NH@Z",
+        "__ehhandler$?GetAircraftPath@Pathfinder@@QAEPAVPath@@PBVObject@@PBVCoord3D@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,

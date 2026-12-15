@@ -89,7 +89,7 @@ void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, co
 // FUNCTION: BFME2 0x00091E83 size=90 name=?rva00091E83@Rva00091E83@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091EDD size=15 name=?rva00091EDD@Rva00091EDDNullForwarder@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
-// Zero Hour's removeTree.
+// Slot 22, which TerrainLogic's tree removal calls with a tree id (the ledger also accepts removeTree here).
 void W3DTerrainVisual::rva00091EDD(Int id)
 {
 	if (m_terrainRenderObject)

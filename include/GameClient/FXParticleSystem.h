@@ -15,12 +15,17 @@
 #ifndef BFME2_FXPARTICLESYSTEM_H
 #define BFME2_FXPARTICLESYSTEM_H
 
+#include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/Coord3D.h"
+#include "Common/RGBColor.h"
 #include "Common/Region2D.h"
 #include "Common/RandomValue.h"
+#include "WWMath/Vector2.h"
+#include "WWMath/Vector3.h"
 
+class File;
 class INI;
 class Xfer;
 
@@ -179,17 +184,159 @@ public:
 class ParticleSystemTemplate : public ParticleSystemInfo
 {
 public:
+	ParticleSystemTemplate(const AsciiString &name);
+	virtual ~ParticleSystemTemplate();
 	ParticleSystemTemplate &operator=(const ParticleSystemTemplate &that);
 
 	static void parse(INI *ini, void *instance, void *store, const void *userData);
 	void setSlaveSystemName(const AsciiString &name);
 	void setUV(const Region2D *uv);
+	void writeINI(File &file, unsigned int indent) const;
 
 	AsciiString m_name;									// 0x9C
 	ParticleSystemTemplate *m_slaveTemplate;			// 0xA0
 	ParticleSystemTemplateTail m_tail;					// 0xA4
 };
 // SIZE 0xD4
+typedef char ParticleSystemInfoSize[(sizeof(ParticleSystemInfo) == 0x9C) ? 1 : -1];
+typedef char ParticleSystemTemplateSize[(sizeof(ParticleSystemTemplate) == 0xD4) ? 1 : -1];
+
+struct ColorKeyframe
+{
+	RGBColor m_color;
+	UnsignedInt m_frame;
+};
+typedef char ColorKeyframeSize[(sizeof(ColorKeyframe) == 0x10) ? 1 : -1];
+
+struct AlphaKeyframe
+{
+	GameClientRandomVariable m_alpha;
+	UnsignedInt m_frame;
+};
+typedef char AlphaKeyframeSize[(sizeof(AlphaKeyframe) == 0x10) ? 1 : -1];
+
+class StorageModule
+{
+public:
+	virtual ~StorageModule() {}
+	virtual void vslot1() = 0;
+	virtual void vslot2() = 0;
+	virtual void vslot3() = 0;
+	virtual void vslot4() = 0;
+	virtual void vslot5() = 0;
+	virtual void vslot6() = 0;
+	virtual Int getParticleCount() const = 0;
+	virtual void vslot8() = 0;
+	virtual void addParticles(Int priority, Int count) = 0;
+	virtual void updateParticles() = 0;
+};
+
+class ColorModule
+{
+public:
+	virtual ~ColorModule() {}
+	virtual void vslot1() = 0;
+	virtual void vslot2() = 0;
+	virtual void vslot3() = 0;
+	virtual void vslot4() = 0;
+	virtual const ColorKeyframe *getColorKeys() const = 0;
+	virtual Vector2 getColorScaleRange() const = 0;
+};
+
+class AlphaModule
+{
+public:
+	virtual ~AlphaModule() {}
+	virtual void vslot1() = 0;
+	virtual void vslot2() = 0;
+	virtual void vslot3() = 0;
+	virtual const AlphaKeyframe *getAlphaKeys() const = 0;
+};
+
+class UpdateModule
+{
+public:
+	virtual ~UpdateModule() {}
+	virtual void vslot1() = 0;
+	virtual void vslot2() = 0;
+	virtual void vslot3() = 0;
+	virtual const GameClientRandomVariable &getSizeRate() const = 0;
+	virtual const GameClientRandomVariable &getSizeRateDamping() const = 0;
+	virtual const GameClientRandomVariable &getAngleXY() const = 0;
+	virtual const GameClientRandomVariable &getAngularRateXY() const = 0;
+	virtual const GameClientRandomVariable &getAngularDampingXY() const = 0;
+	virtual const GameClientRandomVariable &getAngleZ() const = 0;
+	virtual const GameClientRandomVariable &getAngularRateZ() const = 0;
+	virtual const GameClientRandomVariable &getAngularDampingZ() const = 0;
+};
+
+class PhysicsModule
+{
+public:
+	virtual ~PhysicsModule() {}
+	virtual void vslot1() = 0;
+	virtual void vslot2() = 0;
+	virtual void vslot3() = 0;
+	virtual Real getGravity() const = 0;
+	virtual const Coord3D *getDriftVelocity() const = 0;
+	virtual Vector2 getVelocityDampingRange() const = 0;
+};
+
+class EmissionVelocityModule;
+
+class EmissionVolumeModule
+{
+public:
+	virtual ~EmissionVolumeModule() {}
+	virtual void vslot1() = 0;
+	virtual void vslot2() = 0;
+	virtual void vslot3() = 0;
+	virtual void vslot4() = 0;
+	virtual void vslot5() = 0;
+	virtual Real getSize() const = 0;
+
+	Vector3 computePosition(Real sizeBonus, Real particleScale, UnsignedInt index, UnsignedInt count);
+};
+
+class DrawModule
+{
+public:
+	virtual ~DrawModule() {}
+	virtual void vslot1() = 0;
+	virtual void vslot2() = 0;
+	virtual void vslot3() = 0;
+	virtual void vslot4() = 0;
+	virtual void vslot5() = 0;
+	virtual AsciiString getDetailTextureName() const = 0;
+	virtual void vslot7() = 0;
+	virtual Int getTextureColumns() const = 0;
+	virtual Int getTextureRows() const = 0;
+};
+
+class WindModule
+{
+public:
+	UnsignedByte m_unk00[0x20];
+	Int m_windMotion;
+	Real m_strength;
+	Real m_unk28;
+	Real m_angleChangeMin;
+	Real m_angleChange;
+};
+
+struct ParticleSystemModules
+{
+	ColorModule *m_colorModule;
+	AlphaModule *m_alphaModule;
+	UpdateModule *m_updateModule;
+	PhysicsModule *m_physicsModule;
+	EmissionVelocityModule *m_emissionVelocityModule;
+	EmissionVolumeModule *m_emissionVolumeModule;
+	DrawModule *m_drawModule;
+	WindModule *m_windModule;
+	UnsignedByte m_eventModules[0x10];
+};
+typedef char ParticleSystemModulesSize[(sizeof(ParticleSystemModules) == 0x30) ? 1 : -1];
 
 } // namespace FXParticleSystem
 

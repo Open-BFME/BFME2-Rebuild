@@ -85,7 +85,15 @@ void Matrix3D::Translate_Z(float z)
 // FUNCTION: BFME2 0x000B290D size=13 name=?set@Rva000B290DByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B291A size=7 name=?get@Rva000B291AByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2921 size=16 name=?Rva0075B180StatusMask@@YA_NI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool Rva0075B180StatusMask(unsigned int flags)
+{
+	return (flags & 0x1d0) != 0;
+}
 // FUNCTION: BFME2 0x000B2931 size=20 name=?rva0075b1a0@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int rva0075b1a0(int a, int b)
+{
+	return (a & b & 0x1d0) != 0;
+}
 // FUNCTION: BFME2 0x000B2945 size=27 name=?clear@TurretInfo@ModelConditionInfo@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2960 size=82 name=?clear@WeaponBarrelInfo@ModelConditionInfo@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B29B2 size=17 name=?rva000B29B2@Rva000B29B2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
