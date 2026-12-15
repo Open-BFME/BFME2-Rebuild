@@ -141,7 +141,7 @@ public:
 	Bool morphTree(DrawableID id, Int morphMode);
 	Bool fadeTree(DrawableID id, Bool fade);
 	Bool isTreeFaded(DrawableID id);
-	void removeTree(Int id);	// Zero Hour's: forwards the tree id to the tree buffer
+	void removeTree(Int id);	// Zero Hour's removeTree, which takes a DrawableID; W3DTerrainVisual passes its Int id
 	void removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 	void removeProp(Int id);

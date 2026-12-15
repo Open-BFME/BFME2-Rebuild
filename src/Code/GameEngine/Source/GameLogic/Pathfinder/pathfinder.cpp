@@ -127,8 +127,19 @@ Bool PathfindCell::IsObstaclePresent(ObjectID objID) const
 // FUNCTION: BFME2 0x002E6D2F size=19 name=?rva002E6D2F@Rva002E6CFE@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E6D42 size=18 name=?rva002E6D42@@YAHHH@Z evidence=?:placeholder tier=A
+Int rva002E6D42(Int index, Int count)
+{
+	Int next = index + 1;
+	return next == count ? 0 : next;
+}
 
 // FUNCTION: BFME2 0x002E6D54 size=14 name=?rva002E6D54@@YAHHH@Z evidence=?:placeholder tier=A
+Int rva002E6D54(Int index, Int count)
+{
+	if (index != 0)
+		return index - 1;
+	return count - 1;
+}
 
 // FUNCTION: BFME2 0x002E6D62 size=86 name=?getCell@Pathfinder@@QAEPAVPathfindCell@@W4PathfindLayerEnum@@HH@Z evidence=N:ledger tier=A
 PathfindCell *Pathfinder::getCell(PathfindLayerEnum layer, Int x, Int y)
@@ -1729,6 +1740,12 @@ Bool Pathfinder::AdjustToNearestValidCell(Coord3D *pos)
 // FUNCTION: BFME2 0x002EDEAB size=153 name=?SetDebugPath@Pathfinder@@QAEXPAURva002EDEABArg@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002EDF44 size=56 name=?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@@Z evidence=?:placeholder tier=A
+PathfindCell *Pathfinder::Rva002EDF44(Object *obj)
+{
+	ICoord2D cell;
+	worldToCellForObject(&cell, obj, obj->getPosition());
+	return getCell(PathfindLayerEnum(obj->rva0028B511()), cell.x, cell.y);
+}
 
 // FUNCTION: BFME2 0x002EDF7C size=65 name=?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z evidence=?:placeholder tier=A
 

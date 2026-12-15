@@ -1911,7 +1911,8 @@
       "object": "O00143890",
       "accepted_names": [
         "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVBfmeHandleCX@@IIPAV2@@Z",
-        "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVTextureAsset@@IIPAV2@@Z"
+        "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVTextureAsset@@IIPAV2@@Z",
+        "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@PAVVertexMaterialClass@@IPAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null

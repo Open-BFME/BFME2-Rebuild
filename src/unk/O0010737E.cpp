@@ -59,6 +59,10 @@ void DXWrapper::Set_World_Identity()
 // FUNCTION: BFME2 0x001084FD size=29 name=?rva001084FD@Rva001084B5@@QBEXHPAM0@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0010851A size=17 name=?rva007AE4A0Interpolate@@YANNNM@Z evidence=?:placeholder tier=B hypothesis:Z
+double rva007AE4A0Interpolate(double from, double to, float factor)
+{
+	return (to - from) * factor + from;
+}
 
 // FUNCTION: BFME2 0x0010852B size=13 name=?Get_Shader@DXWrapper@@SAXAAVShaderClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 void DXWrapper::Get_Shader(ShaderClass &shader)
