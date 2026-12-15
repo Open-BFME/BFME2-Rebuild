@@ -21,6 +21,18 @@ unsigned int AptValue::getGCRootCount() const
 }
 // FUNCTION: BFME2 0x006DBB70 size=75 name=?setRefCount@AptValue@@AAEXI@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006DBBC0 size=106 name=?setVtblIndex@AptValue@@AAEXW4AptVirtualFunctionTable_Indices@@@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-gap-unit
+void AptValue::setVtblIndex(AptVirtualFunctionTable_Indices n)
+{
+    if (!(n > AptVFT_xxx)) {
+        g_bfmeAptAssertAtE17734("n > AptVFT_xxx", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x146);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    if (!(n < AptVFT_NumVFTs)) {
+        g_bfmeAptAssertAtE17734("n < AptVFT_NumVFTs", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\AptValue/AptValue.inl", 0x147);
+        if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
+    }
+    mValueBitfield.mType = n;
+}
 // FUNCTION: BFME2 0x006DBC30 size=30 name=?setIsDefined@AptValue@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void AptValue::setIsDefined(bool defined)
 {
