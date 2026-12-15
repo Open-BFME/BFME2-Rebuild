@@ -2,8 +2,10 @@
 // stlport46
 // bfmealloc_alloconly
 #include "Common/GameModePreferences.h"
+#include "GameNetwork/GameInfo.h"
 AsciiString AsciiStringToQuotedPrintable(AsciiString original);
 AsciiString QuotedPrintableToAsciiString(AsciiString original);
+void Rva00559F11Parse(const char *str, Int *out);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0044D330 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -90,6 +92,17 @@ AsciiString GameModePreferences::rva0044DAA8(const AsciiString &defaultName)
 	return name;
 }
 // FUNCTION: BFME2 0x0044DB54 size=81 name=?rva0044DB54@GameModePreferences@@QAE_NPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool GameModePreferences::rva0044DB54(int *rules)
+{
+	const_iterator it = find(makeKey("Rules"));
+	if (it == end())
+	{
+		MpGameRules::GetDefaults(m_mode, rules);
+		return false;
+	}
+	Rva00559F11Parse(it->second.str(), rules);
+	return true;
+}
 // FUNCTION: BFME2 0x0044DBA5 size=175 name=?rva0044DBA5@GameModePreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 AsciiString GameModePreferences::rva0044DBA5()
 {
