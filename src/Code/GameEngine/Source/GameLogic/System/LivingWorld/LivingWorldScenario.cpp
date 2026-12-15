@@ -5,6 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "GameLogic/LivingWorldScenario.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldPlayer.h"
+
 // FUNCTION: BFME2 0x004FC8B3 size=35 name=?replaceScenario@ScenarioOwnerView@@QAEXPAVScenarioOwnedObjectView@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004FC8D6 size=71 name=?isPlayerDefeated@PlayerDefeatCondition@LivingWorldScenario@@QAE_NPAVRva002E1001@@@Z evidence=N:ledger tier=B hypothesis:K
@@ -16,6 +20,22 @@
 // FUNCTION: BFME2 0x004FC957 size=25 name=?Return_File@W3DFileSystem@@UAEXPAVFileClass@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004FC970 size=94 name=?isTeamDefeated@TeamDefeatCondition@LivingWorldScenario@@QAE_NH@Z evidence=N:ledger tier=B hypothesis:K
+bool LivingWorldScenario::TeamDefeatCondition::isTeamDefeated(int team)
+{
+	int regionsOwned = 0;
+	int count = TheLivingWorldLogic->m_players.size();
+	for (int i = 0; i < count; ++i)
+	{
+		LivingWorldPlayer *player = TheLivingWorldLogic->GetPlayerAtIndex(i);
+		if (player->getTeam() == team)
+		{
+			regionsOwned += player->GetNumRegionsOwned();
+			if (regionsOwned > m_maxRegionsOwned)
+				return false;
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x004FC9CE size=62 name=?rva004FC9CE@Rva004FC9CE@@QAEPAXABVRva0059E2FD@@@Z evidence=?:placeholder tier=B hypothesis:K
 
