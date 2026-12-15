@@ -2802,6 +2802,24 @@ const SpecialPowerTemplate *Object::GetCreateAHeroSpecialPower(UnsignedInt index
 }
 
 // FUNCTION: BFME2 0x0029130C size=114 name=?rva0029130C@Object@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::rva0029130C(Int value)
+{
+	if (value == 2)
+	{
+		clearModelConditionState(static_cast<ModelConditionFlagType>(546));
+		clearModelConditionState(static_cast<ModelConditionFlagType>(547));
+	}
+	else if (value == 0)
+	{
+		setModelConditionState(static_cast<ModelConditionFlagType>(546));
+		clearModelConditionState(static_cast<ModelConditionFlagType>(547));
+	}
+	else
+	{
+		setModelConditionState(static_cast<ModelConditionFlagType>(547));
+		clearModelConditionState(static_cast<ModelConditionFlagType>(546));
+	}
+}
 
 // FUNCTION: BFME2 0x0029137E size=109 name=?rva0029137E@Object@@QAE_NAAVAsciiString@@@Z evidence=?:placeholder tier=A
 
