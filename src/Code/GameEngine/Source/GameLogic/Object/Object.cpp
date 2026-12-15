@@ -579,6 +579,20 @@ void Object::updateTriggerAreaFlags()
 }
 
 // FUNCTION: BFME2 0x0028B31A size=65 name=?rva0028B31A@Object@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::rva0028B31A(PolygonTrigger *trigger)
+{
+	for (Int i = 0; i < m_numTriggerAreasActive; i++)
+	{
+		if (m_triggerInfo[i].pTrigger == trigger)
+		{
+			m_triggerInfo[i].entered = false;
+			m_triggerInfo[i].exited = false;
+			m_triggerInfo[i].isInside = false;
+			m_triggerInfo[i].pTrigger = NULL;
+		}
+	}
+	updateTriggerAreaFlags();
+}
 
 // FUNCTION: BFME2 0x0028B35B size=50 name=?rva0028B35B@Object@@QBE_NPBV1@@Z evidence=?:placeholder tier=A
 Bool Object::rva0028B35B(const Object *other) const
@@ -835,6 +849,10 @@ Bool Object::hasWeaponLockStatus() const
 // FUNCTION: BFME2 0x0028B7C1 size=7 name=?get@Rva0028B7C1DwordField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028B7C8 size=26 name=?rva0028B7C8@Object@@QBEHXZ evidence=?:placeholder tier=A
+Bool Object::rva0028B7C8() const
+{
+	return getLocomotorSpeed() > 0.1f;
+}
 
 // FUNCTION: BFME2 0x0028B7E2 size=60 name=?maskObject@Object@@QAEX_N@Z evidence=N:ledger tier=A
 void Object::maskObject(Bool mask)
