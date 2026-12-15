@@ -451,7 +451,7 @@ public:
 	void UpdateLayer(Object *, PathfindLayerEnum);	// 0x002f11a1 N:ledger
 	Int _GetAdjacentUnits(Object *, const Coord3D *, Int *);	// 0x002f133c N:ledger
 	Bool IsLinePassable(const Object *, Int, PathfindLayerEnum, const Coord3D *, const Coord3D *, Bool, Bool, Bool);	// 0x002f1af4 N:ledger
-	Bool IsLineBlocked(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1b32 N:ledger
+	Bool IsLineBlocked(Object *, Int, PathfindLayerEnum, const Coord3D *, const Coord3D *);
 	Int IsLinePassableForOptimize(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *, void *);	// 0x002f1b66 N:ledger
 	Bool IsHordeMeleeLinePassable(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1ba2 N:ledger
 	Bool checkDestination(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell);	// CheckDestination without the ally count: true when no ally stands in the way

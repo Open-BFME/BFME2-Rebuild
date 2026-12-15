@@ -227,6 +227,21 @@ AsciiString GenerateGameOptionsString()
 
 // FUNCTION: BFME2 0x00447CA9 size=812 name=?GameInfoToByteBuffer@@YAXPAVLANGameInfo@@PADH@Z evidence=N:ledger tier=B hypothesis:cohesion
 
+char *NetworkBufferRead(char *buffer, StringBase<char> *str, char *end)
+{
+	str->set("");
+	if (end && (buffer >= end || end - buffer < 1))
+		return buffer;
+	while (*buffer != 0)
+	{
+		if (end && buffer >= end)
+			return end;
+		str->concat(*buffer);
+		++buffer;
+	}
+	return buffer + 1;
+}
+
 // FUNCTION: BFME2 0x0044802D size=92 name=?Rva0044802D@@YAXPADH@Z evidence=?:placeholder tier=A
 void Rva0044802D(char *buffer, Int size)
 {

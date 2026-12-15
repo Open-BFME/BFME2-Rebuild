@@ -41,6 +41,14 @@ static Int s_bridgeNeighborX[8] = { -1, 1, 0, 0, -1, 1, -1, 1 };
 static Int s_bridgeNeighborY[8] = { 0, 0, -1, 1, -1, -1, 1, 1 };
 
 // FUNCTION: BFME2 0x0052E001 size=46 name=?rva0052E001@PathfindCell@@QAE_N_N@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-neighbour-callers
+// /O1 leaves this out of line, so callers do not assume it preserves this in ecx.
+inline Bool PathfindCell::rva0052E001(Bool set)
+{
+	if (m_flag17 == set)
+		return false;
+	m_flag17 = set;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0052E02F size=46 name=?rva0052E02F@Rva0052E02F@@QAE_N_N@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 Bool PathfindCell::setFlag22(Bool set)

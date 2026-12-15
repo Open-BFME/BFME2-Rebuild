@@ -15,6 +15,12 @@
 // FUNCTION: BFME2 0x00540D2A size=12 name=?get@Rva00540D2ADivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00540D36 size=16 name=?Rva00540D36@@YA_NPBHH@Z evidence=?:placeholder tier=B hypothesis:K
+#include "Common/GameType.h"
+
+Bool Rva00540D36(const Int *value, Int limit)
+{
+	return *value < limit;
+}
 
 // FUNCTION: BFME2 0x00540D46 size=19 name=?Rva00540D46@@YAHPBQAURva00540D36Record@@0@Z evidence=?:placeholder tier=B hypothesis:K
 
