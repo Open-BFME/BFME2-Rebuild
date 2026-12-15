@@ -276,6 +276,22 @@ void HordeContain::rva00468FDC()
 }
 
 // FUNCTION: BFME2 0x00469012 size=99 name=?rva00469012@Rva00469012@@QAE_NPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool HordeContain::isPositionBehindUnit(Object *unit, const Coord3D *position)
+{
+	Coord3D delta = *position;
+	delta.sub(unit->getPosition());
+
+	// Behind is judged by the way the horde faces, not the unit.
+	Object *horde = getObject();
+	if (horde)
+	{
+		Coord3D direction;
+		horde->getUnitDirectionVector2D(direction);
+		if (direction.x * delta.x + direction.y * delta.y < 0.0f)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00469075 size=52 name=?rva00469075@Rva00469075@@QAEXM@Z evidence=?:placeholder tier=A
 void HordeContain::hordeSlot131(Real angle)
