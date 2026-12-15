@@ -1,7 +1,10 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
+#include <stdlib.h>
 #include "Common/GameModePreferences.h"
+#include "Common/GlobalData.h"
+#include "Common/PlayerTemplate.h"
 #include "GameNetwork/GameInfo.h"
 AsciiString AsciiStringToQuotedPrintable(AsciiString original);
 AsciiString QuotedPrintableToAsciiString(AsciiString original);
@@ -78,6 +81,30 @@ int GameModePreferences::getInt(const AsciiString &key, int defaultValue) const
 // FUNCTION: BFME2 0x0044D774 size=194 name=?rva0044D774@GameModePreferences@@QAE_NPAVGameSlot@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D836 size=86 name=?rva0044D836@GameModePreferences@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D88C size=180 name=?rva0044D88C@GameModePreferences@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int GameModePreferences::rva0044D88C()
+{
+	const_iterator it = find(makeKey("PlayerTemplate"));
+	if (it == end())
+	{
+		if ((TheWritableGlobalData->m_unk0x9D4 & 3) != 0)
+			return *ThePlayerTemplateStore->getPlayableIndices().begin();
+		return -1;
+	}
+	int tmpl = atoi(it->second.str());
+	if (tmpl == -2 || tmpl < -2 || tmpl >= ThePlayerTemplateStore->getNumPlayerTemplates())
+		tmpl = -1;
+	if (tmpl >= 0)
+	{
+		const PlayerTemplate *pt = ThePlayerTemplateStore->getNthPlayerTemplate(tmpl);
+		if (!pt)
+			tmpl = -1;
+		else if (!pt->m_playableSide)
+			tmpl = -1;
+	}
+	if (tmpl == -1 && (TheWritableGlobalData->m_unk0x9D4 & 3) != 0)
+		return *ThePlayerTemplateStore->getPlayableIndices().begin();
+	return tmpl;
+}
 // FUNCTION: BFME2 0x0044D940 size=70 name=?rva0044D940@GameModePreferences@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044D986 size=290 name=?rva0044D986@GameModePreferences@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0044DAA8 size=172 name=?rva0044DAA8@GameModePreferences@@QAE?AVAsciiString@@ABV2@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
