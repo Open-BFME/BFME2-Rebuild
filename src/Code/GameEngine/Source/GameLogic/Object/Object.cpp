@@ -48,6 +48,8 @@
 #include "GameLogic/Module/ToppleUpdate.h"
 #include "Common/Radar.h"
 #include "Common/Region3D.h"
+ModelConditionFlags getFiringConditionForWeapon(WeaponSlotType slot, Bool includeAim);
+ModelConditionFlags getClearFiringConditionForWeapon(WeaponSlotType slot);
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AICommandInterface.h"
@@ -2403,6 +2405,15 @@ void Object::onDestroy()
 // FUNCTION: BFME2 0x0028FC7F size=16 name=?rva0028FC7F@Rva0028FC7F@@QAEXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028FC8F size=74 name=?setFiringConditionForCurrentWeapon@Object@@QAEXXZ evidence=N:ledger tier=A
+void Object::setFiringConditionForCurrentWeapon()
+{
+	if (m_drawable)
+	{
+		WeaponSlotType slot = m_weaponSet.getCurWeaponSlot();
+		ModelConditionFlags set = getFiringConditionForWeapon(slot, true);
+		rva0028CFB2(getClearFiringConditionForWeapon(slot), set);
+	}
+}
 
 // FUNCTION: BFME2 0x0028FCD9 size=380 name=?rva0028FCD9@Object@@QAEXHH@Z evidence=?:placeholder tier=A
 
