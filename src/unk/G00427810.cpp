@@ -5,6 +5,7 @@
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/DisplayString.h"
 #include "GameClient/DisplayStringManager.h"
+#include "Common/VersionBlock.h"
 
 enum { GWM_DESTROY = 2 };
 enum { WIN_STATUS_ENABLED = 0x00000008 };
@@ -89,3 +90,7 @@ void IMECandidateMainDraw(GameWindow *window, WinInstanceData *instData)
 
 // FUNCTION: BFME2 0x00427936 size=739 name=?IMECandidateTextAreaDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00427C19 size=19 name=?Rva00427C19@@YAHABURva00427C19Cursor@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva00427C19(const Rva00427C19Cursor &first, const Rva00427C19Cursor &second)
+{
+	return second.entry - first.entry;
+}
