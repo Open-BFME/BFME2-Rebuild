@@ -19,6 +19,8 @@
 #ifndef BFME2_MUTEX_H
 #define BFME2_MUTEX_H
 
+#include "WWLib/thread.h"
+
 class MutexClass
 {
 	void *handle;				// +0x00
@@ -76,9 +78,29 @@ public:
 	unsigned Flag;				// +0x00
 
 	// Retail spins on `lock bts` and yields through ThreadClass::Switch_Thread
-	// (0x006105C0); the body is hand-written assembly in the original, so it is
-	// declared here and not recovered.
-	void Thread_Safe_Set_Flag();		// 0x0006577F
+	// (0x006105C0); the body is hand-written assembly in the original.
+	void Thread_Safe_Set_Flag()		// 0x0006577F
+	{
+		unsigned &nFlag = Flag;
+
+		// asm-evidence: FastCriticalSectionClass::Thread_Safe_Set_Flag 0x0006577F lock bts: VC7.1 has no lock-bts intrinsic and the Westwood pool lock is written in inline assembly
+		__asm
+		{
+			mov ebx, [nFlag]
+			lock bts dword ptr [ebx], 0
+			jc retry
+		}
+		return;
+	retry:
+		ThreadClass::Switch_Thread();
+		// asm-evidence: FastCriticalSectionClass::Thread_Safe_Set_Flag 0x0006577F lock bts: the contention path yields and re-tests the pool lock word
+		__asm
+		{
+			mov ebx, [nFlag]
+			lock bts dword ptr [ebx], 0
+			jc retry
+		}
+	}
 
 	class LockClass
 	{

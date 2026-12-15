@@ -7,6 +7,11 @@
 
 #include "WWLib/multilist.h"
 
+void LockFastCriticalSection(FastCriticalSectionClass *lock)
+{
+	lock->Thread_Safe_Set_Flag();
+}
+
 GenericMultiListClass *Create_Generic_Multi_List(void)
 {
 	return new GenericMultiListClass;
