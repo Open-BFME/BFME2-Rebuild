@@ -19,6 +19,7 @@ class Anim2D : public Snapshot
 	friend class Anim2DCollection;
 	friend class W3DRadar;
 	friend class FadeInTextRender;	// its destructor 0x0059675A deletes the animation it owns
+	friend class DrawableIconInfo;
 public:
 	Anim2D(Anim2DTemplate *tmpl, Anim2DCollection *collection);
 

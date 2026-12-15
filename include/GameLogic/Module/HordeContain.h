@@ -280,7 +280,7 @@ public:
 	virtual void hordeSlot91();	// 91 0x005BF27A
 	virtual void rva0046D384(Team *);	// 92 0x0046D384
 	virtual void hordeSlot93(Int value);	// 93 0x0046F7D7
-	virtual void hordeSlot94();	// 94 0x0046F7E4
+	virtual UnsignedInt hordeSlot94();	// 94 0x0046F7E4
 	virtual UnsignedInt rva004697CD();	// 95 0x004697CD
 	virtual UnsignedInt rva0046D3FC(ObjectFilter *);	// 96 0x0046D3FC
 	virtual Int rva00468F68();	// 97 0x00468F68

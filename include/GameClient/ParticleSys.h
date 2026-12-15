@@ -21,8 +21,13 @@
 #include "Common/RTSEqualTo.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
+#include "GameClient/FXParticleSystem.h"
 #include "WWMath/Matrix3D.h"
 
+struct IDirect3DVertexDeclaration9;
+struct RGBColor;
+class DX8IndexBufferClass;
+class Vector2;
 class Xfer;
 class Drawable;
 class Object;
@@ -31,46 +36,24 @@ class ParticleSystemTemplate;
 class ParticleSystemManager;
 class ParticleSystemHandle;
 
-class ParticleSystem
-{
-public:
-	void setPosition(const Coord3D *pos);
-	void setLifetimeRange(Real minimum, Real maximum);
-	void attachToDrawable(const Drawable *drawable); // 0x001F3C20
-	void attachToObject(const Object *object); // 0x001F3C43
-	void rotateLocalTransformX(Real x);
-	void rotateLocalTransformY(Real y);
-	void rotateLocalTransformZ(Real z);
-	void start();
-	void setSaveable(Bool saveable);
-	void stop(); // 0x001F3852
-	void destroy(); // 0x001F462C (ledger name; ActiveBody::deleteAllParticleSystems 0x004BE3EF calls it)
-	void setVelocityMultiplier(const Coord3D *coeff) { m_velocityMultiplier = *coeff; }
-	void setBurstCountMultiplier(Real value) { m_burstCountMultiplier = value; }
+namespace FXParticleSystem {
+class CPUParticle;
+struct ColorKeyframe;
+struct AlphaKeyframe;
+class StorageModule;
+class ColorModule;
+class AlphaModule;
+class UpdateModule;
+class PhysicsModule;
+class EmissionVelocityModule;
+class EmissionVolumeModule;
+class DrawModule;
+class WindModule;
+}
 
-	UnsignedByte m_unk0x00[0x9C];
-	ParticleSystemHandle *m_firstHandle;					// 0x9C
-	ParticleSystemHandle *m_lastHandle;					// 0xA0
-	UnsignedByte m_unk0xA4[4];
-	ParticleSystemID m_systemID;						// 0xA8
-	UnsignedByte m_unk0xAC[4];
-	DrawableID m_attachedToDrawableID;					// 0xB0
-	ObjectID m_attachedToObjectID;						// 0xB4
-	UnsignedByte m_unk0xB8[4];
-	Matrix3D m_localTransform;							// 0xBC
-	UnsignedByte m_unk0xEC[0x44];
-	Coord3D m_velocityMultiplier;						// 0x130
-	Real m_burstCountMultiplier;						// 0x13C
-	UnsignedByte m_unk0x140[0x60];
-	Bool m_isLocalIdentity;								// 0x1A0
-	UnsignedByte m_unk0x1A1[2];
-	Bool m_isStopped;									// 0x1A3
-};
-// SIZE at least 0x1A4
+class ParticleSystem;
+ParticleSystem *Make001FCBD7();
 
-ParticleSystem *Make001FCBD7(); // Default object for an empty particle-system handle.
-
-// The twelve-byte intrusive handle retail returns from the manager.
 class ParticleSystemHandle
 {
 public:
@@ -80,17 +63,145 @@ public:
 	ParticleSystemHandle &operator=(const ParticleSystemHandle &that) throw();
 
 	void attach() throw();
-	void unlink() throw();								// 0x0004CBC0
+	void unlink() throw();
 	void unlinkAndClear() throw();
 
 	operator bool() const { return m_system != 0; }
-	ParticleSystem *operator->() const { return m_system ? m_system : Make001FCBD7(); }
+	ParticleSystem *operator->() const { if (!m_system) return Make001FCBD7(); return m_system; }
 
-	ParticleSystem *m_system;							// 0x00
-	ParticleSystemHandle *m_previous;					// 0x04
-	ParticleSystemHandle *m_next;						// 0x08
+	ParticleSystem *m_system;
+	ParticleSystemHandle *m_previous;
+	ParticleSystemHandle *m_next;
 };
-// SIZE 0xC
+typedef char ParticleSystemHandleSize[(sizeof(ParticleSystemHandle) == 0xC) ? 1 : -1];
+
+class ParticleSystem
+{
+public:
+	ParticleSystem(const FXParticleSystem::ParticleSystemTemplate *sysTemplate, ParticleSystemID id, Bool createSlaves);
+	virtual ~ParticleSystem();
+
+protected:
+	virtual void loadPostProcess();
+
+public:
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+	virtual Bool update(Int localPlayerIndex);
+
+	void setPosition(const Coord3D *pos);
+	void setLocalTransform(const Matrix3D *matrix);
+	void setLifetimeRange(Real minimum, Real maximum);
+	void attachToDrawable(const Drawable *drawable);
+	void attachToObject(const Object *object);
+	void rotateLocalTransformX(Real x);
+	void rotateLocalTransformY(Real y);
+	void rotateLocalTransformZ(Real z);
+	void start();
+	void setSaveable(Bool saveable);
+	void setPaused(Bool paused);
+	void setTintColor(UnsignedInt color);
+	void setControlParticle(FXParticleSystem::CPUParticle *particle);
+	Bool updateStorageAndLifetime();
+	void emitBurst(const Coord3D *pos, Int priority, Bool isIdentity, const Matrix3D *transform);
+	Vector3 getEmissionPosition(UnsignedInt particleIndex, UnsignedInt particleCount);
+	void stop();
+	void destroy();
+	void setVelocityMultiplier(const Coord3D *coeff) { m_velocityMultiplier = *coeff; }
+	void setBurstCountMultiplier(Real value) { m_burstCountMultiplier = value; }
+	Vector2 getStartSizeRange() const { return Vector2(m_startSize.m_low, m_startSize.m_high); }
+
+	Real getGravity();
+	const Coord3D *getDriftVelocity() const;
+	Vector2 getVelocityDampingRange();
+	void getSizeRateRange(Vector2 *out);
+	void getSizeRateDampingRange(Vector2 *out);
+	void getAngleXYRange(Vector2 *out);
+	void getAngularRateXYRange(Vector2 *out);
+	void getAngularDampingXYRange(Vector2 *out);
+	void getAngleZRange(Vector2 *out);
+	void getAngularRateZRange(Vector2 *out);
+	void getAngularDampingZRange(Vector2 *out);
+	void getTextureLayout(Real *out);
+	void getColorScaleRange(Vector2 *out);
+	const FXParticleSystem::ColorKeyframe *getColorKeys() const;
+	const FXParticleSystem::AlphaKeyframe *getAlphaKeys() const;
+	Real getWindAngleChange();
+	Int getWindMotion();
+	Real getWindStrength();
+	Real getWindAngleChangeMin();
+	Real getEmissionVolumeSize();
+
+public:
+	Bool m_isOneShot;
+	Int m_shaderType;
+	Int m_particleType;
+	AsciiString m_particleTypeName;
+	GameClientRandomVariable m_lifetime;
+	UnsignedInt m_systemLifetime;
+	UnsignedInt m_sortLevel;
+	GameClientRandomVariable m_startSize;
+	GameClientRandomVariable m_startSizeRate;
+	UnsignedInt m_unk0x40;
+	GameClientRandomVariable m_burstDelay;
+	GameClientRandomVariable m_burstCount;
+	GameClientRandomVariable m_initialDelay;
+	AsciiString m_slaveSystemName;
+	Coord3D m_slavePosOffset;
+	AsciiString m_attachedSystemName;
+	Int m_priority;
+	Bool m_isGroundAligned;
+	Bool m_isEmitAboveGroundOnly;
+	Bool m_isParticleUpTowardsEmitter;
+	Bool m_useMaximumHeight;
+	Bool m_shroudEmitter;
+	Bool m_unk0x85;
+	Region2D m_uv;
+	UnsignedInt m_unk0x98;
+	ParticleSystemHandle *m_firstHandle;
+	ParticleSystemHandle *m_lastHandle;
+	FXParticleSystem::StorageModule *m_storageModule;
+	ParticleSystemID m_systemID;
+	Real m_cost;
+	DrawableID m_attachedToDrawableID;
+	ObjectID m_attachedToObjectID;
+	AsciiString m_attachedToBoneName;
+	Matrix3D m_localTransform;
+	Matrix3D m_transform;
+	UnsignedInt m_burstDelayLeft;
+	UnsignedInt m_delayLeft;
+	UnsignedInt m_startTimestamp;
+	UnsignedInt m_systemLifetimeLeft;
+	UnsignedInt m_personality;
+	Coord3D m_velocityMultiplier;
+	Real m_burstCountMultiplier;
+	Real m_sizeMultiplier;
+	Coord3D m_pos;
+	Coord3D m_lastPos;
+	ParticleSystemHandle m_slaveSystem;
+	ParticleSystemID m_slaveSystemID;
+	ParticleSystemHandle m_masterSystem;
+	ParticleSystemID m_masterSystemID;
+	Real m_unk0x17C;
+	Real m_accumulatedSizeBonus;
+	Real m_unk0x184;
+	Coord3D m_unk0x188;
+	Bool m_unk0x194;
+	const FXParticleSystem::ParticleSystemTemplate *m_template;
+	FXParticleSystem::CPUParticle *m_controlParticle;
+	Bool m_isLocalIdentity;
+	Bool m_isIdentity;
+	Bool m_isForever;
+	Bool m_isStopped;
+	Bool m_isDestroyed;
+	Bool m_isFirstPos;
+	Bool m_isPaused;
+	Bool m_isSaveable;
+	Bool m_skipParentXfrm;
+	FXParticleSystem::ParticleSystemModules m_modules;
+};
+typedef char ParticleSystemSize[(sizeof(ParticleSystem) == 0x1DC) ? 1 : -1];
+typedef char ParticleSystemSizeBonusOffset[(offsetof(ParticleSystem, m_accumulatedSizeBonus) == 0x180) ? 1 : -1];
 
 class ParticleSystemManager : public SubsystemInterface, public Snapshot
 {
@@ -116,7 +227,8 @@ public:
 	ParticleSystemTemplate *findTemplate(const AsciiString &name, Int unused) const;	// 0x001F9343: ignores the second argument
 	ParticleSystemHandle createParticleSystem(const ParticleSystemTemplate *sysTemplate, Bool createSlaves = true);
 	ParticleSystemHandle findParticleSystemByID(ParticleSystemID id);
-	int rva001F5AA4(ParticleSystemTemplate *, const Object *, int);
+	ParticleSystemHandle getCurrentRenderSystem() const throw();
+	int rva001F5AA4(const ParticleSystemTemplate *, const Object *, Bool);
 	void destroyParticleSystemByID(ParticleSystemID id);
 	void destroyAttachedSystems(Object *obj);
 
@@ -127,9 +239,19 @@ protected:
 
 public:
 	unsigned char m_unk0x10[0x38];
-	Int m_lastSystemID;										// 0x48
-	_STL::list<ParticleSystemHandle> m_systems;				// 0x4C
-	unsigned char m_unk0x50[0x38];	// The retail template map starts at +0x88.
+	Int m_lastSystemID;
+	_STL::list<ParticleSystemHandle> m_systems;
+	Int m_totalParticleCount;
+	Int m_unk0x54;
+	Int m_totalSystemCount;
+	Int m_unk0x5C;
+	Real m_totalSystemCost;
+	Int m_unk0x64;
+	ParticleSystemHandle m_currentRenderSystem;
+	Int m_unk0x74;
+	IDirect3DVertexDeclaration9 *m_vertexDeclaration;
+	DX8IndexBufferClass *m_indexBuffer;
+	unsigned char m_unk0x80[8];
 	TemplateMap m_templateMap;
 };
 

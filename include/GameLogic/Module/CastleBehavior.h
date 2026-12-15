@@ -29,6 +29,7 @@ class DamageInfo;
 class PolygonTrigger;
 class BuildListInfo;
 class UpgradeTemplate;
+class ModelConditionFlags;
 
 class ObjectTypes;
 
@@ -38,6 +39,7 @@ public:
 	CastleBehavior(Thing *thing, const ModuleData *moduleData);
 	virtual ~CastleBehavior();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+	static void GetAssetList(const CastleBehaviorModuleData *data, Int assets, Int context);
 
 	// BehaviorModuleInterface slot 3: the CreateModuleInterface base (null-checked).
 	virtual CreateModuleInterface *getCreate();
@@ -50,6 +52,7 @@ public:
 
 	virtual void onCapture(Player *oldPlayer, Player *newPlayer);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual UpdateSleepTime update();
 
 	Real getCampDiameter(const Player *player);
 	// The ledger spells the result void *: the army key of the owner's nearest object that has a living world army ID,
@@ -81,6 +84,17 @@ public:
 	void playEvaEventsForCastlePacking();
 	Bool checkForAutoPack();
 	Object *buildCastleStructure(BuildListInfo *info, Bool flag);
+	void applyUpgradeToFoundations(_STL::vector<ObjectID> *ids, const UpgradeTemplate *upgrade);
+	void setModelConditionStateOnCastle(const ModelConditionFlags &clearFlags, const ModelConditionFlags &setFlags);
+	Object *buildOnFoundationIndex(const ThingTemplate *tmpl, Int index, Bool force);
+	void initiateUnpack(Bool instant, const ThingTemplate *tmpl);
+	Bool checkForInstantUnPack();
+	void initiatePack();
+	void pack();
+	void unpack(Bool instant);
+	void updateCrewRelease();
+	void teleportStragglersFromWallToGround(Bool onlyHigh);
+	void updateAutoCapture();
 
 	// The +0x80 vector's clear: retail calls it as a member on this (0x00397E50),
 	// unlink-then-delete per entry. Its row belongs to a placeholder class.

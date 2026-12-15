@@ -6,6 +6,12 @@
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 #include "GameClient/W3DDisplay.h"
 // FUNCTION: BFME2 0x0004D664 size=79 name=?rva0004D664@W3DDisplay@@QAEXMMMMMH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void W3DDisplay::rva0004D664(float startX, float startY, float endX, float endY, float width, int color)
+{
+	slot53();
+	drawLine(startX, startY, endX, endY, width, color);
+	slot64();
+}
 
 // FUNCTION: BFME2 0x0004D6B3 size=78 name=?rva0004D6B3@W3DDisplay@@QAEXPAVImage@@MMMMHH@Z evidence=?:placeholder tier=B hypothesis:Z
 void W3DDisplay::rva0004D6B3(Image *image, float startX, float startY, float endX, float endY, int color, int mode)

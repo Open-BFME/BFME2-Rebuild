@@ -22,6 +22,13 @@ class MultiIniFieldParse;
 class FXList;
 class Player;
 
+// One PreBuiltList entry: a template name and a foundation index.
+struct CastlePreBuiltEntry
+{
+	AsciiString m_templateName;
+	Int m_index;
+};
+
 // One FactionDecal entry: the faction's name, the decal it gets and its value.
 struct CastleFactionDecal
 {
@@ -71,7 +78,7 @@ public:
 	Int m_44;												// +0x44 no table entry
 	Int m_48;												// +0x48 no table entry
 	Int m_evaEnemyCastleSightedEvent;						// +0x4C EvaEnemyCastleSightedEvent
-	_STL::vector<AsciiString> m_preBuiltList;				// +0x50 PreBuiltList
+	_STL::vector<CastlePreBuiltEntry> m_preBuiltList;		// PreBuiltList entries
 	_STL::vector<CastleFactionDecal> m_factionDecal;		// +0x5C FactionDecal
 	_STL::map<NameKeyType, CastleUnpackForFaction> m_castleToUnpackForFaction;	// +0x68 CastleToUnpackForFaction, by the side's name key
 	Bool m_disableStructureRotation;						// +0x74 DisableStructureRotation

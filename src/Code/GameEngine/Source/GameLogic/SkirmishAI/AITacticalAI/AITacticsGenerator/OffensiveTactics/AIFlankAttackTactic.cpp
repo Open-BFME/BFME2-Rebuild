@@ -46,6 +46,22 @@ bool AIFlankAttackTactic::canRun(void *request)
 }
 
 // FUNCTION: BFME2 0x005AA1EA size=84 name=?update@AIFlankAttackTactic@@UAEXXZ evidence=N:ledger tier=A
+void AIFlankAttackTactic::update()
+{
+	// Slot 7 advances to the next flanking waypoint when ready and ends the tactic when the path is exhausted.
+	if (!m_active)
+		return;
+	if (!rva004ED169() && !m_owner20->m_flag18)
+		return;
+	AIFlankAttackTacticImp *impl = m_impl;
+	if (m_impl->m_nextWaypoint == m_impl->m_waypoints.size())
+	{
+		end(true, false);
+		return;
+	}
+	_STL::vector<Coord3D> *waypoints = &impl->m_waypoints;
+	rva004ED342(&(*waypoints)[impl->m_nextWaypoint++]);
+}
 
 // FUNCTION: BFME2 0x005AA23E size=105 name=??0AIFlankAttackTactic@@QAE@XZ evidence=N:ledger tier=A
 AIFlankAttackTactic::AIFlankAttackTactic() : AITacticOffensive("FlankAttack")
