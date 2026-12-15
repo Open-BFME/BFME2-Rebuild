@@ -13,6 +13,7 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/GameAudio.h"
 #include "Common/Xfer.h"
+#include "Common/GlobalData.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/CRCDebug.h"
@@ -712,6 +713,85 @@ Int CastleBehavior::apply(Int (__cdecl *check)(Object *, Int), Int argument)
 }
 
 // FUNCTION: BFME2 0x003975B7 size=415 name=?checkForAutoPack@CastleBehavior@@QAE_NXZ evidence=N:ledger
+Bool CastleBehavior::checkForAutoPack()
+{
+	UnsignedInt now = TheGameLogic->getFrame();
+	Real delay = TheWritableGlobalData ? BfmeLogicFramesPerSecond * TheWritableGlobalData->m_secondsBeforeBaseCheckActive : 25.0f;
+	if (now < (UnsignedInt)(Int)delay)
+		return false;
+
+	const CastleBehaviorModuleData *data = getCastleBehaviorModuleData();
+	Object *keep = TheGameLogic->findObjectByID(m_38);
+	if (keep == NULL)
+	{
+		if (data->m_3D)
+		{
+			apply(Rva00395A9FKill, 0);
+			apply(Rva00395AD2Destroy, 0);
+			m_3D = true;
+			TheGameLogic->destroyObject(getObject());
+			return false;
+		}
+		m_3D = true;
+	}
+	else
+	{
+		m_3D = false;
+		if (keep->isEffectivelyDead())
+		{
+			if (data->m_3D)
+			{
+				apply(Rva00395A9FKill, 0);
+				apply(Rva00395AD2Destroy, 0);
+				m_3D = true;
+				TheGameLogic->destroyObject(getObject());
+				return false;
+			}
+			m_3D = true;
+		}
+
+		// awaiting construction
+		if (keep->getModelConditionFlags().testShifted(67))
+			m_3D = true;
+
+		// partially constructed, and the builder is gone or a dead dozer
+		if (keep->getModelConditionFlags().testShifted(68))
+		{
+			Object *builder = TheGameLogic->findObjectByID(keep->m_builderID);
+			if (builder == NULL || (builder->isEffectivelyDead() && builder->isKindOf(KINDOF_DOZER)))
+				m_3D = true;
+		}
+
+		// post collapse
+		if (keep->getModelConditionFlags().testShifted(60))
+			m_3D = true;
+	}
+
+	if (m_3D)
+	{
+		_STL::vector<ObjectID>::iterator it;
+		for (it = m_50.begin(); it != m_50.end(); ++it)
+		{
+			Object *obj = TheGameLogic->findObjectByID(*it);
+			if (obj == NULL || obj->isKindOf(KINDOF_WALL_UPGRADE))
+				continue;
+			FoundationAIUpdateInterface *foundation = obj->rva0028BCF4();
+			if (foundation && foundation->hasBuilder())
+				return false;
+		}
+		for (it = m_74.begin(); it != m_74.end(); ++it)
+		{
+			Object *obj = TheGameLogic->findObjectByID(*it);
+			if (obj == NULL || obj->isKindOf(KINDOF_WALL_UPGRADE))
+				continue;
+			FoundationAIUpdateInterface *foundation = obj->rva0028BCF4();
+			if (foundation && foundation->hasBuilder())
+				return false;
+		}
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00397756 size=59 name=?rva00397756@Rva00397756@@QAEXPAUIdRange@@H@Z evidence=?:placeholder
 
