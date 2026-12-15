@@ -122,10 +122,43 @@ def from_h2(result):
     return {"state": "held", "message": "the declaration check gave no verdict"}, None
 
 
+FLIPS = frozenset({(1, 2), (2, 1), (2, 7), (2, 10), (10, 2), (1, 10), (10, 1)})
+REFINEMENTS = frozenset({(9, 3), (11, 5), (1, 3), (2, 3), (1, 7), (1, 4), (2, 4), (1, 6), (2, 6), (3, 3)})
+
+
+def retype_disposition(before_kind, after_kind):
+    """The one disposition of a member type change between two of the 11 measured kinds, in precedence order:
+    flip (signedness or bool), refine (a monotonic refinement), else degrade (every degradation and any unhandled
+    same-kind swap)."""
+    pair = (before_kind, after_kind)
+    if pair in FLIPS:
+        return "flip"
+    if pair in REFINEMENTS:
+        return "refine"
+    return "degrade"
+
+
+def _retype_witnessed(atom, read):
+    """Does one access read witness one retype atom under its disposition?"""
+    before, after = atom.get("before") or {}, atom.get("after") or {}
+    kinds = (before.get("kind"), after.get("kind"))
+    disposition = retype_disposition(*kinds)
+    record = read.get("witness") if isinstance(read.get("witness"), dict) else {}
+    if disposition == "degrade" or read.get("transition") != list(kinds) or read.get("disposition") != disposition:
+        return False
+    if disposition == "flip":
+        return read.get("credit") == "new" and record.get("counterfactual_changed") is True
+    return read.get("credit") in ("new", "proven") and record.get("steps") == ["1", "2", "3"] \
+        and record.get("branch") in ("A", "B")
+
+
 def from_h5(doc, paths):
     """H5 from the bound layout receipt: for every changed header, the measured layout and the typed-use witnesses.
     Same rule as the layout join: unchanged or compatible shape passes; every moved member needs a newly matched
-    function that uses it; size, base and slot changes wait for a witness form. It never fails."""
+    function that uses it; a retyped member passes by its disposition (a flip needs a newly matched witness whose
+    reverted bytes change, a refinement a newly matched or already-proven witness through Steps 1-3, a degradation
+    never); size, base and slot changes wait for a witness form. The offset and width honesty check (SAFE_OFF) must
+    have run before an unchanged layout passes. It never fails."""
     def held(message):
         return {"state": "held", "message": message[:120]}
     if doc.get("held"):
@@ -141,19 +174,30 @@ def from_h5(doc, paths):
         atoms = layout.get("atoms")
         if layout.get("complete") is not True or not isinstance(atoms, list):
             return held(f"the layout of {path} is not completely measured")
+        if layout.get("safe_off") is not True:
+            return held(f"the member offsets and widths of {path} were not checked")
         if not atoms:
             if layout.get("compatible_shape") is not True:
                 return held(f"the layout of {path} was not certified unchanged")
             continue
-        reads = (item.get("access") or {}).get("reads") or []
+        reads = [read for read in (item.get("access") or {}).get("reads") or [] if isinstance(read, dict)]
         for atom in atoms:
             name = f"{atom.get('qualified_class')}::{atom.get('identity')}"
-            if atom.get("kind") != "member":
+            if atom.get("kind") not in ("member", "retype"):
                 return held(f"{atom.get('qualified_class')}: a {atom.get('kind')} change needs a witness this check "
                             "does not have yet")
-            if not any(all(read.get(key) == atom.get(key) for key in ("header", "qualified_class", "kind", "identity"))
-                       and read.get("observed") == atom.get("after") and read.get("operation") == "access"
-                       for read in reads if isinstance(read, dict)):
+            matching = [read for read in reads
+                        if all(read.get(key) == atom.get(key) for key in ("header", "qualified_class", "kind",
+                                                                         "identity"))
+                        and read.get("observed") == atom.get("after") and read.get("operation") == "access"]
+            if atom.get("kind") == "retype":
+                kinds = ((atom.get("before") or {}).get("kind"), (atom.get("after") or {}).get("kind"))
+                if retype_disposition(*kinds) == "degrade":
+                    return held(f"{name} changed type {kinds[0]}->{kinds[1]}, a degradation; held for review")
+                if not any(_retype_witnessed(atom, read) for read in matching):
+                    return held(f"{name} changed type; it needs a witness for that change")
+                continue
+            if not matching:
                 return held(f"{name} moved; it needs a newly matched function that uses it")
     return {"state": "pass", "message": "Every changed layout is unchanged in shape or used by a new match."}
 

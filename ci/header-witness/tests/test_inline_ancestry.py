@@ -1,5 +1,5 @@
 """Tests for ci/header-witness/inline_ancestry.py. The end-to-end test runs the real consumer chain: the compiled
-table binder (compiled_table_owners), the source binding (tools/gates/inline_scope_binding.authenticate) and the
+table binder (compiled_table_owners), the attestation over the exact packet bytes and the
 owner-scope selector (inline_owner_scope.select_owner_scope), all looked up in ci/managed-check and tools/gates."""
 import json
 import os
@@ -124,6 +124,18 @@ class Bypasses(unittest.TestCase):
         self.assertTrue(complete)
         self.assertEqual(report["changed"], ["Aligned"])
 
+    def test_a_single_underscore_declspec_class_head_is_read(self):
+        """VC7.1 accepts _declspec as a synonym; a head spelled that way must not hide the class or its bases."""
+        exported = b"class Base { virtual ~Base(); };\nclass _declspec(dllexport) Exported : public Base { int x; };\n"
+        found = owners(exported, "include/E.h")
+        self.assertIn("Exported", found)
+        self.assertEqual(found["Exported"]["bases_raw"], ["Base"])
+        complete, report = judge({"include/E.h": exported},
+                                 {"include/E.h": exported.replace(b"int x;", b"int x; virtual void g();")},
+                                 ["include/E.h"])
+        self.assertTrue(complete)
+        self.assertEqual(report["changed"], ["Exported"])
+
 
 def git(repo, *args, data=None):
     env = {"PATH": os.environ["PATH"], "HOME": str(repo), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t",
@@ -177,14 +189,10 @@ class Sides(unittest.TestCase):
         self.assertFalse(c["complete"])
         self.assertTrue(any("Holder<int>" in issue for issue in report["issues"]))
 
-    def test_end_to_end_through_the_binder_the_source_binding_and_the_selector(self):
-        try:
-            import compiled_table_owners as builder
-            from inline_owner_scope import select_owner_scope
-            from inline_scope_binding import authenticate
-            from git_objects import Git
-        except ImportError as exc:
-            self.skipTest(f"consumer chain not installed here: {exc}")
+    def test_end_to_end_through_the_binder_the_attestation_and_the_selector(self):
+        import hashlib
+        import compiled_table_owners as builder
+        from inline_owner_scope import select_owner_scope
         change = {"include/Shapes.h": BASE.replace(b"virtual float area() const = 0;",
                                                    b"virtual float area() const = 0;\n    virtual int sides() const;")}
         tmp, base, head, tree, parent, candidate, before, after = self.build(change)
@@ -204,18 +212,25 @@ class Sides(unittest.TestCase):
             binding=binding, issuer=issuer, parent_side=p, candidate_side=c, parent_tables=tables(False),
             candidate_tables=tables(True), protected_tables=catalogue, parent_blobs=before, candidate_blobs=after,
             builder=builder)
-        with Git(Path(tmp, ".git")) as objects:
-            bound = authenticate(objects, data, attestation, expected=binding, issuer=issuer, max_paths=60)
-        scope = select_owner_scope(bound.packet, expected=binding, base_tree=bound.base_tree,
-                                   changed_paths=bound.changed_paths, protected_tables=catalogue)
+        # The attestation binds the exact packet bytes, both trees, the changed blobs and both inventories.
+        packet = json.loads(data)
+        self.assertEqual(attestation["scope_sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual((attestation["binding"], attestation["issuer"]), (binding, issuer))
+        self.assertEqual((attestation["parent"]["blobs"], attestation["candidate"]["blobs"]), (before, after))
+        self.assertEqual(attestation["candidate"]["inventory_sha256"],
+                         hashlib.sha256(A.canonical(packet["candidate"])).hexdigest())
+        base_tree = git(tmp, "rev-parse", f"{base}^{{tree}}")
+        scope = select_owner_scope(packet, expected=binding, base_tree=base_tree, changed_paths=sorted(before),
+                                   protected_tables=catalogue)
         self.assertEqual(scope["owners"], ["Game::Circle", "Game::Shape", "Square"])
         self.assertEqual(scope["tables"], sorted(catalogue))
         tampered = json.loads(data)
         tampered["candidate"]["classes"] = tampered["candidate"]["classes"][:1]
-        with Git(Path(tmp, ".git")) as objects:
-            with self.assertRaises(ValueError):
-                authenticate(objects, A.canonical(tampered), attestation, expected=binding, issuer=issuer,
-                             max_paths=60)
+        self.assertNotEqual(hashlib.sha256(A.canonical(tampered)).hexdigest(), attestation["scope_sha256"])
+        tampered["candidate"]["complete"] = False
+        with self.assertRaises(ValueError):
+            select_owner_scope(tampered, expected=binding, base_tree=base_tree, changed_paths=sorted(before),
+                               protected_tables=catalogue)
 
 
 class InJob(unittest.TestCase):

@@ -167,9 +167,9 @@ class DeclarationEvidence(unittest.TestCase):
         self.assertEqual(module.seen[0], {key: record()[key] for key in ("number", "base", "head", "tree")})
 
 
-def h5doc(atoms=(), reads=(), compatible=None, held=()):
+def h5doc(atoms=(), reads=(), compatible=None, held=(), safe_off=True):
     layout = {"complete": True, "compatible_shape": (not atoms) if compatible is None else compatible,
-              "atoms": list(atoms)}
+              "safe_off": safe_off, "atoms": list(atoms)}
     return {"version": 1, "held": list(held),
             "headers": {path: {"layout": layout, "access": {"reads": list(reads)}, "held": []}
                         for path in PR13["header_paths"]}}
@@ -194,6 +194,8 @@ class LayoutEvidence(unittest.TestCase):
         self.assertIn("W3DView::m_x moved", state["message"])
         wrong = dict(READ, observed={"offset": 8, "width": 4, "type": "int"})
         self.assertEqual(self.h5(h5doc([ATOM], [wrong]))["state"], "held")
+        self.assertEqual(self.h5(h5doc([ATOM], [READ], safe_off=False))["state"], "held")
+        self.assertEqual(self.h5(h5doc([], safe_off=None))["state"], "held")
 
     def test_size_base_and_slot_changes_and_any_hold_wait(self):
         for doc in (h5doc([dict(ATOM, kind="size")], [READ]), h5doc(held=["4 headers changed"]),

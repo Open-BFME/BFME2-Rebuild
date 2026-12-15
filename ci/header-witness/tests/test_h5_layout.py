@@ -1,36 +1,54 @@
-"""Tests for ci/header-witness/h5_layout.py. fixtures/layout-vc71.json holds VC7.1 probe objects compiled from the
-base header and each changed header stored beside them."""
+"""Tests for ci/header-witness/h5_layout.py. fixtures/layout-vc71.json holds the base header, each changed header and
+the recorded VC7.1 compiles of their layout probes (see vc71.py)."""
 import json
 from pathlib import Path
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h5_layout as layout  # noqa: E402
+import h5_witness as witness  # noqa: E402
+import vc71  # noqa: E402
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures/layout-vc71.json").read_text())
+STORE = vc71.store("layout-vc71.json")
+FLAGS = [flag for flag in FIXTURE["probe_flags"] if flag not in ("-nologo", "-c")]
 H = "include/Foo.h"
 
 
-def side(text, obj_hex):
-    inv = layout.inventory(text.encode(), "Foo")
-    return inv, layout.measure(bytes.fromhex(obj_hex), H, "Foo", inv)
+def probe_object(text, header=H, name="Foo", *, abstract_safe=False, flags=FLAGS, unit=None):
+    """Compile the layout probe the way the bridge hosts it: standalone, or appended to a unit that includes the
+    header (the forward declaration ahead of its first line)."""
+    friended, source, inv = layout.probe(text, header, name, abstract_safe=abstract_safe)
+    if unit is None:
+        files, main = {header: friended, "t.cpp": source}, "t.cpp"
+    else:
+        files, main = {header: friended, "src/t.cpp": layout.host_unit(unit, source)}, "src/t.cpp"
+    return STORE.object(files, main, flags), inv
+
+
+def side(text, name="Foo", header=H, **options):
+    obj, inv = probe_object(text.encode() if isinstance(text, str) else text, header, name, **options)
+    return inv, layout.measure(obj, header, name, inv, abstract_safe=options.get("abstract_safe", False))
 
 
 def judge(case):
     data = FIXTURE["cases"][case]
-    before_inv, before = side(FIXTURE["base"], FIXTURE["base_object"])
-    after_inv, after = side(data["head"], data["head_object"])
+    before_inv, before = side(FIXTURE["base"])
+    after_inv, after = side(data["head"])
     return layout.atoms(H, "Foo", before_inv, before, after_inv, after)
 
 
 class RealCompiler(unittest.TestCase):
     def test_the_base_layout_is_measured_from_constants(self):
-        _, measured = side(FIXTURE["base"], FIXTURE["base_object"])
+        _, measured = side(FIXTURE["base"])
         self.assertEqual((measured["size"], measured["align"]), (24, 4))
         self.assertEqual({name: (m["offset"], m["width"]) for name, m in measured["members"].items()},
                          {"pub": (4, 4), "a": (8, 4), "b": (12, 2), "c": (14, 2), "m_unk0x10": (16, 8)})
         self.assertEqual(measured["members"]["m_unk0x10"]["type"], "char[8]")
+        self.assertEqual({name: (m["kind"], m["tid"]) for name, m in measured["members"].items()},
+                         {"pub": (1, "H"), "a": (1, "H"), "b": (1, "F"), "c": (1, "F"), "m_unk0x10": (8, "$$BY07D")})
 
     def test_every_case_gives_the_expected_atoms(self):
         for case, data in FIXTURE["cases"].items():
@@ -62,20 +80,71 @@ class RealCompiler(unittest.TestCase):
             layout.atoms(H, "Foo", before_inv, fake, after_inv, fake)
 
     def test_a_probe_object_of_another_class_is_held(self):
-        inv = layout.inventory(FIXTURE["base"].encode(), "Foo")
+        obj, inv = probe_object(FIXTURE["base"].encode())
         with self.assertRaises(layout.Held):
-            layout.measure(bytes.fromhex(FIXTURE["base_object"]), "include/Other.h", "Foo", inv)
+            layout.measure(obj, "include/Other.h", "Foo", inv)
+
+    def test_a_retype_of_the_same_name_or_an_equal_interval_rename_is_an_atom(self):
+        base = FIXTURE["base"]
+        for head, identity, kinds in ((base.replace("    short c;", "    unsigned short c;"), "c", (1, 2)),
+                                      (base.replace("    short c;", "    unsigned short count;"), "count", (1, 2)),
+                                      (base.replace("    int pub;", "    float pub;"), "pub", (1, 4))):
+            with self.subTest(identity=identity):
+                before_inv, before = side(base)
+                after_inv, after = side(head)
+                record = layout.atoms(H, "Foo", before_inv, before, after_inv, after)
+                self.assertEqual([(a["kind"], a["identity"]) for a in record["atoms"]], [("retype", identity)])
+                atom = record["atoms"][0]
+                self.assertEqual((atom["before"]["kind"], atom["after"]["kind"]), kinds)
+                self.assertEqual((atom["before"]["offset"], atom["before"]["width"]),
+                                 (atom["after"]["offset"], atom["after"]["width"]))
+
+    def test_a_typed_split_holds_while_the_byte_array_carve_out_stays_compatible(self):
+        base = FIXTURE["base"]
+        before_inv, before = side(base)
+        head = base.replace("    int a;", "    short a_low;\n    short a_high;")
+        after_inv, after = side(head)
+        with self.assertRaisesRegex(layout.Held, "typed member a is split"):
+            layout.atoms(H, "Foo", before_inv, before, after_inv, after)
+        self.assertTrue(judge("split")["compatible_shape"])
+
+    def test_tid_equality_never_suppresses_the_offset_and_size_remeasure(self):
+        record = judge("widen")
+        self.assertIn(["size", "Foo"], [[a["kind"], a["identity"]] for a in record["atoms"]])
+        self.assertIn(["member", "c"], [[a["kind"], a["identity"]] for a in record["atoms"]])
 
 
 class Probe(unittest.TestCase):
-    def test_the_probe_befriends_the_class_and_measures_every_member(self):
+    def test_the_probe_befriends_the_class_through_the_global_scope_and_measures_every_member(self):
         header, source, inv = layout.probe(FIXTURE["base"].encode(), H, "Foo")
-        self.assertEqual(header.count(b"friend struct __bfme_layout_"), 1)
-        self.assertEqual(header.replace(header[header.index(b" friend"):header.index(b";", header.index(b" friend")) + 1],
-                                        b""), FIXTURE["base"].encode())
+        self.assertEqual(header.count(b"friend struct ::__bfme_layout_"), 1)
+        start = header.index(b" friend")
+        self.assertEqual(header[:start] + header[header.index(b";", start) + 1:], FIXTURE["base"].encode())
+        self.assertEqual(header.count(b"\n"), FIXTURE["base"].encode().count(b"\n"))
         for name, _ in inv["members"]:
-            self.assertIn(f"offsetof(Foo, {name})".encode(), source)
-        self.assertTrue(source.startswith(b'#include "Foo.h"'))
+            self.assertIn(f"&reinterpret_cast<const volatile char&>((((Foo*)0)->{name}))".encode(), source)
+            self.assertIn(f"__bfme_tid_of(&Foo::{name})".encode(), source)
+            self.assertIn(f"__bfme_kind_of(&Foo::{name})".encode(), source)
+        first, second = source.split(b"\n")[:2]
+        self.assertRegex(first, rb"\Astruct __bfme_layout_[0-9a-f]{12};\Z")
+        self.assertEqual(second, b'#include "Foo.h"')
+        self.assertIn(b"void (*(*__bfme_keep_", source)
+        self.assertNotIn(b"const void (*(*", source)
+
+    def test_host_unit_puts_the_forward_declaration_first_and_keeps_a_byte_order_mark_at_byte_zero(self):
+        _, source, _ = layout.probe(FIXTURE["base"].encode(), H, "Foo")
+        declaration = source.split(b"\n")[0]
+        for unit in (b'// FUNCTION: x\n#include "Foo.h"\nint f();\n', b'\xef\xbb\xbf// FUNCTION: y\n#include "Foo.h"\n'):
+            hosted = layout.host_unit(unit, source)
+            bom = unit.startswith(b"\xef\xbb\xbf")
+            self.assertEqual(hosted.startswith(b"\xef\xbb\xbf"), bom)
+            self.assertEqual(hosted.count(b"\xef\xbb\xbf"), 1 if bom else 0)
+            body = hosted[3:] if bom else hosted
+            self.assertTrue(body.startswith(declaration + b"\n"))
+            self.assertLess(hosted.index(declaration), hosted.index(b'#include "Foo.h"'))
+            self.assertEqual(hosted.count(b'#include "Foo.h"'), 1)
+        with self.assertRaises(layout.Held):
+            layout.host_unit(b"int x;\n", b'#include "Foo.h"\nint y;\n')
 
     def test_methods_typedefs_and_constructors_are_not_layout_risks(self):
         for statement in ("void f(int x);", "int getA() const { return a; }", "typedef int T;", "Foo();",
@@ -86,55 +155,175 @@ class Probe(unittest.TestCase):
 
     def test_classes_it_cannot_read_are_held(self):
         for text, name in ((b"struct Foo { int a; int a; };", "Foo"), (b"struct Bar { int a; };", "Foo"),
-                           (b"struct Foo { int a; };", "Outer::Foo")):
+                           (b"struct Foo { int a; };", "Outer::Foo"), (b"template <class T> struct Foo { T a; };",
+                                                                       "Foo"),
+                           (b"union Foo { int a; float b; };", "Foo")):
             with self.assertRaises(layout.Held):
                 layout.inventory(text, name)
 
 
+SCOPED = b"""#ifndef SCOPED_H
+#define SCOPED_H
+namespace Outer {
+namespace Inner {
+class C { public: C(); int m_x; float m_y; };
+}
+class Holder {
+    struct Hidden { int m_a; short m_b; };
+public:
+    Holder();
+    Hidden m_hidden;
+};
+}
+namespace {
+struct Anon { int m_z; char m_w[3]; };
+}
+#endif
+"""
+SCOPED_UNIT = b'\xef\xbb\xbf// FUNCTION: BFME2 0x00001000 size=1 name=?f@@YAXXZ\n#include "Scoped.h"\nvoid f() {}\n'
 
-    def test_abstract_safe_real_vc71_measures_abstract_and_rejects_indirect_vbase(self):
-        # Recorded real VC7.1 13.10 COFF objects for abstract_safe=True probes:
+
+class Scopes(unittest.TestCase):
+    """Namespace-qualified, private nested and anonymous-namespace classes, measured live by VC7.1 (rc=0)."""
+
+    def test_namespaced_private_nested_and_anonymous_classes_are_measured(self):
+        expected = {"Outer::Inner::C": {"m_x": (0, 4, 1, "H"), "m_y": (4, 4, 4, "M")},
+                    "Outer::Holder::Hidden": {"m_a": (0, 4, 1, "H"), "m_b": (4, 2, 1, "F")},
+                    "Anon": {"m_z": (0, 4, 1, "H"), "m_w": (4, 3, 8, "$$BY02D")}}
+        for name, members in expected.items():
+            with self.subTest(name=name):
+                inv, measured = side(SCOPED, name, "include/Scoped.h", unit=SCOPED_UNIT)
+                self.assertEqual({k: (v["offset"], v["width"], v["kind"], v["tid"])
+                                  for k, v in measured["members"].items()}, members)
+
+    def test_every_enclosing_class_of_a_private_nested_target_is_befriended(self):
+        friended, _, _ = layout.probe(SCOPED, "include/Scoped.h", "Outer::Holder::Hidden")
+        self.assertEqual(friended.count(b"friend struct ::__bfme_layout_"), 2)
+        self.assertEqual(friended.count(b"\n"), SCOPED.count(b"\n"))
+
+    def test_the_changed_classes_are_qualified_through_their_namespaces(self):
+        import h5_evidence
+        head = SCOPED.replace(b"int m_a; short m_b;", b"int m_a; unsigned short m_b;")
+        head = head.replace(b"char m_w[3];", b"char m_w[3]; int m_v;")
+        self.assertEqual(h5_evidence.changed_classes(SCOPED, head), ["Anon", "Outer::Holder", "Outer::Holder::Hidden"])
+        self.assertEqual(witness.resolve_class(witness._mask(SCOPED.decode()), "Outer::Inner::C")[0], "class")
+
+
+class SafeOff(unittest.TestCase):
+    def measure_text(self, text, name="S"):
+        return side(text, name, "include/S.h")[1]
+
+    def test_a_member_of_a_virtual_base_fails_closed(self):
+        text = b"struct V { int v; };\nstruct S : virtual V { int s; };\n"
+        with self.assertRaisesRegex(layout.Held, "virtual inheritance"):
+            self.measure_text(text)
+        # An offset that is not a compile-time constant is caught in the object as well: a dynamic initializer in
+        # .text$yc writes it through a relocation and its storage is .bss.
+        unit = (b"struct V { int v; };\nstruct S : virtual V { int s; };\n"
+                b"struct __bfme_layout_q { static const unsigned o0, o1; };\n"
+                b"const unsigned __bfme_layout_q::o0 = " + layout.safe_off_expr("S", "s").encode() + b";\n"
+                b"const unsigned __bfme_layout_q::o1 = " + layout.safe_off_expr("S", "v").encode() + b";\n")
+        obj = STORE.object({"t.cpp": unit}, "t.cpp", FLAGS)
+        with self.assertRaisesRegex(layout.Held, "not a compile-time constant|dynamic initializer"):
+            layout._constants(obj, "__bfme_layout_q", "S")
+        stable = (b"struct S2 { int a; int s; };\nstruct __bfme_layout_r { static const unsigned o0; };\n"
+                  b"const unsigned __bfme_layout_r::o0 = " + layout.safe_off_expr("S2", "s").encode() + b";\n")
+        self.assertEqual(layout._constants(STORE.object({"t.cpp": stable}, "t.cpp", FLAGS), "__bfme_layout_r", "S2"),
+                         {"o0": 4})
+
+    def test_hex_named_members_must_sit_at_the_offset_their_name_states(self):
+        base = self.measure_text(b"struct S { int m_unk0x0; int m_unk0x4; };\n")
+        good = self.measure_text(b"struct S { int m_unk0x0; short m_unk0x4; short m_unk0x6; };\n")
+        bad = self.measure_text(b"struct S { int m_unk0x0; short m_unk0x6; short m_unk0x4; };\n")
+        self.assertEqual(layout.safe_off("include/S.h", "S", base, good, {}), [])
+        found = layout.safe_off("include/S.h", "S", base, bad, {})
+        self.assertTrue(any("not the 0x6 its name states" in item for item in found), found)
+
+    def test_table_rows_check_both_offset_and_width_and_skip_absent_names(self):
+        base = self.measure_text(b"struct S { int m_unk0x0; int m_unk0x4; };\n")
+        head = self.measure_text(b"struct S { int m_unk0x0; int m_health; };\n")
+        table = {("S", "m_health"): (4, 4), ("S", "m_never"): (8, 4)}
+        self.assertEqual(layout.safe_off("include/S.h", "S", base, head, table), [])
+        wrong_width = {("S", "m_health"): (4, 2)}
+        self.assertTrue(layout.safe_off("include/S.h", "S", base, head, wrong_width))
+        wrong_offset = {("S", "m_health"): (0, 4)}
+        self.assertTrue(layout.safe_off("include/S.h", "S", base, head, wrong_offset))
+        self.assertTrue(any("without a member-name table row" in item
+                            for item in layout.safe_off("include/S.h", "S", base, head, {})))
+
+    def test_a_union_alias_over_a_typed_offset_member_is_refused(self):
+        base = self.measure_text(b"struct S { int m_unk0x0; int m_unk0x4; };\n")
+        speed = dict(base["members"]["m_unk0x4"], tid="M", kind=4, type="float")
+        aliased = dict(base, members=dict(base["members"], m_speed=speed))
+        found = layout.safe_off("include/S.h", "S", base, aliased, {("S", "m_speed"): (4, 4)})
+        self.assertTrue(any("overlaps the typed offset member m_unk0x4" in item for item in found), found)
+        union = b"struct S { int m_unk0x0; union { int m_unk0x4; float m_speed; }; };\n"
+        before_inv = layout.inventory(b"struct S { int m_unk0x0; int m_unk0x4; };\n", "S")
+        with self.assertRaisesRegex(layout.Held, "cannot read may change layout"):
+            layout.atoms("include/S.h", "S", before_inv, base, layout.inventory(union, "S"), base)
+
+    def test_a_byte_array_padding_carve_out_is_not_a_typed_exit(self):
+        base = self.measure_text(b"struct S { int m_a; char m_unk0x4[8]; };\n")
+        head = self.measure_text(b"struct S { int m_a; int m_first; float m_second; };\n")
+        self.assertEqual(layout.safe_off("include/S.h", "S", base, head, {}), [])
+
+    def test_the_member_name_table_reader_rejects_duplicates_and_malformed_rows(self):
+        header = b"declaring_qualified_class\tderived_name\toffset\twidth\tsource_kind\tlocator\n"
+        good = header + b"NS::S\tm_health\t0x4\t4\tharvest\tx\n"
+        self.assertEqual(layout.read_table(good), {("NS::S", "m_health"): (4, 4)})
+        self.assertEqual(layout.read_table(None), {})
+        for bad in (good + b"NS::S\tm_health\t0x8\t4\tharvest\ty\n", header + b"NS::S\tm_health\t4\n",
+                    header + b"NS::S\tm_health\tzz\t4\th\tx\n", good + b"NS::S\tm_other\t0x4\t4\th\tx\n"):
+            with self.assertRaises(layout.Held):
+                layout.read_table(bad)
+
+
+class Abstract(unittest.TestCase):
+    def test_abstract_safe_measures_abstract_and_rejects_indirect_vbase(self):
         abs_hdr = b"class Base { public: virtual void draw() = 0; int b; };\nclass AbsSub : public Base { int x; };\n"
-        _, psrc, inv = layout.probe(abs_hdr, "include/AbsSub.h", "AbsSub", abstract_safe=True)
+        _, psrc, _ = layout.probe(abs_hdr, "include/AbsSub.h", "AbsSub", abstract_safe=True)
         self.assertNotIn(b"__alignof", psrc)
         self.assertIn(b"#pragma pack(push)", psrc)
-        measured = layout.measure(bytes.fromhex("4c0103002270036b360100000f000000000000002e6472656374766500000000000000002a0000008c000000000000000000000000000000000a10002e6465627567245300000000000000006c000000b6000000000000000000000000000000400010422e7264617461000000000000000000001400000022010000000000000000000000000000400030402f44454641554c544c49423a224c49424322202f44454641554c544c49423a224f4c444e414d45532220020000002c00090000000000255a3a5c746d705c76635f7265635f6e795f39396335685c6162735f6e6f726d616c2e6f626a380013100102000006000d000a00050c0d000a00050c214d6963726f736f667420285229204f7074696d697a696e6720436f6d70696c657200000c000000040000000c00000008000000040000002e66696c6500000000000000feff000067016162735f6e6f726d616c2e6370700000000040636f6d702e6964050c6000ffff0000030040666561742e303001000000ffff000003002e64726563747665000000000100000003012a00000000000000000000000000000000002e64656275672453000000000200000003016c00000000000000000000000000000000002e726461746100000000000003000000030114000000000000000fb08a5e00000000000000000000040000001000000003000000020000000000280000000c000000030000000200000000004c00000008000000030000000200000000007600000004000000030000000200000000009d00000000000000030000000200c30000003f7730405f5f62666d655f6c61796f75745f3431646164303266666462364040324942003f6f30405f5f62666d655f6c61796f75745f3431646164303266666462364040324942003f7461696c5f6f6666405f5f62666d655f6c61796f75745f3431646164303266666462364040324942003f616c69676e405f5f62666d655f6c61796f75745f3431646164303266666462364040324942003f73697a65405f5f62666d655f6c61796f75745f343164616430326666646236404032494200"), "include/AbsSub.h", "AbsSub", inv, abstract_safe=True)
+        _, measured = side(abs_hdr, "AbsSub", "include/AbsSub.h", abstract_safe=True)
         self.assertEqual((measured["size"], measured["align"]), (12, 4))
-
         pack_hdr = b"class Base { public: virtual void draw() = 0; int b; };\nclass AbsPack : public Base { char c; };\n"
-        _, _, inv_pack = layout.probe(pack_hdr, "include/AbsPack.h", "AbsPack", abstract_safe=True)
-        m_pack = layout.measure(bytes.fromhex("4c0103002370036b3c01000010000000000000002e6472656374766500000000000000002a0000008c000000000000000000000000000000000a10002e64656275672453000000000000000072000000b6000000000000000000000000000000400010422e7264617461000000000000000000001400000028010000000000000000000000000000400030402f44454641554c544c49423a224c49424322202f44454641554c544c49423a224f4c444e414d455322200200000032000900000000002b5a3a5c746d705c76635f7265635f6e795f39396335685c6162735f616d6269656e745f7061636b2e6f626a380013100102000006000d000a00050c0d000a00050c214d6963726f736f667420285229204f7074696d697a696e6720436f6d70696c657200000c000000040000000c00000008000000010000002e66696c6500000000000000feff000067026162735f616d6269656e745f7061636b2e6370700000000000000000000000000000000040636f6d702e6964050c6000ffff0000030040666561742e303001000000ffff000003002e64726563747665000000000100000003012a00000000000000000000000000000000002e64656275672453000000000200000003017200000000000000000000000000000000002e726461746100000000000003000000030114000000000000003d40546900000000000000000000040000001000000003000000020000000000280000000c000000030000000200000000004c00000008000000030000000200000000007600000004000000030000000200000000009d00000000000000030000000200c30000003f7730405f5f62666d655f6c61796f75745f3438623635623739343461394040324942003f6f30405f5f62666d655f6c61796f75745f3438623635623739343461394040324942003f7461696c5f6f6666405f5f62666d655f6c61796f75745f3438623635623739343461394040324942003f616c69676e405f5f62666d655f6c61796f75745f3438623635623739343461394040324942003f73697a65405f5f62666d655f6c61796f75745f343862363562373934346139404032494200"), "include/AbsPack.h", "AbsPack", inv_pack, abstract_safe=True)
+        _, m_pack = side(pack_hdr, "AbsPack", "include/AbsPack.h", abstract_safe=True)
         self.assertEqual((m_pack["size"], m_pack["align"]), (12, 4))
-
-        # Direct virtual base is rejected in probe()
         with self.assertRaises(layout.Held):
             layout.probe(b"struct V { double d; };\nclass DirectV : virtual V { virtual void f() = 0; };\n",
                          "include/DirectV.h", "DirectV", abstract_safe=True)
-
-        # Indirect virtual base is caught at measure() via tail_off != size
-        v_hdr = b"struct V { double d; };\nstruct M : virtual V {};\nclass AbsV : public M { public: virtual void draw() = 0; };\n"
-        _, _, inv_v = layout.probe(v_hdr, "include/AbsV.h", "AbsV", abstract_safe=True)
+        v_hdr = (b"struct V { double d; };\nstruct M : virtual V {};\n"
+                 b"class AbsV : public M { public: virtual void draw() = 0; };\n")
         with self.assertRaises(layout.Held):
-            layout.measure(bytes.fromhex("4c0103002370036b360100000e000000000000002e6472656374766500000000000000002a0000008c000000000000000000000000000000000a10002e64656275672453000000000000000074000000b6000000000000000000000000000000400010422e7264617461000000000000000000000c0000002a010000000000000000000000000000400030402f44454641554c544c49423a224c49424322202f44454641554c544c49423a224f4c444e414d455322200200000034000900000000002d5a3a5c746d705c76635f7265635f6e795f39396335685c6162735f696e6469726563745f76626173652e6f626a380013100102000006000d000a00050c0d000a00050c214d6963726f736f667420285229204f7074696d697a696e6720436f6d70696c657200001800000008000000100000002e66696c6500000000000000feff000067026162735f696e6469726563745f76626173652e637070000000000000000000000000000040636f6d702e6964050c6000ffff0000030040666561742e303001000000ffff000003002e64726563747665000000000100000003012a00000000000000000000000000000000002e64656275672453000000000200000003017400000000000000000000000000000000002e72646174610000000000000300000003010c0000000000000028d7e889000000000000000000000400000008000000030000000200000000002e000000040000000300000002000000000055000000000000000300000002007b0000003f7461696c5f6f6666405f5f62666d655f6c61796f75745f3531313431316232626637374040324942003f616c69676e405f5f62666d655f6c61796f75745f3531313431316232626637374040324942003f73697a65405f5f62666d655f6c61796f75745f353131343131623262663737404032494200"), "include/AbsV.h", "AbsV", inv_v, abstract_safe=True)
+            side(v_hdr, "AbsV", "include/AbsV.h", abstract_safe=True)
 
-    def test_abstract_safe_real_vc71_witness_evaluates_member_use(self):
+    def test_the_plain_probe_of_an_abstract_class_does_not_compile(self):
+        abs_hdr = b"class Base { public: virtual void draw() = 0; int b; };\nclass AbsSub : public Base { int x; };\n"
+        friended, source, _ = layout.probe(abs_hdr, "include/AbsSub.h", "AbsSub")
+        result = STORE.compile({"include/AbsSub.h": friended, "t.cpp": source}, "t.cpp", FLAGS)
+        self.assertIsNone(result["object"])
+        self.assertIn("C2259", result["output"])
+
+    def test_abstract_safe_witness_evaluates_member_use(self):
         import hashlib
-        import h5_witness as witness
-        head_obj = bytes.fromhex("4c0104002470036b670100000d000000000000002e6472656374766500000000000000002a000000b4000000000000000000000000000000000a10002e64656275672453000000000000000067000000de000000000000000000000000000000400010422e7465787400000000000000000000000800000045010000000000000000000000000000201010602e646562756724460000000000000000100000004d0100005d0100000000000001000000401010422f44454641554c544c49423a224c49424322202f44454641554c544c49423a224f4c444e414d45532220020000002700090000000000205a3a5c746d705c76635f7265635f6e795f39396335685c77686561642e6f626a380013100102000006000d000a00050c0d000a00050c214d6963726f736f667420285229204f7074696d697a696e6720436f6d70696c657200008b4424048b4008c300000000080000000000000001000000000000000a00000007002e66696c6500000000000000feff0000670177686561642e63707000000000000000000040636f6d702e6964050c6000ffff0000030040666561742e303001000000ffff000003002e64726563747665000000000100000003012a00000000000000000000000000000000002e64656275672453000000000200000003016700000000000000000000000000000000002e74657874000000000000000300000003010800000000000000fe8cde570000010000000000000004000000000000000300200002002e64656275672446000000000400000003011000000001000000000000000300050000001b0000003f7573655f614040594148504156416273574040405a00")
-        ctrl_obj = bytes.fromhex("4c0105002470036b9b01000012000000000000002e6472656374766500000000000000002a000000dc000000000000000000000000000000000a10002e6465627567245300000000000000006700000006010000000000000000000000000000400010422e7264617461000000000000000000000c0000006d010000000000000000000000000000400030402e7465787400000000000000000000000800000079010000000000000000000000000000201010602e6465627567244600000000000000001000000081010000910100000000000001000000401010422f44454641554c544c49423a224c49424322202f44454641554c544c49423a224f4c444e414d45532220020000002700090000000000205a3a5c746d705c76635f7265635f6e795f39396335685c776374726c2e6f626a380013100102000006000d000a00050c0d000a00050c214d6963726f736f667420285229204f7074696d697a696e6720436f6d70696c657200001400000004000000140000008b4424048b4008c300000000080000000000000001000000000000000f00000007002e66696c6500000000000000feff00006701776374726c2e63707000000000000000000040636f6d702e6964050c6000ffff0000030040666561742e303001000000ffff000003002e64726563747665000000000100000003012a00000000000000000000000000000000002e64656275672453000000000200000003016700000000000000000000000000000000002e72646174610000000000000300000003010c00000000000000b1182f54000000000000000000000400000008000000030000000200000000002000000004000000030000000200000000003d000000000000000300000002002e74657874000000000000000400000003010800000000000000fe8cde570000010000000000000059000000000000000400200002002e6465627567244600000000050000000301100000000100000000000000040005000000700000005f5f5f62666d655f775f6638333437383632316561325f7461696c005f5f5f62666d655f775f6638333437383632316561325f616c69676e005f5f5f62666d655f775f6638333437383632316561325f73697a65003f7573655f614040594148504156416273574040405a00")
-        mv_obj = bytes.fromhex("4c0105002470036b9901000012000000000000002e6472656374766500000000000000002a000000dc000000000000000000000000000000000a10002e6465627567245300000000000000006500000006010000000000000000000000000000400010422e7264617461000000000000000000000c0000006b010000000000000000000000000000400030402e7465787400000000000000000000000800000077010000000000000000000000000000201010602e646562756724460000000000000000100000007f0100008f0100000000000001000000401010422f44454641554c544c49423a224c49424322202f44454641554c544c49423a224f4c444e414d455322200200000025000900000000001e5a3a5c746d705c76635f7265635f6e795f39396335685c776d762e6f626a380013100102000006000d000a00050c0d000a00050c214d6963726f736f667420285229204f7074696d697a696e6720436f6d70696c657200001400000004000000140000008b4424048b4010c300000000080000000000000001000000000000000f00000007002e66696c6500000000000000feff00006701776d762e637070000000000000000000000040636f6d702e6964050c6000ffff0000030040666561742e303001000000ffff000003002e64726563747665000000000100000003012a00000000000000000000000000000000002e64656275672453000000000200000003016500000000000000000000000000000000002e72646174610000000000000300000003010c00000000000000b1182f54000000000000000000000400000008000000030000000200000000002000000004000000030000000200000000003d000000000000000300000002002e74657874000000000000000400000003010800000000000000a714c5d50000010000000000000059000000000000000400200002002e6465627567244600000000050000000301100000000100000000000000040005000000700000005f5f5f62666d655f775f6638333437383632316561325f7461696c005f5f5f62666d655f775f6638333437383632316561325f616c69676e005f5f5f62666d655f775f6638333437383632316561325f73697a65003f7573655f614040594148504156416273574040405a00")
-        _, syms, _ = witness._coff(head_obj)
+        header = b"class AbsW { public: virtual void f() = 0; int pad; int a; };\n"
+        unit = b'#include "AbsW.h"\nint use_a(AbsW *p) { return p->a; }\n'
+        flags = FLAGS
+        head = STORE.object({"include/AbsW.h": header, "src/t.cpp": unit}, "src/t.cpp", flags)
+        control, moved = witness.plan(header, "AbsW", "member", "a", "include/AbsW.h", abstract_safe=True)
+        ctrl = STORE.object({"include/AbsW.h": control, "src/t.cpp": unit}, "src/t.cpp", flags)
+        mv = STORE.object({"include/AbsW.h": moved, "src/t.cpp": unit}, "src/t.cpp", flags)
+        _, syms, _ = witness._coff(head)
         sym = next(s[1] for s in syms if s[1].startswith("?use_a@@") and s[3] > 0)
         atom = {"header": "include/AbsW.h", "qualified_class": "AbsW", "kind": "member", "identity": "a",
-                 "after": {"offset": 8, "width": 4}}
-        row = {"rva": 0x1000, "path": "src/t.cpp", "symbol": sym,
-                "head_object": hashlib.sha256(head_obj).hexdigest(),
-                "before": {"credited": False}, "after": {"credited": True, "proof": True, "status": "MATCH"}}
-        rec = witness.evaluate(atom, row, head_obj, ctrl_obj, mv_obj, sym)
-        self.assertEqual((rec["witness"]["size"], rec["witness"]["align"]), (20, 4))
+                "after": {"offset": 8, "width": 4}}
+        row = {"rva": 0x1000, "path": "src/t.cpp", "symbol": sym, "head_object": hashlib.sha256(head).hexdigest(),
+               "before": {"credited": False}, "after": {"credited": True, "proof": True, "status": "MATCH"}}
+        record = witness.evaluate(atom, row, head, ctrl, mv, sym)
+        self.assertEqual((record["witness"]["size"], record["witness"]["align"]), (16, 4))
 
 
-
+class Kept(unittest.TestCase):
     def test_vslot_real_vc71_proves_primary_secondary_stdcall_and_rejects_nonvirtual(self):
         base_hdr = (
             b"struct S1 { virtual void s0(); virtual void refresh(int *p); virtual int __stdcall tick(int a); };\n"

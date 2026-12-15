@@ -9,8 +9,8 @@ import tempfile
 from pathlib import Path
 
 from pool_protocol import (DIGEST, MAX_DIAGNOSTICS, MAX_FILE, MAX_FILES, MAX_OBJECT, MAX_SOURCE,
-                           ProtocolError, VERSION, check_object, decode, digest, encode, relative,
-                           safe_diagnostics, source_path, unpack_sources)
+                           ProtocolError, VERSION, check_object, decode, diagnostic_summary, digest, encode,
+                           relative, safe_diagnostics, source_path, unpack_sources)
 
 MAX_REQUEST = 92 * 1024**2
 MAX_PLAN = 8
@@ -133,13 +133,17 @@ def stage(job, source):
     return data_digests
 
 
-def one(profile, layout, job, files, entry, index):
+def one(profile, layout, job, files, entry, index, request_digest=None, pin=None):
     tu, flags = entry["tu"], entry["flags"]
     if (tu not in files or not tu.startswith("src/") or Path(tu).suffix.lower() not in {".c", ".cpp"}
             or entry["source"] != files[tu] or not isinstance(flags, list) or len(flags) > 128
             or "-c" not in flags or "-showIncludes" not in flags
             or not DIGEST.fullmatch(entry["contract"])):
         raise ProtocolError("Invalid compiler plan.")
+    summarize = "diagnostic_summary" in entry
+    if summarize and (entry["diagnostic_summary"] != 1 or type(entry["diagnostic_summary"]) is not int
+                      or request_digest is None or pin is None):
+        raise ProtocolError("Invalid diagnostic summary request.")
     mapped = list(map(layout.flag, flags))
     env = layout.environment(entry["env"])
     # The launcher receives a private job directory. It supplies the sealed tool root,
@@ -164,6 +168,11 @@ def one(profile, layout, job, files, entry, index):
         raise ProtocolError("Compiler launcher did not return a normal result.")
     text = raw.decode("utf-8", "replace")
     response = {"tu": tu, "contract": entry["contract"], "source": files[tu]}
+    if summarize:
+        # Computed over the whole log before the display text is bounded; bound to this exact request.
+        response["diagnostic_summary"] = diagnostic_summary(
+            tu, text, files, {"request": request_digest, "profile": pin, "tu": tu, "contract": entry["contract"],
+                              "source": files[tu]})
     if result.returncode:
         diagnostics = safe_diagnostics(tu, text, files)
         if not diagnostics:
@@ -215,7 +224,8 @@ def run_worker(profile_path, request_bytes):
             (job / section).mkdir(mode=0o700)
         sources = stage(job, unpack_sources(request["source"]))
         layout = Layout(roots, job)
-        results = [one(profile, layout, job, sources, entry, i) for i, entry in enumerate(plan)]
+        request_digest = digest(request_bytes)
+        results = [one(profile, layout, job, sources, entry, i, request_digest, pin) for i, entry in enumerate(plan)]
     return {"version": VERSION, "request": digest(request_bytes), "profile": pin, "results": results}
 
 

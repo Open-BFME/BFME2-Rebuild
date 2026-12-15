@@ -156,6 +156,42 @@ def safe_diagnostics(tu, output, allowed=()):
     return "\n".join(result)
 
 
+# Versioned diagnostic completeness metadata, returned only when a plan row asks for it ("diagnostic_summary": 1,
+# used by the H5 retype counterfactual). The display text above stays bounded and unchanged.
+SUMMARY_VERSION = 1
+MAX_SUMMARY_ERRORS = 8
+MAX_SUMMARY_MESSAGE = 160
+ERROR_LIKE = re.compile(r"(?:^|[\s:])(?:fatal\s+)?error\s+[A-Z]{1,2}\d{1,5}\s*:", re.I)
+
+
+def diagnostic_summary(tu, output, allowed, binding):
+    """Count and classify every compiler error line of the whole output (before any display truncation).
+
+    An error line is classified when it has an approved source path and an exact line; any other error-like line
+    (a command-line error, an unapproved path, a missing location) is unclassified. Up to MAX_SUMMARY_ERRORS
+    classified lines are kept as [path, line, code, message head]; all_error_lines_captured is true only when none
+    was dropped. binding carries the request digest, deployed profile, unit, contract and source digest."""
+    paths = {p.casefold(): p for p in (*allowed, tu)}
+    total, unclassified, classified, entries = 0, 0, 0, []
+    for raw in output.splitlines():
+        text = raw.strip()
+        if not ERROR_LIKE.search(text):
+            continue
+        total += 1
+        match = DIAGNOSTIC.fullmatch(text)
+        path = paths.get(match.group(1).replace("\\", "/").removeprefix("./").casefold()) if match else None
+        if not match or "error" not in match.group(3).lower() or not path or not 0 < int(match.group(2)) < 10**7:
+            unclassified += 1
+            continue
+        classified += 1
+        if len(entries) < MAX_SUMMARY_ERRORS:
+            message = diagnostic_message(match.group(5))
+            entries.append([path, int(match.group(2)), match.group(4).upper(), message[:MAX_SUMMARY_MESSAGE]])
+    return {"version": SUMMARY_VERSION, **binding, "total_error_count": total,
+            "all_error_lines_captured": classified == len(entries), "unclassified_count": unclassified,
+            "error_lines": entries}
+
+
 def compiler_source_problem(data):
     """Identify an intake rule and its physical line in the submitted blob."""
     text = data.decode("utf-8-sig")

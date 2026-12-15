@@ -198,8 +198,14 @@ jobs:
     needs: target
     if: needs.target.outputs.mode != 'nightly'
     name: Measure batch ${{ matrix.batch }}
+    # Manual parity measures on this one fixed runner and binds the measuring tools to the same approved label
+    # (ci/managed-check/common.py APPROVED_RUNNERS), whatever vars.BFME_PR_RUNNER selects for pull requests. While a
+    # new approved runner is being activated for pull requests, pause manual `sample`/`full` runs until a qualifying
+    # state refresh has run on it; the nightly comparison (no compiler) is unaffected.
     runs-on: boat-small/from=bfme2-compiler-v1
     timeout-minutes: 40
+    env:
+      BFME_PR_RUNNER: boat-small/from=bfme2-compiler-v1
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -262,6 +268,7 @@ jobs:
           set -euo pipefail
           test -z "${GITHUB_TOKEN:-}"
           env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C GITHUB_SHA="$TARGET" TMPDIR="$RUNNER_TEMP" \
+            BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
             python3 -B ci/managed-state/compare_main.py "$RUNNER_TEMP/state-input/state-plan.json" \
               "$BATCH" "$RUNNER_TEMP/state-shard-$BATCH.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
