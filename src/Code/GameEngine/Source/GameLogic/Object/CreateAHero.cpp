@@ -8,6 +8,10 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes, hypothesis:padding
 // FUNCTION: BFME2 0x0021917A size=18 name=?Rva0021917A@@YAHPBH0@Z evidence=?:placeholder tier=B hypothesis:K
+int Rva0021917A(const int *a, const int *b)
+{
+	return *b == *a;
+}
 
 #include <windows.h>
 #include <algorithm>
