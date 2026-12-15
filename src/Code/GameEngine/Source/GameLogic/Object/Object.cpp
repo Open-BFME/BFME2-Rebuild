@@ -2530,8 +2530,35 @@ void Object::rva002903EF()
 }
 
 // FUNCTION: BFME2 0x0029041B size=123 name=?rva0029041B@Object@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
+void Object::onSelectedByPlayer(Player *player)
+{
+	if (getTemplate()->isKindOf(KINDOF_STRUCTURE))
+		return;
+	if (m_modelConditions.testShifted(218) || m_modelConditions.testShifted(333))
+		return;
+	HordeContainInterface *horde = 0;
+	ContainModuleInterface *contain = m_contain;
+	if (contain)
+		horde = contain->getHordeContainInterface();
+	if (player == getControllingPlayer())
+		setModelConditionState((ModelConditionFlagType)170);
+	if (horde)
+		horde->rva0046C3FE(player);
+}
 
 // FUNCTION: BFME2 0x00290496 size=70 name=?rva00290496@Object@@QAEXPAVPlayer@@@Z evidence=?:placeholder tier=A
+void Object::onDeselectedByPlayer(Player *player)
+{
+	if (player == getControllingPlayer())
+		clearModelConditionState((ModelConditionFlagType)170);
+	ContainModuleInterface *contain = m_contain;
+	if (contain)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (horde)
+			horde->hordeSlot54(player);
+	}
+}
 
 // FUNCTION: BFME2 0x002904DC size=636 name=?getWorldspaceBestContactPoint@Object@@QBE_NPAVCoord3D@@PBU2@PBDHH_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
