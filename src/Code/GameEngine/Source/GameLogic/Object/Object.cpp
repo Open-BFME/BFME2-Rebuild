@@ -2311,6 +2311,10 @@ Real Object::GetRelativeAngle(const Object *other) const
 }
 
 // FUNCTION: BFME2 0x0028F8B3 size=27 name=?Rva0028F8B3SetBit@@YAXPAII@Z evidence=?:placeholder tier=A
+void Rva0028F8B3SetBit(UnsignedInt *bits, UnsignedInt index)
+{
+	bits[index >> 5] |= 1 << (index & 31);
+}
 
 // FUNCTION: BFME2 0x0028F8CE size=9 name=?rva0028F8CE@Rva0028F8CEOverrideView@@QBEPBIXZ evidence=?:placeholder tier=A
 
