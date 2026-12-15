@@ -198,6 +198,11 @@ void WW3D::Set_Texture_Filter(int texture_filter)
 // FUNCTION: BFME2 0x001172B0 size=317 name=?Prepare_Render_New_Frame@WW3D@@SA_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001173F0 size=22 name=?rva001173f0@@YAXI@Z evidence=?:placeholder tier=A
+void rva001173f0(unsigned int)
+{
+	TheDX8MeshRenderer->Flush();
+	TheFXShaderRenderer->Flush();
+}
 
 // FUNCTION: BFME2 0x00117410 size=72 name=?End_Render@WW3D@@SA_N_N@Z evidence=N:ledger tier=A
 bool WW3D::End_Render(bool flip_frame)
