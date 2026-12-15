@@ -44,6 +44,7 @@
 #include "GameLogic/LuaScriptEngine.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "Common/Energy.h"
+#include "GameLogic/ExperienceTracker.h"
 #include "GameLogic/Module/FiringTracker.h"
 #include "GameLogic/Module/ToppleUpdate.h"
 #include "Common/Radar.h"
@@ -3426,6 +3427,23 @@ Bool Object::rva002943B2(const Player *player)
 // FUNCTION: BFME2 0x002946AB size=174 name=?getObjectSelectedPortraitImage@Object@@QAEPBVImage@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00294759 size=79 name=?rva00294759@Rva00294759@@QAEXH@Z evidence=?:placeholder tier=A
+void Object::rva00294759(Int level)
+{
+	ExperienceTracker *tracker = m_experienceTracker;
+	if (tracker == NULL)
+		return;
+	Int current = tracker->m_unk0x24;
+	if (current == level)
+		return;
+
+	Int levelsGained = level - current;
+	tracker->rva0039B4EC(levelsGained, false, false);
+	if (rva0029439D() != NULL)
+	{
+		for (; levelsGained > 0; --levelsGained)
+			rva0029439D()->rva004739B4();
+	}
+}
 
 // FUNCTION: BFME2 0x002947A8 size=46 name=?rva002947A8@Rva00294759@@QAEXXZ evidence=?:placeholder tier=A
 
