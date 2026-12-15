@@ -1979,6 +1979,10 @@ void HordeContain::hordeSlot93(Int value)
 }
 
 // FUNCTION: BFME2 0x0046F7E4 size=7 name=?getDefaultTeam@Player@@QAEPAVTeam@@XZ evidence=N:ledger tier=A
+UnsignedInt HordeContain::hordeSlot94()
+{
+	return m_unk0x27C;
+}
 
 // FUNCTION: BFME2 0x0046F7EB size=13 name=?set@Rva0046F7EBDwordSlot@@QAEXH@Z evidence=?:placeholder tier=A
 void HordeContain::hordeSlot64(Int value)

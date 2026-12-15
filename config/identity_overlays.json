@@ -126845,6 +126845,206 @@
       "confidence": "strong",
       "basis": "fold-alias",
       "evidence": "Native 0x003769C2 (55B in ObjectTypes.cpp O00376988) copies trailing AsciiString pointers via __copy_ptrs 0x000B6614 and destroys the tail element via 0x0048BA39."
+    },
+    {
+      "rva": "0x002F52A7",
+      "kind": "alias",
+      "name": "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAVCoord3D@@PBV5@MPAHH@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail PE exports class Coord3D (??0Matrix4D@@QAE@ABVCoord3D@@@Z); existing primary name mixed PAVCoord3D@@ with struct back-ref PBU5@ (impossible in MSVC mangling); PBV5@ is the consistent class Coord3D mangling"
+    },
+    {
+      "rva": "0x00778DCA",
+      "kind": "alias",
+      "name": "__ehhandler$?SetDebugPath@Pathfinder@@QAEXPAVPath@@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog at 0x002EDEAB (SetDebugPath) installs handler 0x00778DCA (FuncInfo=0x00921050), shared via /OPT:ICF with 0x002EF908, 0x002F0596, 0x002F35AF, 0x002F3971"
+    },
+    {
+      "rva": "0x00778DCA",
+      "kind": "alias",
+      "name": "__ehhandler$?BuildGroundPath@Pathfinder@@QAEPAVPath@@PBVCoord3D@@PAVPathfindCell@@_NH@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog at 0x002EF908 (BuildGroundPath) installs handler 0x00778DCA (FuncInfo=0x00921050)"
+    },
+    {
+      "rva": "0x00778DCA",
+      "kind": "alias",
+      "name": "__ehhandler$?GetAircraftPath@Pathfinder@@QAEPAVPath@@PBVObject@@PBVCoord3D@@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog at 0x002F3971 (GetAircraftPath) installs handler 0x00778DCA (FuncInfo=0x00921050)"
+    },
+    {
+      "rva": "0x0018F2A0",
+      "kind": "alias",
+      "name": "?add_channel@HCompressedAnimClass@@AAEXPAVAdaptiveDeltaMotionChannelClass@@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail Load_W3D (0x0018FE90) calls 0x0018F2A0 at 0x00190116 after typed AdaptiveDelta reader 0x0018F230 and at 0x00190149 after typed TimeCoded reader 0x0018F1C0; 132 B ICF fold F0018F2A0"
+    },
+    {
+      "rva": "0x00157FF0",
+      "kind": "alias",
+      "name": "?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBUFontCharsClassCharDataStruct@@G@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "struct FontCharsClassCharDataStruct spelling matching sibling FontCharsClass rows 0x00156A60 (loadCharBitmap), 0x00158520 (Get_Char_Data), and 0x00158580 (loadCharacterData)"
+    },
+    {
+      "rva": "0x00767128",
+      "kind": "alias",
+      "name": "__ehhandler$?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBUFontCharsClassCharDataStruct@@G@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail inline SEH in Store_Thai_GDI_Glyph (0x00157FF0) installs 0x00767128; struct FontCharsClassCharDataStruct spelling matching 0x00157FF0"
+    },
+    {
+      "rva": "0x00157DD0",
+      "kind": "alias",
+      "name": "??A?$map@GPAUFontCharsClassCharDataStruct@@U?$less@G@_STL@@V?$allocator@U?$pair@$$CBGPAUFontCharsClassCharDataStruct@@@_STL@@@3@@_STL@@QAEAAPAUFontCharsClassCharDataStruct@@ABG@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "FontCharsClass::CharTree is _STL::map<unsigned short, FontCharsClassCharDataStruct*> (cf. destructor 0x00157380); 121 B body at 0x00157DD0 is identical to map<unsigned short, int>::operator[] (4-byte value type)"
+    },
+    {
+      "rva": "0x00155630",
+      "kind": "alias",
+      "name": "?Add@?$DynamicVectorClass@USentenceDataStruct@Render2DSentenceClass@@@@QAE_NABUSentenceDataStruct@Render2DSentenceClass@@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail Record_Sentence_Chunk (0x00156390+0xD2) calls 0x00155630 (84 B), which calls 0x00154AF0 (SentenceDataStruct::operator=); existing name DynamicVectorClassWide is a non-canonical placeholder class name"
+    },
+    {
+      "rva": "0x007675BB",
+      "kind": "alias",
+      "name": "__ehhandler$?get_vert_normals@MeshGeometryClass@@IAEPAVVector3@@_N@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail inline SEH at 0x0016AAE0 (get_vert_normals) installs handler 0x007675BB (FuncInfo=0x0090BF54)"
+    },
+    {
+      "rva": "0x007675BB",
+      "kind": "alias",
+      "name": "__ehhandler$?get_planes@MeshGeometryClass@@IAEPAVVector4@@_N@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail inline SEH at 0x0016AC00 (get_planes) installs handler 0x007675BB (FuncInfo=0x0090BF54)"
+    },
+    {
+      "rva": "0x007675BB",
+      "kind": "alias",
+      "name": "__ehhandler$?Scale@MeshGeometryClass@@QAEXABVVector3@@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail inline SEH at 0x0016B3F0 (Scale) installs handler 0x007675BB (FuncInfo=0x0090BF54)"
+    },
+    {
+      "rva": "0x00766329",
+      "kind": "alias",
+      "name": "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@PAVVertexMaterialClass@@IPAV2@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail inline SEH at 0x00145290 (Find_Matching_Texture_Category material overload) installs handler 0x00766329 (FuncInfo=0x0090A898), shared with 0x001450E0"
+    },
+    {
+      "rva": "0x00792E9A",
+      "kind": "alias",
+      "name": "__ehhandler$?queueDozer@AIPlayer@@MAEXXZ",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog at 0x004F288C (queueDozer) installs handler 0x00792E9A (FuncInfo=0x00945860), shared with 0x004F1653, 0x004F2FC4, 0x004F46A9"
+    },
+    {
+      "rva": "0x00792E9A",
+      "kind": "alias",
+      "name": "__ehhandler$?checkReadyTeams@AIPlayer@@MAEXXZ",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog at 0x004F2FC4 (checkReadyTeams) installs handler 0x00792E9A (FuncInfo=0x00945860)"
+    },
+    {
+      "rva": "0x00792E9A",
+      "kind": "alias",
+      "name": "__ehhandler$?queueUnits@AIPlayer@@IAEXXZ",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog at 0x004F46A9 (queueUnits) installs handler 0x00792E9A (FuncInfo=0x00945860)"
+    },
+    {
+      "rva": "0x00396C43",
+      "kind": "alias",
+      "name": "?onTriggerEntered@CastleBehavior@@QAEXPAVObject@@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail dispatcher 0x00397CEB passes identical CastleBehavior* this to 0x00396C43 (onTriggerEntered) and matched 0x00396E4A (CastleBehavior::onTriggerExited); body sets OBJECT_STATUS_INSIDE_CASTLE and inserts into m_8C"
+    },
+    {
+      "rva": "0x003979FB",
+      "kind": "alias",
+      "name": "?setModelConditionStateOnCastle@CastleBehavior@@QAEXABVModelConditionFlags@@0@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "matched CastleBehavior::update (0x0039AA0E) calls 0x003979FB at 0x0039AB08 and 0x0039AB77 with (clearFlags, setFlags); existing row name rva003979FB is a placeholder"
+    },
+    {
+      "rva": "0x00780EC0",
+      "kind": "alias",
+      "name": "__ehhandler$?setModelConditionStateOnCastle@CastleBehavior@@QAEXABVModelConditionFlags@@0@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog of 0x003979FB (CastleBehavior::setModelConditionStateOnCastle) installs handler 0x00780EC0 (FuncInfo=0x0092BBF4)"
+    },
+    {
+      "rva": "0x00397FEB",
+      "kind": "alias",
+      "name": "?buildOnFoundation@CastleBehavior@@SAPAVObject@@W4ObjectID@@0PBVThingTemplate@@_N@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "matched CastleBehavior::buildOnFoundationIndex (0x003980BF) calls 0x00397FEB at 0x00398105 and 0x00398146 and 0x0039815B calls it at 0x00398235; existing row name rva00397FEB is a placeholder"
+    },
+    {
+      "rva": "0x00780F0D",
+      "kind": "alias",
+      "name": "__ehhandler$?buildOnFoundation@CastleBehavior@@SAPAVObject@@W4ObjectID@@0PBVThingTemplate@@_N@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "retail EH_prolog of 0x00397FEB (CastleBehavior::buildOnFoundation) installs handler 0x00780F0D (FuncInfo=0x0092BC68)"
+    },
+    {
+      "rva": "0x001DBBC8",
+      "kind": "alias",
+      "name": "?unlock@GameWindowTransitionsHandler@@QAEXXZ",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "body releases GameWindowTransitionsHandler lock count under critical section; existing names Transition and Rva001DBAA4 are placeholders/guesses (from step4b 50512d18a)"
+    },
+    {
+      "rva": "0x0016FBF0",
+      "kind": "alias",
+      "name": "?Add_Texture@MaterialInfoClass@@QAEHABVTextureAsset@@@Z",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "unified TextureAsset spelling matching DynamicVectorClass<TextureAsset>::Add at 0x0016F8F0 (from step4b 738283cfd)"
+    },
+    {
+      "rva": "0x00129D30",
+      "kind": "alias",
+      "name": "?Get_Texture_Name@TextureAsset@@QBE?AVStringClass@@XZ",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "strong",
+      "evidence": "callers in part_emt.cpp and matinfo.cpp reference TextureAsset::Get_Texture_Name while owning TU statistics.cpp currently emits competing TextureBaseClass::Get_Texture_Name (remains MISNAMED); replaces BFME2ParticleTextureHandle (from harvest/p0 5c9489c30)"
+    },
+    {
+      "rva": "0x001A0D10",
+      "kind": "alias",
+      "name": "?Get_Texture@ParticleEmitterClass@@QBE?AVTextureAsset@@XZ",
+      "source": "maintainer-unlock-20261214",
+      "confidence": "proven",
+      "evidence": "unified TextureAsset spelling replacing BFME2ParticleTextureHandle (from harvest/p0 5c9489c30)"
     }
   ],
   "refused": [

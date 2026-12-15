@@ -34,6 +34,10 @@
 // FUNCTION: BFME2 0x000E13A7 size=19 name=?vslot139@Rva000E3B41@@UAEX_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000E13BA size=16 name=?Rva000E13BAMin@@YAABHABH0@Z evidence=?:placeholder tier=B hypothesis:cohesion
+const Int &Rva000E13BAMin(const Int &a, const Int &b)
+{
+	return b < a ? b : a;
+}
 
 // FUNCTION: BFME2 0x000E13D2 size=190 name=?Add_Box@MinMaxAABoxClass@@QAEXABVAABoxClass@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
