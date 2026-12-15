@@ -12,6 +12,7 @@ KINDS = {
     "nightly-crash": ("Nightly game run crashed or stopped early", "The rebuilt game did not reach the end of the nightly run."),
     "nightly-differs": ("Nightly game state differs from the original", "The rebuilt game's state differs from the original over compared frames."),
     "nightly-control": ("Nightly comparison missed a deliberate change", "The perturbed control run was not caught."),
+    "nightly-census": ("Nightly census did not measure", "The nightly link census, emission-forcer audit or one-definition census of a verified package produced no checked result."),
     "worklist-failed": ("Worklists could not be generated", "Regenerating worklist/*.tsv failed or was non-deterministic."),
 }
 LABEL = "alarm"

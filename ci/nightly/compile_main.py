@@ -18,7 +18,19 @@ Writes OUT_DIR/judge.jsonl (one judge result per file: functions, matches, rows,
 compiled objects with their compile receipts) and OUT_DIR/shard.json. All come from public source only.
 Each judge.jsonl row keeps the address and verdict of a function and, where the judge gave them, its percent and
 proof fields; shard.json names the checker. The state parity check (ci/state/parity.py) reads both.
+
+Each judge.jsonl line also records what the measured file was compiled from: `blob` (its Git blob id at the pinned
+commit, all read with one batched `ls-tree -rz`), `header_deps_sha256` (SHA-256 of the sorted [path, checksum] pairs
+of the headers the compiler read, each path relative to the batch folder, or sealed/<name> for a header of the
+sealed toolchain, the same normalization as ci/managed-state/state_evidence.py) and `compile_profile` (SHA-256 of the
+portable flags and environment the file was compiled with). A field the run could not measure is null, never
+guessed. link_census.py digests these rows into the measured roster of emission-forcers.json.
+
+Roster: the nightly compiles every src/**/*.c and *.cpp, whatever the case of the extension, so it measures one
+file more than the state branch: uppercase TARGA.CPP is nightly-only (3,242 nightly files against 3,241 state
+units; the state snapshot takes lowercase extensions only). Nothing here reconciles the two rosters.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -189,6 +201,51 @@ def judge_row(row):
     return keep
 
 
+def canonical_sha256(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def blob_ids(checkout, sha):
+    """{path: blob id} of every file under src/ at `sha`, from one `ls-tree -rz`."""
+    raw = checkout.run("ls-tree", "-rz", sha, "--", "src").stdout
+    out = {}
+    for entry in raw.rstrip(b"\0").split(b"\0"):
+        if entry:
+            meta, path = entry.split(b"\t", 1)
+            _, kind, oid = meta.split()
+            if kind == b"blob":
+                out[path.decode("utf-8")] = oid.decode("ascii")
+    return out
+
+
+def header_dependencies(receipt, job):
+    """SHA-256 of the headers a compile receipt says the compiler read, as sorted [path, checksum] pairs with each
+    path relative to the batch folder `job` (sealed/<name> outside it); None without a readable receipt."""
+    try:
+        headers = json.loads(Path(receipt).read_text()).get("headers")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(headers, dict) or not all(isinstance(v, str) for v in headers.values()):
+        return None
+    job = Path(job)
+    pairs = []
+    for path, checksum in headers.items():
+        p = Path(path)
+        try:
+            rel = p.relative_to(job).as_posix()
+        except ValueError:
+            rel = "sealed/" + p.name
+        pairs.append([rel, checksum])
+    return canonical_sha256(sorted(pairs))
+
+
+def compile_profile(command):
+    """SHA-256 of the portable flags and environment of one compile command; None when the command lacks them."""
+    if not isinstance(command.get("flags"), list) or not isinstance(command.get("env"), dict):
+        return None
+    return canonical_sha256({"flags": command["flags"], "env": command["env"]})
+
+
 def prepare():
     """Everything a shard does before it first calls the sealed compiler: imports, the projection hook, the checkout
     and baseline checks. Returns the modules and values the compile loop uses."""
@@ -253,6 +310,8 @@ def compile_files(files, out, label):
         judge.BARE = git.path
         shared = share_config(p["measure"], judge, work / "config-once", p["config"])
         commands = native_commands(git, judge, sha, files, tools)
+        blobs = blob_ids(checkout, sha)
+        profiles = {c["tu"]: compile_profile(c) for c in commands}
         for begin in range(0, len(commands), BATCH):
             batch = commands[begin:begin + BATCH]
             names = [c["tu"] for c in batch]
@@ -267,6 +326,7 @@ def compile_files(files, out, label):
             for tu in names:
                 res = dict(results[tu], tu=tu)
                 obj = job / "obj" / (tu.replace("/", "_") + ".obj")
+                deps = header_dependencies(obj.with_suffix(".obj.compile.json"), job) if obj.is_file() else None
                 if obj.is_file():
                     counts["compiled"] += 1
                     for suffix in (".obj", ".obj.compile.json"):
@@ -277,6 +337,7 @@ def compile_files(files, out, label):
                     counts["fully_matching"] += 1
                 keep = {k: res.get(k) for k in ("tu", "functions", "function_match", "object_verified", "gates", "error")}
                 keep["rows"] = [judge_row(r) for r in res.get("rows", [])]
+                keep.update(blob=blobs.get(tu), header_deps_sha256=deps, compile_profile=profiles.get(tu))
                 log.write(json.dumps(keep, sort_keys=True) + "\n")
             shutil.rmtree(job, ignore_errors=True)
             batch_seconds.append(round(monotonic() - t0, 1))

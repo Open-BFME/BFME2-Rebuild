@@ -1045,7 +1045,7 @@ class HybridLink(unittest.TestCase):
         self.assertEqual((upload["if"], upload["with"]["name"]),
                          ("always()", "nightly-hybrid-link-0-a${{ github.run_attempt }}"))
         self.assertTrue(upload["with"]["path"].endswith("/hybrid-link/record/hybrid-link.json"))
-        self.assertEqual(job["steps"][-2]["if"], "always()")
+        self.assertEqual(job["steps"][-2]["if"], "always() && steps.verify.outcome == 'success'")
         publish = jobs["publish"]
         self.assertEqual(publish["needs"], ["compile", "hybrid-link"])
         self.assertIn("always()", publish["if"])
@@ -1825,6 +1825,1214 @@ class LinkCensusCommand(unittest.TestCase):
                            env={**os.environ, "NIGHTLY_BUILD_TOOLS": str(tools_dir)},
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+
+
+# ----------------------------------------------------------------------------------------------- PR-5: COFF audit
+TEXT_COMDAT, TEXT, DATA, RDATA = 0x60501020, 0x60500020, 0xC0300040, 0x40300040
+XDATA, CRT, DEBUG_F, DRECTVE = 0x40301040, 0x40300040, 0x42101040, 0x00100A00
+DIR32, DIR32NB, REL32 = 6, 7, 0x14
+
+
+class Obj:
+    """A COFF object written byte for byte the way cl.exe lays one out: header, section table, raw data and
+    relocations, symbol table (each section's own symbol with its auxiliary record first) and string table."""
+
+    def __init__(self):
+        self.sections, self.symbols = [], []
+
+    def section(self, name, chars, data=b"", relocs=(), sel=0, assoc=0, size=None, ovfl=False):
+        self.sections.append({"name": name, "chars": chars | (0x01000000 if ovfl else 0), "data": data,
+                              "relocs": list(relocs), "sel": sel, "assoc": assoc,
+                              "size": len(data) if size is None else size, "ovfl": ovfl})
+        return len(self.sections)
+
+    def sym(self, name, sec, value=0, typ=0, cls=2, weak_default=None):
+        self.symbols.append({"name": name, "sec": sec, "value": value, "type": typ, "cls": cls,
+                             "weak": weak_default})
+
+    def func(self, name, sel=2, relocs=(), cls=2, body=b"\x90" * 8, chars=TEXT_COMDAT):
+        sec = self.section(".text", chars, body, relocs, sel)
+        self.sym(name, sec, 0, 0x20, cls)
+        return sec
+
+    def undef(self, name, func=True):
+        self.sym(name, 0, 0, 0x20 if func else 0, 2)
+
+    def build(self):
+        import struct
+        strtab = bytearray(4)
+
+        def short(name):
+            raw = name.encode("latin-1")
+            if len(raw) <= 8:
+                return raw.ljust(8, b"\0")
+            off = len(strtab)
+            strtab.extend(raw + b"\0")
+            return b"\0\0\0\0" + struct.pack("<I", off)
+
+        entries, index = [], {}
+        for i, s in enumerate(self.sections, 1):
+            index[("sec", i)] = len(entries)
+            entries.append(("section", i, s))
+            entries.append(None)
+        for sym in self.symbols:
+            index.setdefault(sym["name"], len(entries))
+            entries.append(("symbol", None, sym))
+            if sym["weak"] or sym["cls"] == 105:
+                entries.append(None)
+
+        def target(t):
+            if isinstance(t, tuple):
+                return index[t]
+            if t in index:
+                return index[t]
+            return index[("sec", next(i for i, s in enumerate(self.sections, 1) if s["name"] == t))]
+
+        header_size = 20 + 40 * len(self.sections)
+        body = bytearray()
+        layout = []
+        for s in self.sections:
+            raw_ptr = header_size + len(body) if s["data"] else 0
+            body.extend(s["data"])
+            rel_ptr = header_size + len(body) if s["relocs"] else 0
+            relocs = [(len(s["relocs"]) + 1, 0, 0)] if s["ovfl"] else []
+            relocs += [(va, target(t), typ) for va, t, typ in s["relocs"]]
+            for va, sym, typ in relocs:
+                body.extend(struct.pack("<IIH", va, sym, typ))
+            layout.append((raw_ptr, rel_ptr, 0xFFFF if s["ovfl"] else len(s["relocs"])))
+        symptr = header_size + len(body)
+        table = bytearray()
+        for e in entries:
+            if e is None:
+                continue
+            kind, i, s = e
+            if kind == "section":
+                table.extend(short(s["name"]) + struct.pack("<IhHBB", 0, i, 0, 3, 1))
+                table.extend(struct.pack("<IHHIHB", s["size"], len(s["relocs"]) & 0xFFFF, 0, 0, s["assoc"], s["sel"])
+                             .ljust(18, b"\0"))
+            else:
+                naux = 1 if s["weak"] or s["cls"] == 105 else 0
+                table.extend(short(s["name"]) + struct.pack("<IhHBB", s["value"], s["sec"], s["type"], s["cls"], naux))
+                if naux:
+                    table.extend(struct.pack("<II", index[s["weak"]], 3).ljust(18, b"\0"))
+        struct.pack_into("<I", strtab, 0, len(strtab))
+        out = bytearray(struct.pack("<HHIIIHH", 0x14C, len(self.sections), 0, symptr, len(table) // 18, 0, 0))
+        for s, (raw_ptr, rel_ptr, nrel) in zip(self.sections, layout):
+            name = s["name"].encode()
+            if len(name) > 8:
+                off = len(strtab)
+                strtab.extend(name + b"\0")
+                struct.pack_into("<I", strtab, 0, len(strtab))
+                name = ("/%d" % off).encode()
+            out.extend(name.ljust(8, b"\0") + struct.pack("<IIIIIIHHI", 0, 0, s["size"], raw_ptr, rel_ptr, 0, nrel, 0,
+                                                          s["chars"]))
+        return bytes(out + body + table + strtab)
+
+
+def o00137510():
+    """src/unk/O00137510.cpp as VC++ 7.1 compiled it (MATCH 3/3, object verified): one non-COMDAT .data holding
+    three external member-function pointers at 0, 4 and 8 (the section's own symbol also sits at 0), each a DIR32
+    to an inline DX8Caps accessor emitted as a selection-2 COMDAT with an associative .debug$F."""
+    o = Obj()
+    o.section(".drectve", DRECTVE, b'   /DEFAULTLIB:"stlport_vc7_static.lib" /DEFAULTLIB:"uuid.lib" '
+                                   b'/DEFAULTLIB:"MSVCRT" /DEFAULTLIB:"OLDNAMES" ')
+    o.section(".debug$S", 0x42100040, b"\0" * 152)
+    targets = ("?Support_ModAlphaAddClr@DX8Caps@@QBE_NXZ", "?Is_Fog_Allowed@DX8Caps@@QBE_NXZ",
+               "?Get_Vendor@DX8Caps@@QBEIXZ")
+    data = o.section(".data", DATA, b"\0" * 12, [(0, targets[0], DIR32), (4, targets[1], DIR32), (8, targets[2], DIR32)])
+    for t in targets:
+        sec = o.func(t, sel=2, body=b"\x8b\x41\x00\xc3\x90\x90\x90")
+        o.section(".debug$F", DEBUG_F, b"\0" * 16, [(0, ("sec", sec), DIR32NB)], sel=5, assoc=sec)
+    o.sym("?DX8CapsGetVendor@@3P8DX8Caps@@BEIXZQ1@", data, 8)
+    o.sym("?DX8CapsIsFogAllowed@@3P8DX8Caps@@BE_NXZQ1@", data, 4)
+    o.sym("?DX8CapsSupportModAlphaAddClr@@3P8DX8Caps@@BE_NXZQ1@", data, 0)
+    return o
+
+
+def caller(name, calls, label="caller", static=False, sel=None):
+    """An object whose function `label` calls each of `calls` (REL32); non-COMDAT unless sel is given."""
+    o = Obj()
+    relocs = [(1 + 5 * k, n, REL32) for k, n in enumerate(calls)]
+    if sel is None:
+        o.func(label, sel=0, relocs=relocs, cls=3 if static else 2, chars=TEXT)
+    else:
+        o.func(label, sel=sel, relocs=relocs, cls=3 if static else 2)
+    for n in calls:
+        o.undef(n)
+    return o
+
+
+def forcer(name="?Pmf@@3P8X@@AEXXZQ1@", target="?f@X@@QAEXXZ", define=True, sel=2, static=False):
+    """One object holding the member-function pointer `name` (4 bytes of .data) to `target`, which it defines as
+    an inline (selection 2) COMDAT, or only refers to."""
+    o = Obj()
+    data = o.section(".data", DATA, b"\0" * 4, [(0, target, DIR32)])
+    if define:
+        o.func(target, sel=sel)
+    else:
+        o.undef(target)
+    o.sym(name, data, 0, 0, 3 if static else 2)
+    return o
+
+
+COMPLETE = {"complete": True, "roots": set(), "incoming": set(), "digest": "c" * 64, "reason": None}
+
+
+class CoffAudit(unittest.TestCase):
+    def audit(self, objects, sources=None, library=(), retail=(), projection=None, profiles=None):
+        import coff_audit
+        built = [(name, o.build() if isinstance(o, Obj) else o, (profiles or {}).get(name, "p" * 64))
+                 for name, o in objects.items()]
+        return coff_audit.audit(built, sources or {}, library, retail, projection)
+
+    def by_symbol(self, res):
+        return {s: r for r in res["candidates"] for s in r["symbols"]}
+
+    def test_live_o00137510_three_forcers_share_one_data_section(self):
+        res = self.audit({"src_unk_O00137510.cpp.obj": o00137510()})
+        rows = res["candidates"]
+        self.assertEqual([(r["section"], r["offset"], r["size"], r["shape"], r["linkage"]) for r in rows],
+                         [(".data", 0, 4, "pointer", "external"), (".data", 4, 4, "pointer", "external"),
+                          (".data", 8, 4, "pointer", "external")])
+        self.assertEqual([r["symbols"] for r in rows], [["?DX8CapsSupportModAlphaAddClr@@3P8DX8Caps@@BE_NXZQ1@"],
+                                                       ["?DX8CapsIsFogAllowed@@3P8DX8Caps@@BE_NXZQ1@"],
+                                                       ["?DX8CapsGetVendor@@3P8DX8Caps@@BEIXZQ1@"]])
+        for r in rows:          # each accessor is reached only through its forcer: all three hold
+            self.assertEqual((r["rebuilt_verdict"], r["classification"]), ("LOAD_BEARING_HOLD", "LOAD_BEARING_HOLD"))
+            self.assertEqual([t["reachable"] for t in r["targets"]], [False])
+        self.assertEqual(res["counts"], {"REDUNDANT_CANDIDATE": 0, "LOAD_BEARING_HOLD": 3, "DEAD_NOOP": 0})
+        self.assertEqual((res["directive_forcers"], res["notes"], res["inventory"]), ([], [], "rebuilt-objects-only"))
+
+    def test_live_objects_when_supplied(self):
+        """BFME_NIGHTLY_LIVE_OBJECTS: a folder of VC++ 7.1 objects (src_unk_O00137510.cpp.obj among them) compiled
+        from this tree. A skip here proves nothing; the synthetic transcription above always runs."""
+        folder = os.environ.get("BFME_NIGHTLY_LIVE_OBJECTS")
+        if not folder:
+            self.skipTest("no live VC++ 7.1 objects supplied (BFME_NIGHTLY_LIVE_OBJECTS)")
+        objs = {p.name: p.read_bytes() for p in sorted(Path(folder).glob("*.obj"))}
+        res = self.audit(objs)
+        live = [r for r in res["candidates"] if r["object"] == "src_unk_O00137510.cpp.obj"]
+        self.assertEqual([(r["offset"], r["classification"]) for r in live],
+                         [(0, "LOAD_BEARING_HOLD"), (4, "LOAD_BEARING_HOLD"), (8, "LOAD_BEARING_HOLD")])
+        for r in res["candidates"]:              # every candidate is a named source-level pointer, never metadata
+            self.assertFalse(any(s.startswith(("??_", "__real@", "$SG")) for s in r["symbols"]), r)
+
+    def test_l8_nonconst_member_pointer_to_selectany_inline_is_held(self):
+        res = self.audit({"src_l8.cpp.obj": forcer()}, projection=COMPLETE)
+        (row,) = res["candidates"]
+        self.assertEqual((row["rebuilt_verdict"], row["classification"]), ("LOAD_BEARING_HOLD", "LOAD_BEARING_HOLD"))
+        self.assertIn("?f@X@@QAEXXZ is reached only through the forcers", row["reasons"])
+        self.assertEqual(res["inventory"], "bound")
+
+    def test_redundant_only_with_a_complete_projection_and_unreferenced_storage(self):
+        objs = {"src_g.cpp.obj": forcer(define=False), "src_x.cpp.obj": caller("x", ["?f@X@@QAEXXZ"]),
+                "src_f.cpp.obj": Obj()}
+        objs["src_f.cpp.obj"].func("?f@X@@QAEXXZ", sel=2)
+        # rebuilt objects alone: the target stays reachable, but the retained base is unknown -> held
+        (row,) = self.audit(objs)["candidates"]
+        self.assertEqual((row["rebuilt_verdict"], row["classification"]), ("REDUNDANT_CANDIDATE", "LOAD_BEARING_HOLD"))
+        self.assertTrue(any(r.startswith("retained reference-base storage unknown") for r in row["reasons"]))
+        # bound projection that does not reference the storage -> redundant
+        (row,) = self.audit(objs, projection=COMPLETE)["candidates"]
+        self.assertEqual((row["classification"], row["reasons"]), ("REDUNDANT_CANDIDATE", []))
+        # retained-reference-only storage use -> held, though the target is reachable
+        uses = dict(COMPLETE, incoming={"?Pmf@@3P8X@@AEXXZQ1@"})
+        (row,) = self.audit(objs, projection=uses)["candidates"]
+        self.assertEqual((row["rebuilt_verdict"], row["classification"]), ("REDUNDANT_CANDIDATE", "LOAD_BEARING_HOLD"))
+        self.assertIn("the storage is referenced by a retained reference-base object", row["reasons"])
+
+    def test_profile_partitioned_copies_are_never_reachable(self):
+        objs = {"src_g.cpp.obj": forcer(), "src_x.cpp.obj": caller("x", ["?f@X@@QAEXXZ"])}
+        objs["src_x.cpp.obj"].func("?f@X@@QAEXXZ", sel=2)
+        same = self.audit(objs, projection=COMPLETE)
+        self.assertEqual(same["candidates"][0]["classification"], "REDUNDANT_CANDIDATE")
+        other = self.audit(objs, projection=COMPLETE, profiles={"src_x.cpp.obj": "q" * 64})
+        row = other["candidates"][0]
+        self.assertEqual(row["classification"], "LOAD_BEARING_HOLD")
+        self.assertIn("?f@X@@QAEXXZ has copies compiled under different or unmeasured profiles", row["reasons"])
+
+    def test_dead_static_cycle_does_not_keep_the_target(self):
+        cyc = Obj()
+        cyc.func("_s1", sel=1, cls=3, relocs=[(1, "_s2", REL32), (6, "?f@X@@QAEXXZ", REL32)])
+        cyc.func("_s2", sel=1, cls=3, relocs=[(1, "_s1", REL32)])
+        cyc.undef("?f@X@@QAEXXZ")
+        objs = {"src_g.cpp.obj": forcer(), "src_c.cpp.obj": cyc}
+        (row,) = self.audit(objs, projection=COMPLETE)["candidates"]
+        self.assertEqual(row["classification"], "LOAD_BEARING_HOLD")     # the cycle has incoming references only
+        cyc.func("_root", sel=1, relocs=[(1, "_s1", REL32)])               # a no-duplicates external reaches it
+        (row,) = self.audit(objs, projection=COMPLETE)["candidates"]
+        self.assertEqual(row["classification"], "REDUNDANT_CANDIDATE")
+
+    def test_alias_reach_and_alias_storage_use(self):
+        alias = Obj()
+        alias.func("_user", sel=0, chars=TEXT, relocs=[(1, "_alias", REL32)])
+        alias.undef("?f@X@@QAEXXZ")
+        alias.sym("_alias", 0, 0, 0x20, 105, weak_default="?f@X@@QAEXXZ")
+        objs = {"src_g.cpp.obj": forcer(), "src_a.cpp.obj": alias}
+        (row,) = self.audit(objs, projection=COMPLETE)["candidates"]
+        self.assertEqual(row["classification"], "REDUNDANT_CANDIDATE")    # reached through the weak default
+        # a weak external whose default is the forcer itself references its storage: no candidate
+        ref = Obj()
+        ref.undef("?Pmf@@3P8X@@AEXXZQ1@", func=False)
+        ref.sym("_pmfalias", 0, 0, 0, 105, weak_default="?Pmf@@3P8X@@AEXXZQ1@")
+        self.assertEqual(self.audit({"src_g.cpp.obj": forcer(), "src_r.cpp.obj": ref})["candidates"], [])
+        # an /alternatename naming the forcer as the default does too
+        alt = Obj()
+        alt.section(".drectve", DRECTVE, b"/alternatename:_other=?Pmf@@3P8X@@AEXXZQ1@ ")
+        self.assertEqual(self.audit({"src_g.cpp.obj": forcer(), "src_t.cpp.obj": alt})["candidates"], [])
+
+    def test_dual_forcers_are_removed_together(self):
+        two = {"src_g1.cpp.obj": forcer("?P1@@3P8X@@AEXXZQ1@"), "src_g2.cpp.obj": forcer("?P2@@3P8X@@AEXXZQ1@")}
+        rows = self.audit(two, projection=COMPLETE)["candidates"]
+        # removed one at a time, each would look redundant (the other still refers to f); together f is gone
+        self.assertEqual([r["classification"] for r in rows], ["LOAD_BEARING_HOLD", "LOAD_BEARING_HOLD"])
+
+    def test_associative_xdata_is_neither_root_nor_reference(self):
+        o = forcer()
+        sec = next(i for i, s in enumerate(o.sections, 1) if s["name"] == ".text")
+        o.section(".xdata$x", XDATA, b"\0" * 16, [(0, ("sec", sec), DIR32), (4, "___CxxFrameHandler", DIR32)],
+                  sel=5, assoc=sec)
+        o.undef("___CxxFrameHandler")
+        (row,) = self.audit({"src_g.cpp.obj": o}, projection=COMPLETE)["candidates"]
+        self.assertEqual(row["classification"], "LOAD_BEARING_HOLD")
+
+    def test_dead_noop_static_const_member_pointer(self):
+        src = ("#include \"X.h\"\n"
+               "static void (X::*const DeadEntry)() = &X::f;\n"
+               "void (X::*LiveEntry)() = &X::f;\n")
+        o = forcer("?LiveEntry@@3P8X@@AEXXZQ1@")                    # the compiler kept LiveEntry, dropped DeadEntry
+        res = self.audit({"src_d.cpp.obj": o}, sources={"src_d.cpp.obj": src})
+        self.assertEqual(res["dead_noop"], [{"object": "src_d.cpp.obj", "line": 2, "name": "DeadEntry",
+                                             "classification": "DEAD_NOOP"}])
+        self.assertEqual(res["counts"]["DEAD_NOOP"], 1)
+        self.assertEqual(res["lexical_forcers"], 2)
+        # a kept internal forcer (VC++ 7.1 keeps `static ... *const` with an initializer as _Name) is not dead
+        kept = forcer("_DeadEntry", static=True)
+        res = self.audit({"src_d.cpp.obj": kept}, sources={"src_d.cpp.obj": src})
+        self.assertEqual(res["dead_noop"], [])
+        self.assertEqual(res["candidates"][0]["linkage"], "static")
+
+    def test_unbuilt_fieldparse_is_never_flagged(self):
+        src = ("static const FieldParse dataFieldParse[] = {\n  { \"Speed\", INI::parseReal, NULL, 0x10 },\n"
+               "  { 0, 0, 0, 0 }\n};\n"
+               "void X::build() { void (X::*local)() = &X::f; (this->*local)(); }\n")
+        res = self.audit({"src_fp.cpp.obj": Obj()}, sources={"src_fp.cpp.obj": src, "src_unbuilt.cpp.obj": src})
+        self.assertEqual((res["candidates"], res["dead_noop"], res["lexical_forcers"]), ([], [], 0))
+        # a built table: strings and code in one span is not a forcer
+        o = Obj()
+        o.section(".rdata", RDATA, b"\0" * 32, [(0, "$SG1", DIR32), (4, "?parseReal@INI@@SAXPAV1@PAXPBX1@Z", DIR32)])
+        sg = o.section(".rdata", RDATA, b"Speed\0\0\0")
+        o.sym("$SG1", sg, 0, 0, 3)
+        o.sym("_dataFieldParse", 1, 0, 0, 3)
+        o.undef("?parseReal@INI@@SAXPAV1@PAXPBX1@Z")
+        self.assertEqual(self.audit({"src_fp.cpp.obj": o})["candidates"], [])
+
+    def test_section_symbols_are_filtered_before_partitioning(self):
+        o = Obj()
+        data = o.section(".data", DATA, b"\0" * 8 + b"\x08\0\0\0" + b"\0" * 4,
+                         [(0, "?f@X@@QAEXXZ", DIR32)])
+        o.sym("?Pmf@@3P8X@@AEXXZQ1@", data, 0)
+        o.sym("_state", data, 8, 0, 3)
+        # a root refers to `.data`+8 through the section's own symbol (value 0): that is _state, never Pmf
+        o.func("_use", sel=0, chars=TEXT, body=b"\xa1\x08\0\0\0\xc3\x90\x90", relocs=[(1, ("sec", data), DIR32)])
+        o.func("?f@X@@QAEXXZ", sel=2)
+        import coff_audit
+        built = o.build()
+        unit = coff_audit.Unit(0, coff_audit.Coff(built), "o", None)
+        names = [unit.coff.symbols[i]["name"] for i in unit.symbols_at((0, data, 0))]
+        self.assertEqual(names, ["?Pmf@@3P8X@@AEXXZQ1@"])
+        self.assertEqual(unit.span(data, 8), (0, data, 8))
+        rows = self.audit({"src_s.cpp.obj": built})["candidates"]
+        self.assertEqual([r["symbols"] for r in rows], [["?Pmf@@3P8X@@AEXXZQ1@"]])
+        self.assertEqual((rows[0]["offset"], rows[0]["size"]), (0, 4))    # trailing alignment zeros tolerated
+
+    def test_relocation_overflow_and_directives(self):
+        import coff_audit
+        o = Obj()
+        relocs = [(4 * k, "?f@X@@QAEXXZ", DIR32) for k in range(3)]
+        o.section(".data", DATA, b"\0" * 12, relocs, ovfl=True)
+        o.undef("?f@X@@QAEXXZ")
+        o.section(".drectve", DRECTVE, b'-include:_kept /DEFAULTLIB:"LIBC" /export:_exp /weird:1 ')
+        c = coff_audit.Coff(o.build())
+        self.assertEqual(len(c.sections[1]["relocs"]), 3)
+        self.assertEqual([d[0] for d in c.directives()], ["include", "defaultlib", "export", "weird"])
+
+    def test_directive_roots_hand_forcers_and_template_statics(self):
+        g = forcer()
+        hand = Obj()
+        hand.section(".drectve", DRECTVE, b"/include:?f@X@@QAEXXZ ")
+        res = self.audit({"src_g.cpp.obj": g, "src_h.cpp.obj": hand}, projection=COMPLETE)
+        self.assertEqual(res["candidates"][0]["classification"], "REDUNDANT_CANDIDATE")    # a directive root
+        self.assertEqual(res["directive_forcers"], [{"object": "src_h.cpp.obj", "directive": "/include:?f@X@@QAEXXZ"}])
+        tmpl = Obj()
+        tmpl.section(".drectve", DRECTVE, b"/include:?s@?$T@H@@2HA ")
+        sec = tmpl.section(".data", DATA | 0x1000, b"\0" * 4, sel=2)
+        tmpl.sym("?s@?$T@H@@2HA", sec, 0)
+        tmpl.section(".CRT$XCU", CRT | 0x1000, b"\0" * 4, [(0, "_init", DIR32)], sel=5, assoc=sec)
+        tmpl.func("_init", sel=1, cls=3)
+        self.assertEqual(self.audit({"src_t.cpp.obj": tmpl})["directive_forcers"], [])
+        odd = Obj()
+        odd.section(".drectve", DRECTVE, b"/section:.foo,RW ")
+        res = self.audit({"src_g.cpp.obj": forcer(), "src_o.cpp.obj": odd, "src_x.cpp.obj": caller("x", ["?f@X@@QAEXXZ"])},
+                         projection=COMPLETE)
+        self.assertEqual(res["notes"], ["src_o.cpp.obj: unsupported linker directive /section:.foo,RW"])
+        self.assertEqual(res["candidates"][0]["classification"], "LOAD_BEARING_HOLD")
+
+    def test_library_names_never_count_as_references(self):
+        lib = {"?Pmf@@3P8X@@AEXXZQ1@", "?f@X@@QAEXXZ"}
+        res = self.audit({"src_g.cpp.obj": forcer()}, library=lib, projection=COMPLETE)
+        self.assertEqual(len(res["candidates"]), 1)                      # still a candidate: no incoming reference
+        self.assertEqual(res["candidates"][0]["classification"], "LOAD_BEARING_HOLD")
+
+    def test_retail_roots_and_incoming_references_exclude_candidates(self):
+        self.assertEqual(self.audit({"src_g.cpp.obj": forcer()}, retail={"?Pmf@@3P8X@@AEXXZQ1@"})["candidates"], [])
+        user = Obj()
+        user.func("_read", sel=0, chars=TEXT, relocs=[(1, "?Pmf@@3P8X@@AEXXZQ1@", DIR32)])
+        user.undef("?Pmf@@3P8X@@AEXXZQ1@", func=False)
+        self.assertEqual(self.audit({"src_g.cpp.obj": forcer(), "src_u.cpp.obj": user})["candidates"], [])
+
+    def test_zero_false_positives_on_ordinary_objects(self):
+        o = Obj()
+        vt = o.section(".rdata", RDATA | 0x1000, b"\0" * 8, [(0, "?f@X@@UAEXXZ", DIR32), (4, "?g@X@@UAEXXZ", DIR32)], sel=2)
+        o.sym("??_7X@@6B@", vt, 0)
+        o.func("?f@X@@UAEXXZ", sel=2)
+        o.func("?g@X@@UAEXXZ", sel=2)
+        crt = o.section(".CRT$XCU", CRT, b"\0" * 4, [(0, "_$E1", DIR32)])
+        o.func("_$E1", sel=1, cls=3)
+        o.sym("_$S1", crt, 0, 0, 3)
+        lit = o.section(".rdata", RDATA | 0x1000, b"\0\0\x80\x3f", sel=2)
+        o.sym("__real@3f800000", lit, 0)
+        table = o.section(".data", DATA, b"\0" * 20 + b"\x05\0\0\0" + b"\x07\0\0\0",
+                          [(0, "?f@X@@UAEXXZ", DIR32)])
+        o.sym("_mixed", table, 0, 0, 3)                     # 24 bytes: a code address and, past 16 bytes, an int
+        o.sym("_count", table, 24, 0, 2)                    # a plain counter: no relocation at all
+        self.assertEqual(self.audit({"src_o.cpp.obj": o})["candidates"], [])
+
+    def test_retail_exports_of_the_pinned_baseline(self):
+        import coff_audit
+        import link_census
+        sha, names = link_census.read_baseline(REPO / "baseline/game.dat")
+        self.assertEqual(sha, link_census.BASELINE_SHA256)
+        self.assertGreater(len(names), 1000)
+        self.assertEqual(names, sorted(set(names)))
+        common = (REPO / "ci/managed-check/common.py")
+        if common.is_file():
+            self.assertIn(f'"baseline_sha256": "{link_census.BASELINE_SHA256}"', common.read_text())
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "game.dat").write_bytes(b"MZ" + b"\0" * 64)
+            with self.assertRaises(ValueError):
+                link_census.read_baseline(Path(d, "game.dat"))
+        self.assertTrue(callable(coff_audit.pe_exports))
+
+
+# ---------------------------------------------------------------------------------- PR-5: forcer file and roster
+def forcer_shards(root, sha=SHA, objects=None):
+    """One compile shard with two judged files, real COFF objects and the PR-5 roster fields."""
+    d = Path(root) / "nightly-shard-0-a1"
+    (d / "obj").mkdir(parents=True)
+    objects = objects or {"src/g.cpp": forcer(), "src/x.cpp": caller("x", ["?f@X@@QAEXXZ"])}
+    lines = []
+    for tu, o in sorted(objects.items()):
+        name = tu.replace("/", "_") + ".obj"
+        data = o.build()
+        (d / "obj" / name).write_bytes(data)
+        (d / "obj" / (name + ".compile.json")).write_text(json.dumps({"object_sha256": hashlib.sha256(data).hexdigest()}))
+        lines.append(json.dumps({"tu": tu, "rows": [], "blob": hashlib.sha1(tu.encode()).hexdigest(),
+                                 "header_deps_sha256": "d" * 64, "compile_profile": "e" * 64}))
+    (d / "judge.jsonl").write_text("".join(line + "\n" for line in lines))
+    (d / "shard.json").write_text(json.dumps({"sha": sha, "shard": 0, "shards": 1, "files": len(lines),
+                                              "compiled": len(lines), "compile_errors": 0}))
+    return d
+
+
+def forcer_doc(root, run_id="77", attempt="2", sources=None):
+    import link_census
+    d = Path(root)
+    objs = link_census.object_set(d)
+    source = link_census.source_map(d)
+    baseline = (link_census.BASELINE_SHA256, ["?Exported@@3HA"])
+    return link_census.forcer_document(objs, d, source, SHA, [], baseline, None, run_id, attempt,
+                                       sources=sources if sources is not None else {})
+
+
+class ForcerFile(unittest.TestCase):
+    def test_document_binds_roster_objects_and_inputs(self):
+        import link_census
+        with tempfile.TemporaryDirectory() as d:
+            forcer_shards(d)
+            doc = link_census.check_forcers(forcer_doc(d))
+        self.assertEqual(doc["schema"], "bfme2-emission-forcers/1")
+        self.assertEqual([r[0] for r in doc["measured_roster"]], ["src/g.cpp", "src/x.cpp"])
+        self.assertEqual(doc["measured_roster"][0][2:], ["d" * 64, "e" * 64])
+        self.assertEqual((doc["run_id"], doc["run_attempt"], doc["nightly_status"]), ("77", "2", None))
+        inputs = doc["comparable_inputs"]
+        self.assertEqual(sorted(inputs), ["baseline_sha256", "census_policy_version", "compile_profile",
+                                          "include_tree", "retail_data_roots_digest",
+                                          "retained_ref_projection_digest", "src_tree"])
+        self.assertEqual(doc["comparable_input_digest"], link_census.canonical(inputs))
+        self.assertNotEqual(doc["comparable_input_digest"], doc["object_set_sha256"])
+        self.assertNotEqual(doc["comparable_input_digest"], doc["measured_roster_digest"])
+        self.assertEqual(doc["inventory"], "rebuilt-objects-only")
+        self.assertEqual(doc["candidates"][0]["rebuilt_verdict"], "REDUNDANT_CANDIDATE")
+        self.assertEqual(doc["candidates"][0]["classification"], "LOAD_BEARING_HOLD")   # fail-safe hold
+        self.assertEqual(doc["candidates"][0]["tu"], "src/g.cpp")
+        # the run fields stay outside the content digest; anything else changes it
+        self.assertEqual(link_census.forcer_content(dict(doc, run_attempt="3", nightly_status="pass")),
+                         doc["content_sha256"])
+        for bad in (dict(doc, counts=dict(doc["counts"], LOAD_BEARING_HOLD=0)),
+                    dict(doc, measured_roster=doc["measured_roster"][:1]), dict(doc, schema="x"),
+                    dict(doc, comparable_inputs=dict(inputs, baseline_sha256="0" * 64))):
+            with self.assertRaises(ValueError):
+                link_census.check_forcers(bad)
+
+    def test_an_unmeasured_profile_leaves_the_compile_profile_unbound(self):
+        import link_census
+        with tempfile.TemporaryDirectory() as d:
+            shard = forcer_shards(d)
+            rows = [json.loads(l) for l in (shard / "judge.jsonl").read_text().splitlines()]
+            rows[0]["compile_profile"] = None
+            (shard / "judge.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            doc = forcer_doc(d)
+        self.assertIsNone(doc["comparable_inputs"]["compile_profile"])
+        self.assertEqual(link_census.measured_roster({"a": {"blob": "zz"}}), [["a", None, None, None]])
+
+    def test_command_writes_the_file_and_names_it_without_touching_the_sidecar(self):
+        import link_census
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            forcer_shards(d)
+            Path(d, "names.txt").write_text("_lib\n")
+            Path(d, "game.dat").write_bytes(b"not the retail image")
+            base = ["link_census.py", str(Path(d) / "nightly-shard-0-a1"), "--names", str(Path(d, "names.txt")),
+                    "--out", str(Path(d, "link.json")), "--revision", SHA, "--sidecar", str(Path(d, "s.jsonl"))]
+            env = dict(os.environ, NIGHTLY_SHA=SHA, GITHUB_RUN_ID="77", GITHUB_RUN_ATTEMPT="2")
+            with mock.patch.object(sys, "argv", base + ["--forcers-out", str(Path(d, "f.json"))]), \
+                    mock.patch.dict(os.environ, env, clear=True):
+                with self.assertRaises(SystemExit):           # --forcers-out needs --baseline
+                    link_census.main()
+            with mock.patch.object(sys, "argv", base + ["--baseline", str(Path(d, "game.dat")),
+                                                        "--forcers-out", str(Path(d, "f.json"))]), \
+                    mock.patch.dict(os.environ, env, clear=True):
+                with self.assertRaises(SystemExit) as stop:    # a different image is refused outright
+                    link_census.main()
+            self.assertIn("expected the pinned retail image", str(stop.exception))
+            with mock.patch.object(sys, "argv", base + ["--baseline", str(REPO / "baseline/game.dat"),
+                                                        "--forcers-out", str(Path(d, "f.json"))]), \
+                    mock.patch.object(link_census, "revision_sources", lambda rev, paths: {}), \
+                    mock.patch.dict(os.environ, env, clear=True):
+                link_census.main()
+            out = json.loads(Path(d, "link.json").read_text())
+            data = Path(d, "f.json").read_bytes()
+            doc = link_census.check_forcers(json.loads(data))
+            side = link_census.read_sidecar(Path(d, "s.jsonl"))
+        self.assertEqual(out["emission_forcers"]["file_sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual((doc["run_id"], doc["run_attempt"]), ("77", "2"))
+        self.assertEqual(out["sidecar"]["schema"], "bfme2-link-sidecar/1")
+        self.assertEqual(side["header"]["schema"], "bfme2-link-sidecar/1")
+        self.assertEqual(out["sidecar"]["object_set_sha256"], doc["object_set_sha256"])
+        self.assertEqual(link_census.STATUSES, ("missing", "multiply_defined", "ambiguous", "strong", "comdat",
+                                                "common", "library", "alias", "weak_default"))
+        self.assertEqual(link_census.SIDECAR_SCHEMA, "bfme2-link-sidecar/1")
+
+
+class CompileEvidence(unittest.TestCase):
+    def test_blob_ids_come_from_one_batched_ls_tree(self):
+        import compile_main
+        import types
+        calls = []
+        listing = (b"100644 blob " + b"1" * 40 + b"\tsrc/a.cpp\0" + b"100644 blob " + b"2" * 40 + b"\tsrc/Code/TARGA.CPP\0"
+                   + b"040000 tree " + b"3" * 40 + b"\tsrc/unk\0")
+
+        def run(*args):
+            calls.append(args)
+            return types.SimpleNamespace(stdout=listing)
+        ids = compile_main.blob_ids(types.SimpleNamespace(run=run), SHA)
+        self.assertEqual(ids, {"src/a.cpp": "1" * 40, "src/Code/TARGA.CPP": "2" * 40})
+        self.assertEqual(calls, [("ls-tree", "-rz", SHA, "--", "src")])
+
+    def test_header_dependencies_match_the_state_normalization(self):
+        import compile_main
+        with tempfile.TemporaryDirectory() as d:
+            job = Path(d) / "batch-0"
+            (job / "obj").mkdir(parents=True)
+            receipt = job / "obj" / "a.obj.compile.json"
+            receipt.write_text(json.dumps({"headers": {str(job / "include/A.h"): "x", "/opt/sdk/windows.h": "y"}}))
+            got = compile_main.header_dependencies(receipt, job)
+            other = Path(d) / "batch-8"
+            (other / "obj").mkdir(parents=True)
+            moved = other / "obj" / "a.obj.compile.json"
+            moved.write_text(json.dumps({"headers": {str(other / "include/A.h"): "x", "/x/windows.h": "y"}}))
+            self.assertEqual(compile_main.header_dependencies(moved, other), got)   # folder-independent
+            self.assertEqual(got, compile_main.canonical_sha256([["include/A.h", "x"], ["sealed/windows.h", "y"]]))
+            self.assertIsNone(compile_main.header_dependencies(job / "missing.json", job))
+
+    def test_profile_and_the_compile_loop_record_every_field(self):
+        import compile_main
+        self.assertIsNone(compile_main.compile_profile({"tu": "a"}))
+        a = compile_main.compile_profile({"flags": ["-O1"], "env": {}})
+        self.assertEqual(a, compile_main.compile_profile({"flags": ["-O1"], "env": {}, "tu": "b", "source": "s"}))
+        self.assertNotEqual(a, compile_main.compile_profile({"flags": ["-O2"], "env": {}}))
+        text = (NIGHTLY / "compile_main.py").read_text()
+        self.assertIn("keep.update(blob=blobs.get(tu), header_deps_sha256=deps, compile_profile=profiles.get(tu))",
+                      text)
+        self.assertLess(text.index("deps = header_dependencies("), text.index("shutil.rmtree(job"))
+        self.assertIn("3,242 nightly files against 3,241 state", text)
+
+
+# --------------------------------------------------------------------------------- PR-5: result, branch, alarms
+def bound_result(d, forcers=True, odr=True, link=True, run="77", attempt="2"):
+    """Run result.py's main over a compile run's publish inputs; returns (nightly.json, alarms, out folder)."""
+    import link_census
+    from unittest import mock
+    root = Path(d)
+    shards = root / "shards"
+    write_shard(shards, 0, 1, ["a.cpp"])
+    fd = root / "census"
+    forcer_shards(fd)
+    doc = forcer_doc(fd, run, attempt)
+    data = (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+    (root / "f.json").write_bytes(data)
+    lj = {"objects": 1, "needed": 3, "missing": 1, "provided": 2, "duplicates": 0, "revision": SHA,
+          "emission_forcers": link_census.forcer_binding(doc, data)}
+    if link:
+        (root / "link.json").write_text(json.dumps(lj))
+    census = {"schema": "bfme2-odr-census/1", "revision": SHA, "files": 10, "definitions": 20,
+              "collisions": [{"name": "ErrorCode", "kind": "enum", "definitions": 2, "files": []}]}
+    (root / "odr.json").write_text(json.dumps(census))
+    argv = ["result.py", str(shards), str(root / "none"), str(root / "out"), "--compile-job", "success",
+            "--game-job", "skipped", "--game-live", "external", "--shards-expected", "1",
+            "--link", str(root / "link.json")]
+    if forcers:
+        argv += ["--forcers", str(root / "f.json")]
+    if odr:
+        argv += ["--odr", str(root / "odr.json")]
+    env = dict(os.environ, GITHUB_SHA=SHA, GITHUB_RUN_ID=run, GITHUB_RUN_ATTEMPT=attempt)
+    env.pop("NIGHTLY_SHA", None)
+    env.pop("NIGHTLY_RUN_ATTEMPT", None)
+    env.pop("NIGHTLY_RUN_ID", None)
+    with mock.patch.object(sys, "argv", argv), mock.patch.dict(os.environ, env, clear=True), \
+            mock.patch("builtins.print"):
+        result.main()
+    out = root / "out"
+    return json.loads((out / "nightly.json").read_text()), json.loads((out / "alarms.json").read_text()), out
+
+
+class CensusResult(unittest.TestCase):
+    def test_bound_files_are_published_with_the_night(self):
+        with tempfile.TemporaryDirectory() as d:
+            n, alarms_, out = bound_result(d)
+            data = (out / "emission-forcers.json").read_bytes()
+            ef = n["link_census"]["emission_forcers"]
+            self.assertEqual(ef["file_sha256"], hashlib.sha256(data).hexdigest())
+            self.assertEqual((ef["nightly_status"], json.loads(data)["nightly_status"]), (n["result"], n["result"]))
+            self.assertEqual(n["odr_census"]["names"], ["ErrorCode"])
+            self.assertEqual(n["odr_census"]["file_sha256"],
+                             hashlib.sha256((out / "odr-census.json").read_bytes()).hexdigest())
+            self.assertEqual(alarms_["nightly-census"]["failed"], False)
+            summary = (out / "summary.md").read_text()
+            self.assertIn("| Emission forcers | 0 redundant candidates, 1 held", summary)
+            self.assertIn("| One-definition census | 1 names defined differently", summary)
+
+    def test_seal_pass_with_a_failed_census_raises_the_census_alarm(self):
+        for kwargs, why in (({"link": False}, "the link census did not measure"),
+                            ({"forcers": False}, "expected the emission-forcer audit link_census.py wrote"),
+                            ({"odr": False}, "expected this commit's ODR census")):
+            with tempfile.TemporaryDirectory() as d:
+                n, alarms_, out = bound_result(d, **kwargs)
+                self.assertTrue(alarms_["nightly-census"]["failed"], kwargs)
+                self.assertIn(why, alarms_["nightly-census"]["detail"])
+                if "forcers" in kwargs or "link" in kwargs:
+                    self.assertFalse((out / "emission-forcers.json").exists())
+                    self.assertNotIn("emission_forcers", n.get("link_census") or {})
+        self.assertIn("nightly-census", alarms.KINDS)
+        sys.path.insert(0, str(REPO / "ci/alarms"))
+        import alarm
+        self.assertIn("nightly-census", alarm.KINDS)
+
+    def test_another_attempts_forcer_file_is_never_published(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.dict(os.environ, {}, clear=False):
+                n, alarms_, out = bound_result(d, attempt="2")
+            # the same file presented by attempt 3 of the run: refused, never carried by commit alone
+            bad = result.read_forcers(Path(d, "f.json"), dict(n["link_census"]["emission_forcers"], run_attempt="3",
+                                                              file_sha256=hashlib.sha256(Path(d, "f.json").read_bytes()).hexdigest()))
+            self.assertIsNone(bad[0])
+
+    def test_fold_in_carries_forcers_only_for_the_same_run_and_attempt(self):
+        with tempfile.TemporaryDirectory() as d:
+            n, _, _ = bound_result(d, run="77", attempt="2")
+        previous = dict(n, run_id="77")
+        link = result.carried_link(previous, SHA, "77", "2")
+        self.assertEqual(link["emission_forcers"]["file_sha256"], n["link_census"]["emission_forcers"]["file_sha256"])
+        for run_id, attempt in (("77", "3"), ("78", "2"), (None, None)):
+            link = result.carried_link(previous, SHA, run_id, attempt)
+            self.assertNotIn("emission_forcers", link, (run_id, attempt))
+            self.assertEqual(link["provided"], 2)                          # the linking figure itself stays
+        self.assertIsNone(result.carried_link(previous, "b" * 40, "77", "2"))
+        self.assertEqual(result.carried_odr(previous, SHA, "77"), n["odr_census"])
+        self.assertIsNone(result.carried_odr(previous, SHA, "78"))
+
+    def test_alarm_file_missing_raises_the_build_alarm(self):
+        with tempfile.TemporaryDirectory() as d:
+            got = alarms.read(Path(d, "missing.json"))
+            self.assertTrue(got["nightly-build"]["failed"])
+            Path(d, "bad.json").write_text("[1]")
+            self.assertTrue(alarms.read(Path(d, "bad.json"))["nightly-build"]["failed"])
+
+
+def nightly_branch(d, files):
+    """A bare remote whose nightly branch holds `files` ({path: bytes})."""
+    remote = Path(d) / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    env = dict(os.environ, GIT_INDEX_FILE=str(Path(d) / "seed-index"), GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e")
+    for path, data in files.items():
+        blob = subprocess.run(["git", "--git-dir", str(remote), "hash-object", "-w", "--stdin"], input=data,
+                              capture_output=True, check=True).stdout.decode().strip()
+        subprocess.run(["git", "--git-dir", str(remote), "update-index", "--add", "--cacheinfo",
+                        f"100644,{blob},{path}"], env=env, check=True)
+    tree = subprocess.run(["git", "--git-dir", str(remote), "write-tree"], env=env, capture_output=True,
+                          check=True).stdout.decode().strip()
+    commit = subprocess.run(["git", "--git-dir", str(remote), "commit-tree", tree], input=b"seed\n", env=env,
+                            capture_output=True, check=True).stdout.decode().strip()
+    subprocess.run(["git", "--git-dir", str(remote), "update-ref", "refs/heads/nightly", commit], check=True)
+    return remote
+
+
+def branch_file(remote, path):
+    r = subprocess.run(["git", "--git-dir", str(remote), "cat-file", "blob", f"nightly:{path}"], capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+class BoundPublish(unittest.TestCase):
+    def publish(self, remote, res):
+        env = dict(os.environ, NIGHTLY_PUSH_TOKEN="t", GITHUB_REPOSITORY="o/r", NIGHTLY_PUSH_URL=str(remote))
+        return subprocess.run([sys.executable, "-B", str(NIGHTLY / "publish_branch.py"), str(res)], env=env,
+                              capture_output=True, text=True)
+
+    def test_same_run_fold_in_keeps_the_file_and_anything_else_removes_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            n, _, out = bound_result(d)
+            remote = nightly_branch(d, {"latest.json": b"{}", "emission-forcers.json": b"stale prior day\n",
+                                        "odr-census.json": b"stale\n"})
+            r = self.publish(remote, out)                                  # the compile run: its own files
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(branch_file(remote, "emission-forcers.json"), (out / "emission-forcers.json").read_bytes())
+            kept = branch_file(remote, "emission-forcers.json")
+            # the fold-in of that very run and attempt: nightly.json carries the binding, no file -> kept
+            fold = Path(d) / "fold"
+            fold.mkdir()
+            folded = dict(n, result="pass")
+            (fold / "nightly.json").write_text(json.dumps(folded))
+            (fold / "summary.md").write_text("s\n")
+            self.assertEqual(self.publish(remote, fold).returncode, 0)
+            self.assertEqual(branch_file(remote, "emission-forcers.json"), kept)
+            self.assertIsNotNone(branch_file(remote, "odr-census.json"))
+            # a fold-in of another attempt (binding dropped by result.py) or a failed night: removed
+            for record in (dict(folded, link_census={k: v for k, v in n["link_census"].items()
+                                                     if k != "emission_forcers"}, odr_census=None),
+                           dict(folded, link_census=None, odr_census=None)):
+                remote2 = nightly_branch(Path(d) / str(len(record)), {"emission-forcers.json": kept,
+                                                                     "odr-census.json": b"x"})
+                (fold / "nightly.json").write_text(json.dumps(record))
+                self.assertEqual(self.publish(remote2, fold).returncode, 0)
+                self.assertIsNone(branch_file(remote2, "emission-forcers.json"))
+                self.assertIsNone(branch_file(remote2, "odr-census.json"))
+            # a forcer file in RESULT_DIR that nightly.json does not name is refused
+            (fold / "nightly.json").write_text(json.dumps(folded))
+            (fold / "emission-forcers.json").write_bytes(b"forged\n")
+            self.assertNotEqual(self.publish(remote, fold).returncode, 0)
+
+    def test_a_retry_settles_the_bound_files_on_the_new_tip(self):
+        import publish_branch
+        with tempfile.TemporaryDirectory() as d:
+            n, _, out = bound_result(d)
+            remote = nightly_branch(d, {"emission-forcers.json": b"stale\n"})
+            idx = dict(os.environ, GIT_INDEX_FILE=str(Path(d) / "idx"))
+            tip = subprocess.run(["git", "--git-dir", str(remote), "rev-parse", "nightly"], capture_output=True,
+                                 text=True, check=True).stdout.strip()
+            subprocess.run(["git", "--git-dir", str(remote), "read-tree", tip], env=idx, check=True)
+            files = {"latest.json": b"{}"}
+            stale = dict(n, link_census=None, odr_census=None)
+            self.assertEqual(publish_branch.settle_bound(remote, tip, files, stale, idx), [])
+            listed = subprocess.run(["git", "--git-dir", str(remote), "ls-files"], env=idx, capture_output=True,
+                                    text=True, check=True).stdout.split()
+            self.assertNotIn("emission-forcers.json", listed)
+
+
+class ProgressExport(unittest.TestCase):
+    def test_only_the_named_forcer_file_reaches_the_card_inputs(self):
+        sys.path.insert(0, str(REPO / "ci/progress"))
+        sys.path.insert(0, str(REPO / "ci/state"))
+        import branch
+        import store
+        with tempfile.TemporaryDirectory() as d:
+            n, _, out = bound_result(d)
+            good = (out / "emission-forcers.json").read_bytes()
+            latest = json.dumps(n).encode()
+            for case, (files, expect) in enumerate((({"latest.json": latest, "emission-forcers.json": good}, True),
+                                  ({"latest.json": latest, "emission-forcers.json": good + b" "}, False),
+                                  ({"latest.json": json.dumps(dict(n, link_census=None)).encode(),
+                                    "emission-forcers.json": good}, False))):
+                where = Path(d) / f"case{case}"
+                where.mkdir()
+                remote = nightly_branch(where, files)
+                git = store.Git(remote, str(remote), "")
+                tip = git.value("rev-parse", "nightly")
+                target = where / "in"
+                target.mkdir()
+                branch.export_nightly(git, tip, target)
+                self.assertEqual((target / "emission-forcers.json").is_file(), expect, files.keys())
+                self.assertTrue((target / "nightly.json").is_file())
+
+
+# ------------------------------------------------------------------------------------ PR-5: ODR census
+class OdrCensus(unittest.TestCase):
+    TREE = {
+        "include/A.h": "#pragma once\nenum Code { ONE, TWO };\nclass Clean { int a; };\n"
+                       "template <class T, typename U> class Box { T t; };\nnamespace ns { struct In { int x; }; }\n",
+        "include/Draft/A2.h": "class Clean { int a; };  // an identical copy is no collision\n"
+                              "namespace ns { struct In { float x; }; }\n",
+        "src/a.cpp": "#include \"A.h\"\nenum Code { ONE };\nnamespace { struct Local { int q; }; }\n"
+                     "void f() { struct Local { char c; }; class Clean { double d; }; }\n"
+                     "class Fwd;\n#if 0\nclass Box { };\n#endif\ntypedef struct { int a; } Tag;\n",
+        "src/b.cpp": "namespace { struct Local { long q; }; }\ntypedef struct { short a; } Tag;\n"
+                     "class Outer { class Inner { int a; }; };\n",
+        "src/c.cpp": "class Outer { class Inner { int b; }; };\nstruct X : public Clean { void g(enum Code c); };\n",
+        "src/Code/Tools/tool.cpp": "class Clean { char z; };\n",
+        "src/zlib-1.1.4/z.c": "struct Clean { int z; };\n",
+    }
+
+    def census(self, tree):
+        import odr_census
+        return odr_census.census({p: t for p, t in tree.items() if odr_census.in_scope(p)})
+
+    def test_only_real_collisions_and_no_noise(self):
+        names = {c["name"]: c for c in self.census(self.TREE)["collisions"]}
+        self.assertEqual(sorted(names), ["Code", "Outer", "Outer::Inner", "Tag", "ns::In"])
+        self.assertEqual([f[0] for f in names["Code"]["files"]], ["include/A.h", "src/a.cpp"])
+
+    def test_diff_fails_only_on_new_or_grown_collisions(self):
+        import odr_census
+        base = dict(self.census(self.TREE), revision="b" * 40)
+        same = dict(self.census(self.TREE), revision="c" * 40)
+        d = odr_census.diff(base, same)
+        self.assertEqual((d["new"], d["grown"], d["resolved"], len(d["unchanged"])), ([], [], [], 5))
+        grown = dict(self.TREE, **{"src/d.cpp": "enum Code { THREE };\n"})
+        d = odr_census.diff(base, dict(self.census(grown), revision="c" * 40))
+        self.assertEqual([c["name"] for c in d["grown"]], ["Code"])
+        added = dict(self.TREE, **{"src/e.cpp": "class Clean { int different; };\n"})
+        d = odr_census.diff(base, dict(self.census(added), revision="c" * 40))
+        self.assertEqual([c["name"] for c in d["new"]], ["Clean"])
+        fixed = {k: v for k, v in self.TREE.items() if k != "src/c.cpp"}
+        d = odr_census.diff(base, dict(self.census(fixed), revision="c" * 40))
+        self.assertEqual((d["new"], d["resolved"]), ([], ["Outer", "Outer::Inner"]))
+
+    def test_diff_command_between_two_commits(self):
+        import odr_census
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e", GIT_COMMITTER_NAME="t",
+                       GIT_COMMITTER_EMAIL="t@e")
+            subprocess.run(["git", "init", "-q", d], check=True)
+            shas = []
+            for tree in (self.TREE, dict(self.TREE, **{"src/e.cpp": "class Clean { int different; };\n"})):
+                for path, text in tree.items():
+                    Path(d, path).parent.mkdir(parents=True, exist_ok=True)
+                    Path(d, path).write_text(text)
+                subprocess.run(["git", "-C", d, "add", "-A"], check=True)
+                subprocess.run(["git", "-C", d, "commit", "-qm", "x"], env=env, check=True)
+                shas.append(subprocess.run(["git", "-C", d, "rev-parse", "HEAD"], capture_output=True, text=True,
+                                           check=True).stdout.strip())
+            cwd = os.getcwd()
+            os.chdir(d)
+            try:
+                from unittest import mock
+                with mock.patch("builtins.print"):
+                    self.assertEqual(odr_census.main(["diff", shas[0], shas[0]]), 0)
+                    self.assertEqual(odr_census.main(["diff", shas[0], shas[1], "--out", "diff.json"]), 1)
+                    self.assertEqual(odr_census.main(["tree", shas[1], "--out", "tree.json"]), 0)
+                self.assertEqual([c["name"] for c in json.loads(Path("diff.json").read_text())["new"]], ["Clean"])
+                self.assertEqual(json.loads(Path("tree.json").read_text())["revision"], shas[1])
+            finally:
+                os.chdir(cwd)
+
+    def test_the_three_live_collisions_on_head(self):
+        import odr_census
+        r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--verify", "HEAD"], capture_output=True, text=True)
+        if r.returncode:
+            self.skipTest("no Git checkout beside the package")
+        cwd = os.getcwd()
+        os.chdir(REPO)
+        try:
+            res = odr_census.measure("HEAD")
+        finally:
+            os.chdir(cwd)
+        names = {c["name"]: sorted({f[0] for f in c["files"]}) for c in res["collisions"]}
+        expected = {
+            "ErrorCode": ["include/Common/Errors.h", "src/Code/GameEngine/Source/Common/INI/inihelp.cpp",
+                          "src/Code/GameEngine/Source/GameClient/InGameUI.cpp",
+                          "src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp"],
+            "Rva005EE816": ["include/Draft/Rva005D9CD5.h", "include/GameLogic/AISpellBookPower.h"],
+            "W3DRadarResetSurface": ["include/GameClient/W3DRadar.h", "include/WW3D2/W3DRadarResetSurface.h"],
+        }
+        # PR-2a..c unify these; each unification removes its row here, and zero new collisions may appear.
+        self.assertLessEqual(set(names), set(expected))
+        for sym, files in names.items():
+            self.assertEqual(files, expected[sym])
+        self.assertGreater(res["definitions"], 5000)
+
+
+# ----------------------------------------------------------------------------- PR-5: seals and the workflows
+SEALED_RUNTIME = ("odr_census.py", "coff_audit.py", "publish_branch.py", "tests/test_nightly.py",
+                  "../../tools/local_check/setup_toolchain.py", "../../tools/local_check/verify_toolchain.py")
+
+
+def manifest(path):
+    rows = {}
+    for line in Path(path).read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        rows[name] = digest
+    return rows
+
+
+class Seals(unittest.TestCase):
+    def test_manifests_list_every_runtime_file_with_its_digest(self):
+        rows = manifest(NIGHTLY / "files.sha256")
+        for name in SEALED_RUNTIME:
+            self.assertIn(name, rows)
+        for name, digest in rows.items():
+            self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
+            self.assertEqual(hashlib.sha256((NIGHTLY / name).read_bytes()).hexdigest(), digest, name)
+        for bundle, names in ((REPO / "ci/alarms/bundle.sha256", ("alarm.py",)),
+                              (REPO / "ci/progress/bundle.sha256", ("branch.py",))):
+            rows = manifest(bundle)
+            for name in names:
+                self.assertEqual(hashlib.sha256((bundle.parent / name).read_bytes()).hexdigest(), rows[name])
+            self.assertNotIn(b"\r", bundle.read_bytes())
+
+    def test_reachable_imports_are_sealed_and_stdlib(self):
+        import ast
+        rows = manifest(NIGHTLY / "files.sha256")
+        local = {Path(n).stem: n for n in rows if n.endswith(".py") and "/" not in n}
+        local.update({Path(n).stem: n for n in rows if n.startswith("planner/")})
+        local.update({"setup_toolchain": "../../tools/local_check/setup_toolchain.py",
+                      "verify_toolchain": "../../tools/local_check/verify_toolchain.py"})
+        stdlib = set(getattr(sys, "stdlib_module_names", ()))
+        # the workflow and local.py run setup_toolchain.py as a program; it imports verify_toolchain.py
+        pending = ["link_census.py", "result.py", "publish_branch.py", "alarms.py", "odr_census.py", "coff_audit.py",
+                   "compile_main.py", "local.py", "../../tools/local_check/setup_toolchain.py"]
+        seen = set()
+        while pending:
+            name = pending.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            tree = ast.parse((NIGHTLY / name).read_text())
+            for node in ast.walk(tree):
+                mods = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                    [node.module] if isinstance(node, ast.ImportFrom) and node.module and not node.level else []
+                for mod in mods:
+                    top = mod.split(".")[0]
+                    if top in local:
+                        pending.append(local[top])
+                    elif name == "../../tools/local_check/setup_toolchain.py" and top == "backends":
+                        continue                            # only on Windows with WSL; checked below
+                    elif name != "compile_main.py" and not name.startswith("planner/"):
+                        # the compile shard imports the sealed check engine; the vendored planner (sealed here,
+                        # never edited) runs inside the judge's environment
+                        self.assertIn(top, stdlib, f"{name} imports {mod}")
+        for name in ("odr_census.py", "coff_audit.py", "../../tools/local_check/verify_toolchain.py"):
+            self.assertIn(name, seen)
+        self.assertIn('str(REPO / "tools/local_check/setup_toolchain.py")', (NIGHTLY / "local.py").read_text())
+        setup = (NIGHTLY / "../../tools/local_check/setup_toolchain.py").read_text()
+        guard = setup.index('wsl = which("wsl.exe") or which("wsl")')
+        self.assertLess(guard, setup.index("if not (wsl and source.is_file()):"))
+        self.assertLess(setup.index("if not (wsl and source.is_file()):"), setup.index("import backends"))
+        self.assertEqual(setup.count("import backends"), 1)
+
+
+class Expression:
+    """The subset of GitHub's expression language the nightly workflow uses, with its implicit success()."""
+    TOKEN = re.compile(r"\s*(?:(?P<op>&&|\|\||==|!=|!|\(|\)|,)|'(?P<str>(?:[^']|'')*)'|(?P<num>\d+)|"
+                       r"(?P<id>[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*))")
+
+    def __init__(self, text, context, ok):
+        self.toks = [(m.lastgroup, m.group(m.lastgroup)) for m in self.TOKEN.finditer(text)
+                     if m.lastgroup and m.group().strip()]
+        self.i, self.context, self.ok = 0, context, ok
+        self.status = any(k == "id" and v in ("always", "success", "failure", "cancelled") for k, v in self.toks)
+
+    def value(self):
+        v = self.disjunction()
+        return v if self.status else (self.ok and self.truth(v))
+
+    @staticmethod
+    def truth(v):
+        return bool(v) and v != 0
+
+    def peek(self):
+        return self.toks[self.i] if self.i < len(self.toks) else (None, None)
+
+    def take(self):
+        self.i += 1
+        return self.toks[self.i - 1]
+
+    def disjunction(self):
+        v = self.conjunction()
+        while self.peek() == ("op", "||"):
+            self.take()
+            w = self.conjunction()
+            v = v if self.truth(v) else w
+        return v
+
+    def conjunction(self):
+        v = self.unary()
+        while self.peek() == ("op", "&&"):
+            self.take()
+            w = self.unary()
+            v = w if self.truth(v) else v
+        return v
+
+    def unary(self):
+        if self.peek() == ("op", "!"):
+            self.take()
+            return not self.truth(self.unary())
+        return self.comparison()
+
+    def comparison(self):
+        v = self.primary()
+        if self.peek() in (("op", "=="), ("op", "!=")):
+            _, op = self.take()
+            w = self.primary()
+            same = str(v).lower() == str(w).lower()
+            return same if op == "==" else not same
+        return v
+
+    def primary(self):
+        kind, tok = self.take()
+        if kind == "op" and tok == "(":
+            v = self.disjunction()
+            self.take()
+            return v
+        if kind == "str":
+            return tok.replace("''", "'")
+        if kind == "num":
+            return int(tok)
+        if self.peek() == ("op", "("):
+            self.take()
+            while self.peek() != ("op", ")"):
+                self.take()
+            self.take()
+            return {"always": True, "success": self.ok, "failure": not self.ok, "cancelled": False}.get(tok, "")
+        node = self.context
+        for part in tok.split("."):
+            node = node.get(part, "") if isinstance(node, dict) else ""
+        return node
+
+
+def substitute(text, context, ok=True):
+    return re.sub(r"\$\{\{(.*?)\}\}", lambda m: str(Expression(m.group(1), context, ok).disjunction()), text)
+
+
+PY_STUB = """#!/bin/bash
+echo "python3 $*" >> "$STUB_LOG"
+case "$*" in
+  *select_shards.py*) prev=""; for a in "$@"; do [ "$prev" = --dst ] && mkdir -p "$a"; prev="$a"; done
+    exit "${SELECT_RC:-0}" ;;
+  *link_census.py*) exit "${CENSUS_RC:-0}" ;;
+  *odr_census.py*) exit "${ODR_RC:-0}" ;;
+  *"hybrid_link.py report"*) mkdir -p "$(dirname "$4")"; : > "$4"; exit 0 ;;
+  *fold_in.py*)
+    mkdir -p "$3"
+    [ -n "${FOLD_FRESH:-}" ] && echo "fresh=$FOLD_FRESH" >> "$GITHUB_OUTPUT"
+    [ "${FOLD_FRESH:-}" != true ] && echo '{}' > "$3/alarms.json"
+    exit "${FOLD_RC:-0}" ;;
+  *result.py*) mkdir -p "$5"; echo '{}' > "$5/alarms.json"; echo '{"result": "partial"}' > "$5/nightly.json"
+    echo s > "$5/summary.md"; exit "${RESULT_RC:-0}" ;;
+  *"-c "*) echo partial; exit 0 ;;
+esac
+exit 0
+"""
+
+
+@unittest.skipIf(os.name == "nt" or not os.path.exists("/bin/bash"), "needs bash, as the runner has")
+class SealedJobs(unittest.TestCase):
+    """Each nightly job run step by step the way the runner does (its `if:` conditions, `bash -eo pipefail`, step
+    outcomes and outputs), every program but the shell tools and sha256sum replaced by a logging stub, over a copy
+    of the sealed files: a broken seal runs no Python at all."""
+
+    def setUp(self):
+        import shutil
+        import yaml
+        wf = REPO / ".github/workflows/nightly.yml"
+        if not wf.exists():
+            self.skipTest("workflow not beside the package")
+        self.jobs = yaml.safe_load(wf.read_text())["jobs"]
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.tree = self.root / "tree"
+        shutil.copytree(NIGHTLY, self.tree / "ci/nightly", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(REPO / "ci/alarms", self.tree / "ci/alarms", ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("setup_toolchain.py", "verify_toolchain.py"):
+            (self.tree / "tools/local_check").mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / "tools/local_check" / name, self.tree / "tools/local_check" / name)
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        stubs = dict(STUBS, python3=PY_STUB, curl='#!/bin/bash\nexit 1\n')
+        for name, text in stubs.items():
+            (self.bin / name).write_text(text)
+            os.chmod(self.bin / name, 0o755)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_job(self, name, **env):
+        """Returns ({step id or name: outcome}, the stub call log)."""
+        job = self.jobs[name]
+        temp = self.root / "runner"
+        temp.mkdir(exist_ok=True)
+        log = self.root / "calls.log"
+        log.write_text("")
+        context = {"github": {"sha": SHA, "run_attempt": "1", "run_id": "9", "repository": "o/r",
+                              "server_url": "https://x", "token": "t"},
+                   "runner": {"temp": str(temp)}, "vars": {}, "secrets": {}, "inputs": {}, "steps": {},
+                   "matrix": {}, "needs": {}}
+        ok, outcomes = True, {}
+        for step in job["steps"]:
+            cond = step.get("if", "success()")
+            run_it = Expression(str(cond), context, ok).value() if cond is not True else ok
+            key = step.get("id") or step["name"]
+            if not run_it:
+                outcomes[key] = "skipped"
+                context["steps"][key] = {"outcome": "skipped", "outputs": {}}
+                continue
+            outputs = {}
+            if "uses" in step:
+                outcome = "success"
+                where = (step.get("with") or {}).get("path")
+                if "download-artifact" in step["uses"] and where:
+                    Path(substitute(str(where), context, ok)).mkdir(parents=True, exist_ok=True)
+            else:
+                out_file = self.root / "output"
+                out_file.write_text("")
+                full = {"PATH": f"{self.bin}:/usr/bin:/bin", "RUNNER_TEMP": str(temp), "SHARDS": "2",
+                        "GITHUB_SHA": SHA, "GITHUB_OUTPUT": str(out_file), "GITHUB_STEP_SUMMARY": str(self.root / "s"),
+                        "GITHUB_API_URL": "https://api.invalid", "GITHUB_REPOSITORY": "o/r", "GITHUB_RUN_ID": "9",
+                        "STUB_LOG": str(log), "HOME": str(temp), **env}
+                for k, v in (step.get("env") or {}).items():
+                    full[k] = substitute(str(v), context, ok)
+                script = self.root / "step.sh"
+                script.write_text(substitute(step["run"], context, ok))
+                done = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],
+                                      capture_output=True, text=True, env=full, cwd=self.tree, timeout=60)
+                outcome = "success" if done.returncode == 0 else "failure"
+                for line in out_file.read_text().splitlines():
+                    if "=" in line:
+                        k, v = line.split("=", 1)
+                        outputs[k] = v
+            outcomes[key] = outcome
+            context["steps"][key] = {"outcome": outcome, "outputs": outputs}
+            if outcome == "failure" and not step.get("continue-on-error"):
+                ok = False
+        return outcomes, [c for c in log.read_text().splitlines() if c.startswith("python3")]
+
+    def reset(self):
+        self.tearDown()
+        self.setUp()
+
+    def tamper(self, path, data=b"tampered\n"):
+        if data is None:
+            (self.tree / path).unlink()
+        else:
+            (self.tree / path).write_bytes(data)
+
+    def test_publish_runs_no_python_on_a_broken_seal(self):
+        for path in ("ci/nightly/result.py", "ci/nightly/coff_audit.py", "ci/alarms/alarm.py", "ci/nightly/odr_census.py"):
+            self.reset()
+            self.tamper(path)
+            outcomes, calls = self.run_job("publish")
+            self.assertEqual((outcomes["seal"], calls), ("failure", []), path)
+            self.assertEqual(outcomes["Raise or clear the nightly alarms"], "skipped")
+
+    def test_publish_raises_alarms_when_the_census_fails_after_a_good_seal(self):
+        outcomes, calls = self.run_job("publish", CENSUS_RC="1", RESULT_RC="1")
+        self.assertEqual(outcomes["seal"], "success")
+        self.assertEqual(outcomes["Write nightly.json and the summary"], "failure")
+        self.assertEqual(outcomes["Raise or clear the nightly alarms"], "success")
+        self.assertTrue(any("ci/nightly/alarms.py" in c for c in calls))
+        self.assertLess(next(i for i, c in enumerate(calls) if "link_census.py" in c),
+                        next(i for i, c in enumerate(calls) if "alarms.py" in c))
+        census = next(c for c in calls if "link_census.py" in c)
+        self.assertIn("--baseline baseline/game.dat --forcers-out", census)
+        self.assertTrue(any("odr_census.py tree " + SHA in c for c in calls))
+
+    def test_hybrid_link_runs_no_python_without_both_toolchain_seals(self):
+        for path, data in (("tools/local_check/setup_toolchain.py", None),
+                           ("tools/local_check/verify_toolchain.py", b"# changed\n"),
+                           ("tools/local_check/setup_toolchain.py", b"# changed\n"),
+                           ("tools/local_check/verify_toolchain.py", None),
+                           ("ci/nightly/hybrid_link.py", b"x\n")):
+            self.reset()
+            self.tamper(path, data)
+            outcomes, calls = self.run_job("hybrid-link", SELECT_RC="1")
+            self.assertEqual((outcomes["verify"], calls), ("failure", []), path)
+            self.assertEqual(outcomes["Record that nothing was measured when no record was written"], "skipped")
+        self.reset()
+        outcomes, calls = self.run_job("hybrid-link", SELECT_RC="1")   # sealed: the fallback record is written
+        self.assertEqual(outcomes["Record that nothing was measured when no record was written"], "success")
+        self.assertTrue(any("hybrid_link.py report" in c and "stopped early" in c for c in calls), calls)
+
+    def test_fold_in_runs_no_python_on_a_broken_seal(self):
+        for path in ("ci/nightly/fold_in.py", "ci/alarms/bundle.sha256", "ci/nightly/files.sha256"):
+            self.reset()
+            self.tamper(path)
+            outcomes, calls = self.run_job("fold-in", FOLD_FRESH="false")
+            self.assertEqual((outcomes["seal"], calls), ("failure", []), path)
+            for step in ("Raise or clear the nightly alarms", "Raise the alarm when no fresh game result arrived"):
+                self.assertEqual(outcomes[step], "skipped")
+        self.reset()
+        outcomes, calls = self.run_job("fold-in", FOLD_FRESH="false", FOLD_RC="1")   # seal good, fold step broke
+        self.assertEqual(outcomes["Raise the alarm when no fresh game result arrived"], "failure")
+        self.assertTrue(any("ci/nightly/alarms.py" in c for c in calls), calls)
+        outcomes, calls = self.run_job("fold-in", FOLD_FRESH="true", RESULT_RC="1")
+        self.assertEqual(outcomes["Raise or clear the nightly alarms"], "success")
+        self.assertTrue(any("ci/nightly/alarms.py" in c for c in calls), calls)
+
+    def test_every_python_step_waits_for_the_seal(self):
+        for name, seal in (("publish", "seal"), ("fold-in", "seal"), ("hybrid-link", "verify")):
+            steps = self.jobs[name]["steps"]
+            first = next(i for i, s in enumerate(steps) if s.get("id") == seal)
+            for i, step in enumerate(steps):
+                if "python3" not in step.get("run", ""):
+                    continue
+                self.assertGreater(i, first, (name, step["name"]))
+                cond = str(step.get("if", ""))
+                if "always()" in cond:
+                    self.assertIn(f"steps.{seal}.outcome == 'success'", cond, (name, step["name"]))
+
+
+class CiTestsWorkflow(unittest.TestCase):
+    def test_odr_census_job_on_main_pushes(self):
+        import yaml
+        wf = REPO / ".github/workflows/ci-tests.yml"
+        if not wf.exists():
+            self.skipTest("workflow not beside the package")
+        doc = yaml.safe_load(wf.read_text())
+        on = doc.get("on", doc.get(True))
+        self.assertIn("src/**", on["push"]["paths"])
+        self.assertIn("include/**", on["push"]["paths"])
+        self.assertNotIn("src/**", on["pull_request"]["paths"])
+        jobs = doc["jobs"]
+        self.assertEqual(jobs["odr-census"]["needs"], ["classify"])
+        self.assertIn("needs.classify.outputs.odr != 'false'", jobs["odr-census"]["if"])
+        self.assertIn("needs.classify.outputs.units != 'false'", jobs["unit-tests"]["if"])
+        run = "\n".join(s.get("run", "") for s in jobs["odr-census"]["steps"])
+        self.assertIn('python3 -B ci/nightly/odr_census.py diff "$base" "$GITHUB_SHA"', run)
+        self.assertIn("sha256sum -c --quiet files.sha256", run)
+        classify = "\n".join(s.get("run", "") for s in jobs["classify"]["steps"])
+        self.assertIn("every job runs", classify)
 
 
 if __name__ == "__main__":

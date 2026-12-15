@@ -144,6 +144,16 @@ jobs:
           ref: '${{ github.sha }}'
           fetch-depth: 1
           persist-credentials: false
+      - name: Verify the nightly package and the alarm tool
+        id: seal
+        shell: bash
+        run: |
+          set -uo pipefail
+          for manifest in ci/nightly/files.sha256 ci/alarms/bundle.sha256; do
+            if ! out=$(cd "$(dirname "$manifest")" && sha256sum -c --quiet "$(basename "$manifest")" 2>&1); then
+              echo "::error::expected every file listed in $manifest to match it; found: $out"; exit 1
+            fi
+          done
       - name: Read the shard summaries (all attempts up to current)
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -181,9 +191,17 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p "$RUNNER_TEMP/result"
-          if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects"    --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json"    --revision "$GITHUB_SHA" --check-source-set --map config/map.json    --sidecar "$RUNNER_TEMP/link-providers.jsonl.gz" --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
+          if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects"    --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json"    --revision "$GITHUB_SHA" --check-source-set --map config/map.json    --sidecar "$RUNNER_TEMP/link-providers.jsonl.gz" --missing-out "$RUNNER_TEMP/result/link-missing.tsv"    --baseline baseline/game.dat --forcers-out "$RUNNER_TEMP/emission-forcers.json"; then
             echo "::warning::expected a linking figure from this run's objects; found none, so linking stays unmeasured tonight"
-            rm -f "$RUNNER_TEMP/link.json" "$RUNNER_TEMP/result/link-missing.tsv"
+            rm -f "$RUNNER_TEMP/link.json" "$RUNNER_TEMP/result/link-missing.tsv" "$RUNNER_TEMP/emission-forcers.json"
+          fi
+      - name: Measure the one-definition census of this commit
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! python3 -B ci/nightly/odr_census.py tree "$GITHUB_SHA" --out "$RUNNER_TEMP/odr-census.json"; then
+            echo "::warning::expected the one-definition census of this commit; found none, so it stays unmeasured tonight"
+            rm -f "$RUNNER_TEMP/odr-census.json"
           fi
       - name: Retain the provider inventory for comparing revisions
         continue-on-error: true
@@ -223,7 +241,7 @@ jobs:
           HEADLINE: "${{ vars.BFME_LINKING_HEADLINE == 'program' && 'program' || 'referenced' }}"
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" --hybrid-link "$RUNNER_TEMP/hybrid-link.json" --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" > /dev/null
+          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" --hybrid-link "$RUNNER_TEMP/hybrid-link.json" --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" --forcers "$RUNNER_TEMP/emission-forcers.json" --odr "$RUNNER_TEMP/odr-census.json" > /dev/null
           cat "$RUNNER_TEMP/result/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Save nightly.json
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -240,7 +258,7 @@ jobs:
           NIGHTLY_PUSH_TOKEN: '${{ github.token }}'
         run: python3 -B ci/nightly/publish_branch.py "$RUNNER_TEMP/result"
       - name: Raise or clear the nightly alarms
-        if: always()
+        if: always() && steps.seal.outcome == 'success'
         shell: bash
         env:
           ALARM_TOKEN: '${{ github.token }}'
@@ -274,6 +292,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Verify the nightly package
+        id: verify
         shell: bash
         run: |
           set -uo pipefail
@@ -336,7 +355,7 @@ jobs:
             record --reason "expected the link to write its result; found none (exit $rc)"
           fi
       - name: Record that nothing was measured when no record was written
-        if: always()
+        if: always() && steps.verify.outcome == 'success'
         shell: bash
         run: |
           set -uo pipefail
@@ -371,6 +390,16 @@ jobs:
           ref: '${{ github.sha }}'
           fetch-depth: 1
           persist-credentials: false
+      - name: Verify the nightly package and the alarm tool
+        id: seal
+        shell: bash
+        run: |
+          set -uo pipefail
+          for manifest in ci/nightly/files.sha256 ci/alarms/bundle.sha256; do
+            if ! out=$(cd "$(dirname "$manifest")" && sha256sum -c --quiet "$(basename "$manifest")" 2>&1); then
+              echo "::error::expected every file listed in $manifest to match it; found: $out"; exit 1
+            fi
+          done
       - name: Read the game result (read-only token for the private repository)
         id: fold
         shell: bash
@@ -412,6 +441,7 @@ jobs:
           RUN: '${{ steps.fold.outputs.run_id }}'
           NIGHTLY_SHA: '${{ steps.fold.outputs.sha }}'
           NIGHTLY_RUN_ID: '${{ steps.fold.outputs.run_id }}'
+          NIGHTLY_RUN_ATTEMPT: '${{ steps.fold.outputs.attempt }}'
           HEADLINE: "${{ vars.BFME_LINKING_HEADLINE == 'program' && 'program' || 'referenced' }}"
         run: |
           set -euo pipefail
@@ -425,14 +455,14 @@ jobs:
           NIGHTLY_PUSH_TOKEN: '${{ github.token }}'
         run: python3 -B ci/nightly/publish_branch.py "$RUNNER_TEMP/result"
       - name: Raise or clear the nightly alarms
-        if: steps.fold.outputs.fresh == 'true'
+        if: always() && steps.seal.outcome == 'success' && steps.fold.outputs.fresh == 'true'
         shell: bash
         env:
           ALARM_TOKEN: '${{ github.token }}'
           RUN_URL: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ steps.fold.outputs.run_id }}'
         run: python3 -B ci/nightly/alarms.py "$RUNNER_TEMP/result/alarms.json" "$RUN_URL"
       - name: Raise the alarm when no fresh game result arrived
-        if: steps.fold.outputs.fresh != 'true'
+        if: always() && steps.seal.outcome == 'success' && steps.fold.outputs.fresh != 'true'
         shell: bash
         env:
           ALARM_TOKEN: '${{ github.token }}'

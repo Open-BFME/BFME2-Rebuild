@@ -209,6 +209,48 @@ class BranchTests(Tiny):
         self.assertIn("Unchanged", lines[0])
 
 
+class ForcerExportTests(unittest.TestCase):
+    """branch.export_nightly hands the card only the emission-forcers file latest.json names, for its own commit."""
+
+    def nightly(self, folder, files):
+        remote = Path(folder) / "n.git"
+        git(folder, "init", "-q", "--bare", str(remote))
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(folder) / "idx"), **ENV)
+        for path, data in files.items():
+            blob = subprocess.run(["git", "--git-dir", str(remote), "hash-object", "-w", "--stdin"], input=data,
+                                  capture_output=True, check=True).stdout.decode().strip()
+            subprocess.run(["git", "--git-dir", str(remote), "update-index", "--add", "--cacheinfo",
+                            f"100644,{blob},{path}"], env=env, check=True)
+        tree = subprocess.run(["git", "--git-dir", str(remote), "write-tree"], env=env, capture_output=True,
+                              check=True).stdout.decode().strip()
+        tip = subprocess.run(["git", "--git-dir", str(remote), "commit-tree", tree], input=b"n\n", env=env,
+                             capture_output=True, check=True).stdout.decode().strip()
+        return branch.store.Git(remote, str(remote)), tip
+
+    def test_only_the_named_file_for_its_commit_is_exported(self):
+        import hashlib
+        sha = "a" * 40
+        forcers = json.dumps({"schema": "bfme2-emission-forcers/1", "revision": sha}).encode()
+        named = {"schema": "bfme2-emission-forcers/1", "revision": sha,
+                 "file_sha256": hashlib.sha256(forcers).hexdigest()}
+        latest = {"sha": sha, "provided_required_symbols": [1, 2], "link_census": {"emission_forcers": named}}
+        cases = ((latest, forcers, True),
+                 (latest, forcers + b"\n", False),                                   # a different file
+                 (dict(latest, sha="b" * 40), forcers, False),                        # another night's record
+                 (dict(latest, link_census={"emission_forcers": named, "refused": "x"}), forcers, False),
+                 (dict(latest, link_census={}), forcers, False))                      # a night without the audit
+        for i, (record, data, expect) in enumerate(cases):
+            with tempfile.TemporaryDirectory() as folder:
+                git_, tip = self.nightly(folder, {"latest.json": json.dumps(record).encode(),
+                                                  "emission-forcers.json": data})
+                target = Path(folder) / "in"
+                target.mkdir()
+                branch.export_nightly(git_, tip, target)
+                self.assertEqual((target / "emission-forcers.json").is_file(), expect, i)
+                self.assertTrue((target / "nightly.json").is_file())
+                self.assertFalse((target / "linking.json").exists())
+
+
 class WorklistTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

@@ -4,8 +4,15 @@
 
 Reads NIGHTLY_PUSH_TOKEN (contents: write) and GITHUB_REPOSITORY. Only this workflow writes the branch. A lost race
 (another push in between) is retried on the new tip, at most three times.
+
+emission-forcers.json and odr-census.json are bound files: nightly.json names each by its SHA-256
+(link_census.emission_forcers.file_sha256, odr_census.file_sha256). RESULT_DIR's copy is published only when it is
+the file nightly.json names. Without one, the branch keeps its own copy only when it is exactly the named file (the
+fold-in republishing the very run it folds in); every other copy (an earlier day's, another attempt's, or one of a
+night whose census failed or did not run) is removed from the index of every attempt, retries included.
 """
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,7 +31,10 @@ Written only by `.github/workflows/nightly.yml`. `latest.json` is the newest nig
 `ci/nightly/README.md` on main), `SUMMARY.md` its readable summary, `history/` one file per night.
 `link-missing.tsv` lists the names the rebuilt code refers to that nothing defines yet, most referred first.
 `game/latest.json` is the last run that played the game; only such a run writes it.
+`emission-forcers.json` is the emission-forcer audit and `odr-census.json` the one-definition census of the night
+`latest.json` names; each is present only when `latest.json` names its SHA-256.
 """
+BOUND = ("emission-forcers.json", "odr-census.json")
 
 
 def run(git_dir, *args, data=None, env=None, check=True):
@@ -34,6 +44,17 @@ def run(git_dir, *args, data=None, env=None, check=True):
         raise SystemExit(f"nightly publish: expected git {args[0]} to succeed; found exit {r.returncode}: "
                          f"{r.stderr.decode(errors='replace').strip()[-300:]}")
     return r
+
+
+def bound_sha256(n, name):
+    """The SHA-256 nightly.json names for the bound file `name`, or None."""
+    if name == "emission-forcers.json":
+        lc = n.get("link_census") if isinstance(n.get("link_census"), dict) else {}
+        record = lc.get("emission_forcers") if not lc.get("refused") else None
+    else:
+        record = n.get("odr_census")
+    value = record.get("file_sha256") if isinstance(record, dict) else None
+    return value if isinstance(value, str) and len(value) == 64 else None
 
 
 def files_for(result_dir):
@@ -46,7 +67,28 @@ def files_for(result_dir):
     for name, target in extra.items():
         if (Path(result_dir) / name).is_file():
             files[target] = (Path(result_dir) / name).read_bytes()
+    for name in BOUND:
+        if (Path(result_dir) / name).is_file():
+            data = (Path(result_dir) / name).read_bytes()
+            if hashlib.sha256(data).hexdigest() != bound_sha256(n, name):
+                raise SystemExit(f"nightly publish: expected {name} to be the file nightly.json names; found another")
+            files[name] = data
     return files, n
+
+
+def settle_bound(g, parent, files, n, index_env):
+    """Keep the parent's copy of each bound file only when it is the one nightly.json names; remove it otherwise."""
+    kept = []
+    for name in BOUND:
+        if name in files or not parent:
+            continue
+        want = bound_sha256(n, name)
+        old = run(g, "cat-file", "blob", f"{parent}:{name}", check=False)
+        if old.returncode == 0 and want and hashlib.sha256(old.stdout).hexdigest() == want:
+            kept.append(name)
+        else:
+            run(g, "update-index", "--index-info", data=f"0 {'0' * 40}\t{name}\n".encode(), env=index_env)
+    return kept
 
 
 def main(result_dir):
@@ -70,6 +112,7 @@ def main(result_dir):
             index_env = dict(env, GIT_INDEX_FILE=str(Path(d) / f"index{attempt}"))
             if parent:
                 run(g, "read-tree", parent, env=index_env)
+            settle_bound(g, parent, files, n, index_env)
             for path, data in files.items():
                 blob = run(g, "hash-object", "-w", "--stdin", data=data).stdout.decode().strip()
                 run(g, "update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", env=index_env)

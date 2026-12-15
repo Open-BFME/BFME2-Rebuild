@@ -8,9 +8,19 @@ list from the GitHub API, used for wall time and machine minutes. Writes OUT_DIR
 OUT_DIR/alarms.json ({kind: {"failed": true|false, "detail": text}}; a kind that was not measured is left out).
 HYBRID.json is hybrid_link.py's record of the public hybrid link (Mode A, no game files); it is published as
 `hybrid_link` and shown in the summary, and never changes the night's result or an alarm.
+
+--forcers FORCERS.json is link_census.py's emission-forcer audit of this run. It is kept only when the link census
+names it (the same file SHA-256, revision, run and attempt) and its own digests check; it is then written to
+OUT_DIR/emission-forcers.json with this night's result as nightly_status, and nightly.json's
+link_census.emission_forcers names that file. --odr ODR.json is odr_census.py's census of this commit, written to
+OUT_DIR/odr-census.json and summarized as odr_census. A run given either (the compile run's publish) also decides
+the nightly-census alarm: failed when the link census, the forcer audit or the ODR census did not measure. The
+fold-in measures neither: it keeps the compile run's forcer and ODR records only when they name the very run and
+attempt it folds in (NIGHTLY_RUN_ID, NIGHTLY_RUN_ATTEMPT) for the same commit, never by commit alone.
 """
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -20,6 +30,12 @@ import tempfile
 import hybrid_link
 
 SCHEMA = "bfme2-nightly/1"
+FORCERS_SCHEMA = "bfme2-emission-forcers/1"
+ODR_SCHEMA = "bfme2-odr-census/1"
+FORCER_COUNTS = ("REDUNDANT_CANDIDATE", "LOAD_BEARING_HOLD", "DEAD_NOOP")
+FORCER_RUN_FIELDS = ("run_id", "run_attempt", "nightly_status", "content_sha256")
+HEX64 = re.compile("[0-9a-f]{64}")
+RUN = re.compile("[1-9][0-9]{0,19}")
 TEST_ORDER = ("udun", "control", "fords", "long", "save")
 TEST_TITLES = {"udun": "Udun, seed 1, to frame 1000", "control": "Udun with a deliberate change at frame 500",
                "fords": "Fords of Isen II, seed 2, to frame 1000", "long": "Udun, seed 1, to frame 5000",
@@ -125,6 +141,9 @@ def read_link(path):
         if (isinstance(side, dict) and side.get("schema") == "bfme2-link-sidecar/1"
                 and all(isinstance(side.get(k), str) and re.fullmatch("[0-9a-f]{64}", side[k]) for k in keys)):
             keep["sidecar"] = {k: side[k] for k in ("schema", *keys)}
+        forcers = forcer_binding(d.get("emission_forcers"), keep["revision"])
+        if forcers:
+            keep["emission_forcers"] = forcers
     by_kind = d.get("missing_by_kind")
     keep["missing_by_kind"] = {str(k): v for k, v in by_kind.items() if type(v) is int} if isinstance(by_kind, dict) else {}
     dup = d.get("duplicate_names")
@@ -136,8 +155,37 @@ def read_link(path):
     return keep
 
 
-def carried_link(previous, sha):
-    """The link census the compile run published for the same commit, when this run measured none."""
+def forcer_binding(b, revision):
+    """link_census's description of its emission-forcers file, or None unless every field has its form."""
+    keys = ("schema", "revision", "run_id", "run_attempt", "nightly_status", "content_sha256", "comparable_input_digest",
+            "measured_roster_digest", "object_set_sha256", "inventory", "counts", "file_sha256")
+    if not isinstance(b, dict) or set(b) != set(keys) or b["schema"] != FORCERS_SCHEMA or b["revision"] != revision:
+        return None
+    if not all(isinstance(b[k], str) and HEX64.fullmatch(b[k]) for k in
+               ("content_sha256", "comparable_input_digest", "measured_roster_digest", "object_set_sha256",
+                "file_sha256")):
+        return None
+    if not all(isinstance(b[k], str) and RUN.fullmatch(b[k]) for k in ("run_id", "run_attempt")):
+        return None
+    counts = b["counts"]
+    if (not isinstance(counts, dict) or set(counts) != set(FORCER_COUNTS)
+            or not all(type(v) is int and v >= 0 for v in counts.values())
+            or b["inventory"] not in ("bound", "rebuilt-objects-only")
+            or (b["inventory"] != "bound" and counts["REDUNDANT_CANDIDATE"])
+            or b["nightly_status"] not in (None, "pass", "partial", "fail")):
+        return None
+    return dict(b)
+
+
+def same_run(record, sha, run_id, attempt):
+    """True when a published record names exactly this commit, run and attempt (never the commit alone)."""
+    return (isinstance(record, dict) and record.get("revision") == sha and bool(run_id) and bool(attempt)
+            and record.get("run_id") == str(run_id) and record.get("run_attempt") == str(attempt))
+
+
+def carried_link(previous, sha, run_id=None, attempt=None):
+    """The link census the compile run published for the same commit, when this run measured none. Its
+    emission-forcer record comes along only when it names the run and attempt folded in and was published."""
     if not isinstance(previous, dict) or previous.get("sha") != sha:
         return None
     lc = previous.get("link_census")
@@ -146,9 +194,82 @@ def carried_link(previous, sha):
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump({k: v for k, v in lc.items() if k != "refused"}, f)
     try:
-        return read_link(f.name)
+        link = read_link(f.name)
     finally:
         os.unlink(f.name)
+    forcers = (link or {}).get("emission_forcers")
+    if forcers and not (same_run(forcers, sha, run_id, attempt) and str(previous.get("run_id")) == str(run_id)
+                        and forcers["nightly_status"] is not None):
+        link.pop("emission_forcers")
+    return link
+
+
+def forcer_content(doc):
+    content = {k: v for k, v in doc.items() if k not in FORCER_RUN_FIELDS}
+    return hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def read_forcers(path, binding):
+    """(document, None) for link_census's emission-forcers file when it is the very file `binding` names and its own
+    content digest checks, else (None, reason)."""
+    if not binding:
+        return None, "the link census names no emission-forcer audit of this run"
+    try:
+        data = Path(path).read_bytes() if path else None
+    except OSError:
+        data = None
+    if data is None:
+        return None, "expected the emission-forcer audit link_census.py wrote; found none"
+    if hashlib.sha256(data).hexdigest() != binding["file_sha256"]:
+        return None, "expected the emission-forcer audit the link census names; found a different file"
+    try:
+        doc = json.loads(data)
+    except ValueError:
+        return None, "expected an emission-forcer audit in JSON; found something else"
+    names = ("schema", "revision", "run_id", "run_attempt", "content_sha256", "comparable_input_digest",
+             "measured_roster_digest", "object_set_sha256", "inventory", "counts")
+    if (not isinstance(doc, dict) or forcer_content(doc) != doc.get("content_sha256")
+            or any(doc.get(k) != binding[k] for k in names)):
+        return None, "expected the emission-forcer audit to match its own digest and the link census; found it differs"
+    return doc, None
+
+
+def finish_forcers(doc, status):
+    """The file to publish: the audit with this night's result as nightly_status."""
+    return (json.dumps(dict(doc, nightly_status=status), indent=1, sort_keys=True) + "\n").encode()
+
+
+def read_odr(path, sha):
+    """(summary, bytes, None) for odr_census.py's census of commit `sha`, else (None, None, reason)."""
+    try:
+        data = Path(path).read_bytes() if path else None
+        doc = json.loads(data) if data is not None else None
+    except (OSError, ValueError):
+        doc, data = None, b""
+    if data is None:
+        return None, None, "expected this commit's ODR census; found none"
+    rows = doc.get("collisions") if isinstance(doc, dict) else None
+    if (not isinstance(doc, dict) or doc.get("schema") != ODR_SCHEMA or doc.get("revision") != sha
+            or not isinstance(rows, list) or not all(isinstance(r, dict) and isinstance(r.get("name"), str) for r in rows)
+            or type(doc.get("files")) is not int or type(doc.get("definitions")) is not int or doc["files"] <= 0):
+        return None, None, "expected an ODR census of this commit in its published form; found another"
+    summary = {"schema": ODR_SCHEMA, "revision": sha, "files": doc["files"], "definitions": doc["definitions"],
+               "collisions": len(rows), "names": sorted(r["name"] for r in rows)[:200],
+               "file_sha256": hashlib.sha256(data).hexdigest()}
+    return summary, data, None
+
+
+def carried_odr(previous, sha, run_id):
+    """The ODR census the compile run published for this commit, kept only for the very run folded in."""
+    if not isinstance(previous, dict) or previous.get("sha") != sha or not run_id \
+            or str(previous.get("run_id")) != str(run_id):
+        return None
+    odr = previous.get("odr_census")
+    keys = {"schema", "revision", "files", "definitions", "collisions", "names", "file_sha256", "run_id"}
+    if (not isinstance(odr, dict) or set(odr) != keys or odr["schema"] != ODR_SCHEMA or odr["revision"] != sha
+            or odr["run_id"] != str(run_id) or not HEX64.fullmatch(str(odr["file_sha256"]))):
+        return None
+    return dict(odr)
 
 
 def hybrid_fields(record, meta):
@@ -347,6 +468,10 @@ def alarms(n):
         detail = "the link-and-play stage ended with " + n["stages"]["link_and_play"]
     if build_failed or n["stages"]["link_and_play"] != "runs separately":
         out["nightly-build"] = {"failed": build_failed, "detail": detail or "built and checked"}
+    census = n.get("census_problems")
+    if isinstance(census, list):
+        out["nightly-census"] = {"failed": bool(census), "detail": "; ".join(census) or
+                                 "the link census, the emission-forcer audit and the ODR census measured"}
     if s2_ran and not build_failed and not n.get("games_skipped"):
         tests = n["tests"]
         crash = [t for t in tests.values() if t.get("status") == "crash"]
@@ -407,6 +532,15 @@ def summary(n):
                  "findings) |")
     else:
         L.append(f"| Hybrid link (public inputs) | not measured this run: {hl.get('reason') or 'no record'} |")
+    ef = lc.get("emission_forcers") if lc and not lc.get("refused") else None
+    if ef:
+        c = ef["counts"]
+        L.append(f"| Emission forcers | {c['REDUNDANT_CANDIDATE']} redundant candidates, {c['LOAD_BEARING_HOLD']} "
+                 f"held, {c['DEAD_NOOP']} dead in source ({ef['inventory']}) |")
+    odr = n.get("odr_census")
+    if odr:
+        L.append(f"| One-definition census | {odr['collisions']} names defined differently in two files "
+                 f"({odr['files']:,} files, {odr['definitions']:,} definitions) |")
     if n["stages"]["link_and_play"] == "not live":
         L.append("| Link and play | not live yet: the private game image for this stage is not configured |")
     elif n["stages"]["link_and_play"] == "runs separately":
@@ -435,6 +569,43 @@ def summary(n):
     return "\n".join(L) + "\n"
 
 
+def censuses(n, a, meta, out, run, attempt):
+    """Write this run's emission-forcer and ODR files beside nightly.json (removing any older ones) and record them
+    in n; on the compile run's publish, also the problems that decide the nightly-census alarm."""
+    for stale in ("emission-forcers.json", "odr-census.json"):
+        (out / stale).unlink(missing_ok=True)
+    lc = n["link_census"] if isinstance(n.get("link_census"), dict) else None
+    if a.forcers is None and a.odr is None:
+        if lc and "emission_forcers" in lc and not same_run(lc["emission_forcers"], meta["sha"], run, attempt):
+            lc.pop("emission_forcers")
+        odr = carried_odr(meta.get("previous"), meta["sha"], run) if a.game_live == "true" else None
+        if odr:
+            n["odr_census"] = odr
+        return
+    problems = []
+    if not lc or lc.get("refused"):
+        problems.append("the link census did not measure this run" + (f": {lc['refused']}" if lc else ""))
+    binding = lc.get("emission_forcers") if lc and not lc.get("refused") else None
+    if binding and not same_run(binding, meta["sha"], run, attempt):
+        binding = None
+    doc, why = read_forcers(a.forcers, binding)
+    if doc is None:
+        if lc:
+            lc.pop("emission_forcers", None)
+        problems.append(why)
+    else:
+        data = finish_forcers(doc, n["result"])
+        (out / "emission-forcers.json").write_bytes(data)
+        lc["emission_forcers"].update(nightly_status=n["result"], file_sha256=hashlib.sha256(data).hexdigest())
+    odr, odr_data, why = read_odr(a.odr, meta["sha"])
+    if odr is None:
+        problems.append(why)
+    else:
+        (out / "odr-census.json").write_bytes(odr_data)
+        n["odr_census"] = dict(odr, run_id=str(run))
+    n["census_problems"] = problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("shards")
@@ -450,6 +621,8 @@ def main():
     ap.add_argument("--hybrid-link", help="hybrid_link.py's record; absent or unreadable means not measured")
     ap.add_argument("--linking-headline", choices=["referenced", "program"], default="referenced",
                     help="which pair the card's Linking field carries")
+    ap.add_argument("--forcers", help="link_census.py's emission-forcers.json of this run")
+    ap.add_argument("--odr", help="odr_census.py's census of this commit")
     a = ap.parse_args()
     s2p = Path(a.stage2) / "stage2.json"
     stage2 = json.loads(s2p.read_text()) if s2p.is_file() else None
@@ -467,12 +640,14 @@ def main():
             meta["previous"] = json.loads(Path(a.previous).read_text())
         except ValueError:
             meta["previous"] = None
+    attempt = os.environ.get("NIGHTLY_RUN_ATTEMPT") or os.environ.get("GITHUB_RUN_ATTEMPT", "")
     if meta["link"] is None and meta.get("previous") and a.game_live == "true":
         # the fold-in publishes the game result for a commit the compile run already measured: reuse that census
-        meta["link"] = carried_link(meta["previous"], meta["sha"])
+        meta["link"] = carried_link(meta["previous"], meta["sha"], run, attempt)
     n = build(compile_summary(a.shards, meta["sha"], a.shards_expected), stage2, meta)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    censuses(n, a, meta, out, run, attempt)
     (out / "nightly.json").write_text(json.dumps(n, indent=1, sort_keys=True) + "\n")
     game = game_record(n)
     if game:

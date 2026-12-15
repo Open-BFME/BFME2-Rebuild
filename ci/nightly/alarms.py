@@ -3,7 +3,9 @@
   python3 -B ci/nightly/alarms.py ALARMS_JSON RUN_URL
 
 ALARMS_JSON is {kind: {"failed": bool, "detail": text}} from result.py. One issue per kind: a failing kind opens or
-updates its issue, a clean kind closes it. A kind this night did not measure is not touched.
+updates its issue, a clean kind closes it. A kind this night did not measure is not touched. When ALARMS_JSON is
+missing or unreadable (the step that writes it stopped), nightly-build is raised with that as its detail, so a
+night whose result step failed after the package was verified is never silent.
 """
 import json
 import os
@@ -13,7 +15,7 @@ import sys
 import tempfile
 
 TOOL = Path(__file__).resolve().parents[1] / "alarms/alarm.py"
-KINDS = ("nightly-build", "nightly-crash", "nightly-differs", "nightly-control")
+KINDS = ("nightly-build", "nightly-crash", "nightly-differs", "nightly-control", "nightly-census")
 
 
 def commands(alarms, run_url, detail_dir):
@@ -29,8 +31,22 @@ def commands(alarms, run_url, detail_dir):
     return out
 
 
+def read(path):
+    """The alarm decisions of ALARMS_JSON; a missing or unreadable file raises nightly-build."""
+    try:
+        alarms = json.loads(Path(path).read_text())
+    except (OSError, ValueError) as e:
+        alarms = None
+        why = f"{type(e).__name__}"
+    if isinstance(alarms, dict) and all(isinstance(a, dict) and type(a.get("failed")) is bool
+                                        and isinstance(a.get("detail"), str) for a in alarms.values()):
+        return alarms
+    found = why if alarms is None else "a file in another form"
+    return {"nightly-build": {"failed": True, "detail": f"expected the result step's alarm decisions; found {found}"}}
+
+
 def main(path, run_url):
-    alarms = json.loads(Path(path).read_text())
+    alarms = read(path)
     unknown = sorted(set(alarms) - set(KINDS))
     if unknown:
         print(f"::error::nightly alarms: expected kinds {', '.join(KINDS)}; found {', '.join(unknown)}")

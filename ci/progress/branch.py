@@ -4,12 +4,14 @@
     python3 -B ci/progress/branch.py write --dir OUT --main SHA
 
 `read` writes IN/state/ (the newest state); from branch nightly, when present, IN/nightly.json,
-IN/link-missing.tsv and IN/game.json; IN/history.json (the previous card's history, if any);
+IN/link-missing.tsv, IN/game.json and IN/emission-forcers.json (only the very file latest.json names by its
+SHA-256 for its own commit, never a stale one); IN/history.json (the previous card's history, if any);
 and GITHUB_OUTPUT main=<sha>.
 `write` makes one commit on `progress` holding exactly OUT's files, dated with the main
 commit's date, and pushes it as a fast-forward. Tokens: READ_TOKEN / WRITE_TOKEN.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -86,6 +88,41 @@ def last_linking(git, commit, limit=400):
     return best
 
 
+def forcers_bound(latest, data):
+    """True when `data` is the emission-forcers file the nightly record `latest` names: its SHA-256 and commit."""
+    try:
+        record = json.loads(latest)
+        forcers = json.loads(data)
+    except ValueError:
+        return False
+    lc = record.get("link_census") if isinstance(record, dict) else None
+    binding = lc.get("emission_forcers") if isinstance(lc, dict) and not lc.get("refused") else None
+    return (isinstance(binding, dict) and binding.get("file_sha256") == hashlib.sha256(data).hexdigest()
+            and isinstance(forcers, dict) and forcers.get("revision") == record.get("sha") == binding.get("revision")
+            and forcers.get("schema") == binding.get("schema") == "bfme2-emission-forcers/1")
+
+
+def export_nightly(git, nightly, directory):
+    """Write the nightly branch's inputs of the card into `directory`."""
+    # latest.json: the daily build; link-missing.tsv: names the daily link census found missing,
+    # with how many rebuilt objects wait on each; game/latest.json: the last game run folded in.
+    for source, target in (("latest.json", "nightly.json"), ("link-missing.tsv", "link-missing.tsv"),
+                           ("game/latest.json", "game.json")):
+        found = git.run("cat-file", "blob", f"{nightly}:{source}", check=False)
+        if found.returncode == 0:
+            (directory / target).write_bytes(found.stdout)
+    # emission-forcers.json: the forcer audit of the night latest.json describes, only when latest.json names it.
+    found = git.run("cat-file", "blob", f"{nightly}:emission-forcers.json", check=False)
+    latest = directory / "nightly.json"
+    if found.returncode == 0 and latest.is_file() and forcers_bound(latest.read_bytes(), found.stdout):
+        (directory / "emission-forcers.json").write_bytes(found.stdout)
+    # A failed night writes latest.json without a Linking pair; then keep the last measured one.
+    if not latest_has_pair(directory / "nightly.json"):
+        last = last_linking(git, nightly)
+        if last is not None:
+            (directory / "linking.json").write_bytes(last)
+
+
 def read(directory, remote, token, out=print):
     directory = Path(directory)
     with tempfile.TemporaryDirectory() as folder:
@@ -97,18 +134,7 @@ def read(directory, remote, token, out=print):
         main = store.published_main(git, state)
         nightly = fetch(git, NIGHTLY)
         if nightly:
-            # latest.json: the daily build; link-missing.tsv: names the daily link census found missing,
-            # with how many rebuilt objects wait on each; game/latest.json: the last game run folded in.
-            for source, target in (("latest.json", "nightly.json"), ("link-missing.tsv", "link-missing.tsv"),
-                                   ("game/latest.json", "game.json")):
-                found = git.run("cat-file", "blob", f"{nightly}:{source}", check=False)
-                if found.returncode == 0:
-                    (directory / target).write_bytes(found.stdout)
-            # A failed night writes latest.json without a Linking pair; then keep the last measured one.
-            if not latest_has_pair(directory / "nightly.json"):
-                last = last_linking(git, nightly)
-                if last is not None:
-                    (directory / "linking.json").write_bytes(last)
+            export_nightly(git, nightly, directory)
         progress = fetch(git, PROGRESS)
         if progress:
             found = git.run("cat-file", "blob", f"{progress}:history.json", check=False)

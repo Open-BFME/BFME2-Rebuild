@@ -2,6 +2,7 @@
 
   python3 -B ci/nightly/link_census.py SHARD_ROOT --names ci/nightly/link-names/library-names.txt --out OUT.json
       [--map config/map.json] [--missing-out MISSING.tsv] [--revision SHA] [--sidecar SIDECAR.jsonl[.gz]]
+      [--baseline baseline/game.dat --forcers-out FORCERS.json [--projection PROJECTION.json]]
   python3 -B ci/nightly/link_census.py delta OLD_SIDECAR NEW_SIDECAR [--out DELTA.json] [--top N]
       [--allow-names-change]
 
@@ -25,6 +26,15 @@ stays unresolved; for any other name, the distinct objects that refer to it with
 The model holds a provider where several candidates exist; it never asserts which one LINK selects. With --sidecar
 it also writes one record per needed name (callers, providers, the provider chosen or held) for comparing two
 pinned revisions with the delta command. The same objects and the same names file always give the same numbers.
+
+With --forcers-out (which needs --revision and --baseline, the retail image checked against its pinned SHA-256 and
+read for its exported names, the retail data roots) it also writes emission-forcers.json: the emission-forcer audit
+of coff_audit.py over the same complete object set, bound to this run (run id and attempt), to the measured roster
+of every judged file (path, blob, header dependencies, compile profile), to the object set and to one
+comparable_input_digest over the source trees, the retail data roots, the retained reference-base projection, the
+baseline, the compile profiles and the census policy. OUT.json then names that file's digests under
+emission_forcers; the sidecar and its schema are unchanged. A forcer audit that cannot run is reported and leaves
+no file, never the linking figure unmeasured.
 """
 import argparse
 import collections
@@ -35,11 +45,14 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import sys
 import subprocess
 import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "planner"))
+sys.path.insert(1, str(Path(__file__).resolve().parent))
+import coff_audit  # noqa: E402
 import coffsym  # noqa: E402
 import resolve  # noqa: E402
 
@@ -65,6 +78,8 @@ CONFLICTED = ("multiply_defined", "ambiguous")
 STRONG_KINDS = ("strong", "abs", "comdat-nodup")
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+# the retail image every nightly measures against (PIN["baseline_sha256"] of ci/managed-check/common.py)
+BASELINE_SHA256 = "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640"
 
 
 def kind(name):
@@ -347,6 +362,152 @@ def object_identities(paths, source):
 
 def object_set_digest(identities):
     return hashlib.sha256("".join(f"{o}\t{h}\n" for o, _, h in sorted(identities)).encode()).hexdigest()
+
+
+FORCERS_SCHEMA = coff_audit.SCHEMA
+FORCER_RUN_FIELDS = ("run_id", "run_attempt", "nightly_status", "content_sha256")
+DIGITS = re.compile(r"[1-9][0-9]{0,19}\Z")
+
+
+def canonical(value):
+    return hashlib.sha256(dumps(value).encode()).hexdigest()
+
+
+def judged_rows(root):
+    """{source path: judge.jsonl row} of every file the shards under `root` judged."""
+    out = {}
+    for jl in sorted(Path(root).rglob("judge.jsonl")):
+        for line in jl.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                out[row["tu"]] = row
+    return out
+
+
+def measured_roster(rows):
+    """[[path, blob, header_deps_sha256, compile_profile]] of every judged file, sorted by path; a field the
+    compile shard did not record is null."""
+    def field(row, key, pattern):
+        v = row.get(key)
+        return v if isinstance(v, str) and pattern.match(v) else None
+    return [[tu, field(rows[tu], "blob", HEX40), field(rows[tu], "header_deps_sha256", HEX64),
+             field(rows[tu], "compile_profile", HEX64)] for tu in sorted(rows)]
+
+
+def read_baseline(path):
+    """(SHA-256, exported names) of the retail image at `path`; ValueError unless it is the pinned image."""
+    data = Path(path).read_bytes()
+    sha = hashlib.sha256(data).hexdigest()
+    if sha != BASELINE_SHA256:
+        raise ValueError(f"expected --baseline with SHA-256 {BASELINE_SHA256}; found {sha}")
+    return sha, coff_audit.pe_exports(data)
+
+
+def tree_id(revision, path):
+    r = subprocess.run(["git", "--no-replace-objects", "rev-parse", "--verify", "--end-of-options",
+                        f"{revision}:{path}"], capture_output=True, text=True)
+    value = r.stdout.strip()
+    return value if r.returncode == 0 and HEX40.match(value) else None
+
+
+def revision_sources(revision, paths):
+    """{path: text} of `paths` at `revision`, read with one ls-tree and one cat-file batch."""
+    raw = subprocess.check_output(["git", "--no-replace-objects", "ls-tree", "-rz", revision, "--", "src"])
+    oids = {}
+    for entry in raw.rstrip(b"\0").split(b"\0"):
+        if entry:
+            meta, path = entry.split(b"\t", 1)
+            oids[path.decode("utf-8")] = meta.split()[2].decode()
+    wanted = [(p, oids[p]) for p in sorted(paths) if p in oids]
+    out = subprocess.run(["git", "--no-replace-objects", "cat-file", "--batch"], capture_output=True, check=True,
+                         input="".join(oid + "\n" for _, oid in wanted).encode()).stdout
+    texts, pos = {}, 0
+    for path, oid in wanted:
+        nl = out.index(b"\n", pos)
+        size = int(out[pos:nl].split()[2])
+        texts[path] = out[nl + 1:nl + 1 + size].decode("utf-8", "replace")
+        pos = nl + 1 + size + 1
+    return texts
+
+
+def forcer_content(doc):
+    return canonical({k: v for k, v in doc.items() if k not in FORCER_RUN_FIELDS})
+
+
+def forcer_document(objs, root, source, revision, names, baseline, projection_path=None, run_id=None,
+                    run_attempt=None, sources=None):
+    """emission-forcers.json of one complete build: the audit, bound to the run, roster, objects and inputs."""
+    rows = judged_rows(root)
+    roster = measured_roster(rows)
+    by_object = source
+    sha, exports = baseline
+    projection = coff_audit.read_projection(projection_path)
+    if sources is None:
+        sources = revision_sources(revision, [by_object[Path(p).name] for p in objs if Path(p).name in by_object])
+    objects = [(Path(p).name, Path(p).read_bytes(), (rows.get(by_object.get(Path(p).name)) or {}).get("compile_profile"))
+               for p in sorted(objs, key=lambda q: Path(q).name)]
+    result = coff_audit.audit(objects, {o: sources.get(by_object.get(o)) for o, _, _ in objects}, names, exports,
+                              projection)
+    for row in result["candidates"] + result["dead_noop"] + result["directive_forcers"]:
+        row["tu"] = by_object.get(row["object"])
+    profiles = [[tu, prof] for tu, _, _, prof in roster]
+    inputs = {"src_tree": tree_id(revision, "src"), "include_tree": tree_id(revision, "include"),
+              "retail_data_roots_digest": canonical(exports), "retained_ref_projection_digest": projection["digest"],
+              "baseline_sha256": sha,
+              "compile_profile": canonical(profiles) if all(p for _, p in profiles) else None,
+              "census_policy_version": coff_audit.POLICY_VERSION}
+    doc = {"schema": FORCERS_SCHEMA, "census_policy_version": coff_audit.POLICY_VERSION, "revision": revision,
+           "run_id": run_id, "run_attempt": run_attempt, "nightly_status": None,
+           "measured_roster": roster, "measured_roster_digest": canonical(roster),
+           "object_set_sha256": object_set_digest(object_identities(objs, source)),
+           "comparable_inputs": inputs, "comparable_input_digest": canonical(inputs), **result}
+    doc["content_sha256"] = forcer_content(doc)
+    return doc
+
+
+def check_forcers(doc):
+    """Refuse an emission-forcers document whose fields are missing or disagree with their own digests."""
+    def bad(why):
+        raise ValueError(f"expected a consistent emission-forcers document; found {why}")
+    if not isinstance(doc, dict) or doc.get("schema") != FORCERS_SCHEMA:
+        bad("another schema")
+    if doc.get("census_policy_version") != coff_audit.POLICY_VERSION or not HEX40.match(doc.get("revision") or ""):
+        bad("another policy or no revision")
+    for key in ("measured_roster_digest", "object_set_sha256", "comparable_input_digest", "content_sha256"):
+        if not isinstance(doc.get(key), str) or not HEX64.match(doc[key]):
+            bad(f"no {key}")
+    for key in ("run_id", "run_attempt"):
+        if doc.get(key) is not None and not (isinstance(doc[key], str) and DIGITS.match(doc[key])):
+            bad(f"a malformed {key}")
+    if doc.get("nightly_status") not in (None, "pass", "partial", "fail"):
+        bad("an unknown nightly status")
+    roster = doc.get("measured_roster")
+    if (not isinstance(roster, list) or not roster or canonical(roster) != doc["measured_roster_digest"]
+            or [r[0] for r in roster] != sorted({r[0] for r in roster})):
+        bad("a roster that differs from its digest")
+    if canonical(doc.get("comparable_inputs")) != doc["comparable_input_digest"]:
+        bad("comparable inputs that differ from their digest")
+    if forcer_content(doc) != doc["content_sha256"]:
+        bad("content that differs from its content_sha256")
+    rows = doc.get("candidates")
+    counts = collections.Counter(r.get("classification") for r in rows) if isinstance(rows, list) else None
+    if counts is None or any(k not in coff_audit.CLASSIFICATIONS for k in counts):
+        bad("an unknown classification")
+    counts[coff_audit.DEAD] += len(doc.get("dead_noop") or [])
+    if doc.get("counts") != {k: counts[k] for k in coff_audit.CLASSIFICATIONS}:
+        bad("counts that differ from the candidates")
+    if doc.get("inventory") != "bound" and counts[coff_audit.REDUNDANT]:
+        bad("a redundant candidate in a rebuilt-objects-only inventory")
+    return doc
+
+
+def forcer_binding(doc, data):
+    """What OUT.json keeps of the emission-forcers file: its identity and digests, never its candidates."""
+    keep = {k: doc[k] for k in ("schema", "revision", "run_id", "run_attempt", "nightly_status", "content_sha256",
+                                "comparable_input_digest", "measured_roster_digest", "object_set_sha256", "inventory",
+                                "counts")}
+    keep["file_sha256"] = hashlib.sha256(data).hexdigest()
+    return keep
 
 
 def dumps(x):
@@ -635,9 +796,21 @@ def main():
     ap.add_argument("--revision", help="the commit the shards must have compiled; refuse the run otherwise")
     ap.add_argument("--sidecar", help="also write one record per needed name (JSON lines, gzip when .gz); needs "
                                       "the shards to name one commit")
+    ap.add_argument("--baseline", help="the retail image (baseline/game.dat), checked against its pinned SHA-256")
+    ap.add_argument("--forcers-out", help="also write the emission-forcer audit (emission-forcers.json); needs "
+                                          "--revision and --baseline")
+    ap.add_argument("--projection", help="a complete retained reference-base projection for the forcer audit")
     a = ap.parse_args()
     if a.check_source_set and not a.revision:
         ap.error("--check-source-set requires --revision")
+    if a.forcers_out and not (a.revision and a.baseline):
+        ap.error("--forcers-out requires --revision and --baseline")
+    baseline = None
+    if a.baseline:
+        try:
+            baseline = read_baseline(a.baseline)
+        except (OSError, ValueError, struct.error, IndexError) as e:
+            raise SystemExit(f"link census: expected the pinned retail image as --baseline; {e}")
     if a.revision is not None and not HEX40.match(a.revision):
         raise SystemExit(f"link census: expected --revision to be a full lower-case commit; found {a.revision!r}")
     try:
@@ -680,6 +853,17 @@ def main():
             raise SystemExit(f"link census: expected a complete sidecar; {e}")
         res["sidecar"] = {"schema": SIDECAR_SCHEMA, "header_sha256": json.loads(lines[0])["header_sha256"], "records_sha256": json.loads(lines[0])["records_sha256"],
                           "object_set_sha256": json.loads(lines[0])["object_set_sha256"]}
+    forcers = None
+    if a.forcers_out:
+        run_id, attempt = (os.environ.get(k, "") for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"))
+        try:
+            doc = check_forcers(forcer_document(objs, a.root, source, revision, names, baseline, a.projection,
+                                                run_id if DIGITS.match(run_id) else None,
+                                                attempt if DIGITS.match(attempt) else None))
+            forcers = (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+            res["emission_forcers"] = forcer_binding(doc, forcers)
+        except (ValueError, OSError, KeyError, TypeError, IndexError, struct.error, subprocess.CalledProcessError) as e:
+            print(f"::warning::link census: expected an emission-forcer audit of this run's objects; found {e}")
     if a.missing_out:
         import datetime
         day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
@@ -687,6 +871,13 @@ def main():
     Path(a.out).write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
     if a.sidecar:
         write_sidecar(a.sidecar, lines)
+    if forcers is not None:
+        tmp = Path(a.forcers_out + ".partial")
+        tmp.write_bytes(forcers)
+        os.replace(tmp, a.forcers_out)
+        c = res["emission_forcers"]["counts"]
+        print(f"emission forcers: {c[coff_audit.REDUNDANT]} redundant candidates, {c[coff_audit.HOLD]} held, "
+              f"{c[coff_audit.DEAD]} dead in source ({res['emission_forcers']['inventory']})")
     rs = res["resolution"]["by_status"]
     print(f"link census: {res['objects']} objects; {res['provided']} of {res['needed']} needed names provided, "
           f"{res['missing']} missing, {res['duplicates']} defined twice"
