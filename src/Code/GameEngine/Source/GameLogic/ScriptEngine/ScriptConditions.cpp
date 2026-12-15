@@ -1333,6 +1333,15 @@ Bool ScriptConditions::rva003E5CB1(Parameter *pUnitParm, Parameter *pPlayerParm)
 }
 
 // FUNCTION: BFME2 0x003E5D95 size=56 name=?rva003E5D95@ScriptConditions@@IAEEPAVParameter@@PAUCond003E5D95@@@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E5D95(Parameter *p0, Parameter *p1)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(p0);
+	if (obj == NULL)
+		return false;
+
+	Bool wanted = p1->getInt() != 0;
+	return obj->isKindOf(KINDOF_WEBBED) != wanted ? false : true;
+}
 
 // FUNCTION: BFME2 0x003E5DE9 size=70 name=?evaluateIsDestroyed@ScriptConditions@@IAE_NPAVParameter@@@Z evidence=N:ledger
 
