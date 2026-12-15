@@ -3476,6 +3476,10 @@ char Object::rva00294815()
 // FUNCTION: BFME2 0x00294C1A size=305 name=?rva00294C1A@Object@@QAEXPAV1@_NM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00294D4B size=22 name=?Rva00294D4B@@YAXPAVObject@@0@Z evidence=?:placeholder tier=A
+void Rva00294D4B(Object *obj, Object *victim)
+{
+	obj->rva00294C1A(victim, false, 1.0f);
+}
 
 // FUNCTION: BFME2 0x00294D61 size=509 name=?report@Rva00294D61@@QAEXPAVObject@@H@Z evidence=?:placeholder tier=A
 
