@@ -80,6 +80,11 @@ void GameLogic::clear()
 
 // FUNCTION: BFME2 0x0023D2DD size=50 name=?rva0023D2DD@GameLogic@@QAEXXZ evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D30F size=30 name=?rva0023D30F@GameLogic@@QAEXHHPAVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameLogic::rva0023D30F(Int request, Int kind, UnicodeString *fileName)
+{
+	if (TheGameInfo && TheNetwork)
+		TheNetwork->vslot108(request, kind, *fileName);
+}
 // FUNCTION: BFME2 0x0023D32D size=12 name=?Rva0023D32DGet@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D339 size=34 name=?canPlayersTransferMoneyYet@@YA_NXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Bool canPlayersTransferMoneyYet()
