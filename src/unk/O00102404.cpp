@@ -27,6 +27,12 @@ void Matrix3D::Set(const Vector3 &axis, float s, float c)
 }
 
 // FUNCTION: BFME2 0x00102542 size=23 name=?rva00102542@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:Z
+float rva00102542(float a, float b)
+{
+	if (b > a)
+		return a;
+	return b;
+}
 
 // FUNCTION: BFME2 0x00102559 size=146 name=?mulVector3@Matrix3D@@QBEXAAVVector3@@@Z evidence=N:ledger tier=B hypothesis:Z
 
