@@ -860,9 +860,15 @@ bool PlaneClass::Compute_Intersection(const Vector3 &p0, const Vector3 &p1, floa
 	return true;
 }
 
+// Included here, not at the top, so the light getters' out-of-line copies follow the plane code as in retail.
+#include "WW3D2/LightClass.h"
+
 // FUNCTION: BFME2 0x0006920D size=33 name=?Get_Ambient@LightClass@@QBEXPAVVector3@@@Z evidence=N:ledger tier=A
+// LightClass's getters are header inlines; retail keeps their out-of-line copies in this unit.
+void (RefCountClass::*LightClassGetAmbient)(Vector3 *) const = static_cast<void (RefCountClass::*)(Vector3 *) const>(&LightClass::Get_Ambient);
 
 // FUNCTION: BFME2 0x0006922E size=33 name=?Get_Diffuse@LightClass@@QBEXPAVVector3@@@Z evidence=N:ledger tier=A
+void (RefCountClass::*LightClassGetDiffuse)(Vector3 *) const = static_cast<void (RefCountClass::*)(Vector3 *) const>(&LightClass::Get_Diffuse);
 
 // FUNCTION: BFME2 0x0006924F size=100 name=?Normalize@Vector3@@QAEXXZ evidence=N:ledger tier=A
 
