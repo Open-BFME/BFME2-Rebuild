@@ -835,6 +835,10 @@ Bool Object::hasWeaponLockStatus() const
 // FUNCTION: BFME2 0x0028B7C1 size=7 name=?get@Rva0028B7C1DwordField@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028B7C8 size=26 name=?rva0028B7C8@Object@@QBEHXZ evidence=?:placeholder tier=A
+Bool Object::rva0028B7C8() const
+{
+	return getLocomotorSpeed() > 0.1f;
+}
 
 // FUNCTION: BFME2 0x0028B7E2 size=60 name=?maskObject@Object@@QAEX_N@Z evidence=N:ledger tier=A
 void Object::maskObject(Bool mask)
