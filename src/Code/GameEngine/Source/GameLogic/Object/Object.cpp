@@ -2774,6 +2774,15 @@ AsciiString Object::ShroudGetName()
 // FUNCTION: BFME2 0x00290EFE size=189 name=?getGhostObject@Rva00290EFE@@QAEPAXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00290FBB size=14 name=?rva00290FBB@Object@@QBEEXZ evidence=?:placeholder tier=A
+Bool Object::rva00290FBB() const
+{
+	if (isDisabledByType(DISABLED_PARALYZED))
+	{
+		return FALSE;
+	}
+
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x00290FC9 size=183 name=?bfmeAskBIC@BfmeSubBIC@@QAEHXZ evidence=N:ledger tier=A
 
