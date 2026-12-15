@@ -3883,6 +3883,16 @@ void Object::setTemporaryTeam(Team *team)
 }
 
 // FUNCTION: BFME2 0x0029848E size=70 name=?attemptDamage@Object@@QAEXPAVDamageInfo@@@Z evidence=N:ledger tier=A
+void Object::attemptDamage(DamageInfo *damageInfo)
+{
+	if (testStatus(OBJECT_STATUS_UPDATING_AI))
+		damageInfo->in.m_unk0x24 = 1.0f;
+
+	if (damageInfo->in.m_unk0x24 > 0.0f)
+		m_delayedDamage.push_back(*damageInfo);
+	else
+		rva002975AC(damageInfo);
+}
 
 // FUNCTION: BFME2 0x002984D4 size=67 name=?kill@Object@@QAEXW4DamageType@@W4DeathType@@@Z evidence=N:ledger tier=A
 void Object::kill(DamageType damageType, DeathType deathType)

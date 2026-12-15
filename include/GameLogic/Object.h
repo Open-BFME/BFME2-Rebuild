@@ -547,6 +547,7 @@ public:
 	Bool isImmuneToShockwave(Bool checkShip) const;			// 0x0028DB0F: ShockwaveResistance >= 100 (ships excepted when asked)
 	Bool clearDisabledCounted(DisabledType type);			// 0x00292ED0: counted clearDisabled
 	void attemptDamage(DamageInfo *damageInfo);
+	void rva002975AC(DamageInfo *damageInfo);
 	const SpecialPowerTemplate *GetCreateAHeroSpecialPower(UnsignedInt index);	// the special power of the recorded create-a-hero upgrade module, NULL past the end
 	HordeContainInterface *rva0029439D();
 	Bool rva002943B2(const Player *player);					// 0x002943B2
