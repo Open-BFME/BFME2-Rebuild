@@ -1486,6 +1486,50 @@ Bool ScriptConditions::evaluatePlayerHasUnitTypeInArea(Condition *pCondition, Pa
 }
 
 // FUNCTION: BFME2 0x003E63CD size=217 name=?rva003E63CD@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@11@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E63CD(Condition *pCondition, Parameter *pComparisonParm, Parameter *pCountParm, Parameter *pTriggerParm)
+{
+	PolygonTrigger *trigger = TheScriptEngine->getQualifiedTriggerAreaByName(pTriggerParm->getString());
+	if (!trigger)
+		return false;
+	if ((UnsignedInt)TheTerrainLogic->m_unk0x1910 <= pCondition->getCustomFrame())
+	{
+		if (pCondition->getCustomData() == -1)
+			return false;
+		if (pCondition->getCustomData() == 1)
+			return true;
+	}
+	Int count = TheTerrainLogic->rva0027F171(trigger);
+	Bool comparison = false;
+	switch (pComparisonParm->getInt())
+	{
+	case Parameter::LESS_THAN:
+		comparison = count < pCountParm->getInt();
+		break;
+	case Parameter::LESS_EQUAL:
+		comparison = count <= pCountParm->getInt();
+		break;
+	case Parameter::EQUAL:
+		comparison = count == pCountParm->getInt();
+		break;
+	case Parameter::GREATER_EQUAL:
+		comparison = count >= pCountParm->getInt();
+		break;
+	case Parameter::GREATER:
+		comparison = count > pCountParm->getInt();
+		break;
+	case Parameter::NOT_EQUAL:
+		comparison = count != pCountParm->getInt();
+		break;
+	}
+	pCondition->setCustomFrame(TheScriptEngine->m_frameObjectCountChanged);
+	if (comparison)
+	{
+		pCondition->setCustomData(1);
+		return true;
+	}
+	pCondition->setCustomData(-1);
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E64A6 size=559 name=?evaluatePlayerHasUnitKindInArea@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@1111@Z evidence=N:ledger
 
