@@ -8,6 +8,7 @@
 #include "Common/RGBColor.h"
 #include "Common/ICoord2D.h"
 #include "WW3D2/SurfaceClass.h"
+#include "WW3D2/W3DRadarResetSurface.h"
 #include "WW3D2/TextureBaseClass.h"
 #include "GameClient/W3DSnowManager.h"
 #include "WW3D2/ww3dformat.h"
@@ -15,14 +16,6 @@
 
 class Anim2D;
 class Image;
-
-// A texture's surface level, as the radar wipes it (class name from the ledger's rows).
-class W3DRadarResetSurface : public SurfaceClass
-{
-public:
-	~W3DRadarResetSurface();
-	void clear(bool flag);
-};
 
 // A texture handle that hands out its surface (class name from the ledger's rows).
 class CursorTextureSlot : public BfmeResetTextureRef
