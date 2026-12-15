@@ -41,11 +41,7 @@ extern const StaticNameKey TheKey_isLivingWorldScriptHolder;
 // bfmealloc_alloconly
 
 
-// The engine error code the loaders throw (retail stores 0xDEAD0001 in the thrown value).
-enum ErrorCode
-{
-	ERROR_BUG = 0xDEAD0001
-};
+#include "Common/Errors.h"
 
 extern unsigned int g_Va00E02D64;			// 0x00E02D64: the mask with every phase set
 extern AsciiString g_Va00E02D68;			// 0x00E02D68: "ALL", what the chunk holds for that mask
