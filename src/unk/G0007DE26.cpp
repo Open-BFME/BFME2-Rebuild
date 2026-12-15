@@ -23,6 +23,8 @@ void AptRefTarget::Release()
 // FUNCTION: BFME2 0x0007DF14 size=40 name=?rva0007DF14@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DF3C size=15 name=?Cos@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DF4B size=60 name=?Rotate@Vector2@@QAEXMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "WWMath/Vector2.h"
+void (Vector2::*Vector2Rotate)(Real, Real) = &Vector2::Rotate;
 // FUNCTION: BFME2 0x0007DF87 size=44 name=??GVector3@@QBE?AV0@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DFB3 size=54 name=??D@YA?AVVector3@@MABV0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007E00F size=7 name=?get@Rva0007E00FDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
