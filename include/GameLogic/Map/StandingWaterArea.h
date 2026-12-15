@@ -18,6 +18,9 @@ private:
 	int m_depthTextureHeight;				// +0x94
 	unsigned char *m_depthTexturePixels;	// +0x98
 	bool m_reloadDepthTexture;				// +0x9C
+	unsigned char m_pad9D[0x3F];
 };
+
+typedef char StandingWaterAreaSize[(sizeof(StandingWaterArea) == 0xDC) ? 1 : -1];
 
 #endif
