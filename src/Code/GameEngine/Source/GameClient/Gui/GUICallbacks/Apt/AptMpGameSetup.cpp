@@ -120,6 +120,22 @@ void AptMpGameSetup::rva0043DC0F()
 }
 
 // FUNCTION: BFME2 0x0043DC40 size=53 name=?rva0043DC40@AptMpGameSetup@@QAEXH@Z evidence=?:placeholder tier=A
+void AptMpGameSetup::rva0043DC40(int key)
+{
+	int currentKey = m_sortKey;
+	int descendingKey = key + 1;
+	if (currentKey == key)
+		m_sortKey = descendingKey;
+	else if (currentKey != descendingKey)
+	{
+		m_prevSortKey = currentKey;
+		m_sortKey = key;
+	}
+	else
+		m_sortKey = key;
+	m_flag2BC = true;
+}
+
 // FUNCTION: BFME2 0x0043DC75 size=10 name=?OnSortName@AptMpGameSetup@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptMpGameSetup::OnSortName(const char *)
 {
