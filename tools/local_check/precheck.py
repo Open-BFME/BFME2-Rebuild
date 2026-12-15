@@ -32,8 +32,8 @@ Cleanup mode (--cleanup; judge backends only, never --compile-only, native or wi
   - no PARTIAL row may drop more than one tenth of a percent (integer tenths, keyed by RVA and paired
     symbol), become MISSING, MISNAMED, WRONG_REFERENCE, COMPILE_ERROR or UNKNOWN_RVA, or disappear, and
     no MATCH, proof or VERIFIED object may be lost;
-  - until the G8 naming gate lands, a typed OFFSET_SHAPED member may not leave a class without a
-    config/member_names.tsv row, and include/Draft/ may not gain a non-offset member.
+  - member renames are the source gate's: G8 refuses a typed OFFSET_SHAPED member that leaves its class
+    without a base-tree config/member_names.tsv row, and a non-offset member added to include/Draft/.
   --trusted-batch-preview applies only the maintainer lane's G1-passing G6 file-count waiver (a local
   preview; the hosted lane decides). --attested-drift (with it) reports object drift instead of failing
   and lets a PARTIAL row under 25.0% be deleted, as the repository owner's attested batches may.
@@ -867,7 +867,7 @@ def print_cleanup(cleanup):
 
 
 # ---------------------------------------------------------------------------
-# Cleanup support: temporary rename guard, working tree, line-frozen files, SDK roots, timing
+# Cleanup support: working tree, line-frozen files, SDK roots, timing
 
 
 def _debt():
@@ -881,64 +881,6 @@ def _debt():
 def blob_text(repo, revision, path):
     done = subprocess.run(["git", "-C", str(repo), "show", f"{revision}:{path}"], capture_output=True)
     return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
-
-
-def member_table(repo, base):
-    """(declaring class, derived name) rows of the base tree's config/member_names.tsv; empty when absent."""
-    text = blob_text(repo, base, "config/member_names.tsv")
-    rows = set()
-    for line in (text or "").splitlines():
-        cells = line.rstrip("\r").split("\t")
-        if len(cells) >= 2 and cells[0] and not line.startswith(("#", "declaring_qualified_class")):
-            rows.add((cells[0], cells[1]))
-    return rows
-
-
-def rename_guard(repo, base, head, changed, *, table=None):
-    """Temporary local stand-in for the G8 naming gate (removed when that gate lands).
-
-    Refuses a typed OFFSET_SHAPED member that leaves its class (or turns into a byte array) without a 1:1
-    config/member_names.tsv row in that class, unless the class gains exactly as many 0x-hex OFFSET_SHAPED names
-    and no other name (a layout-fix respelling). Refuses a new non-offset member in include/Draft/."""
-    debt = _debt()
-    table = member_table(repo, base) if table is None else table
-    sides = {"base": defaultdict(dict), "head": defaultdict(dict)}
-    for path in changed:
-        if debt.kind_of(path) is None:
-            continue
-        for side, revision in (("base", base), ("head", head)):
-            text = blob_text(repo, revision, path)
-            if text is None:
-                continue
-            for m in debt.class_members(path, debt.lex(text)):
-                sides[side][m.owner].setdefault(m.name, m)
-    findings = []
-    for owner in sorted(set(sides["base"]) | set(sides["head"])):
-        before, after = sides["base"].get(owner, {}), sides["head"].get(owner, {})
-        exits = [m for name, m in before.items() if m.offset_shaped and m.typed
-                 and (name not in after or after[name].byte_array)]
-        gained = [n for n in after if n not in before]
-        named = [n for n in gained if not debt.is_offset_shaped(n)]
-        hex_names = [n for n in gained if debt.is_offset_shaped(n) and debt.HEX_OFFSET_NAME.search(n)]
-        owned = {d for c, d in table if c == owner or c.rsplit("::", 1)[-1] == owner.rsplit("::", 1)[-1]}
-        if exits:
-            backed = [n for n in named if n in owned]
-            table_ok = len(backed) == len(exits) == len(set(backed)) and len(named) == len(backed)
-            respelled = len(hex_names) == len(exits) and not named and all(n in after and not after[n].byte_array
-                                                                            for n in hex_names)
-            if not (table_ok or respelled):
-                for m in exits:
-                    where = "became a byte array" if m.name in after else "left the class"
-                    findings.append({"path": m.path, "line": m.line, "owner": owner, "member": m.name,
-                                     "message": f"typed offset member {owner}::{m.name} {where} without a "
-                                                "config/member_names.tsv row (retype it and keep the name, or "
-                                                "respell its 0x offset only)"})
-        draft_new = [after[n] for n in named if after[n].path.startswith(debt.DRAFT) and n not in owned]
-        for m in draft_new:
-            findings.append({"path": m.path, "line": m.line, "owner": owner, "member": m.name,
-                             "message": f"include/Draft/ is frozen: new member {owner}::{m.name} is neither "
-                                        "OFFSET_SHAPED nor a config/member_names.tsv row"})
-    return findings
 
 
 def line_frozen_files(repo, head, changed):
@@ -1404,15 +1346,6 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_
             hints = boy_scout_hints(repo, base, head, plan.changed)
             print("Boy Scout (source debt in changed files, head minus base): "
                   + (", ".join(f"{k} {v:+d}" for k, v in hints.items()) or "no change"))
-        if args.cleanup:
-            with timer.stage("rename-guard"):
-                guard = rename_guard(repo, base, head, plan.changed)
-            extra["rename_guard"] = guard
-            if guard:
-                for f in guard:
-                    print(f"  RENAME GUARD {f['path']}:{f['line']} {f['message']}")
-                print("CLEANUP REFUSED: rename guard (until the G8 naming gate lands).")
-                return 1
         compile_only = args.compile_only or backend in ("native", "wine")
         with timer.stage("toolchain"):
             config = toolchain(args.config, auto_setup=not args.no_auto_setup, force_setup=args.setup) if toolchain is load_toolchain else toolchain(args.config)

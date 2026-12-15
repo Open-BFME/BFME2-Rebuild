@@ -97,20 +97,52 @@ class TypeSwapTests(unittest.TestCase):
             self.assertEqual((row["path"], row["line"]), (PATH, 1))
 
     def test_report_advisory_unavailable_keeps_enforced_row(self):
-        with patch.object(workflow.subprocess, "run", side_effect=subprocess.TimeoutExpired("shadow", 12)):
+        with patch.object(workflow.subprocess, "run", side_effect=subprocess.TimeoutExpired("advisory", 15)) as run:
             report = workflow.append_advisory(TABLE, workflow.Git(Path(".")), "base", "tree", Path("."))
         self.assertIn("| G4 Stand-in types | Pass |\n", report)
         self.assertIn("| G4b Type swaps | Unavailable (advisory) |\n", report)
+        self.assertIn("| G4c Enum casts | Unavailable (advisory) |\n", report)
+        self.assertEqual(run.call_args.kwargs["timeout"], 15)
+        self.assertTrue(str(run.call_args.args[0][4]).endswith("advisory_checks.py"))
 
     def test_report_escapes_advisory_fields(self):
-        result = subprocess.CompletedProcess(["shadow"], 0, stdout=(
-            b'[{"path":"<unsafe>.h","name":"a","old_type":"File *","new_type":"int","line":10}]'
+        result = subprocess.CompletedProcess(["advisory"], 0, stdout=(
+            b'{"rows":[{"id":"G4b","label":"Type swaps","status":"ok","findings":'
+            b'[{"path":"<unsafe>.h","name":"a","old_type":"File *","new_type":"int","line":10}]},'
+            b'{"id":"G4c","label":"Enum casts","status":"ok","findings":[]},'
+            b'{"id":"G8a","label":"Descriptive names","status":"unavailable","findings":[]}]}'
         ))
         with patch.object(workflow.subprocess, "run", return_value=result):
             report = workflow.append_advisory(TABLE, workflow.Git(Path(".")), "base", "tree", Path("."))
         self.assertIn("| G4b Type swaps | Review 1 (advisory) |\n", report)
+        self.assertIn("| G4c Enum casts | No findings (advisory) |\n", report)
         self.assertIn("<code>&lt;unsafe&gt;.h:10</code>", report)
         self.assertNotIn("<unsafe>", report)
+
+    def test_one_unavailable_check_is_distinct_from_no_findings(self):
+        table = TABLE + "| G8 Address names | Pass |\n"
+        result = subprocess.CompletedProcess(["advisory"], 0, stdout=(
+            b'{"rows":[{"id":"G4b","label":"Type swaps","status":"ok","findings":[]},'
+            b'{"id":"G8a","label":"Descriptive names","status":"unavailable","findings":[]}]}'
+        ))
+        with patch.object(workflow.subprocess, "run", return_value=result):
+            report = workflow.append_advisory(table, workflow.Git(Path(".")), "base", "tree", Path("."))
+        self.assertIn("| G4b Type swaps | No findings (advisory) |\n", report)
+        self.assertIn("| G8a Descriptive names | Unavailable (advisory) |\n", report)
+        self.assertIn("| G8 Address names | Pass |\n", report)
+
+    def test_debt_summary_follows_the_advisories(self):
+        debt = {"status": "ok", "cohorts": {"stand_in:c_pointer_cast": -1},
+                "scores": {"cast_cohort": -1, "void_cohort": 0, "removed": 1, "class_b_credit": 0, "uncredited": 1,
+                           "disguises_added": []},
+                "naming": {"descriptive-unverified": 2}}
+        report = workflow.append_debt_summary(TABLE, debt)
+        self.assertTrue(report.startswith(TABLE))
+        self.assertIn("cast cohort -1", report)
+        self.assertIn("Class B credit 0 (1 uncredited)", report)
+        self.assertIn("descriptive-unverified 2", report)
+        self.assertIn("Unavailable.", workflow.append_debt_summary(TABLE, None))
+        self.assertIn("Unavailable.", workflow.append_debt_summary(TABLE, {"status": "unavailable"}))
 
 
 if __name__ == "__main__":

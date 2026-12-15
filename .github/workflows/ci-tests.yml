@@ -9,6 +9,8 @@ on:
       - 'tools/judge/**'
       - 'tools/local_check/**'
       - '.github/workflows/**'
+      - 'config/member_names.tsv'
+      - 'config/enum_names.tsv'
   pull_request:
     branches: [main]
     paths:
@@ -17,6 +19,8 @@ on:
       - 'tools/judge/**'
       - 'tools/local_check/**'
       - '.github/workflows/**'
+      - 'config/member_names.tsv'
+      - 'config/enum_names.tsv'
   workflow_dispatch:
 
 permissions: {}
@@ -48,6 +52,12 @@ jobs:
           done
           test -f ci/nightly/files.sha256
           (cd ci/nightly && sha256sum -c --quiet files.sha256)
+      - name: Validate the G8 name tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/gates/name_table.py --members config/member_names.tsv --enums config/enum_names.tsv
+          python3 -B -m unittest discover -s tools/gates -p test_ratchets_v4.py -k NameTables
       - name: Run all CI test suites
         shell: bash
         run: |

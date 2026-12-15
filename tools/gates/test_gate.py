@@ -203,10 +203,18 @@ class Fixture(unittest.TestCase):
         self.assertEqual(3, finding['line'])
         self.assertIn('device->SetRenderState', finding['remedy'])
         self.assert_gate('G4', 'pass', self.compare({SEED: hack}, {SEED: direct}))
-        # An existing hack can stay while the rest of the file changes, and it can move between changed files.
+        # An existing hack can stay while the rest of the file changes, and it can move between ordinary changed
+        # files (one G4 unit). Moving its // FUNCTION: body to another file is G1's to refuse (whole-gate verdict).
         self.assert_gate('G4', 'pass', self.compare({SEED: hack}, {SEED: hack + 'int counter;\n'}))
-        self.assert_gate('G4', 'pass', self.compare({SEED: hack, 'src/other.cpp': ''},
-                                                    {SEED: direct, 'src/other.cpp': hack}))
+        moved = self.compare({SEED: hack, 'src/other.cpp': ''}, {SEED: direct, 'src/other.cpp': hack})
+        self.assert_gate('G4', 'pass', moved)
+        self.assert_gate('G1', 'fail', moved)
+        self.assertEqual('fail', moved['status'])
+        body_moved = self.compare({SEED: hack, 'src/other.cpp': ''}, {SEED: '', 'src/other.cpp': hack})
+        self.assert_gate('G4', 'pass', body_moved)
+        finding, = self.assert_gate('G1', 'fail', body_moved)
+        self.assertIn('moved from', finding['message'])
+        self.assertEqual('fail', body_moved['status'])
         # Vendored code is left out of this count (its C pointer cast still counts under c_pointer_cast).
         vendored = self.compare({'src/zlib-1.1.4/a.c': ''}, {'src/zlib-1.1.4/a.c': hack})
         gate = next(gate for gate in vendored['gates'] if gate['id'] == 'G4')
@@ -308,13 +316,16 @@ class Fixture(unittest.TestCase):
         self.assertEqual((unit, 2), (finding['path'], finding['line']))
         self.assertIn('foreign method increased by 1', finding['message'])
         self.assertIn("class's own header", finding['remedy'])
-        # Moving it home removes it; an existing one may stay while other code changes; it may move between units.
+        # Moving it home removes it; an existing one may stay while other code changes; G4 lets it move between
+        # units, and G1 refuses the moved body, so the whole gate still fails.
         body = 'float Coord3D::length() const { return 0; }\n'
         home = 'src/Code/GameEngine/Source/Common/System/Coord3D.cpp'
         self.assert_gate('G4', 'pass', self.foreign({unit: hijack, home: ''}, {unit: own, home: body}))
         self.assert_gate('G4', 'pass', self.foreign({unit: hijack}, {unit: hijack + 'int counter;\n'}))
-        self.assert_gate('G4', 'pass', self.foreign({unit: hijack, 'src/other.cpp': ''},
-                                                    {unit: own, 'src/other.cpp': body}))
+        moved = self.foreign({unit: hijack, 'src/other.cpp': ''}, {unit: own, 'src/other.cpp': body})
+        self.assert_gate('G4', 'pass', moved)
+        self.assert_gate('G1', 'fail', moved)
+        self.assertEqual('fail', moved['status'])
         # A second method of a class already defined here still raises the count.
         self.assert_gate('G4', 'fail', self.foreign(
             {unit: hijack}, {unit: hijack + 'float Coord3D::lengthSquared() const { return 0; }\n'}))
@@ -783,7 +794,10 @@ int C::f() {
         result = self.compare({SEED: 'struct Some { int m_unk08; };\n'},
                               {SEED: 'struct Some { int m_00A123CD; int m_unk0x40; };\n'})
         findings = self.assert_gate('G8', 'fail', result)
-        self.assertEqual(1, len(findings))
+        # The address name, and the typed offset member m_unk08 renamed without a member-table row.
+        self.assertEqual(2, len(findings))
+        self.assertEqual(1, sum('address-shaped identifier m_00A123CD' in f['message'] for f in findings))
+        self.assertEqual(1, sum('Some::m_unk08 left the class' in f['message'] for f in findings))
 
     def test_g5_bare_row_tag_and_address_evidence(self):
         result = self.compare({SEED: ''}, {SEED: '// RVA 0x00123456\n'

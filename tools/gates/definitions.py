@@ -23,6 +23,8 @@ CLASS_HEAD = re.compile(
 )
 NAMESPACE = re.compile(r'^(?:inline\s+)?namespace(?:\s+([^\W\d]\w*(?:\s*::\s*[^\W\d]\w*)*))?$')
 LINKAGE = re.compile(r'^extern\s+"C(?:\+\+)?"$')
+# typedef enum { ... } Name; -- the anonymous form CLASS_HEAD cannot name.
+TYPEDEF_ENUM = re.compile(r'^typedef\s+enum$')
 IDENT = re.compile(r'^[^\W\d]\w*$')
 NON_OBJECT = {'using', 'typedef', 'static_assert', 'template', 'class', 'struct',
               'union', 'enum', 'concept', 'namespace', 'asm', '__asm', '_asm',
@@ -197,15 +199,23 @@ def walk_definitions(source, is_c=False, include_functions=False, include_intern
                     name = re.sub(r'\s+', '', ns[1]) if ns[1] else '@anonymous'
                     namespace = (*namespace, name)
                 start = i + 1
-            elif cls:
-                name = re.sub(r'\s+', '', cls['name'])
-                args = re.sub(r'\s+', '', cls['args'] or '')
-                if not include_functions:
-                    yield Definition('type', '::'.join((*namespace, name + args)),
-                                     tokens[start].line, '@anonymous' in namespace)
+            elif cls or TYPEDEF_ENUM.fullmatch(head):
+                if cls:
+                    name = re.sub(r'\s+', '', cls['name'])
+                    args = re.sub(r'\s+', '', cls['args'] or '')
+                    if not include_functions:
+                        yield Definition('type', '::'.join((*namespace, name + args)),
+                                         tokens[start].line, '@anonymous' in namespace)
                 end = matching(values, i)
                 if end is None:
                     return
+                if (not include_functions and values[start] == 'typedef' and '@anonymous' not in namespace
+                        and (not cls or cls['kind'] == 'enum')):
+                    # typedef enum [Tag] { ... } Name; names the enum type Name at this scope.
+                    tag = re.sub(r'\s+', '', cls['name']) if cls else None
+                    for name in typedef_names(values, end + 1):
+                        if name != tag:
+                            yield Definition('type', '::'.join((*namespace, name)), tokens[start].line, False)
                 i = end
                 # Handle a tagged type with a namespace-scope object declarator.
                 if (values[start] != 'typedef' and i+1 < len(values)
@@ -249,6 +259,24 @@ def walk_definitions(source, is_c=False, include_functions=False, include_intern
             start = i + 1
         i += 1
 
+
+
+def typedef_names(values, first):
+    """The plain declarator names of a typedef from FIRST to its `;`: A in `A, *PA;`. Pointer, array and
+    function declarators are left out."""
+    names, part = [], []
+    for value in values[first:]:
+        if value in (',', ';'):
+            if len(part) == 1 and IDENT.fullmatch(part[0]) and part[0] not in NOT_NAMES:
+                names.append(part[0])
+            if value == ';':
+                return names
+            part = []
+        elif value in ('{', '}'):
+            return []
+        else:
+            part.append(value)
+    return []
 
 
 def function_locator(values, start, end, namespace, *, operators=False):

@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import sys
 
+import debt_inventory
 from git_objects import Git, ObjectError
 from rules import Comparison, Finding, GATES, Index, Policy
 
@@ -20,7 +21,9 @@ POLICY_FILES = ('cpp.py', 'definitions.py', 'gate.py', 'git_objects.py',
                 'header_checks.py', 'header_draft.py', 'header_force_evidence.py', 'header_inline.py',
                 'header_inline_context.py', 'header_inline_scan.py', 'header_inventory.py',
                 'header_lexical_inventory.py', 'header_macro_policy.py', 'header_noinline.py',
-                'header_qualified.py', 'header_trusted.py', 'shadow_types.py', 'sdk_control_macros.json')
+                'header_qualified.py', 'header_trusted.py', 'shadow_types.py', 'sdk_control_macros.json',
+                # The source-debt delta, the G8 name tables and the retail section map.
+                'debt_inventory.py', 'name_table.py', 'rva_regions.py')
 
 LABELS = (
     'Paths', 'Generated annotations', 'Forbidden constructs', 'Stand-in types',
@@ -60,7 +63,27 @@ def verdict(repo, policy, index, base_tree, head_tree):
         gates.append({'id': gate.__name__.upper(), 'label': label, 'status': status,
                       'findings': [asdict(f) for f in findings]})
     return {'status': 'pass' if all(g['status'] == 'pass' for g in gates) else 'fail',
-            'gates': gates, 'base_tree': base_tree, 'head_tree': head_tree}
+            'gates': gates, 'base_tree': base_tree, 'head_tree': head_tree, 'debt': debt_summary(ctx)}
+
+
+def debt_summary(ctx):
+    """The provisional source-debt delta of the changed files: head minus base per cohort and kind, the joint
+    cast and void scores, the Class B credit (always evidence-gated) and the naming advisories. It reads only the
+    two blobs of each changed file and never the retail image, and it never changes a gate."""
+    try:
+        policy = debt_inventory.Policy(vendored=ctx.policy.vendored)
+        base, head = {}, {}
+        for edit in ctx.edits.values():
+            if edit.old_exists:
+                base[edit.path] = edit.old.text
+            if edit.new_exists:
+                head[edit.path] = edit.new.text
+        change = debt_inventory.delta(base, head, sorted(ctx.edits), policy=policy)
+        scores = debt_inventory.score_delta(base, head, sorted(ctx.edits), policy=policy)
+        naming = {kind: len(places) for kind, places in sorted(getattr(ctx, 'naming_advisories', {}).items())}
+        return {'status': 'ok', 'cohorts': change, 'scores': scores, 'naming': naming}
+    except Exception as exc:  # The summary is advisory: an unexpected input never affects the verdict.
+        return {'status': 'unavailable', 'reason': type(exc).__name__}
 
 
 def error_result(message):

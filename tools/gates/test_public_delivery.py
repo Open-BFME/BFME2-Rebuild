@@ -104,9 +104,12 @@ class Delivery(unittest.TestCase):
         ledger = cls.trusted / "config/map.json"
         ledger.parent.mkdir()
         ledger.write_text('{"rows": []}\n')
+        # The G8 name tables are read from the base tree: stage the committed, header-only tables.
+        for table in ("config/member_names.tsv", "config/enum_names.tsv"):
+            shutil.copyfile(HERE.parents[1] / table, cls.trusted / table)
         cls.trusted_tools = cls.trusted / "tools/gates"
         cls.trusted_tools.mkdir(parents=True)
-        for basename in (*POLICY_FILES, "workflow.py", "source_report.py"):
+        for basename in (*POLICY_FILES, "workflow.py", "source_report.py", "advisory_checks.py"):
             shutil.copyfile(HERE / basename, cls.trusted_tools / basename)
         git(cls.trusted, "add", "--", "src", "config", "tools")
         git(cls.trusted, "commit", "-q", "-m", "Protected base")

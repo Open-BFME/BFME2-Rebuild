@@ -548,7 +548,6 @@ class CleanupOrchestrationTests(unittest.TestCase):
             return judge
 
         with mock.patch.object(precheck, "check_local_main"), \
-                mock.patch.object(precheck, "rename_guard", return_value=[]), \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as out:
             code = precheck.main(["--backend", "host", "--base", "HEAD", "--cleanup", *extra],
                                  gate=gate or (lambda repo, base, head: ("pass", "report")),
@@ -650,43 +649,12 @@ class GitFixture(unittest.TestCase):
         return self.git("rev-parse", "HEAD")
 
 
-class RenameGuardTests(GitFixture):
-    HEADER = "include/Thing.h"
-
-    def guard(self, before, after, table=None, path=None):
-        path = path or self.HEADER
-        base = self.commit({path: before})
-        head = self.commit({path: after})
-        return precheck.rename_guard(self.repo, base, head, [path], table=table)
-
-    def test_typed_offset_exit_needs_a_table_row(self):
-        before = "class Thing {\npublic:\n\tInt m_unk0x14;\n\tUnsignedByte m_unk0x18[4];\n};\n"
-        renamed = before.replace("Int m_unk0x14;", "Int m_health;")
-        self.assertEqual(len(self.guard(before, renamed)), 1)
-        self.assertEqual(self.guard(before, renamed, table={("Thing", "m_health")}), [])
-
-    def test_retype_keeps_name_and_respelling_pass(self):
-        before = "class Thing {\npublic:\n\tInt m_unk0x14;\n};\n"
-        self.assertEqual(self.guard(before, before.replace("Int m_unk0x14;", "const Object *m_unk0x14;")), [])
-        self.assertEqual(self.guard(before, before.replace("m_unk0x14", "m_unk0x18")), [])
-
-    def test_byte_array_padding_rename_is_not_an_exit_but_typed_to_bytes_is(self):
-        before = "class Thing {\npublic:\n\tInt m_unk0x14;\n\tUnsignedByte m_unk0x18[4];\n};\n"
-        padding = before.replace("UnsignedByte m_unk0x18[4];", "Int m_count;")
-        self.assertEqual(self.guard(before, padding), [])
-        to_bytes = before.replace("Int m_unk0x14;", "UnsignedByte m_unk0x14[4];")
-        self.assertEqual(len(self.guard(before, to_bytes)), 1)
-
-    def test_two_exits_cannot_share_one_row(self):
-        before = "class Thing {\npublic:\n\tInt m_unk0x14;\n\tInt m_unk0x18;\n};\n"
-        after = "class Thing {\npublic:\n\tInt m_health;\n\tInt m_armor;\n};\n"
-        self.assertEqual(len(self.guard(before, after, table={("Thing", "m_health")})), 2)
-
-    def test_draft_freeze(self):
-        path = "include/Draft/Rva00123456.h"
-        before = "struct Gadget {\n\tInt m_unk0x4;\n};\n"
-        self.assertEqual(len(self.guard(before, before.replace("};", "\tInt m_guess;\n};"), path=path)), 1)
-        self.assertEqual(self.guard(before, before.replace("};", "\tInt m_unk0x8;\n};"), path=path), [])
+class RenameGuardRetiredTests(unittest.TestCase):
+    def test_the_source_gate_owns_member_renames(self):
+        """The PR-0 local rename guard is retired: G8 (tools/gates/name_table.py) enforces it on every PR."""
+        self.assertFalse(hasattr(precheck, "rename_guard"))
+        self.assertFalse(hasattr(precheck, "member_table"))
+        self.assertNotIn("rename-guard", (HERE / "precheck.py").read_text(encoding="utf-8"))
 
 
 class GateReceiptTests(GitFixture):
@@ -1112,11 +1080,12 @@ class DebtInventoryTests(unittest.TestCase):
                 for name in names:
                     self.assertTrue(name in sys.stdlib_module_names or name in allowed_local, f"{path.name}: {name}")
 
-    def test_gate_policy_digest_is_unchanged(self):
+    def test_gate_policy_digest_covers_the_inventory(self):
         sys.path.insert(0, str(REPO / "tools/gates"))
         import gate
-        self.assertNotIn("debt_inventory.py", gate.POLICY_FILES)
-        self.assertNotIn("debt_inventory", (REPO / "tools/gates/gate.py").read_text(encoding="utf-8"))
+        # PR-3 wires the inventory into the gate, so the policy digest seals it (with the name tables).
+        for name in ("debt_inventory.py", "name_table.py", "rva_regions.py"):
+            self.assertIn(name, gate.POLICY_FILES)
 
     def test_real_tree_pins(self):
         """The checked-out tree: the pilot row is Class A eligible and the measured cohorts keep their sizes."""

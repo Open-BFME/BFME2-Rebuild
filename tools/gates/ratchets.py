@@ -10,7 +10,13 @@ from definitions import definitions, function_heads, member_declarator
 RULES = (
     'void_pointer', 'reinterpret_cast', 'c_pointer_cast', 'this_arithmetic',
     'cast_call_result', 'com_slot_dispatch', 'explicit_specialization', 'foreign_method',
+    # Tier-A ratchets. Each counts one disguise of a stand-in that the original kinds miss.
+    'member_address_arithmetic', 'reference_cast', 'template_cast_wrapper', 'cast_wrapper_macro',
+    'pointer_pun_union', 'two_step_slot_dispatch', 'fieldparse_literal_offset', 'enum_literal_cast',
 )
+# Counted for the debt score only, never a G4 finding: a static_cast or const_cast to a pointer or reference
+# is how a legitimate downcast is written, so blocking it would refuse real recoveries.
+SCORING_KINDS = ('named_pointer_cast',)
 FIXES = {
     'void_pointer': 'Declare the pointee type shown by the function and its callers.',
     'reinterpret_cast': 'Use the declared object or pointee type directly.',
@@ -22,6 +28,17 @@ FIXES = {
                                'add a specialization only with retail or reference evidence for one.',
     'foreign_method': "Define the method with its class: in the class's own header or matching source file, "
                       'not in the source file of an unrelated class.',
+    'member_address_arithmetic': 'Name the member the offset reaches instead of adding to the address of another; '
+                                 'an element address such as &m_items[i] is fine.',
+    'reference_cast': 'Declare the object with its real type instead of reinterpreting it through a reference cast.',
+    'template_cast_wrapper': 'Use the declared type directly; a template that only casts hides the stand-in.',
+    'cast_wrapper_macro': 'Use the declared type directly; a macro that casts hides the stand-in.',
+    'pointer_pun_union': 'Declare the member with one real type instead of overlaying a pointer and an integer.',
+    'two_step_slot_dispatch': 'Call the method through its declared interface instead of indexing a vtable '
+                              'read into a local.',
+    'fieldparse_literal_offset': 'Write the member offset as offsetof(Class, m_member) on a public member, '
+                                 'or keep the existing entry unchanged.',
+    'enum_literal_cast': 'Use the enumerator that has this value instead of casting the number.',
 }
 # Function specializations with reference evidence (Issue #2796). Zero Hour specializes exactly this member, in
 # WWLib/hashtemplate.h and WW3D2/meshmdl.cpp and stripoptimizer.cpp; its primary template is the hashing hook a key
@@ -83,6 +100,14 @@ BYTE_POINTER_DECL = re.compile(
 )
 BARE_DECL = re.compile(r'(?:(?:const|volatile|static)\s+)*'
                        rf'{QUALIFIED}(?:\s+{QUALIFIED})*\s*[*&]*\s*({WORD})$')
+# Integer types a functional cast of `this` can name, DWORD(this) + 4.
+INTEGER_FUNCTIONAL = FUNDAMENTAL_CAST | {
+    'DWORD', 'UINT', 'ULONG', 'LONG', 'INT', 'uintptr_t', 'intptr_t', 'size_t', 'ptrdiff_t', 'UINT_PTR',
+    'DWORD_PTR', 'INT_PTR', 'LONG_PTR', 'ULONG_PTR', 'UnsignedInt', 'Int', 'Int32', 'UnsignedInt32',
+}
+# Scalar integer members that a pointer member of the same union is punned with.
+PUN_INTEGERS = INTEGER_FUNCTIONAL - {'char', 'wchar_t', 'char8_t', 'char16_t', 'char32_t', 'bool', '__int8'}
+MACRO_CONSTANT = re.compile(r'[A-Z][A-Z0-9_]*[A-Z0-9]')
 
 
 def group_ends(values):
@@ -220,17 +245,26 @@ def byte_view(source, bytes_at, index, end, close):
     """reinterpret_cast<T *>(bytes + offset): T is a pointer to a non-void type, BYTES is a byte pointer declared
     earlier in the file, and OFFSET is computed at run time (no numeric literal). This is the typed view at a runtime
     offset into a raw buffer, such as a vertex field at its FVF offset; a typed member or signature cannot replace
-    it. A literal offset, a void or non-pointer target, or any other operand still counts."""
+    it. A literal offset, a void or non-pointer target, or any other operand still counts, and so does an offset
+    spelled as a constant (sizeof, an upper-case macro) or a buffer that is the object itself (this)."""
     target = source.ordered[index+2:end]
     if not target or target[-1] != '*' or target.count('*') != 1 or 'void' in target:
         return False
     operand = source.tokens[end+2:close]
     if len(operand) < 3 or operand[0].kind != 'word' or operand[1].value != '+':
         return False
-    if not any(at < operand[0].offset for at in bytes_at.get(operand[0].value, ())):
+    declared = [at for at in bytes_at.get(operand[0].value, ()) if at < operand[0].offset]
+    if not declared or this_based(source, max(declared)):
         return False
-    return all(t.kind in ('word', 'operator') and t.value not in ('(', ')', ',', '?', '=')
+    return all(t.kind in ('word', 'operator') and t.value not in ('(', ')', ',', '?', '=', 'this', 'sizeof')
+               and not (t.kind == 'word' and MACRO_CONSTANT.fullmatch(t.value))
                for t in operand[2:])
+
+
+def this_based(source, offset):
+    """Whether the declaration whose name is at OFFSET initializes the pointer from this."""
+    stop = source.code.find(';', offset)
+    return re.search(r'\bthis\b', source.code[offset:stop if stop >= 0 else len(source.code)]) is not None
 
 
 def viewed_buffers(source, groups, bytes_at):
@@ -255,7 +289,7 @@ def byte_buffer_init(source, bytes_at, viewed, index, close):
     if index < 2 or values[index-1] != '=' or values[index-2] not in viewed:
         return False
     declared = bytes_at.get(values[index-2], {}).get(source.tokens[index-2].offset)
-    if declared is None or values[close+1:close+2] == ('(',):
+    if declared is None or values[close+1:close+2] == ('(',) or values[close+1:close+2] == ('this',):
         return False
     # The rest of the initializer is one operand (a name or a postfix call chain): no arithmetic on the bytes.
     end = close + 1
@@ -272,15 +306,35 @@ def byte_buffer_init(source, bytes_at, viewed, index, close):
 
 
 def void_round_trip(source, groups, end, close):
-    """static_cast<T *>(static_cast<void *>(e)): the inner cast spans the whole operand and targets (const) void *."""
+    """static_cast<T *>(static_cast<void *>(e)) or static_cast<T *>((void *)e): the inner cast spans the whole
+    operand and targets (const) void *."""
     values = source.ordered
     inner = end + 2
+    if values[inner:inner+1] == ('(',):
+        return c_void_operand(values, groups, inner, close - 1)
     if values[inner:inner+1] != ('static_cast',):
         return False
     inner_end = named_target_end(values, inner)
     if inner_end is None or values[inner_end+1:inner_end+2] != ('(',) or groups.get(inner_end+1) != close-1:
         return False
     return [v for v in values[inner+2:inner_end] if v not in ('const', 'volatile')] == ['void', '*']
+
+
+def c_void_operand(values, groups, start, last):
+    """Whether a C cast to (const) void * starts at START and ends before LAST: (void *)e."""
+    inner = groups.get(start)
+    if values[start:start+1] != ('(',) or inner is None or inner >= last:
+        return False
+    return [v for v in values[start+1:inner] if v not in ('const', 'volatile')] == ['void', '*']
+
+
+def reference_target(source, index, close):
+    """Whether the C cast at INDEX..CLOSE targets a non-const reference: (T &)x."""
+    start, end = source.tokens[index].offset + 1, source.tokens[close].offset
+    simple = C_TARGET.fullmatch(source.code[start:end].strip())
+    if not simple or '&' not in simple['tail'] or '*' in simple['tail']:
+        return False
+    return 'const' not in re.findall(rf'{WORD}', simple['type'] + simple['tail'])
 
 
 def casts(source, groups, positions):
@@ -314,10 +368,15 @@ def casts(source, groups, positions):
                 continue
             c_casts[close] = index
             type_targets.append((source.tokens[index].stop, source.tokens[close].stop))
+            if target is False and reference_target(source, index, close):
+                positions['reference_cast'].append(line)
             if byte_buffer_init(source, bytes_at, viewed, index, close):
                 continue
             if target:
                 positions['c_pointer_cast'].append(line)
+                if c_void_operand(values, groups, close + 1, len(values)):
+                    # (T *)(void *)e is a reinterpret_cast spelled with two C casts.
+                    positions['reinterpret_cast'].append(line)
             if (values[index+1:close] not in FLOATING_TARGETS
                     and call_end(source, groups, close+1, len(values)) is not None):
                 positions['cast_call_result'].append(line)
@@ -330,9 +389,11 @@ def casts(source, groups, positions):
     return c_casts, named_casts, sorted(type_targets)
 
 
-def around_pointer(values, groups, c_casts, named_casts, index):
-    """Return the extent of a this/alias expression, including enclosing casts."""
-    start = end = index
+def around_pointer(values, groups, c_casts, named_casts, index, end=None):
+    """Return the extent of a this/alias expression (INDEX..END), including enclosing casts and functional
+    integer casts such as DWORD(this)."""
+    start = index
+    end = index if end is None else end
     while start:
         left = start - 1
         if left in c_casts:
@@ -340,6 +401,10 @@ def around_pointer(values, groups, c_casts, named_casts, index):
             continue
         if values[left] != '(' or groups.get(left) != end + 1:
             break
+        if (left not in named_casts and left and left-1 not in c_casts and values[left-1] in INTEGER_FUNCTIONAL
+                and (left < 2 or values[left-2] not in ('.', '->', '::'))):
+            start, end = left - 1, end + 1
+            continue
         if left not in named_casts and left and left-1 not in c_casts and (
             values[left-1].isidentifier() and values[left-1] not in WORD_LEFT
             or values[left-1] in (')', ']', '>', '>>')
@@ -562,10 +627,248 @@ def counts(source, *, void_exempt=(), first_party=True):
         positions['void_pointer'].append(source.line(item.start()))
     positions['this_arithmetic'] = [source.tokens[i].line
                                     for i in this_offsets(source, groups, c_casts, named_casts)]
+    positions['member_address_arithmetic'] = [
+        source.tokens[i].line for i in member_address_arithmetic(source, groups, c_casts, named_casts)]
+    positions['template_cast_wrapper'] = [source.tokens[i].line for i in template_cast_wrappers(source, groups)]
+    positions['cast_wrapper_macro'] = [source.tokens[i].line for i in cast_wrapper_macros(source, groups)]
+    positions['pointer_pun_union'] = [source.tokens[i].line for i in pointer_pun_unions(source)]
+    positions['fieldparse_literal_offset'] = fieldparse_literal_offsets(source)
     if first_party:
         positions['com_slot_dispatch'] = [source.tokens[i].line for i in slot_dispatches(source, groups)]
+        positions['two_step_slot_dispatch'] = [source.tokens[i].line for i in two_step_dispatches(source, groups)]
         positions['explicit_specialization'] = [source.tokens[i].line for i in specializations(source)]
     return positions
+
+
+def named_pointer_casts(source):
+    """Lines of each static_cast or const_cast whose target is a pointer or reference (SCORING_KINDS only)."""
+    values = source.ordered
+    found = []
+    for i, value in enumerate(values):
+        if value in ('static_cast', 'const_cast'):
+            end = named_target_end(values, i)
+            if end is not None and values[end-1] in ('*', '&', '&&'):
+                found.append(source.tokens[i].line)
+    return found
+
+
+def member_address_arithmetic(source, groups, c_casts, named_casts):
+    """&obj.m_x + 8, (char *)&m_x + 4, ((char *)&m_x)[4]: an offset from the address of a member, which names
+    nothing. An element address (&m_items[i]) and a call (&f()) are not counted. Yields token indexes."""
+    values = source.ordered
+    if '&' not in values:
+        return []
+    found = []
+    for i, value in enumerate(values):
+        if value != '&' or not (is_unary(values, i) or i - 1 in c_casts) or i + 1 >= len(values):
+            continue
+        j, member = i + 1, False
+        while j < len(values) and source.tokens[j].kind == 'word' and values[j] != 'this':
+            member = member or values[j].startswith('m_')
+            j += 1
+            if values[j:j+1] and values[j] in ('.', '->', '::'):
+                member = member or values[j] != '::'
+                j += 1
+                continue
+            break
+        if j == i + 1 or not member or values[j-1] in ('.', '->', '::'):
+            continue
+        if values[j:j+1] in (('[',), ('(',)):
+            continue
+        start, end = around_pointer(values, groups, c_casts, named_casts, i, j - 1)
+        right = end + 1
+        if right >= len(values):
+            continue
+        if values[right] in ('+', '-', '+=', '-=') or (values[right] == '[' and start < i):
+            found.append(right)
+    return found
+
+
+def template_parameters(values, start):
+    """(names, index after the closing >) of the template parameter list at START (the 'template' token)."""
+    end = named_target_end(values, start)
+    if end is None:
+        return (), None
+    names = tuple(values[k+1] for k in range(start+2, end)
+                  if values[k] in ('class', 'typename') and values[k+1:k+2] and values[k+1].isidentifier())
+    return names, end + 1
+
+
+def template_cast_wrappers(source, groups):
+    """template <class T> T *as(void *p) { return (T *)p; }: a function template that takes a pointer or reference
+    and whose whole body returns it cast to a pointer or reference to a template parameter, a reinterpret_cast
+    under another name. Yields the token index of each 'template'."""
+    values = source.ordered
+    found = []
+    for i, value in enumerate(values):
+        if value != 'template' or values[i+1:i+2] != ('<',):
+            continue
+        names, cursor = template_parameters(values, i)
+        if not names or cursor is None:
+            continue
+        has_call = takes_pointer = False
+        while cursor < len(values) and values[cursor] not in ('{', ';', '}'):
+            if values[cursor] == '(':
+                has_call = True
+                close = groups.get(cursor, cursor)
+                takes_pointer = takes_pointer or '*' in values[cursor:close] or '&' in values[cursor:close]
+                cursor = close
+            cursor += 1
+        if not has_call or not takes_pointer or values[cursor:cursor+1] != ('{',):
+            continue
+        close = matching_brace(values, cursor)
+        if close is None:
+            continue
+        body = values[cursor+1:close]
+        if len(body) < 4 or body[0] != 'return' or body[-1] != ';' or body.count(';') != 1:
+            continue
+        if body[1] in NAMED_CAST:
+            target_end = named_target_end(values, cursor + 2)
+            target = values[cursor+4:target_end] if target_end is not None else ()
+        elif body[1] == '(' or body[1:3] == ('*', '('):
+            opening = cursor + 2 if body[1] == '(' else cursor + 3
+            closing = groups.get(opening)
+            target = values[opening+1:closing] if closing is not None else ()
+        else:
+            continue
+        if target and ('*' in target or '&' in target) and set(names) & set(target):
+            found.append(i)
+    return found
+
+
+def matching_brace(values, start):
+    depth = 0
+    for k in range(start, len(values)):
+        if values[k] == '{':
+            depth += 1
+        elif values[k] == '}':
+            depth -= 1
+            if depth == 0:
+                return k
+    return None
+
+
+def cast_wrapper_macros(source, groups):
+    """A function-like #define whose replacement casts to a pointer: #define AS_FOO(p) ((Foo *)(p)).
+    Yields the token index of each '#'."""
+    values = source.ordered
+    found = []
+    for start, end in source.directives():
+        if values[start+1:start+2] != ('define',) or end - start < 5 or values[start+3] != '(':
+            continue
+        if source.tokens[start+2].stop != source.tokens[start+3].offset:
+            continue  # an object-like macro whose replacement starts with (
+        params_close = next((k for k in range(start+3, end) if values[k] == ')'), None)
+        if params_close is None:
+            continue
+        params = set(values[start+4:params_close]) - {','}
+        for k in range(params_close + 1, end):
+            target = None
+            if values[k] in ('static_cast', 'const_cast', 'reinterpret_cast'):
+                target_end = named_target_end(values, k)
+                if target_end is not None and values[target_end-1] in ('*', '&'):
+                    target = values[k+2:target_end]
+            elif values[k] == '(' and groups.get(k) is not None and groups[k] < end and c_target(source, k, groups[k]):
+                target = values[k+1:groups[k]]
+            # A cast to a type the caller names, DEBUG_ALLOC(type, n), is a generic allocator, not a wrapper.
+            if target is not None and not params.intersection(target):
+                found.append(start)
+                break
+    return found
+
+
+def union_members(values, body, stop):
+    """(declared types, pointer flag, array flag) of the plain member statements of a union body."""
+    statement, members = [], []
+    k = body + 1
+    while k < stop:
+        value = values[k]
+        if value == '{':
+            close = matching_brace(values, k)
+            if close is None:
+                return []
+            statement = []
+            k = close + 1
+            while k < stop and values[k] != ';':
+                k += 1
+        elif value == ';':
+            if statement and statement[0] not in ('typedef', 'static', 'friend', 'using', 'enum'):
+                if '(' not in statement:
+                    members.append((statement, '*' in statement or '&' in statement, '[' in statement))
+            statement = []
+        else:
+            statement.append(value)
+        k += 1
+    return members
+
+
+def pointer_pun_unions(source):
+    """union { Foo *p; unsigned int bits; }: a pointer member overlaid with a scalar integer member. Yields the
+    token index of each 'union'."""
+    values = source.ordered
+    if 'union' not in values:
+        return []
+    found = []
+    for i, value in enumerate(values):
+        if value != 'union':
+            continue
+        body = i + 1
+        while body < len(values) and values[body] not in ('{', ';', '(', ')', ',', '=', '>'):
+            body += 1
+        if values[body:body+1] != ('{',):
+            continue
+        close = matching_brace(values, body)
+        if close is None:
+            continue
+        members = union_members(values, body, close)
+        pointer = any(is_pointer and not array for _, is_pointer, array in members)
+        scalar = any(not is_pointer and not array and PUN_INTEGERS.intersection(words)
+                     for words, is_pointer, array in members)
+        if pointer and scalar:
+            found.append(i)
+    return found
+
+
+def two_step_dispatches(source, groups):
+    """vtbl = *(Fn **)device; ... vtbl[57](device, ...): the vtable read into a local and indexed by a constant
+    slot later (Issue #2798's two-step form). Yields the token index of each slot call."""
+    values = source.ordered
+    if '[' not in values:
+        return []
+    tables = set()
+    for i, value in enumerate(values):
+        if value == '=' and i and source.tokens[i-1].kind == 'word' and values[i+1:i+2] == ('*',):
+            if cast_levels(values, groups, i + 2) == 2:
+                tables.add(values[i-1])
+    if not tables:
+        return []
+    opens = {close: start for start, close in groups.items()}
+    found = []
+    for i, value in enumerate(values):
+        if value not in tables or values[i+1:i+2] != ('[',) or (i and values[i-1] in ('.', '->', '::')):
+            continue
+        if i + 3 >= len(values) or source.tokens[i+2].kind != 'number' or values[i+3] != ']':
+            continue
+        after = i + 4
+        while after < len(values) and values[after] == ')' and after in opens:
+            after += 1
+        if values[after:after+1] == ('(',):
+            found.append(i)
+    return found
+
+
+def fieldparse_literal_offsets(source):
+    """Lines of FieldParse entries whose offset field is a bare non-zero number, a named constant or other
+    arithmetic (not 0, offsetof(C, m) or an INT * sizeof(T) stride). Scoped to FieldParse table initializers."""
+    if 'FieldParse' not in source.ordered:
+        return []
+    import debt_inventory  # Deferred: debt_inventory imports this module.
+    lines = []
+    for table in debt_inventory.fieldparse_tables('', source):
+        for line, offset, _ in table.entries:
+            if debt_inventory.classify_offset(offset) in ('bare', 'arithmetic'):
+                lines.append(line)
+    return lines
 
 
 def named_unit(path):

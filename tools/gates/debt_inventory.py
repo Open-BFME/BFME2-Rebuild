@@ -3,7 +3,7 @@
 
 Every detector here is lexical and reads only the source text it is given: no call path in this module opens
 `baseline/game.dat` unless a caller passes an explicit `baseline_path` to `retail_enrichment()`, which only the
-local picker (`tools/local_check/precheck.py --pick-cleanup`) and the progress card may do. The gate never does.
+local cleanup picker (`precheck.py --pick-cleanup`) and the progress card may do. The gate never does.
 
 Cohorts (each row names its file and line):
 
@@ -81,14 +81,15 @@ ANNOTATION = re.compile(r'^[ \t]*//[ \t]*(?:FUNCTION|DATA|GLOBAL|VTABLE|UPSTREAM
 COMPILER_DIRECTIVE = re.compile(r'^// (?:cl(?:-profile|-arch|-runtime)?:.*|(?:stlport46|stlport|msvcstl|dxsdk|psdk|'
                                 r'platformsdk|bfmealloc_alloconly)[ \t]*)$')
 HEX_ADDRESS = re.compile(r'\b0[xX][0-9A-Fa-f]{6,8}\b')
-ADDRESS_RUN = re.compile(r'(?<![0-9A-Fa-f])00[0-9A-Fa-f]{6}(?![0-9A-Fa-f])')
+ADDRESS_RUN = re.compile(r'(?<![0-9])00[0-9A-Fa-f]{6}(?![0-9A-Fa-f])')
 RVA_HEADER = re.compile(r'^Rva[0-9A-Fa-f]{8}')
 RVA_CLASS = re.compile(r'\b(?:class|struct)\s+(Rva[0-9A-Fa-f]{8}\w*)\s*(?=[:{]|$)', re.M)
 PLACEHOLDER_ENUMERATOR = re.compile(r'_0x[0-9A-Fa-f]+$')
 SENTINEL_ENUMERATOR = re.compile(r'^FORCE_\w+_LONG(?:_SIZE)?$')
 SENTINEL_ENUMS = frozenset({'UpdateSleepTime'})
 CLASS_A_ENUM_SKIP = frozenset({'ModelConditionFlagType'})
-BYTE_TYPES = frozenset({'char', 'unsigned char', 'signed char', 'UnsignedByte', 'Byte', 'BYTE', 'uint8_t', 'UnsignedChar'})
+BYTE_TYPES = frozenset({'char', 'unsigned char', 'signed char', 'UnsignedByte', 'Byte', 'BYTE',
+                        'uint8_t', 'int8_t', 'Int8', 'UnsignedInt8', 'UnsignedChar'})
 POINTER_TYPEDEF_CASTS = frozenset({'LPBYTE', 'LPWSTR', 'LPCWSTR'})
 VOID_ALIASES = frozenset({'LPVOID', 'PVOID', 'LPCVOID'})
 CLASS_KEYS = ('class', 'struct', 'union')
@@ -122,6 +123,8 @@ class Member:
     line: int
     array: bool
     byte_array: bool
+    # The anonymous struct or union the member sits in, "" for a direct member: "/union@12:340".
+    group: str = ""
 
     @property
     def offset_shaped(self):
@@ -270,7 +273,7 @@ def _class_head(values, tokens, i, stop):
     return None
 
 
-def _scan_class(path, tokens, values, start, stop, owner, access, members):
+def _scan_class(path, tokens, values, start, stop, owner, access, members, group=""):
     statement = []
     i = start
     while i < stop:
@@ -286,41 +289,58 @@ def _scan_class(path, tokens, values, start, stop, owner, access, members):
                 return
             words = [values[k] for k in statement]
             key = next((w for w in words if w in CLASS_KEYS), None)
-            if key and words and words[0] in CLASS_KEYS + ("typedef",) and "(" not in words:
+            lead = next((w for w in words if w not in ("const", "volatile", "mutable", "static", "typedef")), None)
+            if key and lead in CLASS_KEYS and "(" not in words:
+                is_typedef = "typedef" in words[:words.index(key)]
                 after = words[words.index(key) + 1:]
                 name = next((w for w in after if w not in ("__declspec",) and re.match(r"^[A-Za-z_]\w*$", w)), "")
                 if name and ":" in after and after.index(name) > after.index(":"):
                     name = ""
                 inner_access = "private" if key == "class" else "public"
-                if name and words[0] != "typedef":
+                if name and not is_typedef:
                     _scan_class(path, tokens, values, i + 1, end, f"{owner}::{name}", inner_access, members)
                 else:
-                    _scan_class(path, tokens, values, i + 1, end, owner, inner_access, members)
+                    _scan_class(path, tokens, values, i + 1, end, owner, inner_access, members,
+                                f"{group}/{key}@{tokens[i].line}:{i}")
                 # Declarators after the closing brace (`} m_x;`) are members of the aggregate's type.
                 k = end + 1
                 decl = []
                 while k < stop and values[k] != ";":
                     decl.append(k)
                     k += 1
-                if words[0] != "typedef":
+                if not is_typedef:
                     type_text = f"{key} {name}".strip()
-                    for name_index, is_array in _declarator_names(values, decl):
+                    for name_index, is_array in _declarator_names(values, decl, require_type=False):
                         members.append(Member(owner, values[name_index], type_text, access, path,
-                                              tokens[name_index].line, is_array, False))
+                                              tokens[name_index].line, is_array, False, group))
                 statement = []
                 i = k + 1
                 continue
             # enum body, function body, or brace initializer: skip it.
             words = [values[k] for k in statement]
+            if "enum" in words:
+                k = end + 1
+                decl = []
+                while k < stop and values[k] != ";":
+                    decl.append(k)
+                    k += 1
+                if decl and "typedef" not in words:
+                    type_text = " ".join(words)
+                    for name_index, is_array in _declarator_names(values, decl, require_type=False):
+                        members.append(Member(owner, values[name_index], type_text, access, path,
+                                              tokens[name_index].line, is_array, False, group))
+                statement = []
+                i = k + 1
+                continue
             i = end + 1
-            if "enum" in words or "=" in words:
+            if "=" in words:
                 continue
             statement = []
             if i < stop and values[i] == ";":
                 i += 1
             continue
         if v == ";":
-            _record_statement(path, tokens, values, statement, owner, access, members)
+            _record_statement(path, tokens, values, statement, owner, access, members, group)
             statement = []
             i += 1
             continue
@@ -328,15 +348,17 @@ def _scan_class(path, tokens, values, start, stop, owner, access, members):
         i += 1
 
 
-SKIP_LEADS = frozenset({"typedef", "using", "friend", "enum", "template", "static_assert", "static", "virtual",
+SKIP_LEADS = frozenset({"typedef", "using", "friend", "template", "static_assert", "static", "virtual",
                         "operator", "explicit", "inline", "__forceinline", "public", "private", "protected"})
 
 
-def _record_statement(path, tokens, values, statement, owner, access, members):
+def _record_statement(path, tokens, values, statement, owner, access, members, group=""):
     if not statement:
         return
     words = [values[k] for k in statement]
     if words[0] in SKIP_LEADS or words[0] == "~" or "operator" in words:
+        return
+    if words[0] == "enum" and len(words) <= 2:
         return
     if "(" in words:
         # Only a pointer to function or member, `T (*name)(...)` / `T (C::*name)(...)`, is a data member.
@@ -346,12 +368,12 @@ def _record_statement(path, tokens, values, statement, owner, access, members):
                 if star + 1 < len(words) and re.match(r"^[A-Za-z_]\w*$", words[star + 1]) and words[star + 1] != "const":
                     idx = statement[star + 1]
                     members.append(Member(owner, values[idx], " ".join(words[:a]), access, path,
-                                          tokens[idx].line, False, False))
+                                          tokens[idx].line, False, False, group))
                     return
                 if star + 2 < len(words) and words[star + 1] == "const":
                     idx = statement[star + 2]
                     members.append(Member(owner, values[idx], " ".join(words[:a]), access, path,
-                                          tokens[idx].line, False, False))
+                                          tokens[idx].line, False, False, group))
                     return
         return
     names = _declarator_names(values, statement)
@@ -365,10 +387,10 @@ def _record_statement(path, tokens, values, statement, owner, access, members):
         pointer = any(values[k] in ("*", "&") for k in statement if k < name_index)
         byte_array = is_array and not pointer and (base_type.replace("const ", "") in BYTE_TYPES)
         members.append(Member(owner, values[name_index], type_text, access, path, tokens[name_index].line,
-                              is_array, byte_array))
+                              is_array, byte_array, group))
 
 
-def _declarator_names(values, indices):
+def _declarator_names(values, indices, *, require_type=True):
     """(index, is_array) for each top-level declarator name in a member statement."""
     groups, current, depth = [], [], 0
     for k in indices:
@@ -396,12 +418,18 @@ def _declarator_names(values, indices):
         if not word:
             continue
         name_index = word[-1]
+        pos_in_head = head.index(name_index)
+        if pos_in_head > 0 and values[head[pos_in_head - 1]] == "::":
+            continue
         if values[name_index] in ("const", "volatile", "int", "char", "long", "short", "unsigned", "float", "double"):
             continue
         is_array = cut < len(group) and values[group[cut]] == "["
         out.append((name_index, is_array))
-    if out and len([k for k in indices if re.match(r"^[A-Za-z_]\w*$", values[k])]) < 2 and len(out) == 1:
-        return []
+    if require_type:
+        non_elaborated = [k for k in indices if re.match(r"^[A-Za-z_]\w*$", values[k])
+                          and values[k] not in ("class", "struct", "union", "enum")]
+        if out and len(non_elaborated) < 2 and len(out) == 1:
+            return []
     return out
 
 
@@ -501,58 +529,103 @@ def _evaluate(expr, known):
 BINARY = {"|": 1, "^": 2, "&": 3, "<<": 4, ">>": 4, "+": 5, "-": 5, "*": 6, "/": 6, "%": 6}
 
 
+def _parse_enum_body(values, start, end):
+    """(enumerators, resolved) for the tokens inside an enum's { ... } body."""
+    known, current, resolved, enumerators = {}, -1, True, []
+    body = values[start:end]
+    pieces, part, depth = [], [], 0
+    for value in body:
+        if value == "(":
+            depth += 1
+        elif value == ")":
+            depth -= 1
+        if value == "," and depth == 0:
+            pieces.append(part)
+            part = []
+        else:
+            part.append(value)
+    if part:
+        pieces.append(part)
+    for piece in pieces:
+        if not piece or not re.match(r"^[A-Za-z_]\w*$", piece[0]):
+            continue
+        label = piece[0]
+        if len(piece) > 2 and piece[1] == "=":
+            current = _evaluate(piece[2:], known)
+        else:
+            current = None if current is None else current + 1
+        if current is None:
+            resolved = False
+        known[label] = current
+        enumerators.append((label, current))
+    return enumerators, resolved
+
+
+def _scan_enums(path, tokens, values, start, stop, prefix, found):
+    i = start
+    while i < stop:
+        v = values[i]
+        if v == "namespace" and i + 1 < stop:
+            j = i + 1
+            name = values[j] if tokens[j].kind == "word" else ""
+            while j < stop and values[j] not in ("{", ";"):
+                j += 1
+            if j < stop and values[j] == "{":
+                end = matching(values, j)
+                if end is None:
+                    return
+                _scan_enums(path, tokens, values, j + 1, end, f"{prefix}{name}::" if name else prefix, found)
+                i = end + 1
+                continue
+        if v in CLASS_KEYS:
+            head = _class_head(values, tokens, i, stop)
+            if head is not None:
+                cname, body = head
+                end = matching(values, body)
+                if end is None:
+                    return
+                next_prefix = f"{prefix}{cname}::" if cname else prefix
+                _scan_enums(path, tokens, values, body + 1, end, next_prefix, found)
+                i = end + 1
+                continue
+        if v == "enum":
+            j = i + 1
+            tag = ""
+            if j < stop and tokens[j].kind == "word" and values[j] not in ("class", "struct"):
+                tag = values[j]
+                j += 1
+            if j < stop and values[j] == "{":
+                end = matching(values, j)
+                if end is None:
+                    return
+                alias = ""
+                if i > start and values[i - 1] == "typedef" and end + 1 < stop and tokens[end + 1].kind == "word":
+                    alias = values[end + 1]
+                names = []
+                if alias:
+                    names.append(alias)
+                if tag and tag != alias:
+                    names.append(tag)
+                if names:
+                    enumerators, resolved = _parse_enum_body(values, j + 1, end)
+                    for nm in names:
+                        found.append(Enum(f"{prefix}{nm}", path, tokens[i].line, list(enumerators), resolved))
+                i = end + 1
+                continue
+        if v == "{":
+            end = matching(values, i)
+            if end is None:
+                return
+            i = end + 1
+            continue
+        i += 1
+
+
 def enums(path, source):
     tokens = _code_tokens(source)
     values = [t.value for t in tokens]
     found = []
-    for i, v in enumerate(values):
-        if v != "enum":
-            continue
-        j = i + 1
-        name = ""
-        if j < len(values) and tokens[j].kind == "word" and values[j] not in ("class", "struct"):
-            name = values[j]
-            j += 1
-        if j >= len(values) or values[j] != "{":
-            continue
-        end = matching(values, j)
-        if end is None:
-            continue
-        if not name and i > 0 and values[i - 1] == "typedef" and end + 1 < len(values) and tokens[end + 1].kind == "word":
-            name = values[end + 1]
-        elif i > 0 and values[i - 1] == "typedef" and end + 1 < len(values) and tokens[end + 1].kind == "word":
-            name = values[end + 1]
-        if not name:
-            continue
-        enum = Enum(name, path, tokens[i].line)
-        known, current = {}, -1
-        body = values[j + 1:end]
-        pieces, part, depth = [], [], 0
-        for value in body:
-            if value in ("(",):
-                depth += 1
-            elif value == ")":
-                depth -= 1
-            if value == "," and depth == 0:
-                pieces.append(part)
-                part = []
-            else:
-                part.append(value)
-        if part:
-            pieces.append(part)
-        for piece in pieces:
-            if not piece or not re.match(r"^[A-Za-z_]\w*$", piece[0]):
-                continue
-            label = piece[0]
-            if len(piece) > 2 and piece[1] == "=":
-                current = _evaluate(piece[2:], known)
-            else:
-                current = None if current is None else current + 1
-            if current is None:
-                enum.resolved = False
-            known[label] = current
-            enum.enumerators.append((label, current))
-        found.append(enum)
+    _scan_enums(path, tokens, values, 0, len(values), "", found)
     return found
 
 
@@ -667,14 +740,16 @@ def statement_start(tokens, values, end):
     return k
 
 
-def stand_in_rows(path, source, policy):
-    """ratchets.counts() kinds plus the scoring-only cast and void aliases."""
-    first_party = not policy.vendored_path(path)
-    counts = ratchets.counts(source, first_party=first_party)
-    rows = [Row("stand_in", path, line, kind) for kind, lines in counts.items() for line in lines]
+CAST_KINDS = ("c_pointer_cast", "named_pointer_cast", "pointer_typedef_cast", "cast_helper_call", "cast_macro_call")
+VOID_KINDS = ("void_pointer", "void_alias")
+# Kinds that duplicate another cohort (fieldparse, enum_cast) are left out of the stand-in rows.
+DUPLICATE_KINDS = frozenset({"fieldparse_literal_offset", "enum_literal_cast"})
+
+
+def pointer_aliases(source):
+    """({pointer typedef names}, {void pointer typedef names}) declared in SOURCE, plus the SDK spellings."""
     values = source.ordered
-    pointer_aliases = set(POINTER_TYPEDEF_CASTS)
-    void_aliases = set(VOID_ALIASES)
+    pointers, voids = set(POINTER_TYPEDEF_CASTS), set(VOID_ALIASES)
     for i, v in enumerate(values):
         if v == "typedef":
             end = i
@@ -683,23 +758,92 @@ def stand_in_rows(path, source, policy):
             decl = values[i + 1:end]
             if len(decl) >= 3 and decl[-2] == "*" and re.match(r"^[A-Za-z_]\w*$", decl[-1]):
                 if [w for w in decl[:-2] if w not in ("const", "volatile")] == ["void"]:
-                    void_aliases.add(decl[-1])
+                    voids.add(decl[-1])
                 elif "(" not in decl:
-                    pointer_aliases.add(decl[-1])
+                    pointers.add(decl[-1])
+    return pointers, voids
+
+
+def cast_helpers(source):
+    """{name: (first line, last line)} of functions whose whole body returns a pointer cast of their input:
+    static Foo *asFoo(Bar *b) { return (Foo *)b; }."""
+    tokens = _code_tokens(source)
+    values = [t.value for t in tokens]
+    pointers, _ = pointer_aliases(source)
+    found = {}
+    for i, v in enumerate(values):
+        if v != "{" or i < 3 or values[i - 1] not in (")", "const"):
+            continue
+        close = matching(values, i)
+        if close is None:
+            continue
+        body = values[i + 1:close]
+        if len(body) < 4 or body[0] != "return" or body[-1] != ";" or body.count(";") != 1:
+            continue
+        paren_close = i - 1 if values[i - 1] == ")" else i - 2
+        opening = next((k for k in range(paren_close, -1, -1) if values[k] == "(" and matching(values, k) == paren_close),
+                       None)
+        if opening is None or opening == 0 or tokens[opening - 1].kind != "word":
+            continue
+        cast = body[1]
+        is_cast = (cast in ("static_cast", "const_cast", "reinterpret_cast") and "*" in body[:body.index(">")]
+                   if ">" in body else False)
+        if cast == "(" and ")" in body:
+            target = body[2:body.index(")")]
+            is_cast = "*" in target or (len(target) == 1 and target[0] in pointers)
+        elif cast in pointers and body[2:3] == ["("]:
+            is_cast = True
+        if is_cast:
+            found[values[opening - 1]] = (tokens[i].line, tokens[close].line)
+    return found
+
+
+def cast_macros(source):
+    """{name: (first line, last line)} of function-like macros whose replacement casts to a pointer."""
+    groups = ratchets.group_ends(source.ordered)
+    found = {}
+    spans = dict(source.directives())
+    for start in ratchets.cast_wrapper_macros(source, groups):
+        found[source.ordered[start + 2]] = (source.tokens[start].line, source.tokens[spans[start] - 1].end_line)
+    return found
+
+
+def stand_in_rows(path, source, policy, *, helpers=None, macros=None):
+    """ratchets.counts() kinds plus the scoring-only cast and void disguises: named pointer casts,
+    pointer-typedef casts, calls of cast helpers and cast macros (whose own bodies are then not counted again),
+    and void-pointer aliases. HELPERS and MACROS name the helpers and macros of the other changed files."""
+    first_party = not policy.vendored_path(path)
+    counts = ratchets.counts(source, first_party=first_party)
+    local_helpers, local_macros = cast_helpers(source), cast_macros(source)
+    hidden = [span for span in (*local_helpers.values(), *local_macros.values())]
+    helper_names = set(local_helpers) | set(helpers or ())
+    macro_names = set(local_macros) | set(macros or ())
+
+    def inside(line):
+        return any(first <= line <= last for first, last in hidden)
+
+    rows = [Row("stand_in", path, line, kind) for kind, lines in counts.items() if kind not in DUPLICATE_KINDS
+            for line in lines if not (kind in CAST_KINDS + ("reinterpret_cast",) and inside(line))]
+    rows += [Row("stand_in", path, line, "named_pointer_cast") for line in ratchets.named_pointer_casts(source)
+             if not inside(line)]
+    values = source.ordered
+    pointers, voids = pointer_aliases(source)
+    directive = {k for start, end in source.directives() for k in range(start, end)}
     for i, v in enumerate(values):
         line = source.tokens[i].line
-        if v in ("static_cast", "const_cast") and i + 1 < len(values) and values[i + 1] == "<":
-            close = ratchets.named_target_end(values, i)
-            if close is not None and values[close - 1] in ("*", "&"):
-                rows.append(Row("stand_in", path, line, "named_pointer_cast", v))
-        elif (v == "(" and i + 2 < len(values) and values[i + 2] == ")" and values[i + 1] in pointer_aliases
-              and (i == 0 or source.tokens[i - 1].kind != "word" or values[i - 1] in ("return", "case"))):
-            rows.append(Row("stand_in", path, line, "pointer_typedef_cast", values[i + 1]))
-        elif v in pointer_aliases and i + 1 < len(values) and values[i + 1] == "(" and v not in POINTER_TYPEDEF_CASTS \
+        if (v == "(" and i + 2 < len(values) and values[i + 2] == ")" and values[i + 1] in pointers
+                and (i == 0 or source.tokens[i - 1].kind != "word" or values[i - 1] in ("return", "case"))):
+            if not inside(line):
+                rows.append(Row("stand_in", path, line, "pointer_typedef_cast", values[i + 1]))
+        elif v in pointers and i + 1 < len(values) and values[i + 1] == "(" and v not in POINTER_TYPEDEF_CASTS \
                 and (i == 0 or values[i - 1] not in ("typedef",)):
-            rows.append(Row("stand_in", path, line, "pointer_typedef_cast", v))
-        elif v in void_aliases and source.tokens[i].kind == "word" and (i == 0 or values[i - 1] != "typedef"):
+            if not inside(line):
+                rows.append(Row("stand_in", path, line, "pointer_typedef_cast", v))
+        elif v in voids and source.tokens[i].kind == "word" and (i == 0 or values[i - 1] != "typedef"):
             rows.append(Row("stand_in", path, line, "void_alias", v))
+        elif (v in helper_names or v in macro_names) and values[i + 1:i + 2] == ("(",) and i not in directive \
+                and not inside(line) and (i == 0 or values[i - 1] not in (".", "->", "::")):
+            rows.append(Row("stand_in", path, line, "cast_helper_call" if v in helper_names else "cast_macro_call", v))
     return rows
 
 
@@ -707,10 +851,55 @@ def cohort_scores(stand_ins):
     """The joint scoring cohorts; per-kind G4 counts stay exactly what ratchets.counts() reports."""
     kinds = Counter(r.kind for r in stand_ins)
     return {
-        "cast_cohort": kinds["c_pointer_cast"] + kinds["named_pointer_cast"] + kinds["pointer_typedef_cast"],
-        "void_cohort": kinds["void_pointer"] + kinds["void_alias"],
+        "cast_cohort": sum(kinds[k] for k in CAST_KINDS),
+        "void_cohort": sum(kinds[k] for k in VOID_KINDS),
         "by_kind": dict(sorted(kinds.items())),
     }
+
+
+def disguises(files):
+    """{name} of the pointer and void typedefs, cast helpers and cast macros that FILES ({path: text}) declare."""
+    found = set()
+    for path, text in files.items():
+        if not kind_of(path):
+            continue
+        source = lex(text)
+        pointers, voids = pointer_aliases(source)
+        found |= {f"typedef:{n}" for n in (pointers - POINTER_TYPEDEF_CASTS) | (voids - VOID_ALIASES)}
+        found |= {f"helper:{n}" for n in cast_helpers(source)}
+        found |= {f"macro:{n}" for n in cast_macros(source)}
+    return found
+
+
+def score_delta(base_files, head_files, paths, *, policy=None, evidence=()):
+    """Class B scoring of a change: the joint cast and void cohort deltas over PATHS and the credit they earn.
+
+    Evidence rule: a removal is credited only when the change retypes the declaration and that retype is
+    evidenced (EVIDENCE: declarations proven by a ledger-mangled signature, an H5 retype atom or a counterfactual
+    compile error). A change that adds a pointer or void typedef, a cast helper or a cast macro earns no credit at
+    all. The gate supplies no evidence, so every removal it sees stays uncredited (advisory)."""
+    policy = policy or Policy.from_config()
+    sides = {}
+    every = {**base_files, **head_files}
+    helpers = {n for p, t in every.items() if kind_of(p) for n in cast_helpers(lex(t))}
+    macros = {n for p, t in every.items() if kind_of(p) for n in cast_macros(lex(t))}
+    for side, files in (("base", base_files), ("head", head_files)):
+        rows = []
+        for path in paths:
+            text = files.get(path)
+            if text is not None and kind_of(path) == "source" and not policy.vendored_path(path):
+                rows += stand_in_rows(path, lex(text), policy, helpers=helpers, macros=macros)
+            elif text is not None and kind_of(path) == "header" and not policy.vendored_path(path):
+                rows += stand_in_rows(path, lex(text), policy, helpers=helpers, macros=macros)
+        sides[side] = cohort_scores(rows)
+    added = sorted(disguises({p: head_files[p] for p in paths if p in head_files})
+                   - disguises({p: base_files[p] for p in paths if p in base_files}))
+    cast = sides["head"]["cast_cohort"] - sides["base"]["cast_cohort"]
+    void = sides["head"]["void_cohort"] - sides["base"]["void_cohort"]
+    removed = max(0, -cast) + max(0, -void)
+    credited = 0 if added else min(removed, len(set(evidence)))
+    return {"cast_cohort": cast, "void_cohort": void, "removed": removed, "class_b_credit": credited,
+            "uncredited": removed - credited, "disguises_added": added}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -909,6 +1098,133 @@ def offset_asserts(text):
     return found
 
 
+LITERAL_TAIL = ("*", "/", "%", "<<", ">>", ".", "[", "->")
+
+
+def _literal_at(values, k):
+    """(value, index after the literal) for an optionally negated integer literal at K, or None."""
+    negative = values[k:k + 1] == ["-"]
+    k += negative
+    if k >= len(values) or not INT_LITERAL.match(values[k]):
+        return None
+    if k + 1 < len(values) and values[k + 1] in LITERAL_TAIL:
+        return None
+    return int(values[k].rstrip("uUlL"), 0) * (-1 if negative else 1), k + 1
+
+
+def _member_initializer(values, i):
+    """Whether the call at I sits in a constructor's member-initializer list: Thing::Thing() : m_mode(Mode(0))."""
+    depth = 0
+    k = i - 1
+    while k >= 0:
+        v = values[k]
+        if v == ")":
+            depth += 1
+        elif v == "(":
+            depth -= 1
+            if depth < 0:
+                depth = 0
+                k -= 1
+                while k >= 0 and values[k] not in (":", ",", ";", "{", "}"):
+                    k -= 1
+                continue
+        elif depth == 0 and v in (";", "{", "}"):
+            return False
+        elif depth == 0 and v == ":" and k > 0 and values[k - 1] in (")", "const", "throw")                 and not _ternary(values, k):
+            return True
+        k -= 1
+    return False
+
+
+def _ternary(values, colon):
+    """Whether the ':' at COLON closes a conditional expression's '?' in the same statement."""
+    depth = 0
+    for k in range(colon - 1, -1, -1):
+        v = values[k]
+        if v in (")", "]"):
+            depth += 1
+        elif v in ("(", "["):
+            depth -= 1
+            if depth < 0:
+                return False
+        elif depth == 0 and v == "?":
+            return True
+        elif depth == 0 and v in (";", "{", "}"):
+            return False
+    return False
+
+
+def enum_literal_casts(source):
+    """(line, type name, value) for each cast of an integer literal to a named type: (E)N, (E)-N, (E)(N),
+    static_cast<E>(N) and the functional E(N) outside a member-initializer list. Whether E is an enum, and
+    which enumerator the value names, is decided against the enum definitions (resolve_enum_cast)."""
+    tokens = _code_tokens(source)
+    values = [t.value for t in tokens]
+    found = []
+    for i, v in enumerate(values):
+        if v == "(" and i + 2 < len(values) and tokens[i + 1].kind == "word":
+            k = i + 1
+            while k + 2 < len(values) and values[k + 1] == "::" and tokens[k + 2].kind == "word":
+                k += 2
+            if values[k + 1:k + 2] != [")"]:
+                continue
+            prev = tokens[i - 1] if i else None
+            if prev is not None and (prev.kind == "word" and prev.value not in ("return", "case", "else", "throw")
+                                     or prev.value in (")", "]")):
+                continue
+            after = k + 2
+            literal = _literal_at(values, after)
+            if literal is None and values[after:after + 1] == ["("]:
+                inner = _literal_at(values, after + 1)
+                if inner is not None and values[inner[1]:inner[1] + 1] == [")"]:
+                    literal = inner
+            if literal is not None and not _member_initializer(values, i):
+                found.append((tokens[i].line, values[k], literal[0]))
+        elif v == "static_cast" and values[i + 1:i + 2] == ["<"]:
+            end = ratchets.named_target_end(tuple(values), i)
+            if end is None or values[end + 1:end + 2] != ["("]:
+                continue
+            target = values[i + 2:end]
+            if not target or not all(w == "::" or re.match(r"^[A-Za-z_]\w*$", w) for w in target):
+                continue
+            literal = _literal_at(values, end + 2)
+            if (literal is not None and values[literal[1]:literal[1] + 1] == [")"]
+                    and not _member_initializer(values, i)):
+                found.append((tokens[i].line, target[-1], literal[0]))
+        elif (tokens[i].kind == "word" and values[i + 1:i + 2] == ["("] and re.match(r"^[A-Z]", v)
+              and (not i or values[i - 1] not in (".", "->", "enum", "~", "operator"))):
+            literal = _literal_at(values, i + 2)
+            if literal is None or values[literal[1]:literal[1] + 1] != [")"]:
+                continue
+            if i and (tokens[i - 1].kind == "word" and values[i - 1] not in ("return", "case", "else", "throw")):
+                continue  # a declaration, Thing x(3)
+            if _member_initializer(values, i):
+                continue
+            found.append((tokens[i].line, v, literal[0]))
+    return found
+
+
+def resolve_enum_cast(definitions, value):
+    """('fire', enumerator) when VALUE names exactly one non-placeholder enumerator of the single non-sentinel
+    enum in DEFINITIONS whose initializers all evaluate; ('advisory', reason) when it cannot be decided;
+    ('exempt', reason) otherwise (not an enum, a sentinel or opaque enum, an ambiguous or placeholder value)."""
+    if not definitions:
+        return "exempt", "not an enum"
+    if len(definitions) != 1:
+        return "advisory", f"{len(definitions)} definitions"
+    enum = definitions[0]
+    if enum.sentinel:
+        return "exempt", "sentinel or opaque enum"
+    if not enum.resolved:
+        return "advisory", "an enumerator initializer does not evaluate"
+    hits = enum.lookup(value)
+    if len(hits) != 1:
+        return "exempt", f"{len(hits)} enumerators have value {value}"
+    if PLACEHOLDER_ENUMERATOR.search(hits[0]):
+        return "exempt", "only a placeholder enumerator has this value"
+    return "fire", hits[0]
+
+
 def enum_cast_rows(path, source, enum_index):
     rows = []
     values = source.ordered
@@ -1053,6 +1369,9 @@ def inventory(files, *, policy=None, ledger_names=frozenset()):
             members.extend(class_members(p, src))
             for e in enums(p, src):
                 enum_index[e.name].append(e)
+                leaf = e.name.rsplit("::", 1)[-1]
+                if leaf != e.name:
+                    enum_index[leaf].append(e)
             asserts.update(offset_asserts(src.code))
         includes[p] = {t for _, s, q in include_sites(src) if (t := resolve_include(p, s, q, present))}
     members_by_owner = defaultdict(dict)

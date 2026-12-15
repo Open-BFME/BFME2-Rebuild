@@ -18,11 +18,11 @@ reports a blocked failure if G1 cannot inspect an eligible source blob.
 | G1 Paths | Modify existing C/C++ units and eligible headers within the intake limits, add headers only outside Draft and delete headers only under Draft, and restore out-of-scope paths or exact function moves to their original locations. Use LF or CRLF line endings. |
 | G2 Generated annotations | Keep generated row and upstream marker lines verbatim and in order, restore any marker moved away from its existing function body, and preserve compiler directives. |
 | G3 Forbidden constructs | Use ordinary C/C++ and the declared symbols, with no inline assembly, naked functions, emitted bytes, symbol aliases, or pragmas outside the approved forms, including compiler controls formed by token pasting. Outside the vendored libraries (their `shims/` included) it also refuses runtime, SDK and STLport workarounds: import declarations and `__imp_` names, also inside macro bodies; declarations and bodies of the functions in `runtime_function_names` and `platform_function_names` that carry C linkage, a calling convention or an import; defines of library settings and, in source files, of `_STLP_*` and runtime names; a header included twice on one branch path (every copy is reported, so an added copy fails wherever it goes); `__declspec(nothrow)`; and C linkage (`extern "C"`) outside C code, except around `#include` lines, in the `#ifdef __cplusplus` form of a header, on the names above, and on a C name the base ledger places on a `.c` object, a prebuilt library or an import. |
-| G4 Stand-in types | Keep each count of explicit stand-ins at or below the base total over the changed files, and declare the evidenced types so callers and members can use them directly. |
+| G4 Stand-in types | Keep each count of explicit stand-ins at or below the base total over the changed files (a Draft header counts alone, except in an injective promotion), and declare the evidenced types so callers and members can use them directly. |
 | G5 Comments | Keep new comments focused on evidence and intent, and move attribution, dates, private paths, work branches, and attempt measurements to the pull request description. |
 | G6 One item | Keep substantive source edits within the configured file cap apart from narrow Draft promotion include and type-use edits, and split unrelated work or update every literal includer of the removed Draft. |
 | G7 One definition | Define new classes, structs and unions in shared headers and keep one explicit definition of each named type or externally linked object. |
-| G8 Address names | Introduce an address-shaped identifier only if the base ledger recognizes that exact spelling, and use an evidenced name or request the accepted spelling through the ledger process. |
+| G8 Address names | Introduce an address-shaped identifier only if the base ledger recognizes that exact spelling, and use an evidenced name or request the accepted spelling through the ledger process. Rename an offset-shaped member or a placeholder enumerator only to a name the base-tree name tables record. |
 
 ## How to read a refusal
 
@@ -87,15 +87,43 @@ including the policy, code and informational baseline, are maintainer changes.
   known. Templates, namespaces and classes no file defines are not counted. Only classes
   whose method count a change alters are looked up in the base tree, and the ledger is read
   only for those still foreign.
-  The counts are eight independent ratchets.
-  A Draft deletion contributes
-  its old count and zero new occurrences. Whole-tree totals in
+  The Tier-A counts close disguises of the same stand-ins: `member_address_arithmetic`
+  (`(char *)&m_x + 4`; an element address `&m_items[i]` is fine), `reference_cast` (a C cast
+  to a non-const reference), `template_cast_wrapper` (a function template that only returns a
+  pointer it takes cast to a template parameter), `cast_wrapper_macro` (a function-like macro
+  whose replacement casts to a pointer), `pointer_pun_union` (a pointer overlaid with an integer),
+  `two_step_slot_dispatch` (a vtable read into a local, then indexed by a constant slot and
+  called), `fieldparse_literal_offset` (a `FieldParse` table's offset field written as a bare
+  non-zero number, a named constant, `sizeof` or other arithmetic; `0`, `offsetof(C, m)` and an
+  `INT * sizeof(T)` stride are clean) and `enum_literal_cast` (a cast of a number that names
+  exactly one non-placeholder enumerator of a fully evaluated, non-sentinel enum, counted when
+  it takes that enumerator's place in the file). `this` arithmetic also sees functional integer
+  casts (`DWORD(this) + 4`); a byte view at a constant or `this`-based offset and a
+  `(T *)(void *)e` round trip count as `reinterpret_cast`.
+  `named_pointer_cast` (a `static_cast` or `const_cast` to a pointer or reference) is a scoring
+  kind only (`ratchets.SCORING_KINDS`): it is how a legitimate downcast is written, so G4 never
+  refuses it.
+  The counts are independent ratchets. Ordinary changed files share one count, so code may move
+  between them (G1 refuses a `// FUNCTION:` body that moves to another file). A Draft header is
+  its own unit: removing stand-ins from a Draft, or deleting it, never pays for stand-ins added
+  elsewhere, except in an injective promotion (one Draft deleted and one permanent header added,
+  each in exactly one pair), whose two files share one count. Whole-tree totals in
   `baseline.json` are informational. For a PR verdict the check measures
   both trees afresh over the changed paths.
 - **G4b** screens direct, single-line declarations with the same name and
   lexical scope in a changed region. A pointer or recognized class type
   becoming a built-in integer can flag for review. G4b appears in the pull
   request summary as an advisory and leaves the source rules status unchanged.
+- **Advisories** (`advisory_checks.py`, one bounded run of at most 15 seconds) add rows
+  without a status: G3a (`__forceinline` added in `src/`), G4b, G4c (new enum casts the
+  ratchet leaves alone, with the enumerator to use or why the value cannot be decided), G5a
+  (new address comments and address-run identifiers by retail section, `rva_regions.py`) and
+  G8a (`descriptive-unverified` member births and new real enumerators). A check that cannot
+  run reads `Unavailable (advisory)`, never `No findings`. After them the summary gives the
+  provisional source-debt delta that `gate.py` records under `debt` in its receipt
+  (`debt_inventory.py` over the two blobs of each changed file; the joint cast and void cohorts;
+  Class B credit, which is zero unless a retype is evidenced and always zero when the change adds
+  a pointer typedef, cast helper or cast macro). The gate never reads `baseline/game.dat`.
 - **G5** reads only added comment text. It permits hexadecimal addresses
   in evidence, and refuses standalone row-address labels that repeat the
   ledger. Vendored paths are listed in the configuration.
@@ -107,7 +135,10 @@ including the policy, code and informational baseline, are maintainer changes.
 - **G7** extends the existing landing check's declaration-head, scope and
   before/after ownership logic. It prohibits new class, struct and union
   definitions at any source scope, including local or anonymous types.
-  It distinguishes namespace identities,
+  `typedef enum [Tag] { ... } Name;` at namespace, global or `extern "C"` scope defines the
+  type `Name` (anonymous-namespace, class-scope and function-local typedefs and bare anonymous
+  enums are not shared names; existing duplicates such as `MainMenuUtils.cpp:22,28` stay while
+  their file changes). It distinguishes namespace identities,
   declarations and file-local objects, including the individual linkage of comma
   declarations. It checks the full eligible tree,
   including vendored paths. It reports explicit same-file duplicate
@@ -118,6 +149,17 @@ including the policy, code and informational baseline, are maintainer changes.
   can supply an accepted spelling. Recognized compiler decoration is removed from a name
   before checking the exact source component. Reusing a spelling already
   present in the base source tree does not introduce a new spelling.
+  It also refuses a new identifier that embeds a `00`-prefixed 8-hex address run outside those
+  patterns (`g_Va00123456`, `method_005C815B`) unless the ledger spells it, a `#define` whose
+  replacement spells an `OFFSET_SHAPED` name (`#define m_health m_unk28`), and the naming rules of
+  `name_table.py`: a typed `OFFSET_SHAPED` member may leave its class (renamed, turned into a byte
+  array, moved by a Draft promotion or overlaid by a new name in an anonymous union) only 1:1 with
+  a distinct new name that the base tree's `config/member_names.tsv` records for that class (and
+  0x offset), or as an equal-count `0x` respelling; `include/Draft/` gains only offset-shaped or
+  table names; a placeholder enumerator (`<ENUM>_0x<HEX>`) is replaced only by a
+  `config/enum_names.tsv` row. Retyping a member without renaming it is always allowed, and a new
+  descriptive member in an existing non-Draft class is counted by G8a, not refused. The tables are
+  read from the base tree only, bounded, and an invalid table authorizes nothing.
 
 ## Scope of the decision
 

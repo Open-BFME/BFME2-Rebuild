@@ -11,9 +11,12 @@ import posixpath
 import re
 
 from cpp import SPLICE, Source, decode, include_sites, matching
+import debt_inventory
 from definitions import IDENT, NOT_NAMES, definitions, functions, type_sites
 from git_objects import ObjectError
+import name_table
 import ratchets
+import rva_regions
 import void_abi
 
 
@@ -1701,29 +1704,124 @@ def foreign_method_lines(ctx):
             for path, sides in pending.items()}
 
 
+SHARED_UNIT = ''
+
+
+def move_units(ctx):
+    """{path: unit} for the G4 deltas. Ordinary changed files share one unit, so code may move between them
+    (G1 still refuses a // FUNCTION: body that moves to another file). A Draft header is its own unit: removing
+    stand-ins from a Draft, or deleting a Draft outright, never pays for stand-ins added elsewhere. The one
+    exception is an injective promotion (one Draft deleted and one permanent header added, each in exactly one
+    pair), whose two files form one unit."""
+    pairs, _ = promotion_pairs(ctx)
+    olds = Counter(old for old, _ in pairs)
+    news = Counter(new for _, new in pairs)
+    units = {path: path if path.startswith(DRAFT) else SHARED_UNIT for path in ctx.edits}
+    for old, new in pairs:
+        if olds[old] == 1 and news[new] == 1:
+            units[old] = units[new] = new
+    return units
+
+
+def enum_literal_lines(ctx):
+    """{path: ((), lines)} of enum_literal_cast increases for each changed file whose casts of integer literals
+    to named types changed. A cast counts only when its value names exactly one non-placeholder enumerator of
+    the single, fully evaluated, non-sentinel definition of that enum in the head tree, and only when it takes
+    that enumerator's place: the file gains such casts while spelling the enumerator fewer times. New code
+    that writes a number the enum also names is reported by the G4c advisory instead (landed recoveries do it),
+    and anything that cannot be decided is left to that advisory too."""
+    sides, pending = {}, set()
+    for edit in ctx.edits.values():
+        if edit.path.startswith(ctx.policy.vendored) or not ctx.policy.kind(edit.path):
+            continue
+        old, new = (debt_inventory.enum_literal_casts(source) for source in (edit.old, edit.new))
+        if Counter((name, value) for _, name, value in old) != Counter((name, value) for _, name, value in new):
+            sides[edit.path] = old, new
+            pending.update(name for _, name, _ in old + new)
+    if not pending:
+        return {}
+    found = defaultdict(list)
+    for edit in ctx.edits.values():
+        if edit.new_exists and ctx.policy.kind(edit.path):
+            for enum in debt_inventory.enums(edit.path, edit.new):
+                for key in ({enum.name, enum.name.rsplit('::', 1)[-1]} & pending):
+                    found[key].append(enum)
+    index = ctx.snapshot(sorted(pending))
+    limit = ctx.policy.limits['bytes_per_file']
+    for name in sorted(pending):
+        paths = {path for internal in (False, True) for path in index.defs.get(('type', name, internal), ())}
+        for path in sorted(paths - set(ctx.edits)):
+            entry = dict(ctx.repo.tree(ctx.base, path)).get(path)
+            raw = ctx.repo.blob(entry.oid, limit)[1] if entry is not None and entry.regular else None
+            if raw is None:
+                continue
+            try:
+                source = Source(decode(raw), raw_strings=False)
+            except UnicodeDecodeError:
+                continue
+            found[name].extend(enum for enum in debt_inventory.enums(path, source)
+                               if name in (enum.name, enum.name.rsplit('::', 1)[-1]))
+    verdicts = {}
+
+    def enumerator(name, value):
+        key = name, value
+        if key not in verdicts:
+            verdict, label = debt_inventory.resolve_enum_cast(found.get(name, []), value)
+            verdicts[key] = label if verdict == 'fire' else None
+        return verdicts[key]
+
+    out = {}
+    for path, (old, new) in sides.items():
+        edit = ctx.edits[path]
+        before = Counter(enumerator(name, value) for _, name, value in old)
+        after = defaultdict(list)
+        for line, name, value in new:
+            label = enumerator(name, value)
+            if label:
+                after[label].append(line)
+        words = [Counter(t.value for t in source.tokens if t.kind == 'word') for source in (edit.old, edit.new)]
+        traded = []
+        for label, lines in after.items():
+            # A number that takes the place of its enumerator's name in this file: casts up, name uses down.
+            count = min(len(lines) - before[label], words[0][label] - words[1][label])
+            if count > 0:
+                added = edit.added_lines()
+                traded += ([n for n in lines if n in added] or lines)[:count]
+        out[path] = [], sorted(traded)
+    return out
+
+
 def g4(ctx):
-    """Report positive deltas of explicit stand-in patterns across touched files."""
-    totals = Counter()
-    added = defaultdict(list)
+    """Report positive deltas of explicit stand-in patterns in each changed file (or injective promotion pair)."""
+    units = move_units(ctx)
+    totals = defaultdict(Counter)
+    added = defaultdict(lambda: defaultdict(list))
     foreign = foreign_method_lines(ctx)
+    enum_casts = enum_literal_lines(ctx)
     for edit in ctx.edits.values():
         old, new = (stand_in_counts(source, edit.path, ctx.index, ctx.base)
                     for source in (edit.old, edit.new))
         if edit.path in foreign:
             old['foreign_method'], new['foreign_method'] = foreign[edit.path]
+        if edit.path in enum_casts:
+            old['enum_literal_cast'], new['enum_literal_cast'] = enum_casts[edit.path]
+        unit = units[edit.path]
         lines = edit.added_lines()
         for kind in ratchets.RULES:
             change = len(new[kind]) - len(old[kind])
-            totals[kind] += change
+            totals[unit][kind] += change
             if change > 0:
                 hits = [n for n in new[kind] if n in lines] or new[kind]
-                added[kind].extend((edit.path, n) for n in hits[:change])
-    for kind in ratchets.RULES:
-        delta = totals[kind]
-        if delta > 0:
-            for path, line in added[kind][:delta]:
-                yield Finding(path, line, 'G4', f'{kind.replace("_", " ")} increased by {delta} across changed files.',
-                              ratchets.FIXES[kind])
+                added[unit][kind].extend((edit.path, n) for n in hits[:change])
+    for unit in sorted(totals):
+        scope = ('changed files' if unit == SHARED_UNIT else 'this Draft header' if unit.startswith(DRAFT)
+                 else 'this promoted header and its Draft')
+        for kind in ratchets.RULES:
+            delta = totals[unit][kind]
+            if delta > 0:
+                for path, line in added[unit][kind][:delta]:
+                    yield Finding(path, line, 'G4', f'{kind.replace("_", " ")} increased by {delta} across {scope}.',
+                                  ratchets.FIXES[kind])
 
 
 def comment_lines(source, policy):
@@ -1784,6 +1882,12 @@ def primary_type(path, names):
 
 
 def promoted(ctx):
+    pairs, names = promotion_pairs(ctx)
+    return {old for old, _ in pairs}, {new for _, new in pairs}, names
+
+
+def promotion_pairs(ctx):
+    """({(deleted Draft header, added permanent header)}, {old primary type: new primary type})."""
     removed, added = {}, {}
     for edit in ctx.edits.values():
         if edit.old_exists and not edit.new_exists and edit.path.startswith(DRAFT):
@@ -1821,7 +1925,7 @@ def promoted(ctx):
             else:
                 names[before] = after
     names = {before:after for before,after in names.items() if after}
-    return {old for old, _ in pairs}, {new for _, new in pairs}, names
+    return pairs, names
 
 
 def semantic_items(source, path, headers=(), renames=None):
@@ -2334,7 +2438,16 @@ def g7(ctx):
 
 
 def g8(ctx):
-    """Refuse newly introduced address-shaped names absent from the trusted ledger."""
+    """Refuse new address-shaped names absent from the trusted ledger, address runs hidden in other names,
+    offset-shaped names behind macros, and unverified renames of offset-shaped members and placeholder
+    enumerators (name_table)."""
+    yield from ledger_address_names(ctx)
+    yield from address_run_names(ctx)
+    yield from offset_macro_aliases(ctx)
+    yield from naming_changes(ctx)
+
+
+def ledger_address_names(ctx):
     pattern = ctx.policy.address
     candidates = defaultdict(list)
     for edit in ctx.edits.values():
@@ -2360,5 +2473,122 @@ def g8(ctx):
                               'Use an evidenced name or seek an accepted ledger spelling from a maintainer.')
 
 
-GATES = (g1, g2, g3, g4, g5, g6, g7, g8)
+ADDRESS_RUN_FIX = ('Use an evidenced name, or the exact spelling the ledger records for this address. '
+                   'An address hidden inside another name (g_Va00123456, method_005C815B) is still an address name.')
 
+
+def ledger_mentions(ctx, names):
+    """The subset of NAMES the base ledger spells as a whole identifier component (map.json, symbols.json)."""
+    found = set()
+    for path, optional in (('config/map.json', False), ('config/symbols.json', True)):
+        oid = ctx.repo.ledger_oid(ctx.base, path, optional=optional)
+        if oid is None:
+            continue
+        raw = ctx.repo.read_blob(oid, 1 << 30)[1] or b''
+        for name in names - found:
+            if re.search(rb'(?<![A-Za-z0-9_])' + re.escape(name.encode('ascii')) + rb'(?![A-Za-z0-9_])', raw):
+                found.add(name)
+    return found
+
+
+def base_mentions(ctx, names):
+    """The subset of NAMES some base-tree source or header already spells: using an existing name adds none."""
+    entries = [entry for path, entry in ctx.repo.tree(ctx.base, 'src', 'include')
+               if entry.regular and ctx.policy.kind(path)]
+    found, wanted = set(), set(names)
+    needles = re.compile(rb'(?<![A-Za-z0-9_])(' + b'|'.join(re.escape(n.encode('ascii')) for n in sorted(wanted))
+                         + rb')(?![A-Za-z0-9_])')
+    limit = ctx.policy.limits['bytes_per_file']
+    batch = getattr(ctx.repo, 'blobs', None)
+    blobs = batch((e.oid for e in entries), limit) if callable(batch) else (ctx.repo.blob(e.oid, limit) for e in entries)
+    for _, raw in blobs:
+        if raw and len(found) < len(wanted):
+            found.update(match.decode('ascii') for match in needles.findall(raw))
+    return found
+
+
+def address_run_names(ctx):
+    """New identifiers that embed a 00-prefixed 8-hex address run outside the G8 address patterns."""
+    pattern = ctx.policy.address
+    candidates = defaultdict(list)
+    for edit in ctx.edits.values():
+        if edit.path.startswith(ctx.policy.vendored):
+            continue
+        old = {t.value for t in edit.old.tokens if t.kind == 'word' and rva_regions.ADDRESS_RUN.search(t.value)}
+        for token in edit.new.tokens:
+            value = token.value
+            if (token.kind == 'word' and value not in old and value.isascii()
+                    and rva_regions.ADDRESS_RUN.search(value) and not pattern.fullmatch(value)):
+                if not candidates[value] or candidates[value][-1][0] != edit.path:
+                    candidates[value].append((edit.path, token.line))
+    if not candidates:
+        return
+    names = set(candidates)
+    names -= ledger_mentions(ctx, names)
+    if names:
+        names -= base_mentions(ctx, names)
+    for name in sorted(names):
+        where = ', '.join(f'{run} ({region or "outside the image"})' for run, region in rva_regions.address_runs(name))
+        for path, line in candidates[name]:
+            yield Finding(path, line, 'G8', f'New identifier {name} embeds the address {where} and is absent from '
+                                            'the base ledger.', ADDRESS_RUN_FIX)
+
+
+def offset_macros(source):
+    """Fingerprints of the #define directives whose replacement list spells an OFFSET_SHAPED name."""
+    values = source.ordered
+    found = []
+    for start, end in source.directives():
+        if values[start+1:start+2] != ('define',) or end - start < 3:
+            continue
+        body = replacement_start(source, start, end)
+        if any(source.tokens[k].kind == 'word' and debt_inventory.is_offset_shaped(values[k])
+               for k in range(body, end)):
+            found.append((source.tokens[start].line, values[start:end]))
+    return found
+
+
+def offset_macro_aliases(ctx):
+    """A macro that spells an offset-shaped member, #define m_health m_unk28, renames it without evidence.
+    Counted per exact directive, so an unchanged or moved existing macro is not new."""
+    for edit in ctx.edits.values():
+        if edit.path.startswith(ctx.policy.vendored) or ('#' not in edit.new.ordered and '%:' not in edit.new.ordered):
+            continue
+        old = Counter(fingerprint for _, fingerprint in offset_macros(edit.old))
+        for line, fingerprint in offset_macros(edit.new):
+            if old[fingerprint]:
+                old[fingerprint] -= 1
+                continue
+            yield Finding(edit.path, line, 'G8', 'Added offset-shaped member name behind a macro.',
+                          'Use the member name itself. A macro alias renames an offset-shaped member without '
+                          f'the evidence that {name_table.MEMBER_PATH} records.')
+
+
+def naming_changes(ctx):
+    """name_table's blocking naming rules over every class and enum in the changed files. The advisory counts
+    are kept on CTX for the source-debt summary."""
+    sides = {'old': {}, 'new': {}}
+    for edit in ctx.edits.values():
+        if edit.path.startswith(ctx.policy.vendored) or not ctx.policy.kind(edit.path):
+            continue
+        if edit.old.ordered == edit.new.ordered:
+            continue
+        if edit.old_exists:
+            sides['old'][edit.path] = edit.old
+        if edit.new_exists:
+            sides['new'][edit.path] = edit.new
+    ctx.naming_advisories = {}
+    if not sides['old'] and not sides['new']:
+        return
+    before, after = (name_table.members_by_owner(sides[key]) for key in ('old', 'new'))
+    enums_before, enums_after = (name_table.enums_by_name(sides[key]) for key in ('old', 'new'))
+    _, renames = promotion_pairs(ctx)
+    tables = name_table.Tables(ctx.repo, ctx.base)
+    blocks, advisories = name_table.analyse(before, after, tables, enums_before=enums_before,
+                                            enums_after=enums_after, renames=renames)
+    ctx.naming_advisories = dict(advisories)
+    for block in blocks:
+        yield Finding(block.path, block.line, 'G8', block.message, block.remedy)
+
+
+GATES = (g1, g2, g3, g4, g5, g6, g7, g8)
