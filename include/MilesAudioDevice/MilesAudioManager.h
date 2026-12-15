@@ -99,6 +99,11 @@ public:
 	void notifyOf3DSampleStart();
 	void notifyOf2DSampleCompletion();
 	void notifyOf3DSampleCompletion();
+	// 0x000564C0 / 0x0005653C / 0x000565B8: a finished 2D sample, 3D sample or stream (Zero Hour's
+	// notifyOfAudioCompletion, split per kind); the Miles end-of-sample callbacks forward the handle here.
+	void rva000564C0(unsigned int sample);
+	void rva0005653C(unsigned int sample);
+	void rva000565B8(unsigned int stream);
 	const char *name() const;
 	void setMaxAmbientStreams();
 	unsigned int getProviderIndex(const AsciiString &providerName) const;
