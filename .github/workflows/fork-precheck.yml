@@ -73,7 +73,7 @@ jobs:
           BASE=$(git merge-base upstream/main HEAD)
           python3 tools/gates/gate.py . "$BASE" HEAD --json /tmp/fork-precheck/gate.json > /tmp/fork-precheck/gate.txt 2>&1
           GATE_RC=$?
-          python3 tools/local_check/precheck.py --base upstream/main --head HEAD --backend host --skip-gate --json /tmp/fork-precheck/precheck.json > /tmp/fork-precheck/precheck.txt 2>&1
+          python3 tools/local_check/precheck.py --base upstream/main --head HEAD --backend host --gate-json /tmp/fork-precheck/gate.json --json /tmp/fork-precheck/precheck.json > /tmp/fork-precheck/precheck.txt 2>&1
           PRECHECK_RC=$?
           echo "gate_rc=$GATE_RC" >> "$GITHUB_OUTPUT"
           echo "precheck_rc=$PRECHECK_RC" >> "$GITHUB_OUTPUT"

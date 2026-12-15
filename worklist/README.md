@@ -5,7 +5,11 @@ after every change to `main`, beside the project's progress card. The copies
 in this directory are from the last snapshot of `main`; prefer the `progress` branch when it exists.
 
 These tables are dated tab-separated files. Their first line gives the
-measurement date and revision. Compare it with your checked-out `main`.
+measurement date and revision. Compare it with your checked-out `main`: six of the
+eight copies here were last measured on 2026-11-21 (only `top250_high_bytes.tsv` and
+`bfme2_unk_top.tsv` are newer). For Priority-0 defects and Draft promotions, use
+`precheck.py --pick-cleanup` (below), which measures your checkout and the published
+`state` branch instead of these files.
 The function tables may come from different revisions, and a ready entry
 can have a new body or owner by the time you read it.
 
@@ -183,12 +187,25 @@ base. Standalone link and runtime evidence come from separate checks.
 ## Claim an item
 
 Claims are a convention, not a lock. Before you start, search the open pull
-requests for the address, file or header. Then open a draft pull request
-whose description starts with your claim: `Claim: src/path/File.cpp` for a
-file, `Claim: include/Draft/X.h` for a Draft header, or one `Claim: 0x00ABCDEF`
-line per function. Nothing publishes claims yet; the open pull requests are
-the list. Close or finish a claimed pull request when you stop, so the item
-is free again. For a header, also say in an issue which files you will touch.
+requests for the address, file or header
+(`gh pr list -R Open-BFME/BFME2-Rebuild --state open --search "<RVA or file>"`), or let
+`python3 tools/local_check/precheck.py --base upstream/main --pick-cleanup` exclude
+everything open pull requests already name. Do **not** open an empty or Draft pull
+request to hold a claim: Draft pull requests still use GitHub Actions time and are
+ignored by admission. Open a Ready pull request only after `precheck.py` passes
+locally, with the claim as the first lines of its description:
+`Claim: src/path/File.cpp` for a file, `Claim: include/Draft/X.h` for a Draft header,
+or one `Claim: 0x00ABCDEF` line per function. Two pickers can still choose the same
+item before either pull request exists, so open yours promptly. For a header, also
+say in an issue which files you will touch.
+
+The picker lists Priority-0 known defects first (`WRONG_REFERENCE`, `MISNAMED`,
+`PARTIAL`, then unproven `MATCH` and objects not yet `VERIFIED`, read from the
+published `state` branch), then maintainer-approved `PROMOTE` Drafts, measured on
+your checked-out base rather than on these snapshots. It never offers the unused
+Draft headers (1,864 on the current tree; [draft_headers_unused.tsv](draft_headers_unused.tsv)
+is an older snapshot), which are deferred maintainer retirements, or the 6
+address-named active Drafts.
 
 ## Worked examples
 

@@ -3,10 +3,16 @@
 
 usage:
   precheck.py [--base origin/main] [--head HEAD] [--backend auto|host|wsl|docker|native|wine]
-              [--compile-only] [--skip-gate] [--image NAME] [--build-image] [--config FILE] [--json FILE]
+              [--compile-only] [--skip-gate | --gate-json FILE] [--image NAME] [--build-image] [--config FILE]
+              [--json FILE] [--cleanup [--trusted-batch-preview [--attested-drift]]] [--working-tree]
+              [--profile] [--boy-scout]
+  precheck.py --pick-cleanup [--tier defects|promote|class-b|all] [--shard K/N] [--limit N] [--json FILE]
 
 Steps, mirroring the hosted BFME II / Boat check:
   1. tools/gates/gate.py (G1-G8) on merge-base(base, head)..head; any failure stops here.
+     --gate-json reads a gate.py --json receipt instead of running the gate; the receipt must name this exact
+     base and head tree and the policy digest recomputed from this checkout, with G1-G8 each present once,
+     coherent statuses and no error or blocked gate. Header preview and the ordinary gain checks still run.
   2. The affected translation units: the changed sources plus every includer, computed with
      ci/managed-check/intake.py's own include-closure and refusal rules.
   3. tools/judge/bin/judge.py on the base and the head for those units (backend host, wsl or docker),
@@ -19,12 +25,33 @@ Steps, mirroring the hosted BFME II / Boat check:
      --compile-only instead compiles each unit with cl.exe (native on Windows, wine on Linux) and
      reports only compile errors; it cannot prove a MATCH.
 
+Cleanup mode (--cleanup; judge backends only, never --compile-only, native or wine):
+  - every affected unit's base and head objects must be whole-object COFF identical
+    (tools/local_check/coff_identity.py, checked before the temporary objects are deleted); an empty
+    unit set is refused, never counted as 0/0;
+  - no PARTIAL row may drop more than one tenth of a percent (integer tenths, keyed by RVA and paired
+    symbol), become MISSING, MISNAMED, WRONG_REFERENCE, COMPILE_ERROR or UNKNOWN_RVA, or disappear, and
+    no MATCH, proof or VERIFIED object may be lost;
+  - until the G8 naming gate lands, a typed OFFSET_SHAPED member may not leave a class without a
+    config/member_names.tsv row, and include/Draft/ may not gain a non-offset member.
+  --trusted-batch-preview applies only the maintainer lane's G1-passing G6 file-count waiver (a local
+  preview; the hosted lane decides). --attested-drift (with it) reports object drift instead of failing
+  and lets a PARTIAL row under 25.0% be deleted, as the repository owner's attested batches may.
+  --working-tree measures uncommitted edits through a temporary Git index: diagnostic only, it never
+  certifies a cleanup.
+
+--pick-cleanup lists work from the checked-out base: Priority-0 FIX_KNOWN_DEFECTS first (WRONG_REFERENCE,
+MISNAMED, PARTIAL, unproven MATCH, then objects to VERIFY, read from the published state branch), then
+maintainer-approved PROMOTE Drafts. Class B stays closed while CLASS_B_ENABLED is False. Open pull requests
+are excluded through a paginated GitHub query (another picker may still take the same item before you claim it).
+
 Exit status: 0 no regression, 1 gate failure, refusal or regression, 2 setup problem.
 A local run supplies no GitHub status and no landing approval; the hosted check stays authoritative.
 """
 import argparse
 import concurrent.futures
 import errno
+import functools
 import hashlib
 import io
 import json
@@ -36,6 +63,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,7 +71,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-import backends, setup_toolchain, verify_toolchain  # noqa: E402
+import backends, coff_identity, setup_toolchain, verify_toolchain  # noqa: E402
 
 CI_PATHS = [REPO_ROOT / "ci/managed-check", REPO_ROOT / "ci/managed-nt2", REPO_ROOT / "tools/gates"]
 NARROW_UNITS = 8
@@ -56,6 +84,21 @@ WINDOWS_HOST_ENV = ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT",
                     "PROCESSOR_ARCHITECTURE", "USERNAME")
 WINE_BOOT_TIMEOUT = 600
 PREFIX_LOCK_TIMEOUT = 900
+UPSTREAM = "Open-BFME/BFME2-Rebuild"
+GATE_IDS = tuple(f"G{n}" for n in range(1, 9))
+G6_SCOPE_MESSAGE = "source files contain real changes beyond Draft include/use updates"
+CLEANUP_BACKENDS = ("host", "wsl", "docker")
+PARTIAL_LOSS = frozenset({"MISSING", "MISNAMED", "WRONG_REFERENCE", "COMPILE_ERROR", "UNKNOWN_RVA"})
+PARTIAL_TOLERANCE_TENTHS = 1
+JUNK_PARTIAL_PCT = 25.0
+# Class B (compile-and-iterate cleanup by autonomous agents) opens only after the hosted object-drift and
+# partial-regression checks are enforced and calibrated. Flip this in a reviewed pull request, never locally.
+CLASS_B_ENABLED = False
+CLASS_B_SOFT_CAP = 0.25
+PICK_TIERS = ("defects", "promote", "class-b", "all")
+DEFECT_TIERS = ("WRONG_REFERENCE", "MISNAMED", "PARTIAL", "UNPROVEN_MATCH", "VERIFY")
+MAX_PROMOTE_OPEN = 2
+SDK_SUBTREES = {"dxsdk": "tools/dx/Include", "platformsdk": "tools/vc/Vc7/PlatformSDK"}
 
 
 class SetupError(RuntimeError):
@@ -107,13 +150,47 @@ def git_common_dir(repo):
     return p if p.is_absolute() else (Path(repo) / p).resolve()
 
 
-def run_gate(repo, base, head, *, run=subprocess.run):
+def _gate_module():
+    gates_dir = REPO_ROOT / "tools/gates"
+    if str(gates_dir) not in sys.path:
+        sys.path.insert(0, str(gates_dir))
+    import gate as gate_module  # noqa: E402
+    return gate_module
+
+
+def trusted_batch_waiver(result):
+    """The maintainer trusted-batch lane's only waiver (tools/gates/workflow.py evaluate_bound): with G1 passing,
+    drop G6's file-count findings; G6 passes when nothing else is left. Returns (result, waived)."""
+    gates = {g["id"]: g for g in result.get("gates", [])}
+    if gates.get("G1", {}).get("status") != "pass" or gates.get("G6", {}).get("status") == "pass" or "G6" not in gates:
+        return result, False
+    kept = [f for f in gates["G6"].get("findings", []) if G6_SCOPE_MESSAGE not in f.get("message", "")]
+    g6 = {**gates["G6"], "findings": kept, "status": "pass" if not kept else gates["G6"]["status"]}
+    items = [g6 if g["id"] == "G6" else g for g in result["gates"]]
+    status = "pass" if all(g["status"] == "pass" for g in items) else "fail"
+    return {**result, "gates": items, "status": status}, len(kept) != len(gates["G6"].get("findings", []))
+
+
+def _gate_outcome(result, trusted_batch):
+    note = ""
+    if trusted_batch:
+        result, waived = trusted_batch_waiver(result)
+        if waived:
+            note = ("LOCAL PREVIEW: trusted-batch G6 file-count waiver applied (maintainer trusted-batch lane only; "
+                    "public pull requests keep the G6 limit and the hosted lane decides).\n")
+    return result["status"], note + _gate_module().report(result)
+
+
+def run_gate(repo, base, head, *, run=subprocess.run, trusted_batch=False):
     with tempfile.TemporaryDirectory(prefix="bfme2-gate-") as scratch:
         res_p, rep_p = Path(scratch) / "gate.json", Path(scratch) / "gate.md"
         done = run([sys.executable, str(REPO_ROOT / "tools" / "gates" / "gate.py"), str(repo), base, head,
                     "--json", str(res_p), "--report", str(rep_p)], capture_output=True, text=True)
         try:
-            return json.loads(res_p.read_text(encoding="utf-8"))["status"], rep_p.read_text(encoding="utf-8")
+            result = json.loads(res_p.read_text(encoding="utf-8"))
+            if trusted_batch and result.get("status") in ("pass", "fail"):
+                return _gate_outcome(result, True)
+            return result["status"], rep_p.read_text(encoding="utf-8")
         except (OSError, ValueError, KeyError):
             detail = ""
             if done is not None:
@@ -121,6 +198,42 @@ def run_gate(repo, base, head, *, run=subprocess.run):
                 if tail:
                     detail = f"\n{tail}"
             return "error", f"The gate wrote no result.{detail}"
+
+
+def verify_gate_receipt(result, repo, base, head, *, config=None):
+    """Raise SetupError unless RESULT is a complete gate.py receipt for exactly this base, head and policy."""
+    if not isinstance(result, dict):
+        raise SetupError("gate receipt is not a JSON object")
+    gates = result.get("gates")
+    if not isinstance(gates, list) or [g.get("id") for g in gates if isinstance(g, dict)] != list(GATE_IDS):
+        raise SetupError("gate receipt must list G1-G8 exactly once, in order")
+    statuses = [g.get("status") for g in gates]
+    if any(s not in ("pass", "fail") for s in statuses):
+        raise SetupError("gate receipt has an error or blocked gate (" + ", ".join(
+            f"{g['id']}={g.get('status')}" for g in gates if g.get("status") not in ("pass", "fail")) + ")")
+    if result.get("status") not in ("pass", "fail") or (result["status"] == "pass") != all(s == "pass" for s in statuses):
+        raise SetupError("gate receipt status does not agree with its gates")
+    if any(g.get("findings") for g in gates if g["status"] == "pass"):
+        raise SetupError("gate receipt passes a gate that carries findings")
+    if any(not g.get("findings") for g in gates if g["status"] == "fail"):
+        raise SetupError("gate receipt fails a gate without naming a finding")
+    if result.get("base_tree") != git(repo, "rev-parse", base + "^{tree}"):
+        raise SetupError("gate receipt base tree is not the merge base's tree")
+    if result.get("head_tree") != git(repo, "rev-parse", head + "^{tree}"):
+        raise SetupError("gate receipt head tree is not the head's tree")
+    digest = _gate_module().policy_digest(config or REPO_ROOT / "tools/gates/config.json")
+    if result.get("policy_sha256") != digest:
+        raise SetupError("gate receipt policy digest differs from this checkout's tools/gates policy")
+
+
+def receipt_gate(path, repo, base, head, *, trusted_batch=False):
+    try:
+        result = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as err:
+        raise SetupError(f"cannot read gate receipt {path}: {err}") from err
+    verify_gate_receipt(result, repo, base, head)
+    status, report = _gate_outcome(result, trusted_batch)
+    return status, f"(gate receipt {Path(path).name})\n" + report
 
 
 def change_status(repo, base, head):
@@ -443,12 +556,15 @@ def function_rows(old, new, changed):
             prior = prior_row.get("status", "MISSING")
             prior_proof = prior_row.get("proof")
             after_proof = row.get("proof")
-            if tu not in changed and prior == row["status"] and prior_proof == after_proof:
+            if tu not in changed and prior == row["status"] and prior_proof == after_proof and tenths(prior_row) == tenths(row):
                 continue
             name = row.get("name") or row.get("symbol") or ""
+            text = label(prior, row["status"], new[tu].get("error"), before_proof=prior_proof, after_proof=after_proof)
+            if (prior == row["status"] and prior != "MATCH" and prior_proof == after_proof and not new[tu].get("error")
+                    and tenths(prior_row) == tenths(row)):
+                text = unchanged_label(row)
             lines.append({"tu": tu, "rva": row["rva"], "name": name, "before": prior, "after": row["status"],
-                          "label": label(prior, row["status"], new[tu].get("error"),
-                                         before_proof=prior_proof, after_proof=after_proof)})
+                          "label": text})
         for rva in sorted(set(before) - {row["rva"] for row in new[tu]["rows"]}):
             lines.append({"tu": tu, "rva": rva, "name": before[rva].get("name", ""), "before": before[rva]["status"],
                           "after": "absent", "label": "MISMATCH (row removed)"})
@@ -467,6 +583,63 @@ def function_rows(old, new, changed):
     return lines
 
 
+def tenths(row):
+    """A row's match percentage in integer tenths (PARTIAL comparisons never use floats)."""
+    try:
+        return round(float(row.get("pct", 100.0 if row.get("status") == "MATCH" else 0.0)) * 10)
+    except (TypeError, ValueError):
+        return 0
+
+
+def unchanged_label(row):
+    if row.get("status") == "PARTIAL":
+        return f"UNCHANGED (PARTIAL {tenths(row) / 10:.1f}%)"
+    return f"UNCHANGED ({row.get('status')})"
+
+
+def partial_regressions(old, new, *, attested=False):
+    """Every PARTIAL row of every unit, keyed by (rva, paired symbol): (findings, allowed attested deletions)."""
+    findings, allowed = [], []
+    for tu in sorted(old):
+        after = {(r["rva"], r.get("symbol") or ""): r for r in new.get(tu, {}).get("rows", [])}
+        by_rva = defaultdict(list)
+        for r in new.get(tu, {}).get("rows", []):
+            by_rva[r["rva"]].append(r)
+        for row in old[tu].get("rows", []):
+            if row.get("status") != "PARTIAL":
+                continue
+            key = (row["rva"], row.get("symbol") or "")
+            head = after.get(key)
+            before_t = tenths(row)
+            entry = {"tu": tu, "rva": row["rva"], "symbol": key[1], "before": f"PARTIAL {before_t / 10:.1f}%"}
+            if head is None:
+                moved = by_rva.get(row["rva"], [])
+                status = moved[0]["status"] if moved else "absent"
+                if status == "MATCH":
+                    continue
+                entry["after"] = (f"{status} (paired {moved[0].get('symbol') or '-'})" if moved else "absent")
+                if attested and before_t < JUNK_PARTIAL_PCT * 10 and status in ("absent", "MISSING"):
+                    allowed.append({**entry, "reason": f"attested deletion of a PARTIAL under {JUNK_PARTIAL_PCT}%"})
+                else:
+                    findings.append({**entry, "reason": "PARTIAL row deleted or re-paired"})
+                continue
+            status = head.get("status")
+            if status == "MATCH":
+                continue
+            if status in PARTIAL_LOSS:
+                entry["after"] = status
+                if attested and status == "MISSING" and before_t < JUNK_PARTIAL_PCT * 10:
+                    allowed.append({**entry, "reason": f"attested deletion of a PARTIAL under {JUNK_PARTIAL_PCT}%"})
+                else:
+                    findings.append({**entry, "reason": f"PARTIAL became {status}"})
+                continue
+            after_t = tenths(head)
+            entry["after"] = f"{status} {after_t / 10:.1f}%"
+            if before_t - after_t > PARTIAL_TOLERANCE_TENTHS:
+                findings.append({**entry, "reason": f"PARTIAL dropped {before_t - after_t} tenths of a percent"})
+    return findings, allowed
+
+
 def _is_compile_timeout(item):
     if item.get("compile_timed_out"):
         return True
@@ -474,7 +647,7 @@ def _is_compile_timeout(item):
     return isinstance(err, str) and "timed out" in err.lower()
 
 
-def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None):
+def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None, cleanup=False, attested=False):
     _intake, compare, *_ = modules or ci_modules()
     old, new = results_table(old_doc), results_table(new_doc)
     missing = sorted(set(old) ^ set(new))
@@ -487,7 +660,13 @@ def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None):
         reader = backends.ObjectReader()
         compare.attach_blockers(reader, work / "base", old, include_symbols=False)
         compare.attach_blockers(reader, work / "head", new, baseline=old, include_symbols=True)
-    counts, rules, hints = compare.reduction(compare.index(old), compare.index(new))
+    prior = old
+    if cleanup and attested:
+        # An attested deletion of a junk PARTIAL row is the owner's to make; measure the rest without it.
+        dropped = {(d["tu"], d["rva"]) for d in partial_regressions(old, new, attested=True)[1]}
+        prior = {tu: {**item, "rows": [r for r in item["rows"] if (tu, r["rva"]) not in dropped]}
+                 for tu, item in old.items()}
+    counts, rules, hints = compare.reduction(compare.index(prior), compare.index(new))
     rules = set(rules)
     errors = {}
     for tu, item in new.items():
@@ -497,12 +676,33 @@ def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None):
             errors[tu] = "compiler failed without diagnostics"
     if errors and not (rules & {"compile", "compiler-error", "new_compiler_errors", "head-compile-error"}):
         rules.add("head-compile-error")
-    return {"counts": counts, "rules": sorted(rules), "hints": list(dict.fromkeys(hints))[:8],
-            "functions": function_rows(old, new, set(changed)),
-            "errors": errors}
+    verdict = {"counts": counts, "rules": sorted(rules), "hints": list(dict.fromkeys(hints))[:8],
+               "functions": function_rows(old, new, set(changed)),
+               "errors": errors}
+    if cleanup:
+        verdict.update(cleanup_verdict(old, new, work, attested=attested))
+        verdict["rules"] = sorted(set(verdict["rules"]) | set(verdict["cleanup"]["rules"]))
+    return verdict
 
 
-def judge_sides(judge, base, head, plan):
+def cleanup_verdict(old, new, work, *, attested=False):
+    """Whole-object identity (read from WORK before it is deleted) and all-row PARTIAL non-regression."""
+    rules = []
+    if work is None:
+        identity = {"units": {}, "identical": 0, "total": len(new), "status": "refused",
+                    "refused": "no compiled objects were kept for the identity check"}
+    else:
+        identity = coff_identity.compare_units(work / "base" / "obj", work / "head" / "obj", sorted(new))
+    if identity["status"] == "refused" or (identity["status"] != "identical" and not attested):
+        rules.append("object-drift")
+    findings, allowed = partial_regressions(old, new, attested=attested)
+    if findings:
+        rules.append("partial-regression")
+    return {"cleanup": {"identity": identity, "partial_regressions": findings, "attested_deletions": allowed,
+                        "attested": attested, "rules": rules}}
+
+
+def judge_sides(judge, base, head, plan, *, cleanup=False, attested=False):
     """Judge both revisions and compare them; their objects live only as long as the comparison."""
     if type(judge) is JudgeRunner and judge.run is subprocess.run:
         verify_retail_image(judge.retail)
@@ -535,7 +735,7 @@ def judge_sides(judge, base, head, plan):
             old, new = (d["summary"].get("verdict_sha256") for d in docs)
             if not isinstance(old, str) or not re.fullmatch(r"[0-9a-f]{64}", old) or new != old:
                 raise SetupError("missing or inconsistent judge verdict identity between revisions")
-        return judge_verdict(*docs, plan.changed, work=work)
+        return judge_verdict(*docs, plan.changed, work=work, cleanup=cleanup, attested=attested)
 
 
 def export_sources(repo, revision, destination):
@@ -638,6 +838,8 @@ def print_report(plan, verdict, compile_only):
         print("Gained %(gained)d; lost credit %(lost_credit)d, proof %(lost_proof)d, verified %(lost_verified)d; "
               "new compile errors %(new_compiler_errors)d; new source gates %(new_source_gates)d" % verdict["counts"])
         for h in verdict["hints"]: print("  - " + h)
+        if "cleanup" in verdict:
+            print_cleanup(verdict["cleanup"])
     if verdict["rules"]:
         print("REGRESSION: " + ", ".join(verdict["rules"]))
         if not compile_only and plan.changed:
@@ -647,19 +849,453 @@ def print_report(plan, verdict, compile_only):
         print("PASS: no regression against the base.")
 
 
+def print_cleanup(cleanup):
+    for line in coff_identity.format_report(cleanup["identity"]):
+        print(line)
+    for f in cleanup["partial_regressions"]:
+        print(f"  PARTIAL REGRESSION {f['tu']} {f['rva']} {f['symbol']}: {f['before']} -> {f['after']} ({f['reason']})")
+    for f in cleanup["attested_deletions"]:
+        print(f"  ATTESTED {f['tu']} {f['rva']}: {f['before']} -> {f['after']} ({f['reason']})")
+    identity = cleanup["identity"]
+    if cleanup["attested"] and identity["status"] == "drift":
+        print("ATTESTED DRIFT (local preview): object drift is reported, not refused. Only the repository owner's "
+              "trusted-batch with `Cleanup: attested-drift` and `boat-ok` may land it.")
+    if not cleanup["rules"]:
+        print(f"CLEANUP PASS: {identity['identical']}/{identity['total']} units whole-object identical"
+              + (" (attested drift preview)" if cleanup["attested"] and identity["status"] != "identical" else "")
+              + "; no PARTIAL row regressed.")
+
+
+# ---------------------------------------------------------------------------
+# Cleanup support: temporary rename guard, working tree, line-frozen files, SDK roots, timing
+
+
+def _debt():
+    gates_dir = REPO_ROOT / "tools/gates"
+    if str(gates_dir) not in sys.path:
+        sys.path.insert(0, str(gates_dir))
+    import debt_inventory  # noqa: E402
+    return debt_inventory
+
+
+def blob_text(repo, revision, path):
+    done = subprocess.run(["git", "-C", str(repo), "show", f"{revision}:{path}"], capture_output=True)
+    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
+
+
+def member_table(repo, base):
+    """(declaring class, derived name) rows of the base tree's config/member_names.tsv; empty when absent."""
+    text = blob_text(repo, base, "config/member_names.tsv")
+    rows = set()
+    for line in (text or "").splitlines():
+        cells = line.rstrip("\r").split("\t")
+        if len(cells) >= 2 and cells[0] and not line.startswith(("#", "declaring_qualified_class")):
+            rows.add((cells[0], cells[1]))
+    return rows
+
+
+def rename_guard(repo, base, head, changed, *, table=None):
+    """Temporary local stand-in for the G8 naming gate (removed when that gate lands).
+
+    Refuses a typed OFFSET_SHAPED member that leaves its class (or turns into a byte array) without a 1:1
+    config/member_names.tsv row in that class, unless the class gains exactly as many 0x-hex OFFSET_SHAPED names
+    and no other name (a layout-fix respelling). Refuses a new non-offset member in include/Draft/."""
+    debt = _debt()
+    table = member_table(repo, base) if table is None else table
+    sides = {"base": defaultdict(dict), "head": defaultdict(dict)}
+    for path in changed:
+        if debt.kind_of(path) is None:
+            continue
+        for side, revision in (("base", base), ("head", head)):
+            text = blob_text(repo, revision, path)
+            if text is None:
+                continue
+            for m in debt.class_members(path, debt.lex(text)):
+                sides[side][m.owner].setdefault(m.name, m)
+    findings = []
+    for owner in sorted(set(sides["base"]) | set(sides["head"])):
+        before, after = sides["base"].get(owner, {}), sides["head"].get(owner, {})
+        exits = [m for name, m in before.items() if m.offset_shaped and m.typed
+                 and (name not in after or after[name].byte_array)]
+        gained = [n for n in after if n not in before]
+        named = [n for n in gained if not debt.is_offset_shaped(n)]
+        hex_names = [n for n in gained if debt.is_offset_shaped(n) and debt.HEX_OFFSET_NAME.search(n)]
+        owned = {d for c, d in table if c == owner or c.rsplit("::", 1)[-1] == owner.rsplit("::", 1)[-1]}
+        if exits:
+            backed = [n for n in named if n in owned]
+            table_ok = len(backed) == len(exits) == len(set(backed)) and len(named) == len(backed)
+            respelled = len(hex_names) == len(exits) and not named and all(n in after and not after[n].byte_array
+                                                                            for n in hex_names)
+            if not (table_ok or respelled):
+                for m in exits:
+                    where = "became a byte array" if m.name in after else "left the class"
+                    findings.append({"path": m.path, "line": m.line, "owner": owner, "member": m.name,
+                                     "message": f"typed offset member {owner}::{m.name} {where} without a "
+                                                "config/member_names.tsv row (retype it and keep the name, or "
+                                                "respell its 0x offset only)"})
+        draft_new = [after[n] for n in named if after[n].path.startswith(debt.DRAFT) and n not in owned]
+        for m in draft_new:
+            findings.append({"path": m.path, "line": m.line, "owner": owner, "member": m.name,
+                             "message": f"include/Draft/ is frozen: new member {owner}::{m.name} is neither "
+                                        "OFFSET_SHAPED nor a config/member_names.tsv row"})
+    return findings
+
+
+def line_frozen_files(repo, head, changed):
+    debt = _debt()
+    frozen = []
+    for path in changed:
+        if debt.kind_of(path) is None:
+            continue
+        text = blob_text(repo, head, path)
+        if text is not None and debt.line_frozen_rows(path, debt.lex(text)):
+            frozen.append(path)
+    return frozen
+
+
+def boy_scout_hints(repo, base, head, changed):
+    debt = _debt()
+    paths = [p for p in changed if debt.kind_of(p)]
+    base_files = {p: t for p in paths if (t := blob_text(repo, base, p)) is not None}
+    head_files = {p: t for p in paths if (t := blob_text(repo, head, p)) is not None}
+    return debt.delta(base_files, head_files, paths)
+
+
+def working_tree_commit(repo, head):
+    """A commit of HEAD plus every uncommitted src/ and include/ edit, made through a temporary index."""
+    with tempfile.TemporaryDirectory(prefix="bfme2-index-") as scratch:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(scratch) / "index"),
+               "GIT_AUTHOR_NAME": "precheck", "GIT_AUTHOR_EMAIL": "precheck@localhost",
+               "GIT_COMMITTER_NAME": "precheck", "GIT_COMMITTER_EMAIL": "precheck@localhost"}
+        def run(*args):
+            done = subprocess.run(["git", "-C", str(repo), *args], env=env, capture_output=True, text=True)
+            if done.returncode:
+                raise SetupError(f"git {' '.join(args)}: {done.stderr.strip()}")
+            return done.stdout.strip()
+        run("read-tree", head)
+        run("add", "-A", "--", "src", "include")
+        tree = run("write-tree")
+        if tree == git(repo, "rev-parse", head + "^{tree}"):
+            return head
+        return run("commit-tree", tree, "-p", head, "-m", "precheck --working-tree diagnostic snapshot")
+
+
+def sdk_markers(repo, head, tus):
+    found = set()
+    for tu in tus:
+        text = blob_text(repo, head, tu) or ""
+        for line in text.splitlines()[:40]:
+            if line.strip() == "// dxsdk":
+                found.add("dxsdk")
+            elif line.strip() in ("// platformsdk", "// psdk"):
+                found.add("platformsdk")
+    return found
+
+
+def sdk_check(config, needed, *, manifest=None):
+    """Hash the configured DirectX / Platform SDK roots against docs/compiler-image.md (path and listing).
+
+    Returns (lines, errors). A missing root is an error; a root whose listing differs from Boat's is reported
+    as a WARNING line (verify_toolchain treats subtree listings as advisory too): both sides of a local
+    comparison use the same root, but absolute bytes may differ from Boat's."""
+    lines, errors = [], []
+    if not needed:
+        return lines, errors
+    manifest = manifest or verify_toolchain.load_manifest()
+    roots = verify_toolchain.roots_from_config(config).resolved()
+    for marker in sorted(needed):
+        key = SDK_SUBTREES[marker]
+        local = verify_toolchain.local_path(roots, key)
+        expected = manifest.subtrees.get(key)
+        if local is None or not Path(local).is_dir():
+            errors.append(f"{marker}: no {key} directory configured (expected under the toolchain cache)")
+            continue
+        if expected is None:
+            errors.append(f"{marker}: docs/compiler-image.md pins no listing for {key}")
+            continue
+        count, digest = verify_toolchain.listing_digest(local, key)
+        if (count, digest) != expected:
+            lines.append(f"WARNING: SDK {marker}: {local} has {count} files, listing {digest}; "
+                         f"Boat has {expected[0]} files, {expected[1]}")
+        else:
+            lines.append(f"SDK {marker}: {local} ({count} files, listing matches docs/compiler-image.md)")
+    return lines, errors
+
+
+class StageTimer:
+    def __init__(self):
+        self.stages, self._start = [], time.monotonic()
+
+    @contextmanager
+    def stage(self, name):
+        start = time.monotonic()
+        try:
+            yield
+        finally:
+            self.stages.append((name, round(time.monotonic() - start, 3)))
+
+    def as_dict(self):
+        return {"stages": dict(self.stages), "total": round(time.monotonic() - self._start, 3)}
+
+
+# ---------------------------------------------------------------------------
+# --pick-cleanup
+
+
+def _shard(value):
+    try:
+        k, n = (int(x) for x in value.split("/"))
+    except ValueError as err:
+        raise argparse.ArgumentTypeError("use --shard K/N") from err
+    if not 1 <= k <= n:
+        raise argparse.ArgumentTypeError("--shard K/N needs 1 <= K <= N")
+    return k, n
+
+
+def in_shard(key, shard):
+    if shard is None:
+        return True
+    k, n = shard
+    return int(hashlib.sha256(key.encode("utf-8")).hexdigest()[:12], 16) % n == k - 1
+
+
+def find_state_ref(repo, requested=None):
+    for ref in ([requested] if requested else ["upstream/state", "origin/state", "state"]):
+        if git(repo, "rev-parse", "--verify", "--quiet", ref + "^{commit}", check=False):
+            return ref
+    return None
+
+
+def read_state(repo, ref):
+    """{tu: record} from a state branch commit (index.json plus files/<tu>.json records)."""
+    index = json.loads(blob_text(repo, ref, "index.json") or "{}")
+    listing = subprocess.run(["git", "-C", str(repo), "ls-tree", "-r", "-z", ref, "--", "files/"],
+                             capture_output=True, check=True).stdout
+    entries = []
+    for item in filter(None, listing.split(b"\0")):
+        meta, name = item.split(b"\t", 1)
+        entries.append((name.decode("utf-8")[len("files/"):-len(".json")], meta.split()[2].decode()))
+    proc = subprocess.run(["git", "-C", str(repo), "cat-file", "--batch"],
+                          input=b"".join(oid.encode() + b"\n" for _, oid in entries), capture_output=True, check=True)
+    data, at, records = proc.stdout, 0, {}
+    for tu, _ in entries:
+        newline = data.index(b"\n", at)
+        size = int(data[at:newline].split()[2])
+        records[tu] = json.loads(data[newline + 1:newline + 1 + size])
+        at = newline + 1 + size + 1
+    return index, records
+
+
+def ledger_sizes(repo, revision):
+    text = blob_text(repo, revision, "config/map.json")
+    if not text:
+        return {}
+    try:
+        rows = json.loads(text).get("rows", [])
+    except ValueError:
+        return {}
+    return {r["rva"].upper().replace("0X", "0x"): (int(r.get("size") or 0), r.get("name") or "")
+            for r in rows if r.get("role") == "owned" and r.get("rva")}
+
+
+def defect_items(index, records, sizes, *, policy=None):
+    """Priority-0 FIX_KNOWN_DEFECTS, in order: WRONG_REFERENCE, MISNAMED, PARTIAL, unproven MATCH, VERIFY.
+
+    Skips vendored third-party trees and forbidden source prefixes so pickers never steer edits there."""
+    policy = policy or _debt().Policy.from_config()
+    tiers = {t: [] for t in DEFECT_TIERS}
+    for tu, record in sorted(records.items()):
+        if policy.vendored_path(tu) or policy.forbidden_path(tu):
+            continue
+        functions = record.get("functions", {})
+        for rva, (verdict, pct, proven) in sorted(functions.items()):
+            size, name = sizes.get(rva, (0, ""))
+            item = {"tier": "defects", "kind": None, "tu": tu, "rva": rva, "size": size, "name": name,
+                    "pct": pct, "verdict": verdict}
+            if verdict in ("WRONG_REFERENCE", "MISNAMED", "PARTIAL"):
+                tiers[verdict].append({**item, "kind": verdict})
+            elif verdict == "MATCH" and not proven:
+                tiers["UNPROVEN_MATCH"].append({**item, "kind": "UNPROVEN_MATCH"})
+        if (functions and not record.get("verified") and not record.get("error")
+                and all(v[0] == "MATCH" and v[2] for v in functions.values())):
+            tiers["VERIFY"].append({"tier": "defects", "kind": "VERIFY", "tu": tu, "rva": None,
+                                    "size": sum(sizes.get(r, (0, ""))[0] for r in functions), "name": "",
+                                    "pct": 100, "verdict": "unverified object"})
+    tiers["PARTIAL"].sort(key=lambda i: (-float(i["pct"] or 0), -i["size"], i["tu"], i["rva"]))
+    for kind in ("WRONG_REFERENCE", "MISNAMED", "UNPROVEN_MATCH", "VERIFY"):
+        tiers[kind].sort(key=lambda i: (-i["size"], i["tu"], i["rva"] or ""))
+    return [item for kind in DEFECT_TIERS for item in tiers[kind]]
+
+
+def promote_items(inv):
+    items = []
+    for row in inv.by_cohort("draft"):
+        if row.kind != "active" or not row.eligible:
+            continue
+        info = json.loads(row.detail)
+        items.append({"tier": "promote", "kind": "PROMOTE", "tu": row.path, "rva": None, "size": 0, "name": "",
+                      "pct": None, "verdict": f"{len(info['includers'])} includer(s): " + ", ".join(info["includers"])})
+    return items
+
+
+def class_b_items(inv):
+    """Monotonic header retype candidates (keep the name). Stand-in removals are never offered: their credit needs
+    evidence the local picker cannot supply."""
+    items = []
+    for row in inv.by_cohort("offset_member"):
+        if row.kind == "typed":
+            items.append({"tier": "class-b", "kind": "RETYPE", "tu": row.path, "rva": None, "size": 0,
+                          "name": row.detail, "pct": None,
+                          "verdict": "retype only, keep the name; needs H5 or ledger evidence"})
+    return items
+
+
+PROMOTE_CLAIM = re.compile(r"^Cleanup:[ \t]*promote[ \t]*$", re.M | re.I)
+GH_QUERY = """query($owner: String!, $name: String!, $endCursor: String) { viewer { login }
+  repository(owner: $owner, name: $name) {
+    pullRequests(states: OPEN, first: 100, after: $endCursor) {
+      nodes { number title body author { login } files(first: 100) { nodes { path } } }
+      pageInfo { hasNextPage endCursor } } } }"""
+
+
+def open_pull_requests(*, run=subprocess.run):
+    """Every open upstream pull request (paginated GraphQL through gh): [(number, author, text, paths)], viewer."""
+    owner, name = UPSTREAM.split("/")
+    done = run(["gh", "api", "graphql", "--paginate", "-f", "query=" + GH_QUERY, "-F", f"owner={owner}",
+                "-F", f"name={name}"], capture_output=True, text=True)
+    if done.returncode:
+        raise SetupError("gh api graphql failed: " + (done.stderr or "").strip()[-300:])
+    decoder, text, at, prs, viewer = json.JSONDecoder(), done.stdout, 0, [], None
+    while at < len(text):
+        while at < len(text) and text[at].isspace():
+            at += 1
+        if at >= len(text):
+            break
+        page, at = decoder.raw_decode(text, at)
+        data = page.get("data") or {}
+        viewer = (data.get("viewer") or {}).get("login") or viewer
+        for node in (data.get("repository") or {}).get("pullRequests", {}).get("nodes", []):
+            paths = [f["path"] for f in ((node.get("files") or {}).get("nodes") or [])]
+            prs.append((node["number"], (node.get("author") or {}).get("login"),
+                        f"{node.get('title') or ''}\n{node.get('body') or ''}", paths))
+    return prs, viewer
+
+
+def claimed(item, prs):
+    keys = [item["tu"]]
+    if item.get("rva"):
+        keys += [item["rva"], item["rva"].lower(), "0x" + item["rva"][2:].upper()]
+    for number, _, text, paths in prs:
+        if item["tu"] in paths or any(k in text for k in keys):
+            return number
+    return None
+
+
+def pick_cleanup(args, repo, *, gh=open_pull_requests, inventory=None, out=print):
+    base = git(repo, "rev-parse", "--verify", args.base + "^{commit}")
+    debt = _debt()
+    tier = args.tier
+    items, notes = [], []
+    notes.append("Priority 0: if the nightly hybrid-link or lockstep replay regressed, fix that before anything below.")
+    if tier in ("defects", "all"):
+        ref = find_state_ref(repo, args.state_ref)
+        if ref is None:
+            notes.append("No state branch found (git fetch upstream state); defect tiers unavailable.")
+        else:
+            index, records = read_state(repo, ref)
+            if index.get("main") and index["main"] != base:
+                notes.append(f"State {ref} measures main {index['main'][:12]}, not the base {base[:12]}; "
+                             "fetch both for a current list.")
+            items += defect_items(index, records, ledger_sizes(repo, base))
+    inv = inventory
+    if tier in ("promote", "class-b", "all") and inv is None:
+        _, inv = debt.cached_inventory(repo, base)
+    prs, viewer, use_gh = [], None, not args.no_gh
+    if use_gh:
+        try:
+            prs, viewer = gh()
+        except (SetupError, OSError) as err:
+            notes.append(f"Open pull request exclusion unavailable ({err}); check claims by hand.")
+            use_gh = False
+    if tier in ("promote", "all"):
+        mine = [n for n, author, text, _ in prs if viewer and author == viewer and PROMOTE_CLAIM.search(text)]
+        if len(mine) >= MAX_PROMOTE_OPEN:
+            notes.append(f"You already have {len(mine)} open PROMOTE pull requests (limit {MAX_PROMOTE_OPEN}).")
+        else:
+            items += promote_items(inv)
+        notes.append("PROMOTE is maintainer-approved: all four header rules hold Draft deletion/canonical addition. "
+                     "The 6 address-named Drafts stay with maintainers; unused Drafts are deferred retirements.")
+    if tier in ("class-b", "all"):
+        if CLASS_B_ENABLED:
+            items += class_b_items(inv)
+        else:
+            notes.append("Class B is closed (CLASS_B_ENABLED = False) until hosted object-drift enforcement is calibrated.")
+    picked, skipped = [], 0
+    class_b = 0
+    # A soft cap: in the mixed tier Class B takes at most a quarter of the list, so it never crowds out defects.
+    cap = max(1, int(args.limit * CLASS_B_SOFT_CAP)) if tier == "all" else args.limit
+    for item in items:
+        if not in_shard(item["tu"], args.shard):
+            continue
+        number = claimed(item, prs) if use_gh else None
+        if number is not None:
+            skipped += 1
+            continue
+        if item["tier"] == "class-b":
+            if class_b >= cap:
+                continue
+            class_b += 1
+        picked.append(item)
+        if len(picked) >= args.limit:
+            break
+    if use_gh:
+        notes.append(f"Excluded {skipped} item(s) named by {len(prs)} open pull request(s). Another picker can take "
+                     "the same item before your pull request exists; open it promptly.")
+    for note in notes:
+        out(note)
+    for item in picked:
+        where = f"{item['tu']}" + (f" {item['rva']}" if item.get("rva") else "")
+        extra = f" {item['pct']}%" if item["kind"] == "PARTIAL" else ""
+        size = f" {item['size']} B" if item.get("size") else ""
+        out(f"  {item['kind']:<16} {where}{size}{extra} {item['name']}".rstrip())
+    if not picked:
+        out("Nothing to pick in this tier and shard.")
+    if args.json:
+        args.json.write_text(json.dumps({"base": base, "tier": tier, "shard": args.shard, "notes": notes,
+                                         "class_b_enabled": CLASS_B_ENABLED, "items": picked}, indent=2) + "\n",
+                             encoding="utf-8")
+    return 0
+
+
 def build_parser():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--base", default="origin/main")
     p.add_argument("--head", default="HEAD")
     p.add_argument("--backend", default="auto", choices=("auto", "host", "wsl", "docker", "native", "wine"))
     p.add_argument("--compile-only", action="store_true")
-    p.add_argument("--skip-gate", action="store_true")
+    gate = p.add_mutually_exclusive_group()
+    gate.add_argument("--skip-gate", action="store_true")
+    gate.add_argument("--gate-json", type=Path, help="verify and use this gate.py --json receipt instead of running the gate")
     p.add_argument("--setup", action="store_true")
     p.add_argument("--no-auto-setup", action="store_true")
     p.add_argument("--image", default=backends.DEFAULT_IMAGE)
     p.add_argument("--build-image", action="store_true")
     p.add_argument("--config", type=Path)
     p.add_argument("--json", type=Path)
+    p.add_argument("--cleanup", action="store_true", help="certify a byte-neutral cleanup (whole-object COFF identity)")
+    p.add_argument("--trusted-batch-preview", action="store_true",
+                   help="local preview of the maintainer trusted-batch lane's G6 file-count waiver")
+    p.add_argument("--attested-drift", action="store_true",
+                   help="with --cleanup --trusted-batch-preview: report object drift as the owner's attested batch would")
+    p.add_argument("--working-tree", action="store_true", help="measure uncommitted edits (diagnostic only)")
+    p.add_argument("--profile", action="store_true", help="print the time each stage took")
+    p.add_argument("--boy-scout", action="store_true", help="print source-debt changes in the changed files")
+    p.add_argument("--pick-cleanup", action="store_true", help="list cleanup work instead of checking a change")
+    p.add_argument("--tier", choices=PICK_TIERS, default="defects")
+    p.add_argument("--shard", type=_shard, help="K/N: keep only items in shard K of N")
+    p.add_argument("--limit", type=int, default=25)
+    p.add_argument("--state-ref", help="state branch ref to read (default upstream/state, then origin/state)")
+    p.add_argument("--no-gh", action="store_true", help="skip the open pull request exclusion")
     return p
 
 
@@ -681,12 +1317,19 @@ def overlap_scans(changes):
         return False
 
 
+def _local_gate(gate):
+    return gate is run_gate or getattr(gate, "func", None) in (run_gate, receipt_gate)
+
+
 def inspect_changes(repo, base, head, skip_gate, gate, header_preview, planner):
     changes = None
     def check():
         st, rep = gate(repo, base, head)
         if st != "pass":
             print(rep); print(f"GATE {st.upper()}: fix the source rules before spending a Boat run."); return False
+        for line in (rep or "").splitlines():
+            if line.startswith("LOCAL PREVIEW:"):
+                print(line)
         print("Gate: pass")
         if has_changed_headers(repo, base, head, changes=changes):
             hp_st, hp_rep = header_preview(repo, base, head)
@@ -696,7 +1339,7 @@ def inspect_changes(repo, base, head, skip_gate, gate, header_preview, planner):
         return True
     if skip_gate:
         return planner(repo, base, head)
-    if gate is run_gate and header_preview is run_header_preview and planner is plan_changes:
+    if _local_gate(gate) and header_preview is run_header_preview and planner is plan_changes:
         changes = change_status(repo, base, head)
         if overlap_scans(changes):
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
@@ -708,13 +1351,41 @@ def inspect_changes(repo, base, head, skip_gate, gate, header_preview, planner):
     return None
 
 
+def check_options(args, backend):
+    if args.attested_drift and not (args.cleanup and args.trusted_batch_preview):
+        raise SetupError("--attested-drift needs --cleanup --trusted-batch-preview")
+    if args.cleanup and args.skip_gate:
+        raise SetupError("--cleanup needs the source gate; use --gate-json to supply a receipt instead of --skip-gate")
+    if args.cleanup and (args.compile_only or backend not in CLEANUP_BACKENDS):
+        raise SetupError("--cleanup needs a judge backend (host, wsl or docker): compile-only, native and wine "
+                         "builds keep no comparable objects")
+
+
 def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_preview, planner=plan_changes,
          judge_factory=JudgeRunner, compiler_factory=compiler_backend, toolchain=load_toolchain, run=subprocess.run):
     args = build_parser().parse_args(argv)
+    if args.pick_cleanup:
+        try:
+            return pick_cleanup(args, repo)
+        except (SetupError, subprocess.CalledProcessError, ValueError) as err:
+            print(f"precheck: {err}", file=sys.stderr); return 2
+    timer = StageTimer()
+    if args.gate_json and gate is run_gate:
+        gate = functools.partial(receipt_gate, args.gate_json, trusted_batch=args.trusted_batch_preview)
+    elif args.trusted_batch_preview and gate is run_gate:
+        gate = functools.partial(run_gate, trusted_batch=True)
+    extra = {"mode": "cleanup" if args.cleanup else "ordinary", "working_tree": args.working_tree,
+             "trusted_batch_preview": args.trusted_batch_preview, "attested_drift": args.attested_drift}
     try:
+        backend = backends.default_backend(compile_only=args.compile_only) if args.backend == "auto" else args.backend
+        check_options(args, backend)
         head = git(repo, "rev-parse", "--verify", args.head + "^{commit}")
+        if args.working_tree:
+            head = working_tree_commit(repo, head)
+            print(f"Working tree snapshot {head[:12]} (diagnostic only; never certifies a cleanup).")
         base = git(repo, "merge-base", args.base, head)
-        plan = inspect_changes(repo, base, head, args.skip_gate, gate, header_preview, planner)
+        with timer.stage("gate+plan"):
+            plan = inspect_changes(repo, base, head, args.skip_gate, gate, header_preview, planner)
         if plan is None:
             return 1
         if plan.refusals:
@@ -722,26 +1393,64 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_
                 print(f"REFUSED by Boat intake: {rule}" + (f" ({loc})" if loc else ""))
             return 1
         if not plan.affected:
+            if args.cleanup:
+                print("CLEANUP REFUSED: no affected translation unit; 0/0 is not a measured identity pass.")
+                return 1
             print("No source change to measure."); return 0
-        backend = backends.default_backend(compile_only=args.compile_only) if args.backend == "auto" else args.backend
+        frozen = line_frozen_files(repo, head, plan.changed)
+        for path in frozen:
+            print(f"WARNING: {path} uses __LINE__ or #line; moving its lines changes its bytes.")
+        if args.boy_scout:
+            hints = boy_scout_hints(repo, base, head, plan.changed)
+            print("Boy Scout (source debt in changed files, head minus base): "
+                  + (", ".join(f"{k} {v:+d}" for k, v in hints.items()) or "no change"))
+        if args.cleanup:
+            with timer.stage("rename-guard"):
+                guard = rename_guard(repo, base, head, plan.changed)
+            extra["rename_guard"] = guard
+            if guard:
+                for f in guard:
+                    print(f"  RENAME GUARD {f['path']}:{f['line']} {f['message']}")
+                print("CLEANUP REFUSED: rename guard (until the G8 naming gate lands).")
+                return 1
         compile_only = args.compile_only or backend in ("native", "wine")
-        config = toolchain(args.config, auto_setup=not args.no_auto_setup, force_setup=args.setup) if toolchain is load_toolchain else toolchain(args.config)
+        with timer.stage("toolchain"):
+            config = toolchain(args.config, auto_setup=not args.no_auto_setup, force_setup=args.setup) if toolchain is load_toolchain else toolchain(args.config)
         if args.backend == "auto" and backend == "host" and not _has_local_demangler(config, repo) and shutil.which("docker"):
             backend = "docker"
+        if toolchain is load_toolchain:
+            needed = sdk_markers(repo, head, plan.affected) | (set(SDK_SUBTREES) if args.cleanup else set())
+            with timer.stage("sdk"):
+                sdk_lines, sdk_errors = sdk_check(config, needed)
+            for line in sdk_lines:
+                print(line)
+            if sdk_errors:
+                raise SetupError("SDK roots differ from docs/compiler-image.md:\n  " + "\n  ".join(sdk_errors))
         if compile_only:
-            verdict = compile_verdict(compiler_factory(backend, config), repo, plan)
+            with timer.stage("compile"):
+                verdict = compile_verdict(compiler_factory(backend, config), repo, plan)
         else:
             check_local_main(repo, base)
             if backend == "docker":
                 ensure_image(args.image, run=run, build=args.build_image)
-            verdict = judge_sides(judge_factory(backend, config, repo, image=args.image), base, head, plan)
+            with timer.stage("judge"):
+                verdict = judge_sides(judge_factory(backend, config, repo, image=args.image), base, head, plan,
+                                      cleanup=args.cleanup, attested=args.attested_drift)
     except SetupError as err:
         print(f"precheck: {err}", file=sys.stderr); return 2
     print_report(plan, verdict, compile_only)
+    certified = not verdict["rules"]
+    if args.cleanup and args.working_tree:
+        print("NOT CERTIFIED: --working-tree is diagnostic only; commit and rerun --cleanup to certify.")
+        certified = False
+    if args.profile:
+        print("Stage timing: " + ", ".join(f"{k} {v:.1f}s" for k, v in timer.stages) + f"; total {timer.as_dict()['total']:.1f}s")
     if args.json:
         args.json.write_text(json.dumps({"base": base, "head": head, "backend": backend,
-                                         "changed": plan.changed, "affected": plan.affected, **verdict}, indent=2, default=list) + "\n", encoding="utf-8")
-    return 1 if verdict["rules"] else 0
+                                         "changed": plan.changed, "affected": plan.affected, **verdict, **extra,
+                                         "line_frozen": frozen, "timings": timer.as_dict()},
+                                        indent=2, default=list) + "\n", encoding="utf-8")
+    return 0 if certified else 1
 
 
 if __name__ == "__main__":
