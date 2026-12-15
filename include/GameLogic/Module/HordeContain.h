@@ -150,6 +150,7 @@ public:
 	Bool isGoalSpotFree(Object *unit);	// non-virtual: no other unit but the horde's own riders (or the +0x115 KindOf) overlaps the unit's pathfinding goal
 	Bool rva0046E6EA(Object *unit, Coord3D *position, Object *horde, Bool flag);	// non-virtual: moves the position to a spot the unit can take; a wall climber's along the wall, any other's from the pathfinder
 	void rva0046B05B(Object *unit, Coord3D *position, Object *horde);	// non-virtual (not written yet): the same for a wall climber of a horde that scales a wall
+	void _updatePosition(Object *unit, const Coord3D *position, Real angle);	// non-virtual (not written yet): sends the unit to its place in the formation
 	Int rva00474431(const Coord2D &position, Int rank);	// non-virtual: appends a formation slot of the rank at the position; returns its index
 	void rva00474483(const HordeContainModuleData *data);	// non-virtual: one banner carrier (and a formation slot) per BannerCarrierPosition
 	void rva0046A10D();	// non-virtual: once the horde has idled a while after a move, snaps it to a free spot and sends every rider to its slot
