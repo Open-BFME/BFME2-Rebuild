@@ -120,6 +120,11 @@ void *Rva00411112Get(const AsciiString *name)
 // FUNCTION: BFME2 0x00411336 size=95 name=?Rva00411336@@YAXPAX0PAD@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0041149A size=85 name=?_bfme_closeAptScreen@@YAXABVAsciiString@@@Z evidence=N:ledger tier=A
+void _bfme_closeAptScreen(const AsciiString &name)
+{
+	for_each(TheAptWindowTable.begin(), TheAptWindowTable.end(), NameClearFunctor(name));
+	TheAptScreenRefTable.erase(name);
+}
 
 // FUNCTION: BFME2 0x004114EF size=52 name=?rva004114EF@Rva004114EF@@SAXXZ evidence=?:placeholder tier=A
 void Rva004114EF::rva004114EF()
