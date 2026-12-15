@@ -1729,6 +1729,12 @@ Bool Pathfinder::AdjustToNearestValidCell(Coord3D *pos)
 // FUNCTION: BFME2 0x002EDEAB size=153 name=?SetDebugPath@Pathfinder@@QAEXPAURva002EDEABArg@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002EDF44 size=56 name=?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@@Z evidence=?:placeholder tier=A
+PathfindCell *Pathfinder::Rva002EDF44(Object *obj)
+{
+	ICoord2D cell;
+	worldToCellForObject(&cell, obj, obj->getPosition());
+	return getCell(PathfindLayerEnum(obj->rva0028B511()), cell.x, cell.y);
+}
 
 // FUNCTION: BFME2 0x002EDF7C size=65 name=?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z evidence=?:placeholder tier=A
 
