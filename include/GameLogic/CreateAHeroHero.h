@@ -35,12 +35,21 @@ public:
 	Bool m_flag;							// +0x04
 };
 
+// An award a Create-a-Hero hero can earn (AwardSystem.cpp's unit). Only the check
+// HasEarnedAward 0x00406EA7 forwards to is declared; its records are not recovered.
+class CreateAHeroAward
+{
+public:
+	Bool rva0040AA27(const class CreateAHeroHero *hero) const;	// 0x0040AA27: whether the hero meets every trigger
+};
+
 class CreateAHeroHero : public CreateAHeroData
 {
 public:
 	Int GetStatCount();																// 0x00406E53: the stats of this hero's class and subclass
 	Int GetStatNameKey(UnsignedInt stat);											// 0x00406E65: the name key of one of those stats
 	Int GetAwardNameKey(UnsignedInt award);											// 0x00406E8F: the name key of one of its awards
+	Bool HasEarnedAward(const CreateAHeroAward *award) const;						// 0x00406EA7: false for a null award
 	Object *rva004076EE();									// 0x004076EE: the hero's object, or null when its id is unset
 	void rva00407AE6(ModelConditionFlagType mc, UnsignedInt frames);	// 0x00407AE6: forwards a special model condition to that object
 

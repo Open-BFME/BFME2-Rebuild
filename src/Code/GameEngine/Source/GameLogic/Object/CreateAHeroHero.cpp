@@ -88,6 +88,12 @@ Int CreateAHeroHero::GetAwardNameKey(UnsignedInt award)
 }
 
 // FUNCTION: BFME2 0x00406EA7 size=24 name=?HasEarnedAward@CreateAHeroHero@@QBE_NPBVCreateAHeroAward@@@Z evidence=N:ledger
+Bool CreateAHeroHero::HasEarnedAward(const CreateAHeroAward *award) const
+{
+	if (award == 0)
+		return false;
+	return award->rva0040AA27(this);
+}
 
 // FUNCTION: BFME2 0x00406EBF size=24 name=?rva00406EBF@Rva00406EBF@@QAEXPAVXfer@@@Z evidence=?:placeholder
 void CreateAHeroData::xferHero(Xfer *xfer)
