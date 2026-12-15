@@ -1061,6 +1061,16 @@ Bool Player::hasScience(ScienceType sci) const
 	return _STL::find(m_sciences.begin(), m_sciences.end(), sci) != m_sciences.end();
 }
 
+bool Player::hasAnyRequiredSciences(const _STL::vector<ScienceType> &sciences) const
+{
+	for (_STL::vector<ScienceType>::const_iterator it = sciences.begin(); it != sciences.end(); ++it)
+	{
+		if (hasScience(*it))
+			return true;
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x002AB82D size=40 name=?rva002AB82D@Player@@QBE_NPAVCreateAHeroData@@@Z evidence=?:placeholder tier=A
 Bool Player::isScienceDisabled(ScienceType science) const
 {
