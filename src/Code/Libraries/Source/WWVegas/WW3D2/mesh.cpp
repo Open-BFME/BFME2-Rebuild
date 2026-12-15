@@ -286,7 +286,7 @@ bool MeshClass::Load_W3D(ChunkLoadClass &cload)
 }
 
 // FUNCTION: BFME2 0x00149F20 size=26 name=?get@Rva00149F20Holder@@QBEHXZ evidence=?:placeholder tier=A
-int MeshClass::Compute_Ram_Size(void) const
+int MeshClass::get(void) const
 {
 	int size = sizeof(MeshClass);
 	if (Model != NULL) {

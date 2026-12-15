@@ -9,11 +9,32 @@
 #include "GameLogic/Module/AttachUpdateModuleData.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/Module/HordeContainInterface.h"
 #include "GameClient/Eva.h"
 
 // FUNCTION: BFME2 0x00491AD0 size=436 name=?rva00491AD0@AttachUpdate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00491C84 size=171 name=?rva00491C84@AttachUpdate@@QAEXPAVCoord3D@@PBVObject@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
+void AttachUpdate::rva00491C84(Coord3D *position, const Object *parent)
+{
+	const AttachUpdateModuleData *data = static_cast<const AttachUpdateModuleData *>(m_moduleData);
+	Coord3D pos = *parent->getPosition();
+	if (parent->getTemplate()->isKindOf0x115() && parent->getContain() != NULL)
+	{
+		HordeContainInterface *horde = parent->rva0028C197();
+		if (horde != NULL)
+		{
+			if (!horde->rva0046E113(&pos))
+				pos = *parent->getPosition();
+		}
+	}
+	if (data->m_anchorToTopOfGeometry)
+		pos.z += parent->getGeometryInfo()->getMaxHeightAbovePosition();
+	position->x = pos.x;
+	position->y = pos.y;
+	position->z = pos.z;
+}
 
 // FUNCTION: BFME2 0x00491D2F size=164 name=?update@AttachUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K
 UpdateSleepTime AttachUpdate::update()

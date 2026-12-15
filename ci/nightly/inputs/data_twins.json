@@ -188,5 +188,17 @@
   "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptObject_AptScriptFunction.cpp.obj",
   "retail_va": "0xe1835c",
   "why": "one retail cell, two names; the reference code sets its name, the rebuilt rows read theirs (null): u100-s06-l11 (AptScriptFunction.cpp alone) faults in SetArgument on the null frame stack; reference declares it protected (@@1), the rebuild public (@@2)"
+ },
+ "?g_timedOperationHead@@3PAVTimedOp@@A": {
+  "main_obj": "build/match/^code_^game^engine_^source_^common_^timed^operations_update^timed^ops.obj",
+  "rebuilt": "?TheTimedOps@@3PAVTimedOp@@A",
+  "rebuilt_obj": "src_unk_O003FE60F.cpp.obj",
+  "rule": "same retail VA 0xe02ec0 from both sides"
+ },
+ "?g_timedOperationSerial@@3HA": {
+  "main_obj": "build/match/^code_^game^engine_^source_^common_^game^engine^control.obj",
+  "rebuilt": "?TheNextTimedOpId@@3HA",
+  "rebuilt_obj": "src_unk_O003FE60F.cpp.obj",
+  "rule": "same retail VA 0xdc1984 from both sides"
  }
 }

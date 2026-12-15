@@ -318,6 +318,10 @@ int CurDrawableSetTransitionAnimState(lua_State *state)
 // FUNCTION: BFME2 0x00333341 size=37 name=?Rva00333341Fill@@YAPAVRva00332EC8@@PAV1@IABV1@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00333366 size=14 name=?Rva00333366Advance@@YAXPAPAEH@Z evidence=?:placeholder
+void Rva00333366Advance(unsigned char **cursor, Int count)
+{
+	*cursor += count * 20;
+}
 
 // FUNCTION: BFME2 0x00333374 size=93 name=?Rva00333374Get@@YA?AVAsciiString@@PBURva00333374IdOwner@@@Z evidence=?:placeholder
 

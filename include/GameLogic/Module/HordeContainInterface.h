@@ -161,7 +161,7 @@ public:
 	virtual void hordeSlot91() = 0;	// 91 0x005BF27A
 	virtual void rva0046D384(Team *) = 0;	// 92 0x0046D384
 	virtual void hordeSlot93(Int value) = 0;	// 93 0x0046F7D7
-	virtual void hordeSlot94() = 0;	// 94 0x0046F7E4
+	virtual UnsignedInt hordeSlot94() = 0;	// 94 0x0046F7E4
 	virtual UnsignedInt rva004697CD() = 0;	// 95 0x004697CD: a total read unsigned (ScriptConditions::evaluateUnitHealth 0x003E5587 converts it as unsigned)
 	virtual UnsignedInt rva0046D3FC(ObjectFilter *) = 0;	// 96 0x0046D3FC: a count (riders plus filtered entries); ModifyVictimForHorde 0x00268BD5 compares it unsigned (test; jbe)
 	virtual Int rva00468F68() = 0;	// 97 0x00468F68

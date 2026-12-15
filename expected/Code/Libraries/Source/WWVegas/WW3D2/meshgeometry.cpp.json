@@ -2149,7 +2149,10 @@
       "parent": null,
       "object": "O00168F30",
       "accepted_names": [
-        "__ehhandler$??4MeshGeometryClass@@QAEAAV0@ABV0@@Z"
+        "__ehhandler$??4MeshGeometryClass@@QAEAAV0@ABV0@@Z",
+        "__ehhandler$?get_vert_normals@MeshGeometryClass@@IAEPAVVector3@@_N@Z",
+        "__ehhandler$?get_planes@MeshGeometryClass@@IAEPAVVector4@@_N@Z",
+        "__ehhandler$?Scale@MeshGeometryClass@@QAEXABVVector3@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
