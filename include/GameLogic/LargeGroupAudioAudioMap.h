@@ -23,6 +23,7 @@ class LargeGroupAudioAudioMap : public Overridable
 public:
 	LargeGroupAudioAudioMap(AsciiString name);
 	virtual ~LargeGroupAudioAudioMap();
+	void rva003EDC16();										// 0x003EDC16: walks m_soundKeyPairs
 
 public:
 	Real m_size;											// +0x10 Size
