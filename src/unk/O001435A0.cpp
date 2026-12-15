@@ -14,10 +14,12 @@ extern void (RefCountClass::*const MeshSetNextVisibleSkin)(MeshClass *) =
 // FUNCTION: BFME2 0x001435B0 size=7 name=?get@Rva001435B0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x001435C0 size=13 name=?Set_Base_Vertex_Offset@MeshClass@@QAEXH@Z evidence=N:ledger tier=B hypothesis:Z
-void MeshClass::Set_Base_Vertex_Offset(int base)
-{
-	BaseVertexOffset = base;
-}
+// Keep the standalone setter using a single-word pointer through the first base.
+extern void (RefCountClass::*const MeshSetBaseVertexOffset)(int) =
+	static_cast<void (RefCountClass::*)(int)>(&MeshClass::Set_Base_Vertex_Offset);
 
 // FUNCTION: BFME2 0x001435D0 size=7 name=?Get_Base_Vertex_Offset@MeshClass@@QAEHXZ evidence=N:ledger tier=B hypothesis:Z
+// Keep the standalone getter using a single-word pointer through the first base.
+extern int (RefCountClass::*const MeshGetBaseVertexOffset)(void) =
+	static_cast<int (RefCountClass::*)(void)>(&MeshClass::Get_Base_Vertex_Offset);
 
