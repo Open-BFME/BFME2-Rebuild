@@ -575,7 +575,8 @@ class Fixture(unittest.TestCase):
                                      'int x __attribute__((alias("target")));\n'
                                      '__pragma(optimize("", off))\n'})
         hits = self.assert_gate('G3', 'fail', result)
-        self.assertEqual(6, len(hits))
+        # __declspec(naked) is both a naked function and an unapproved specifier.
+        self.assertEqual(7, len(hits))
 
     def test_g3_runtime_and_library_workarounds(self):
         result = self.compare({SEED: ''},
@@ -601,13 +602,18 @@ class Fixture(unittest.TestCase):
                                      'extern "C" void __cdecl free(void *p) { }\n'
                                      '#define _INC_STDLIB\n'})
         labels = sorted(f['message'] for f in self.assert_gate('G3', 'fail', result))
-        self.assertEqual(['Added hand-written import declaration.'] * 3
+        # A runtime name never exempts a C-linkage body; the SDK import macros and every
+        # __declspec operand other than noreturn and uuid("...") are refused on their own.
+        self.assertEqual(['Added C linkage outside C code.']
+                         + ['Added SDK control macro.'] * 3
+                         + ['Added hand-written import declaration.'] * 3
                          + ['Added import table reference.'] * 2
                          + ['Added library configuration macro.'] * 5
                          + ['Added local body with a runtime name.']
                          + ['Added nothrow declaration.']
                          + ['Added runtime function declaration.'] * 7
-                         + ['Added runtime function macro.'], labels)
+                         + ['Added runtime function macro.']
+                         + ['Added unapproved __declspec specifier.'] * 3, labels)
 
 
     def test_g3_c_linkage_on_game_code_is_refused(self):
@@ -628,10 +634,12 @@ class Fixture(unittest.TestCase):
         ledger = json.dumps({
             'objects': [{'object_id': 'O1', 'tu': 'src/lua-4.0.1/Lua/lapi.c'},
                         {'object_id': 'O2', 'path': 'd3dx9.lib/obj/math.obj'},
-                        {'object_id': 'O3', 'tu': 'src/Game/Thing.cpp'}],
+                        {'object_id': 'O3', 'tu': 'src/Game/Thing.cpp'},
+                        {'object_id': 'O4', 'tu': 'src/codec/decode.c'}],
             'rows': [{'name': '_luaGo', 'accepted_names': [], 'object_id': 'O1'},
                      {'name': '_D3DXHelper@4', 'accepted_names': [], 'object_id': 'O2'},
-                     {'name': '_thingHelper', 'accepted_names': [], 'object_id': 'O3'}],
+                     {'name': '_thingHelper', 'accepted_names': [], 'object_id': 'O3'},
+                     {'name': '_codec_is', 'accepted_names': [], 'object_id': 'O4'}],
         })
         result = self.compare({SEED: '', 'config/map.json': ledger, 'include/codec.h': '',
                                'src/codec/decode.c': ''},
@@ -647,6 +655,12 @@ class Fixture(unittest.TestCase):
         self.assert_gate('G3', 'pass', result)
         result = self.compare({SEED: '', 'config/map.json': ledger},
                               {SEED: 'extern "C" void thingHelper(void);\n'})
+        self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
+        # A new header guard declares only names the base ledger puts on C objects.
+        result = self.compare({SEED: '', 'config/map.json': ledger, 'include/codec.h': ''},
+                              {SEED: '', 'include/codec.h': '#ifdef __cplusplus\nextern "C" {\n#endif\n'
+                                                            'int codec_unknown(int value);\n'
+                                                            '#ifdef __cplusplus\n}\n#endif\n'})
         self.assertEqual(1, len(self.assert_gate('G3', 'fail', result)))
 
 

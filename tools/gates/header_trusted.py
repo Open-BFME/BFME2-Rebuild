@@ -48,7 +48,7 @@ def _ser_body(item):
 
 def _directive_profile(text, decl_lines):
     """Return (guard_macro, ordered_env_directives) if header has no body conditionals or unsafe directives, else None."""
-    source = Source(text)
+    source = Source(text, raw_strings=False)
     raw_dirs = []
     for start, end in source.directives():
         toks = source.tokens[start:end]

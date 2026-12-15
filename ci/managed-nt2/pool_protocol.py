@@ -11,7 +11,7 @@ import sys
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / "tools" / "gates"))
 sys.path.append(str(Path(__file__).resolve().parents[2] / "tools" / "judge"))
-from cpp import Source
+from cpp import Source, matching
 
 MAX_OBJECT = 16 * 1024**2
 MAX_DIAGNOSTICS = 2048
@@ -29,6 +29,31 @@ LOCAL_PRAGMA = re.compile(r"\s*(?:once|pack\s*\([A-Za-z0-9_, \t-]*\)|"
                           r"warning\s*\([A-Za-z0-9_,:; \t-]*\))\s*\Z")
 DIAGNOSTIC = re.compile(r"^(?:[\\/]?)([A-Za-z0-9_ ./+\\-]+)\((\d{1,8})\)\s*:\s*"
                         r"((?:fatal )?error|warning)\s+(C\d{4})\s*:\s*(.+)$", re.I)
+# A backslash before trailing blanks: the compiler does not splice it, the lexer does.
+# (Any ??/ is refused on its own below.)
+SPACED_SPLICE = re.compile(r"\\[ \t]+$", re.M)
+DIRECTIVE_NAME = re.compile(r"\s*([A-Za-z_]\w*)")
+# Spellings with no occurrence in the tree, so a whole blob can refuse them.
+BANNED_KEYWORDS = frozenset({
+    "_assume", "__assume", "_forceinline", "_emit", "__emit", "__if_exists", "__if_not_exists", "__identifier",
+    *(prefix + kind + "_inheritance" for prefix in ("_", "__") for kind in ("single", "multiple", "virtual")),
+})
+DECLSPECS = frozenset({"__declspec", "_declspec"})
+# Every __declspec operand the tree spells. Path-aware rules decide where each may be added.
+POOL_DECLSPEC = frozenset({"noreturn", "uuid", "dllimport", "nothrow", "dllexport", "noinline"})
+DECLSPEC_SPECIFIER_NAMES = frozenset({
+    "naked", "noinline", "dllexport", "dllimport", "selectany", "align", "allocate", "novtable", "nothrow",
+    "thread", "deprecated", "uuid", "noreturn", "property", "restrict", "noalias", "safebuffers", "appdomain",
+    "process",
+})
+PRAGMA_MACRO_NAMES = frozenset({
+    "optimize", "comment", "inline_depth", "inline_recursion", "auto_inline", "code_seg", "data_seg", "bss_seg",
+    "const_seg", "section", "init_seg", "intrinsic", "function", "check_stack", "pointers_to_members", "vtordisp",
+    "runtime_checks", "strict_gs_check", "fenv_access", "float_control", "fp_contract", "once", "pack", "warning",
+    "pragma",
+})
+NARROW_STRING = re.compile(r'"(?:\\.|[^"\\\n])*"')
+IDENTIFIER = re.compile(r"[A-Za-z_]\w*\Z")
 
 
 class ProtocolError(ValueError):
@@ -137,6 +162,10 @@ def compiler_source_problem(data):
     if any(ord(c) < 32 and c not in "\n\r\t" for c in text):
         return "source-control-character", 1
     text = text.replace("\r\n", "\n").replace("\r", "\n")
+    # VC++ 7.1 does not join a line ending in a backslash and blanks, but the shared
+    # lexer would, hiding the next line in a comment or macro. Read each such line the
+    # way the compiler does, as a line of its own; lengths and line numbers stay.
+    text = SPACED_SPLICE.sub(lambda match: " " * len(match[0]), text)
     source = Source(text, translate_trigraphs=False, raw_strings=False)
     alternate = re.compile(r"\?\?[=/'()!<>-]|%:")
     match = alternate.search(source.code)
@@ -162,35 +191,118 @@ def compiler_source_problem(data):
 
     # Preserve include and pragma operands for the old literal/path allowlist.
     # Comment spans come from the same token stream as the alternate check.
-    chunks, previous = [], 0
-    for comment in source.comments:
-        chunks.extend((source.logical[previous:comment.offset], re.sub(r"[^\n]", " ", comment.value)))
-        previous = comment.stop
-    chunks.append(source.logical[previous:])
-    offset = 0
-    for line in "".join(chunks).splitlines(keepends=True):
-        raw = line.removesuffix("\n")
-        match = DIRECTIVE.fullmatch(raw)
-        if match:
-            number = source.line(offset + match.start(1))
-            name, arguments = match.groups()
-            if name == "include":
-                found = INCLUDE.fullmatch(arguments)
-                path = (found[1] or found[2]).replace("\\", "/") if found else ""
-                if not relative(path):
-                    return "source-include", number
-                if PurePosixPath(path).suffix.casefold() in {".rc", ".res"}:
-                    return "source-resource", number
-            elif name == "pragma":
-                if not LOCAL_PRAGMA.fullmatch(arguments):
-                    return "source-pragma", number
-            elif name not in {"if", "ifdef", "ifndef", "else", "elif", "endif", "define", "undef", "error"}:
+    for number, name, arguments, split in _logical_directives(source):
+        if split:
+            return "source-alternate-directive", number
+        if name == "include":
+            found = INCLUDE.fullmatch(arguments)
+            path = (found[1] or found[2]).replace("\\", "/") if found else ""
+            if not relative(path):
+                return "source-include", number
+            if PurePosixPath(path).suffix.casefold() in {".rc", ".res"}:
+                return "source-resource", number
+        elif name == "pragma":
+            if not LOCAL_PRAGMA.fullmatch(arguments):
+                return "source-pragma", number
+        elif name not in {"if", "ifdef", "ifndef", "else", "elif", "endif", "define", "undef", "error"}:
+            return "source-directive", number
+        elif name in {"define", "undef"}:
+            macro = DIRECTIVE_NAME.match(arguments)
+            if macro and macro[1] in DECLSPEC_SPECIFIER_NAMES | PRAGMA_MACRO_NAMES:
                 return "source-directive", number
-        offset += len(line)
     for token in source.tokens:
         if token.kind == "word" and token.value in {"__pragma", "_Pragma"}:
             return "source-inline-pragma", token.line
+    owner = [-1] * len(source.tokens)
+    values = source.ordered
+    define_params = {}
+    for start, end in source.directives():
+        owner[start:end] = [start] * (end - start)
+        if (end - start >= 4 and values[start + 1] == "define" and values[start + 3] == "("
+                and source.tokens[start + 2].stop == source.tokens[start + 3].offset):
+            pclose = matching(values, start + 3)
+            if pclose is not None and pclose < end:
+                params = frozenset(
+                    source.tokens[k].value for k in range(start + 4, pclose)
+                    if source.tokens[k].kind == "word"
+                )
+                if params:
+                    for k in range(pclose + 1, end):
+                        define_params[k] = params
+    for index, token in enumerate(source.tokens):
+        if token.kind != "word":
+            continue
+        if token.value in BANNED_KEYWORDS:
+            return "source-construct", token.line
+        if token.value in DECLSPECS and not _declspec_valid(values, owner, index, define_params.get(index)):
+            return "source-construct", token.line
     return None
+
+
+def _logical_directives(source):
+    """Yield (physical line, name, operand text, split) for each directive after translation phase 3.
+
+    Each comment counts as spaces, and a newline inside a block comment does not end
+    the logical line, so `/*\\n*/ #pragma` is a directive on the `#` token's physical
+    line. A multi-line block comment after the `#` splits one directive across
+    physical lines (`#/*\\n*/pragma`); SPLIT reports that.
+    """
+    text = source.logical
+    pieces, previous, multi = [], 0, []
+    for comment in source.comments:
+        pieces.extend((text[previous:comment.offset], re.sub(r"[^\n]", " ", comment.value)))
+        if comment.kind == "block" and "\n" in comment.value:
+            multi.append(comment)
+            pieces[-1] = " " * len(comment.value)
+        previous = comment.stop
+    pieces.append(text[previous:])
+    masked = "".join(pieces)
+    offset = 0
+    for line in masked.split("\n"):
+        match = DIRECTIVE.fullmatch(line)
+        if match:
+            hash_at = offset + line.index("#")
+            stop = offset + len(line)
+            split = any(hash_at < comment.offset < stop for comment in multi)
+            name, arguments = match.groups()
+            yield source.line(offset + match.start(1)), name, arguments, split
+        offset += len(line) + 1
+
+
+def _declspec_valid(values, owner, index, enclosing=None):
+    """A __declspec whose operand closes within its own line or directive and names known specifiers.
+
+    Every specifier takes no operand except uuid, which takes exactly one narrow string literal.
+    Any specifier shadowed by an enclosing function-like macro parameter or token-paste is refused.
+    """
+    opening = index + 1
+    if values[opening:opening + 1] != ("(",):
+        return False
+    close = matching(values, opening)
+    if close is None or any(owner[k] != owner[index] for k in range(opening, close + 1)):
+        return False
+    if enclosing and any(
+            (IDENTIFIER.fullmatch(values[k]) and values[k] in enclosing) or values[k] == "##"
+            for k in range(opening + 1, close)):
+        return False
+    cursor = opening + 1
+    while cursor < close:
+        name = values[cursor]
+        if name == ",":
+            cursor += 1
+            continue
+        if not IDENTIFIER.fullmatch(name) or name not in POOL_DECLSPEC:
+            return False
+        if name == "uuid":
+            if (values[cursor + 1:cursor + 2] != ("(",) or values[cursor + 3:cursor + 4] != (")",)
+                    or cursor + 3 >= close or not NARROW_STRING.fullmatch(values[cursor + 2])):
+                return False
+            cursor += 4
+        elif values[cursor + 1:cursor + 2] == ("(",):
+            return False
+        else:
+            cursor += 1
+    return True
 
 
 # The canary's second validation only needs a truth value.

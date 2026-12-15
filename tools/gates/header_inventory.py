@@ -155,7 +155,7 @@ def preprocessor_identity(source):
 
 
 def code_and_directives(text):
-    source = Source(text)
+    source = Source(text, raw_strings=False)
     token_lines = tuple((token.line, token.end_line) for token in source.tokens)
     return source.ordered, token_lines, preprocessor_identity(source)
 

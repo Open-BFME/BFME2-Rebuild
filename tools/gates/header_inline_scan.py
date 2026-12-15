@@ -53,7 +53,7 @@ def preceding_tokens(scopes, values):
 
 
 def scan(path, text):
-    source = Source(text)
+    source = Source(text, raw_strings=False)
     slots = {token.offset: index for index, token in enumerate(source.tokens)}
     observed_declarations = inventory(path, text)
     members = {}

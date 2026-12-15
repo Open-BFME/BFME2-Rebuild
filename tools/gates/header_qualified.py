@@ -120,7 +120,7 @@ def check_identities(repo, policy, base, head):
             if needles and not any(needle in raw for needle in needles) and not POSSIBLE_SPLICE.search(raw):
                 return ()
             try:
-                loaded[cache_key] = tuple(file_definitions(Source(decode(raw)), path))
+                loaded[cache_key] = tuple(file_definitions(Source(decode(raw), raw_strings=False), path))
             except UnicodeDecodeError as exc:
                 raise ObjectError(f"Cannot read definitions in {path} as UTF-8.") from exc
         return loaded[cache_key]

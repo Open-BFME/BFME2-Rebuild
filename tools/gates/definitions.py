@@ -16,7 +16,7 @@ from cpp import matching
 CLASS_HEAD = re.compile(
     r'^(?:template\s*<.*?>\s*)?(?:(?:friend|export|typedef)\s+)?'
     r'(?P<kind>class|struct|union|enum)\s+'
-    r'(?:(?:class|struct)\s+)?(?:__declspec\s*\([^)]*\)\s*)*'
+    r'(?:(?:class|struct)\s+)?(?:_{1,2}declspec\s*\((?:[^()]|\([^()]*\))*\)\s*)*'
     r'(?P<name>[^\W\d]\w*(?:\s*::\s*[^\W\d]\w*)*)'
     r'(?P<args>\s*<.*>)?\s*(?:final\s*)?'
     r'(?::(?!:)[^;{}]*)?$'
@@ -31,6 +31,16 @@ NOT_NAMES = NON_OBJECT | {'void', 'extern', 'const', 'volatile', 'signed', 'unsi
                           'char', 'short', 'int', 'long', 'float', 'double', 'bool',
                           'static', 'inline', 'register', 'mutable', '__int8', '__int16',
                           '__int32', '__int64', 'wchar_t', 'constexpr', 'thread_local'}
+# MSVC keywords in their single- and double-underscore spellings. None of them names a declaration.
+NOT_NAMES |= {'__declspec', '_declspec', '_asm', '_assume', '__assume', '_inline', '__inline',
+              '_forceinline', '__forceinline', '_single_inheritance', '__single_inheritance',
+              '_multiple_inheritance', '__multiple_inheritance', '_virtual_inheritance',
+              '__virtual_inheritance', '_stdcall', '__stdcall', '_cdecl', '__cdecl', '_fastcall',
+              '__fastcall', '_thiscall', '__thiscall', '_int8', '_int16', '_int32', '_int64', '_based',
+              '__based', '_alignof', '__alignof', '_try', '__try', '_except', '__except', '_finally',
+              '__finally', '_leave', '__leave', '_uuidof', '__uuidof', '__noop', '__super',
+              '__interface', '__restrict', '__unaligned'}
+DECLSPECS = ('__declspec', '_declspec')
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +107,7 @@ def defined_objects(tokens, namespace, is_c):
             if value in ('=', '{', '[') and not depth:
                 break
             if value == '(':
-                if part[pos-1:pos] and part[pos-1] in ('__declspec', 'alignas', '__attribute__'):
+                if part[pos-1:pos] and part[pos-1] in ('__declspec', '_declspec', 'alignas', '__attribute__'):
                     declaration.pop()
                     end = matching(part, pos)
                     if end is None:
@@ -269,7 +279,7 @@ def function_locator(values, start, end, namespace, *, operators=False):
             return None
         name_end = opening-1
         name = values[name_end]
-        if name in ('__declspec', '__attribute__', 'alignas', '__attribute'):
+        if name in ('__declspec', '_declspec', '__attribute__', 'alignas', '__attribute'):
             return None
         if not IDENT.fullmatch(name) or name in NOT_NAMES:
             return None
@@ -444,7 +454,7 @@ def function_body(values, start, end):
     if values[last] == ')':
         opening = next((i for i in range(last-1, start-1, -1)
                         if values[i] == '(' and matching(values, i) == last), None)
-        if opening is not None and opening > start and values[opening-1] == '__declspec':
+        if opening is not None and opening > start and values[opening-1] in DECLSPECS:
             last = opening - 2
     return values[last] not in ('class', 'struct', 'union', 'enum')
 
@@ -466,7 +476,7 @@ def definitions(source, *, is_c=False, aliases=False):
 
 
 TYPE_KEYWORDS = {'class', 'struct', 'union'}
-ATTRIBUTE_START = {'__declspec', '__attribute__', '__attribute', 'alignas'}
+ATTRIBUTE_START = {'__declspec', '_declspec', '__attribute__', '__attribute', 'alignas'}
 
 
 def type_sites(source):

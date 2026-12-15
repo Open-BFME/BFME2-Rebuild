@@ -54,7 +54,7 @@ def check_drafts(repo, policy, base, head):
     @lru_cache(maxsize=5000)
     def parse(oid):
         try:
-            return Source(decode(read(oid)))
+            return Source(decode(read(oid)), raw_strings=False)
         except UnicodeDecodeError as exc:
             raise ObjectError("A source file is not UTF-8 during the Draft check.") from exc
 

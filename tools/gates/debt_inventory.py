@@ -173,7 +173,7 @@ def kind_of(path):
 
 
 def lex(text):
-    return Source(text.replace("\r\n", "\n"))
+    return Source(text.replace("\r\n", "\n"), raw_strings=False)
 
 
 def _code_tokens(source):

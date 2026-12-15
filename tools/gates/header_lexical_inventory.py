@@ -340,7 +340,7 @@ def enum_members(values, start, end, guards, context):
 
 
 def inventory(path, text):
-    source = Source(text)
+    source = Source(text, raw_strings=False)
     directives = tuple(source.directives())
     omitted = {i for start, end in directives for i in range(start, end)}
     tokens = tuple(token for index, token in enumerate(source.tokens) if index not in omitted)

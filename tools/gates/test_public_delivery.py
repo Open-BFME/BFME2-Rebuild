@@ -106,7 +106,7 @@ class Delivery(unittest.TestCase):
         ledger.write_text('{"rows": []}\n')
         cls.trusted_tools = cls.trusted / "tools/gates"
         cls.trusted_tools.mkdir(parents=True)
-        for basename in (*POLICY_FILES, "workflow.py", "source_report.py", "shadow_types.py"):
+        for basename in (*POLICY_FILES, "workflow.py", "source_report.py"):
             shutil.copyfile(HERE / basename, cls.trusted_tools / basename)
         git(cls.trusted, "add", "--", "src", "config", "tools")
         git(cls.trusted, "commit", "-q", "-m", "Protected base")

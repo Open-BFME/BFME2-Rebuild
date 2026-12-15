@@ -14,7 +14,13 @@ from rules import Comparison, Finding, GATES, Index, Policy
 
 
 POLICY_FILES = ('cpp.py', 'definitions.py', 'gate.py', 'git_objects.py',
-                'ratchets.py', 'rules.py', 'config.json', 'void_abi.py')
+                'ratchets.py', 'rules.py', 'config.json', 'void_abi.py',
+                # The protected header producers (ci/managed-check/header_h2_action.py and
+                # header_trusted_action.py) import these and authenticate them by this digest.
+                'header_checks.py', 'header_draft.py', 'header_force_evidence.py', 'header_inline.py',
+                'header_inline_context.py', 'header_inline_scan.py', 'header_inventory.py',
+                'header_lexical_inventory.py', 'header_macro_policy.py', 'header_noinline.py',
+                'header_qualified.py', 'header_trusted.py', 'shadow_types.py', 'sdk_control_macros.json')
 
 LABELS = (
     'Paths', 'Generated annotations', 'Forbidden constructs', 'Stand-in types',
