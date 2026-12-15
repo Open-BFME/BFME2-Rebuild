@@ -103,6 +103,7 @@ public:
 	static bool Get_Thumbnail_Enabled() { return ThumbnailEnabled; }
 	static void Set_Screen_UV_Bias(bool onoff) { IsScreenUVBiased = onoff; }
 	static bool Is_Screen_UV_Biased(void) { return IsScreenUVBiased; }
+	static bool Are_Decals_Enabled(void) { return AreDecalsEnabled; }
 	static void Enable_Static_Sort_Lists(bool onoff) { AreStaticSortListsEnabled = onoff; }
 	static bool Are_Static_Sort_Lists_Enabled(void) { return AreStaticSortListsEnabled; }
 	static void Enable_Munge_Sort_On_Load(bool onoff) { MungeSortOnLoad = onoff; }

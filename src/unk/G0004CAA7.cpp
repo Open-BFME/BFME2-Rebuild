@@ -5,6 +5,11 @@
 
 // FUNCTION: BFME2 0x0004CAA7 size=10 name=?rva0004CAA7@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004CAB1 size=6 name=?Rva0004CAB1GetByte@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+unsigned char Rva0004CAB1GetByte()
+{
+	return WW3D::Are_Decals_Enabled();
+}
+
 // FUNCTION: BFME2 0x0004CAB7 size=6 name=?Rva0004CAB7GetByte@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 unsigned char Rva0004CAB7GetByte()
 {
