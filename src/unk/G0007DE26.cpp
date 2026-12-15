@@ -21,6 +21,14 @@ void AptRefTarget::Release()
 		::delete this;
 }
 // FUNCTION: BFME2 0x0007DF14 size=40 name=?rva0007DF14@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+float rva0007DF14(float value)
+{
+	if (value > 0.0f)
+		return 1.0f;
+	if (value < 0.0f)
+		return -1.0f;
+	return 0.0f;
+}
 // FUNCTION: BFME2 0x0007DF3C size=15 name=?Cos@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 #include "WWMath/wwmath.h"
 float (*WWMathCos)(float) = &WWMath::Cos;
