@@ -6,6 +6,7 @@
 #include <wctype.h>
 #include "Common/RGBAColorReal.h"
 #include "Common/RGBAColorInt.h"
+#include <string.h>
 // FUNCTION: BFME2 0x000051DA size=125 name=??6@YAAAVDebug@@AAV0@ABURGBAColorReal@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Debug &operator<<(Debug &debug, const RGBAColorReal &color)
 {
@@ -19,6 +20,13 @@ Debug &operator<<(Debug &debug, const RGBAColorInt &color)
 	return debug;
 }
 // FUNCTION: BFME2 0x000052C4 size=14 name=?Rva000052C4LengthOrZero@@YAIPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+unsigned int Rva000052C4LengthOrZero(const char *text)
+{
+	unsigned int length = 0;
+	if (text)
+		length = strlen(text);
+	return length;
+}
 // FUNCTION: BFME2 0x000052D2 size=15 name=?Rva000052D2WideLengthOrZero@@YAIPBG@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000052E1 size=23 name=?rva000052E1CompareBytes@@YGHPBX0I@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000052F8 size=52 name=?compare@WideCharCompare@@QBEHPBG0H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit

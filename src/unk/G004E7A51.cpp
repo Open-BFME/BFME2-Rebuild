@@ -2,4 +2,14 @@
 // object=G004E7A51 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x004E7A51 size=19 name=?Rva004E7A51@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+
+Int Rva004E7A51()
+{
+	Player *player = ThePlayerList->getLocalPlayer();
+	if (player != NULL)
+		return player->getPlayerIndex();
+	return 0;
+}
 // FUNCTION: BFME2 0x004E7A76 size=15 name=?rva004E7A76@Rva004E7A76@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

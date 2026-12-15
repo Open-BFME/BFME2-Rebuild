@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include "Common/GlobalData.h"
+#include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/InvisibilityManager.h"
 #include "Common/Player.h"
@@ -193,6 +194,24 @@ void InvisibilityManager::rva00438D58(Object *object)
 // FUNCTION: BFME2 0x00438E5B size=277 name=?rva00438E5B@Rva00439E0C@@QAE_NPAVObject@@HPAURva004393D6@@PAURva004389DBInfo@@I@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00438FF4 size=174 name=?rva00438FF4@Rva00439E0C@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+void InvisibilityManager::rva00438FF4(Xfer *xfer)
+{
+	UnsignedInt count = m_records.size();
+	*xfer == count;
+	for (std::map<Int, Rva004393D6>::iterator it = m_records.begin(); it != m_records.end(); ++it)
+	{
+		ObjectID id = (ObjectID)it->first;
+		XferObjectID(xfer, &id);
+		Rva004393D6 &record = it->second;
+		*xfer == record.m_revealedUntil;
+		*xfer == record.m_08;
+		*xfer == record.m_0C;
+		UnsignedInt reveals = record.m_reveals.size();
+		*xfer == reveals;
+		for (std::list<Rva004382FC>::iterator r = record.m_reveals.begin(); r != record.m_reveals.end(); ++r)
+			r->rva00438758(xfer);
+	}
+}
 
 // FUNCTION: BFME2 0x0043912F size=414 name=?rva0043912F@Rva004389AE@@QAE_NPAVObject@@PBVCoord3D@@PAURva004388E3Template@@PAW4ObjectID@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

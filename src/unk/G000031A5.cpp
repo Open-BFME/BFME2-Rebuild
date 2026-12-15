@@ -1,5 +1,6 @@
 // platformsdk
 #include <windows.h>
+#include <math.h>
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G000031A5 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -32,5 +33,13 @@ LPSTR WINAPI AtlW2AHelper(LPSTR lpa, LPCWSTR lpw, int nChars, UINT acp)
 // FUNCTION: BFME2 0x0000328B size=10 name=?Term@CComCriticalSection@ATL@@QAEJXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003295 size=35 name=_AtlWinModuleInit@4 evidence=L:vendored=atl-7.1 tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000032B8 size=17 name=?Rva000032B8@@YANM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+double Rva000032B8(float value)
+{
+	return fabs(value);
+}
 // FUNCTION: BFME2 0x000032C9 size=17 name=?Rva000032C9@@YANM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+double Rva000032C9(float value)
+{
+	return sqrt(value);
+}
 // FUNCTION: BFME2 0x000032DA size=62 name=?_AtlInstallStringThunk@ATL@@YAXPAPAXPAX1@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
