@@ -71,6 +71,10 @@ void AptPlayerTribute::CloseScreen()
 // FUNCTION: BFME2 0x0050EB0A size=179 name=?rva0050EB0A@Rva0050F5A6@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0050EBBD size=8 name=?ReturnToGame@Rva00510D0C@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
+void AptPlayerTribute::ReturnToGame(const char *)
+{
+	CloseScreen();
+}
 
 // FUNCTION: BFME2 0x0050EBC5 size=95 name=?rva0050EBC5@Rva00510D0C@@QAEHHHH@Z evidence=?:placeholder tier=A
 
