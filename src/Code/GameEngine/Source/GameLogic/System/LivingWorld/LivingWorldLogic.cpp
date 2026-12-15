@@ -27,6 +27,7 @@
 #include "GameLogic/LivingWorldXfer.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameLogic/LivingWorldCampaignManager.h"
+#include "GameLogic/LivingWorldCampaign.h"
 
 // The campaign logic singleton (retail VA 0x00DFEF10).
 LivingWorldLogic *TheLivingWorldLogic = NULL;
@@ -778,8 +779,16 @@ Int LivingWorldLogic::GetTimeRemainingForCurrentPhaseInFrames()
 // FUNCTION: BFME2 0x002B471B size=132 name=?rva002B471B@Rva002B471B@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002B479F size=18 name=?rva002B479F@LivingWorldLogic@@QAEHXZ evidence=?:placeholder tier=A
+Int LivingWorldLogic::rva002B479F()
+{
+	return TheCampaignManager->m_campaigns[TheCampaignManager->m_currentCampaignIndex]->m_startingCashRTS;
+}
 
 // FUNCTION: BFME2 0x002B47B1 size=18 name=?getStartingMoney@LivingWorldLogic@@QAEHXZ evidence=N:ledger tier=A
+Int LivingWorldLogic::getStartingMoney()
+{
+	return TheCampaignManager->m_campaigns[TheCampaignManager->m_currentCampaignIndex]->m_startingCashRTSWithFort;
+}
 
 // FUNCTION: BFME2 0x002B47C3 size=203 name=?rva002B47C3@LivingWorldLogic@@QAEXXZ evidence=?:placeholder tier=A
 

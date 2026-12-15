@@ -77,6 +77,8 @@ public:
 	bool rva002B4B83();
 	bool rva002B4B3D();
 	bool rva002B3288();
+	Int rva002B479F();	// 0x002B479F: the current campaign's StartingCashRTS
+	Int getStartingMoney();	// 0x002B47B1: the current campaign's StartingCashRTSWithFort
 	LivingWorldPlayer *findPlayer(int id, unsigned int *index);
 	LivingWorldPlayer *findPlayer(const AsciiString &name, unsigned int *index);
 	LivingWorldPlayer *GetPlayerAtIndex(int index);
