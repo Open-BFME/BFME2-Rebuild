@@ -2232,6 +2232,31 @@ Bool ScriptConditions::evaluateHasCommandPointsToBuildTeam(Parameter *pPlayerPar
 }
 
 // FUNCTION: BFME2 0x003E81E8 size=250 name=?evaluateHasCommandPointsToBuildUnit@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
+Bool ScriptConditions::evaluateHasCommandPointsToBuildUnit(Parameter *pPlayerParm, Parameter *pTypeParm)
+{
+	ObjectTypesTemp types;
+	Script_objectTypesFromParam(pTypeParm, types.m_types);
+	UnsignedInt count = types.m_types->getListSize();
+	if (!count)
+		return false;
+	Int mask = TheScriptEngine->rva00357B82(pPlayerParm);
+	if (!mask)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(mask);
+	if (!player)
+		return false;
+	Int available = player->m_command.rva002A7548(1);
+	for (UnsignedInt i = 0; i < count; ++i)
+	{
+		const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(types.m_types->getNthInList(i));
+		if (!thingTemplate)
+			continue;
+		Int needed = thingTemplate->m_commandPoints;
+		if (available <= needed)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E82E2 size=205 name=?evaluatePlayerHasKilledTypeUnits@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
 Bool ScriptConditions::evaluatePlayerHasKilledTypeUnits(Parameter *pPlayerParm, Parameter *pCountParm, Parameter *pTypeParm)
