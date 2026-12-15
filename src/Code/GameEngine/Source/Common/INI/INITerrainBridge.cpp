@@ -12,6 +12,11 @@
 #include "GameClient/TerrainRoadCollection.h"
 extern TerrainRoadCollection *TheTerrainRoads;
 
+int Rva001DAEB2Get()
+{
+	return (int)TerrainRoadType::m_terrainBridgeFieldParseTable;
+}
+
 void INI::parseTerrainBridgeDefinition(INI *ini)
 {
     AsciiString name;
