@@ -3392,6 +3392,22 @@ Bool Object::rva002943B2(const Player *player)
 // FUNCTION: BFME2 0x002947A8 size=46 name=?rva002947A8@Rva00294759@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00294815 size=131 name=?rva00294815@Object@@QAEDXZ evidence=?:placeholder tier=A
+char Object::rva00294815()
+{
+	const ThingTemplate *tmpl = getTemplate();
+	if (tmpl->m_crushOnlyWhileCharging && !rva00293926((KindOfType)MODELCONDITION_132))
+		return 0;
+	char level = m_modelConditions.testShifted(214) && tmpl->m_mountedCrusherLevel != -1 ? tmpl->m_mountedCrusherLevel : tmpl->m_crusherLevel;
+	Real bonus = 0.0f;
+	AttributeModifierPoolUpdate *pool = findAttributeModifierPoolUpdate();
+	Bool hasBonus = pool && pool->rva00403382(0x17, &bonus, 0);
+	if (!hasBonus)
+		return level;
+	level += (char)bonus;
+	if (level < 0)
+		return 0;
+	return level;
+}
 
 // FUNCTION: BFME2 0x00294898 size=167 name=?canCrushOrSquishNoAlly@Object@@QAE_NPAV1@H@Z evidence=N:ledger tier=A
 
