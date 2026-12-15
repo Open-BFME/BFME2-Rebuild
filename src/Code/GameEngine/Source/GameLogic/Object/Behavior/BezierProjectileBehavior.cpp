@@ -16,6 +16,18 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Weapon.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/Damage.h"
+
+void BezierProjectileBehavior::onCollide(Object *other, const Coord3D *location, const Coord3D *normal)
+{
+	if (wouldLikeToCollideWith(other))
+		rva0045CD6E(other);
+}
+
+void BezierProjectileBehavior::rva0045B4E2(int)
+{
+	getObject()->kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
+}
 
 // FUNCTION: BFME2 0x0045B4F1 size=242 name=??0BezierProjectileBehaviorModuleData@@QAE@XZ evidence=N:ledger
 BezierProjectileBehaviorModuleData::BezierProjectileBehaviorModuleData()

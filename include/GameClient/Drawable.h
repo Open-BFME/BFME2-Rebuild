@@ -34,6 +34,7 @@
 #include "Common/OpaqueRefElement4.h"
 #include "Common/RGBColor.h"
 #include "Common/BitFlags.h"
+#include "Common/IRegion2D.h"
 #include "GameClient/DrawableAudioEvent.h"
 #include "GameClient/DrawableInterpolationHistory.h"
 #include "WWMath/Matrix3D.h"
@@ -49,6 +50,7 @@ class BuffManager;
 class ModelConditionFlags;
 class Module;
 class DrawableLocoInfo;
+class Anim2D;
 class GeometryInfo;
 class FXList;
 class BridgeInfo;
@@ -160,6 +162,18 @@ private:
 	Vector3 m_unk0x44;					// +0x44
 };
 // SIZE 0x50
+class DrawableIconInfo
+{
+public:
+	Anim2D *m_icon[MAX_ICONS];
+	UnsignedInt m_keepTillFrame[MAX_ICONS];
+
+	DrawableIconInfo();
+	virtual ~DrawableIconInfo();
+
+	void clear();
+	void killIcon(DrawableIconType icon);
+};
 
 class Drawable : public Thing, public Snapshot
 {
@@ -384,6 +398,25 @@ public:
 	void rva00273648(void *value);						// 0x00273648, draw-module slot 59
 	void rva0027366A();									// 0x0027366A, draw-module slot 57
 	void rva00273686(Bool value);						// 0x00273686, draw-module slot 58
+	DrawableIconInfo *getIconInfo();
+	Bool isSelected() const { return m_selected != 0; }
+	void clearEmoticon();
+	void drawEmoticon();
+	void drawAmmo();
+	void drawBattlePlans();
+	void drawUIText();
+	void drawEnthusiastic();
+	void drawDisabled();
+	void drawHealthBar(const ICoord2D *offset, Real ratio);
+	void drawHealthBar();
+	void rva00277669();
+	void drawConstructPercent();
+	void drawCaption();
+	void rva002778E1();
+	void rva00279074();
+	Rva002390CB rva0027756D(Int damageState);
+	void rva00278440(Int damageState);
+	void rva002784AF();
 
 protected:
 	virtual Drawable *asDrawableMeth() { return this; }				// Thing slot 4
@@ -486,7 +519,7 @@ public:
 	AsciiString m_unk0x348;				// +0x348 (isEmpty/set: 0x00274C62)
 	AsciiString m_unk0x34C;				// +0x34C (isEmpty/set/clear: 0x00274C88, 0x00274CB2)
 	Int m_unk0x350;						// +0x350
-	void *m_unk0x354;					// +0x354
+	DrawableIconInfo *m_unk0x354;					// +0x354
 	Real m_secondMaterialPassOpacity;	// +0x358
 	Int m_unk0x35C;						// +0x35C
 	Int m_unk0x360;						// +0x360
@@ -509,7 +542,7 @@ public:
 	Int m_indicatorColor;				// +0x454 Zero Hour's (setIndicatorColor 0x002741DE stores it, rva00270FAC passes it on)
 	Int m_unk0x458;						// +0x458
 	Int m_unk0x45C;						// +0x45C
-	unsigned char m_unk0x460[0x10];		// +0x460
+	IRegion2D m_unk0x460;				// +0x460
 };
 // SIZE 0x470
 typedef char DrawableSize[(sizeof(Drawable) == 0x470) ? 1 : -1];

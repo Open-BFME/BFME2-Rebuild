@@ -14,6 +14,9 @@
 #include "GameLogic/PartitionManager.h"
 #include "Common/Rva004D9596.h"
 #include "Common/Rva004D9A35Fields.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/Object.h"
+#include "Common/ModelConditionFlags.h"
 // FUNCTION: BFME2 0x004D93F7 size=92 name=?countsAsMoveIntoCamp@@YAEIPBUBfmePointFD@@0@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 UnsignedByte countsAsMoveIntoCamp(UnsignedInt playerMask, const Coord3D *start, const Coord3D *end)
 {
@@ -47,6 +50,12 @@ int Rva004D94EEDivMovField::get() const
 }
 
 // FUNCTION: BFME2 0x004D94FC size=61 name=?rva004D94FC@@YA_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
+Bool rva004D94FC(Object *obj)
+{
+	if (!obj->getModelConditionFlags().testShifted(157))
+		return false;
+	return TheAI->findClosestEnemy(obj, obj->getVisionRange(), 0x6e, NULL, NULL, 1) != NULL;
+}
 
 // FUNCTION: BFME2 0x004D9586 size=16 name=?rva004D9586@Rva004D9596@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 int Rva004D9596::rva004D9586()

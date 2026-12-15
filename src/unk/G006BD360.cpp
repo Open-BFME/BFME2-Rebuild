@@ -3,8 +3,13 @@
 // object=G006BD360 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/Geometry.h"
+#include "Common/INI.h"
 
 // FUNCTION: BFME2 0x006BD360 size=16 name=?parseGeometryRotationAnchorOffset@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void parseGeometryRotationAnchorOffset(INI *ini, void *instance, void *store, const void *userData)
+{
+	INI::parseCoord2D(ini, instance, static_cast<char *>(store) + 8, userData);
+}
 // FUNCTION: BFME2 0x006BD370 size=21 name=?calcDotProduct@@YAMABVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006BD390 size=134 name=?bfmeApplyVNB@GeometryShape@@QAEXPAUBfmeVecVNB@@M@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x006BD420 size=45 name=?getValue@Rva0087DBA0Owner@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

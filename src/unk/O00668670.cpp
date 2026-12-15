@@ -4,7 +4,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
-#include "Fesl/TransactionMessage.h"
+#include "fesl/TransactionMessage.h"
 
 // FUNCTION: BFME2 0x00668670 size=146 name=?Rva007FC170@@YGXPAVRva007E8810Message@@PBD111@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

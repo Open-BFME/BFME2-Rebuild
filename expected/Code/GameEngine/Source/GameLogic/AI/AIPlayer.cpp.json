@@ -1983,7 +1983,10 @@
       "parent": null,
       "object": "O004EFFC9",
       "accepted_names": [
-        "__ehhandler$?checkQueuedTeams@AIPlayer@@MAEXXZ"
+        "__ehhandler$?checkQueuedTeams@AIPlayer@@MAEXXZ",
+        "__ehhandler$?queueDozer@AIPlayer@@MAEXXZ",
+        "__ehhandler$?checkReadyTeams@AIPlayer@@MAEXXZ",
+        "__ehhandler$?queueUnits@AIPlayer@@IAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null

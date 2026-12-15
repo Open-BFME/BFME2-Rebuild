@@ -845,6 +845,11 @@ void Mouse::drawTooltip()
 	}
 }
 
+bool stringsDiffer(const StringBase<unsigned short> &a, const StringBase<unsigned short> &b)
+{
+	return a.compare(b) != 0;
+}
+
 // FUNCTION: BFME2 0x001EF291 size=58 name=?getCursorIndex@Mouse@@QAEHABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:Z
 int Mouse::getCursorIndex(const AsciiString &name)
 {

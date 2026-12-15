@@ -1023,6 +1023,19 @@ Real Object::rva00263763(const void *other) const
 }
 
 // FUNCTION: BFME2 0x00263778 size=106 name=?Rva00263778Distance@@YAMPBVCoord3D@@MM0MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+Real Rva00263778Distance(const Coord3D *posA, Real zOffA, Real radA, const Coord3D *posB, Real zOffB, Real radB)
+{
+	Real dx = posA->x - posB->x;
+	Real dy = posA->y - posB->y;
+	Real dz = (posA->z + zOffA) - posB->z - zOffB;
+	Real dist = sqrt(dx * dx + dy * dy + dz * dz) - radA - radB;
+	if (dist < 0.0f)
+		dist = 0.0f;
+	else
+		dist = dist * dist;
+	return dist;
+}
+
 
 // FUNCTION: BFME2 0x002637E2 size=57 name=?rva002637E2@Object@@QBEMPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
 
@@ -1172,6 +1185,75 @@ void AIUpdateInterface::requestApproachPath(Coord3D *destination)
 }
 
 // FUNCTION: BFME2 0x00263C06 size=668 name=?requestMeleeApproachPath@AIUpdateInterface@@QAE_NPBVCoord3D@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+Bool AIUpdateInterface::requestMeleeApproachPath(const Coord3D *destination, Bool exact)
+{
+	Coord3D curPos = *getObject()->getPosition();
+	Coord3D dir;
+	dir.x = curPos.x - destination->x;
+	dir.y = curPos.y - destination->y;
+	dir.z = 0.0f;
+
+	if (!exact && dir.length() > TheAI->getAiData()->m_meleeApproachDist)
+	{
+		dir.normalize();
+		const TAiData *aiData = TheAI->getAiData();
+		dir.x *= aiData->m_meleeApproachDist;
+		dir.y *= aiData->m_meleeApproachDist;
+	}
+
+	Coord3D approachPos = *destination;
+	if (!exact)
+	{
+		approachPos.x += dir.x;
+		approachPos.y += dir.y;
+		PathfindLayerEnum layer = TheTerrainLogic->getLayerForDestination(getObject(), destination);
+		Real approachHeight = TheTerrainLogic->getLayerHeight(approachPos.x, approachPos.y, layer, NULL, true);
+		if (fabs(approachHeight - TheTerrainLogic->getLayerHeight(destination->x, destination->y, layer, NULL, true)) > 10.0f)
+			approachPos = *destination;
+	}
+
+	if (TheAI->pathfinder()->adjustToMeleeDestination(getObject(), m_locomotorSet, &approachPos))
+	{
+		getObject()->rva0028ACDC((Int)&approachPos);
+
+		dir = curPos;
+		dir.x -= approachPos.x;
+		dir.y -= approachPos.y;
+		dir.z = 0.0f;
+		if (dir.length() < 20.0f)
+			return false;
+
+		if (g_bfmeCritterDesyncLog)
+		{
+			if (theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine(
+					"CritterDesync: requestMeleeApproachPath1 -- m_requestedDestination changing from %g,%g,%g to %g,%g,%g",
+					m_requestedDestination.x, m_requestedDestination.y, m_requestedDestination.z,
+					approachPos.x, approachPos.y, approachPos.z);
+		}
+
+		m_requestedVictimID = INVALID_ID;
+		m_requestedDestination = approachPos;
+		m_unk0x3B3 = true;
+		m_unk0x3B2 = false;
+		m_unk0x3B4 = true;
+		m_unk0x3B5 = false;
+
+		if (m_unk0x160 > TheGameLogic->getFrame() - 2)
+		{
+			setQueueForPathTime(BfmeLogicFramesPerSecond * 2);
+			destroyPath();
+		}
+		else
+		{
+			m_waitingForPath = true;
+			TheAI->pathfinder()->queueForPath(getObject()->getID());
+		}
+		return true;
+	}
+	return false;
+}
+
 
 // FUNCTION: BFME2 0x00263EA2 size=261 name=?requestSafePath@AIUpdateInterface@@QAEXW4ObjectID@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 void AIUpdateInterface::requestSafePath(ObjectID repulsor)
@@ -1941,6 +2023,30 @@ void AIUpdateInterface::setPathFromWaypoint(const Waypoint *way, const Coord2D *
 // FUNCTION: BFME2 0x002657CE size=385 name=?rva002657CE@AIUpdateInterface@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0026594F size=348 name=?moveThroughPortalWithMicropath@AIUpdateInterface@@QAEXPBVCoord3D@@0HW4PathfindLayerEnum@@00@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
+void AIUpdateInterface::moveThroughPortalWithMicropath(
+	const Coord3D *entryPos, const Coord3D *portalPos, Int portalID,
+	PathfindLayerEnum portalLayer, const Coord3D *exitPos, const Coord3D *finalPos)
+{
+	destroyPath();
+	m_path = new Path;
+
+	m_path->prependNode(finalPos, TheTerrainLogic->getLayerForDestination(getObject(), finalPos), portalID);
+	if (!(*exitPos == *finalPos))
+		m_path->prependNode(exitPos, TheTerrainLogic->getLayerForDestination(getObject(), exitPos), portalID);
+	m_path->prependNode(portalPos, portalLayer, portalID);
+	m_path->prependNode(entryPos, TheTerrainLogic->getLayerForDestination(getObject(), entryPos), 0x7FFFFFFF);
+
+	Coord3D curPos = *getObject()->getPosition();
+	m_path->prependNode(&curPos, TheTerrainLogic->getLayerForDestination(getObject(), &curPos), 0x7FFFFFFF);
+	m_path->m_isOptimized = true;
+
+	if (TheWritableGlobalData->m_debugAI == 1)
+		TheAI->pathfinder()->SetDebugPath(m_path);
+
+	m_unk0x1FC = 4;
+	m_unk0x200 = *finalPos;
+}
+
 
 // FUNCTION: BFME2 0x00265AAB size=78 name=?rva00265AAB@Rva00265AAB@@QAEXPAUObject00265AAB@@PAH@Z evidence=?:placeholder tier=A
 
@@ -2653,6 +2759,11 @@ void AIUpdateInterface::setCompletedWaypoint(const Waypoint *wp)
 }
 
 // FUNCTION: BFME2 0x00268B0C size=20 name=?Rva00268B0C@@YAHPBVAsciiString@@PBD@Z evidence=?:placeholder tier=A
+Int Rva00268B0C(const AsciiString *lhs, const char *rhs)
+{
+	return lhs->compare(rhs) != 0;
+}
+
 
 // FUNCTION: BFME2 0x00268B20 size=89 name=?chooseLocomotorSet@AIUpdateInterface@@UAE_NH@Z evidence=N:ledger tier=A
 Bool AIUpdateInterface::chooseLocomotorSet(Int wst)

@@ -285,6 +285,7 @@ class AIAttackPositionAimAtTargetState : public State
 {
 public:
 	StateReturnType updateInternal(Bool unk);			// Update 0x0034A871 passes false
+	virtual StateReturnType onEnter();
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);
 

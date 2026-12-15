@@ -30,6 +30,26 @@
 #include "GameLogic/DockingDesyncLog.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/Waypoint.h"
+#include "Common/Coord2D.h"
+#include "GameLogic/Weapon.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAcceptByKindOf.h"
+#include "WWMath/Vector3.h"
+#include "Common/Player.h"
+#include <float.h>
+
+template <class T>
+static inline T *typedPointerArg(Int arg)
+{
+	return (T *)arg;
+}
+
+static inline LocomotorSet *locomotorSetArg(Int arg)
+{
+	return typedPointerArg<LocomotorSet>(arg);
+}
+
+extern KindOfMaskType KINDOFMASK_NONE;
 
 extern Bool ClipLine2D(ICoord2D *p1, ICoord2D *p2, ICoord2D *c1, ICoord2D *c2, IRegion2D *clipRegion);
 
@@ -107,8 +127,19 @@ Bool PathfindCell::IsObstaclePresent(ObjectID objID) const
 // FUNCTION: BFME2 0x002E6D2F size=19 name=?rva002E6D2F@Rva002E6CFE@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E6D42 size=18 name=?rva002E6D42@@YAHHH@Z evidence=?:placeholder tier=A
+Int rva002E6D42(Int index, Int count)
+{
+	Int next = index + 1;
+	return next == count ? 0 : next;
+}
 
 // FUNCTION: BFME2 0x002E6D54 size=14 name=?rva002E6D54@@YAHHH@Z evidence=?:placeholder tier=A
+Int rva002E6D54(Int index, Int count)
+{
+	if (index != 0)
+		return index - 1;
+	return count - 1;
+}
 
 // FUNCTION: BFME2 0x002E6D62 size=86 name=?getCell@Pathfinder@@QAEPAVPathfindCell@@W4PathfindLayerEnum@@HH@Z evidence=N:ledger tier=A
 PathfindCell *Pathfinder::getCell(PathfindLayerEnum layer, Int x, Int y)
@@ -301,6 +332,104 @@ Bool Pathfinder::iterateCircular1(const ICoord2D *center, Int maxCells, ICoord2D
 	return false;
 }
 
+template <class Func>
+Bool Pathfinder::iterateCircular2(const ICoord2D *center, Int maxCells, Func *func)
+{
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("\t\tIterateCircular2 called with center=%d,%d, maxCells=%d", center->x, center->y, maxCells);
+	if (func->test(center->x, center->y))
+		return true;
+
+	Int bestDistSqr = 0;
+	Int sideLength = 1;
+	Int dx = 0;
+	Int dy = 0;
+	Int i;
+	while (maxCells > 0)
+	{
+		maxCells -= 4 * sideLength + 2;
+		for (i = 0; i < sideLength; i++)
+		{
+			dx++;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+					bestDistSqr = dy * dy + dx * dx;
+			}
+		}
+		for (i = 0; i < sideLength; i++)
+		{
+			dy++;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+					bestDistSqr = dy * dy + dx * dx;
+			}
+		}
+		for (i = 0; i <= sideLength; i++)
+		{
+			dx--;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+					bestDistSqr = dy * dy + dx * dx;
+			}
+		}
+		for (i = 0; i <= sideLength; i++)
+		{
+			dy--;
+			if (bestDistSqr == 0 || dy * dy + dx * dx < bestDistSqr)
+			{
+				if (func->test(center->x + dx, center->y + dy))
+					bestDistSqr = dy * dy + dx * dx;
+			}
+		}
+		if (bestDistSqr)
+			return true;
+		sideLength += 2;
+	}
+	return false;
+}
+
+PathfindMoveCheck::PathfindMoveCheck(const LocomotorSet *locomotorSet, Bool cantPathThroughGates, Int maxSlopeGrade, Bool checkFlag18)
+{
+	m_acceptableSurfaces = locomotorSet->m_validLocomotorSurfaces;
+	m_unk0x04 = cantPathThroughGates;
+	m_unk0x05 = checkFlag18;
+	m_unk0x08 = maxSlopeGrade;
+	m_unk0x0C = locomotorSet->m_scalesWalls;
+}
+
+Pathfinder_IsCheckForAdjust::Pathfinder_IsCheckForAdjust(Pathfinder *pf, Object *obj, const LocomotorSet &locomotorSet, const Coord3D &dest, const Coord3D *groupDest, Real originalZ, Int onlyIfLayer) :
+	m_pathfinder(pf),
+	m_obj(obj),
+	m_locoSet(&locomotorSet),
+	m_groupDest(groupDest),
+	m_originalZ(originalZ),
+	m_foundWithAllies(0),
+	m_onlyIfLayer(onlyIfLayer),
+	m_dest(dest)
+{
+	m_isHuman = !(m_obj->getControllingPlayer() && m_obj->getControllingPlayer()->m_playerType == PLAYER_COMPUTER);
+	getRadiusAndCenter(m_obj, &m_iRadius, &m_centerInCell);
+	m_layer = TheTerrainLogic->getLayerForDestination(obj, &m_dest);
+	if (m_groupDest)
+		m_layer = TheTerrainLogic->getLayerForDestination(NULL, m_groupDest);
+}
+
+Pathfinder_IsCheckForMeleeHordeAdjust::Pathfinder_IsCheckForMeleeHordeAdjust(Pathfinder *pf, Object *obj, const LocomotorSet &locomotorSet, const Coord3D &dest, Real originalZ) :
+	m_pathfinder(pf),
+	m_obj(obj),
+	m_locoSet(&locomotorSet),
+	m_originalZ(originalZ),
+	m_foundWithAllies(0),
+	m_dest(dest)
+{
+	m_isHuman = !(m_obj->getControllingPlayer() && m_obj->getControllingPlayer()->m_playerType == PLAYER_COMPUTER);
+	getRadiusAndCenter(m_obj, &m_iRadius, &m_centerInCell);
+	m_layer = TheTerrainLogic->getLayerForDestination(obj, &dest);
+}
+
 // Each walk is instantiated here, before any callback body, in retail's order
 // (the copies are byte-identical, so their order is what places them).
 template Int Pathfinder::iterateCellsAlongLine<ZoneChangeStruct>(const ICoord2D *, const ICoord2D *, PathfindLayerEnum, ZoneChangeStruct *);
@@ -326,6 +455,40 @@ template Int Pathfinder::iterateCellsAlongLine<GroundPathPositionStruct>(const C
 // FUNCTION: BFME2 0x002E6DB8 size=12 name=?Rva002E6DB8@@YAIH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002E6DC4 size=168 name=?rva002E6DC4@Rva002E6DC4@@QAE_NPAX0@Z evidence=?:placeholder tier=A
+Bool Pathfinder::validMovementPosition(const PathfindMoveCheck *check, PathfindCell *cell)
+{
+	if (!cell)
+		return false;
+	if (cell->getFlag18() && check->m_unk0x05)
+		return false;
+
+	UnsignedInt type = cell->getType();
+	switch (type)
+	{
+	case PathfindCell::CELL_OBSTACLE:
+		if (cell->getObstacleID() == m_ignoreObstacleID)
+			return true;
+		break;
+	case PathfindCell::CELL_RUBBLE:
+		if (cell->getLayer() != LAYER_GROUND)
+			return false;
+		break;
+	}
+
+	if ((check->m_acceptableSurfaces & validLocomotorSurfacesForCellType(type)) == 0)
+		return false;
+	if (check->m_unk0x04 && cell->getFlag17())
+		return false;
+	if (check->m_unk0x0C && !cell->getFlag22() && type == PathfindCell::CELL_OBSTACLE)
+		return false;
+	if (check->m_unk0x08 >= 0)
+	{
+		Int crushLevel = cell->m_slopeGrade;
+		if (crushLevel > check->m_unk0x08)
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002E6E6C size=19 name=?isGroundOrBridgeLayer@@YAHH@Z evidence=N:ledger tier=A
 int isGroundOrBridgeLayer(int layer)
@@ -516,6 +679,12 @@ Bool NearestValidCellTest::test(Int x, Int y)
 }
 
 // FUNCTION: BFME2 0x002E7482 size=42 name=?rva002E7482@Rva002E7482@@QAEMH@Z evidence=?:placeholder tier=A
+Real Pathfinder::getLayerBridgeHeight(Int layer)
+{
+	if (!Rva001E3679(layer))
+		return 0.0f;
+	return (Real)m_layers[layer].m_unk0x3C;
+}
 
 // FUNCTION: BFME2 0x002E74AC size=9 name=?rva002E74AC@Rva002E74ACFlags@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -660,6 +829,36 @@ Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum l
 }
 
 // FUNCTION: BFME2 0x002E7A62 size=160 name=?ComputeNormalRadialOffset@@YAXABVCoord3D@@AAU1@0PAVObject@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+static void ComputeNormalRadialOffset(const Coord3D &from, Coord3D &insert, const Coord3D &to, Object *obj, Real radius) throw()
+{
+	Real crossProduct;
+	Real dx = to.x - from.x;
+	Real dy = to.y - from.y;
+	Coord3D objPos = *obj->getPosition();
+
+	Real objDx = objPos.x - from.x;
+	Real objDy = objPos.y - from.y;
+
+	crossProduct = dx * objDy - dy * objDx;
+
+	Coord3D fromToNormal;
+	fromToNormal.z = 0.0f;
+	if (crossProduct > 0.0f)
+	{
+		fromToNormal.x = dy;
+		fromToNormal.y = -dx;
+	}
+	else
+	{
+		fromToNormal.x = -dy;
+		fromToNormal.y = dx;
+	}
+	fromToNormal.normalize();
+	Real length = radius;
+	insert = *obj->getPosition();
+	insert.x += fromToNormal.x * length;
+	insert.y += fromToNormal.y * length;
+}
 
 // FUNCTION: BFME2 0x002E7B02 size=39 name=??0Rva002E7B02@@QAE@HHABU_Rva002E7B02Cell@@@Z evidence=?:placeholder tier=A
 GroundPathPositionStruct::GroundPathPositionStruct(Pathfinder *pathfinder, Int pathDiameter, const Coord3D &pos) :
@@ -751,6 +950,7 @@ Xfer *xferWallLayerHeights(Xfer *xfer, Real *heights)
 }
 
 // FUNCTION: BFME2 0x002E8045 size=256 name=?iterateCellsAlongLine@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E7261Info@@@Z evidence=N:ledger tier=A
+template Int Pathfinder::iterateCellsAlongLine<ZoneChangeStruct>(const ICoord2D *, const ICoord2D *, PathfindLayerEnum, ZoneChangeStruct *);
 
 // FUNCTION: BFME2 0x002E8145 size=268 name=?rva002E8145@Pathfinder@@AAEHPBUICoord2D@@0W4PathfindLayerEnum@@PAURva002E8145Info@@@Z evidence=?:placeholder tier=A
 
@@ -821,7 +1021,7 @@ Coord3D cellToWorld(Bool centerInCell, const ICoord2D &cell, PathfindLayerEnum l
 // signatures); this is the one place it becomes a Coord3D again.
 static inline const Coord3D *positionArg(Int pos)
 {
-	return (const Coord3D *)pos;
+	return typedPointerArg<const Coord3D>(pos);
 }
 
 // FUNCTION: BFME2 0x002E940F size=51 name=?IsPointOnWall@Pathfinder@@QAE_NH_N@Z evidence=N:ledger tier=A
@@ -841,6 +1041,95 @@ Bool Pathfinder::IsPointOnWall(Int pos, Bool clearOnly)
 }
 
 // FUNCTION: BFME2 0x002E9442 size=1071 name=?rva002E9442@Pathfinder@@QAE_NABVVector3@@0PAV2@@Z evidence=?:placeholder tier=A
+Bool Pathfinder::rva002E9442(const Vector3 &from, const Vector3 &to, Vector3 *pos)
+{
+	Real closestDist = FLT_MAX;
+
+	for (Bridge *bridge = m_bridgeList; bridge != NULL; bridge = bridge->getNext())
+	{
+		Vector3 hitPos;
+		if (bridge->pickBridge(from, to, &hitPos))
+		{
+			Vector3 diff = hitPos - from;
+			Real max = WWMath::Fabs(diff.X);
+			Real mid = WWMath::Fabs(diff.Y);
+			Real min = WWMath::Fabs(diff.Z);
+			Real tmp;
+			if (max < mid) { tmp = max; max = mid; mid = tmp; }
+			if (max < min) { tmp = max; max = min; min = tmp; }
+			if (mid < min) { tmp = mid; mid = min; min = mid; }
+			Real dist = max + (11.0f / 32.0f) * mid + (1.0f / 4.0f) * min;
+			if (dist < closestDist)
+			{
+				closestDist = dist;
+				*pos = hitPos;
+			}
+		}
+	}
+
+	for (Int i = 0; i < m_numWallLayers; ++i)
+	{
+		Vector3 dir = to - from;
+		Real t = (m_wallLayerHeights[i] - from.Z) / dir.Z;
+		Vector3 hitPos = from + dir * t;
+		Coord3D cellPos;
+		cellPos.x = hitPos.X;
+		cellPos.y = hitPos.Y;
+		cellPos.z = hitPos.Z;
+		PathfindCell *cell = getCell(LAYER_GROUND, &cellPos);
+		if (cell && cell->getLayer() == (UnsignedInt)(i + 17) && cell->getType() == PathfindCell::CELL_CLEAR)
+		{
+			Vector3 diff = hitPos - from;
+			Real max = WWMath::Fabs(diff.X);
+			Real mid = WWMath::Fabs(diff.Y);
+			Real min = WWMath::Fabs(diff.Z);
+			Real tmp;
+			if (max < mid) { tmp = max; max = mid; mid = tmp; }
+			if (max < min) { tmp = max; max = min; min = tmp; }
+			if (mid < min) { tmp = mid; mid = min; min = mid; }
+			Real dist = max + (11.0f / 32.0f) * mid + (1.0f / 4.0f) * min;
+			if (dist < closestDist)
+			{
+				closestDist = dist;
+				*pos = hitPos;
+			}
+		}
+	}
+
+	for (Int layer = LAYER_GROUND + 1; layer <= LAYER_LAST; ++layer)
+	{
+		if (m_layers[layer].m_areas != NULL)
+		{
+			Vector3 dir = to - from;
+			Real t = ((Real)m_layers[layer].m_unk0x3C - from.Z) / dir.Z;
+			Vector3 hitPos = from + dir * t;
+			Coord3D cellPos;
+			cellPos.x = hitPos.X;
+			cellPos.y = hitPos.Y;
+			cellPos.z = hitPos.Z;
+			PathfindCell *cell = getCell((PathfindLayerEnum)layer, &cellPos);
+			if (cell && cell->getLayer() == (UnsignedInt)layer && cell->getType() == PathfindCell::CELL_CLEAR)
+			{
+				Vector3 diff = hitPos - from;
+				Real max = WWMath::Fabs(diff.X);
+				Real mid = WWMath::Fabs(diff.Y);
+				Real min = WWMath::Fabs(diff.Z);
+				Real tmp;
+				if (max < mid) { tmp = max; max = mid; mid = tmp; }
+				if (max < min) { tmp = max; max = min; min = tmp; }
+				if (mid < min) { tmp = mid; mid = min; min = mid; }
+				Real dist = max + (11.0f / 32.0f) * mid + (1.0f / 4.0f) * min;
+				if (dist < closestDist)
+				{
+					closestDist = dist;
+					*pos = hitPos;
+				}
+			}
+		}
+	}
+
+	return closestDist < FLT_MAX;
+}
 
 // FUNCTION: BFME2 0x002E9871 size=38 name=?GetGroundLayer@Pathfinder@@QAEHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 int Pathfinder::GetGroundLayer(const Coord3D *pos)
@@ -961,6 +1250,28 @@ Int getCellDiameter(const Object *obj)
 }
 
 // FUNCTION: BFME2 0x002E9BE5 size=292 name=?CircleClipsTallBuilding@Pathfinder@@QAE_NPBVCoord3D@@0MIPAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::CircleClipsTallBuilding(const Coord3D *from, const Coord3D *to, Real circleRadius, UnsignedInt ignoreBuilding, Coord3D *adjustTo)
+{
+	Object *tallBuilding = ThePartitionManager->getClosestObject(
+		to, circleRadius, FROM_CENTER_2D,
+		&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_AIRCRAFT_PATH_AROUND), KINDOFMASK_NONE));
+	if (tallBuilding)
+	{
+		Real radius = tallBuilding->getGeometryInfo()->getMajorRadius() + 20.0f;
+		ComputeNormalRadialOffset(*from, *adjustTo, *to, tallBuilding, radius + circleRadius);
+		Object *otherTallBuilding = ThePartitionManager->getClosestObject(
+			adjustTo, circleRadius, FROM_CENTER_2D,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_AIRCRAFT_PATH_AROUND), KINDOFMASK_NONE));
+		if (otherTallBuilding && otherTallBuilding != tallBuilding)
+		{
+			Coord3D tmpTo = *adjustTo;
+			radius = otherTallBuilding->getGeometryInfo()->getMajorRadius() + 20.0f;
+			ComputeNormalRadialOffset(*from, *adjustTo, tmpTo, otherTallBuilding, radius + circleRadius);
+		}
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E9D09 size=414 name=?rva002E9D09@Rva002E9D09@@QAEHPAVObject@@HH@Z evidence=?:placeholder tier=A
 
@@ -1369,6 +1680,16 @@ Bool Pathfinder::rva002ED313(Object *obj)
 // FUNCTION: BFME2 0x002ED535 size=502 name=?rva002ED535@Pathfinder@@QAE_NPAVObject@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002ED7B6 size=65 name=?rva002ED7B6@Rva002ED7B6@@QAEPAV1@HPAXHHHH@Z evidence=?:placeholder tier=A
+Pathfinder_IsCheckForTarget::Pathfinder_IsCheckForTarget(Pathfinder *pf, Object *obj, Object *victim, const Coord3D *victimPos, Weapon *weapon, Coord3D *dest) :
+	m_pathfinder(pf),
+	m_obj(obj),
+	m_dest(dest),
+	m_victim(victim),
+	m_victimPos(victimPos),
+	m_weapon(weapon)
+{
+	getRadiusAndCenter(obj, &m_iRadius, &m_centerInCell);
+}
 
 // FUNCTION: BFME2 0x002ED7F7 size=1280 name=?adjustToMeleeDestination@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1419,6 +1740,12 @@ Bool Pathfinder::AdjustToNearestValidCell(Coord3D *pos)
 // FUNCTION: BFME2 0x002EDEAB size=153 name=?SetDebugPath@Pathfinder@@QAEXPAURva002EDEABArg@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002EDF44 size=56 name=?Rva002EDF44@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@@Z evidence=?:placeholder tier=A
+PathfindCell *Pathfinder::Rva002EDF44(Object *obj)
+{
+	ICoord2D cell;
+	worldToCellForObject(&cell, obj, obj->getPosition());
+	return getCell(PathfindLayerEnum(obj->rva0028B511()), cell.x, cell.y);
+}
 
 // FUNCTION: BFME2 0x002EDF7C size=65 name=?Rva002EDF7C@Pathfinder@@QAEPAVPathfindCell@@PAUObjWithPos@@PAUICoord2D@@@Z evidence=?:placeholder tier=A
 
@@ -1876,10 +2203,193 @@ Int Pathfinder::getAdjacentUnits(Object *obj, Int *units)
 }
 
 // FUNCTION: BFME2 0x002F287A size=782 name=?adjustToPossibleDestination@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::adjustToPossibleDestination(Object *obj, const LocomotorSet &locomotorSet, Coord3D *dest)
+{
+	Int iRadius;
+	Bool center;
+	getRadiusAndCenter(obj, &iRadius, &center);
+	ICoord2D destCell = worldToCellInExtent(center, dest);
+	if (destCell.x < 0)
+		return false;
+	PathfindLayerEnum layer = TheTerrainLogic->getLayerForDestination(obj, dest);
+	PathfindCell *destCellP = getCell(layer, destCell.x, destCell.y);
+	Coord3D objPos = *obj->getPosition();
+	ICoord2D objCell;
+	worldToCell(&objCell, true, &objPos);
+	Int objLayer = obj->rva0028B511();
+	PathfindCell *startCell = getClampedCell((PathfindLayerEnum)objLayer, &objPos);
+	if (!startCell)
+		return false;
+	const ThingTemplate *tt = obj->getTemplate();
+	Int slopeLimit = tt->m_slopeLimitIndex;
+	Bool canPathThroughGates = tt->m_canPathThroughGates;
+	PathfindMoveCheck check(&locomotorSet, !canPathThroughGates, slopeLimit - 1, obj->rva0028AFBB());
+	Int startZone = m_zoneManager.rva0053241F(&check, startCell->m_unk0x08);
+	Bool startedInObstacle = false;
+	if (startCell->getType() == PathfindCell::CELL_OBSTACLE)
+	{
+		startedInObstacle = true;
+		startZone = m_zoneManager.rva00531FD4(&check, startZone);
+		startZone = m_zoneManager.rva0053241F(&check, startZone);
+	}
+	Int destZone = m_zoneManager.rva0053241F(&check, destCellP->m_unk0x08);
+	if (startZone == destZone && checkDestination(obj, destCell.x, destCell.y, layer, iRadius, center))
+		return true;
+
+	Int maxCells = TheWritableGlobalData->m_maxCellsAdjustToPossibleDestination;
+	Int x = destCell.x;
+	Int y = destCell.y;
+	Int sideLength = 1;
+	while (maxCells > 0)
+	{
+		Int i;
+		for (i = sideLength; i > 0; --i)
+		{
+			x++;
+			maxCells--;
+			if (checkPossibleDestinationCell(&check, startZone, center, x, y, layer, dest, startedInObstacle))
+			{
+				if (checkDestination(obj, x, y, layer, iRadius, center))
+					return true;
+			}
+		}
+		for (i = sideLength; i > 0; --i)
+		{
+			y++;
+			maxCells--;
+			if (checkPossibleDestinationCell(&check, startZone, center, x, y, layer, dest, startedInObstacle))
+			{
+				if (checkDestination(obj, x, y, layer, iRadius, center))
+					return true;
+			}
+		}
+		sideLength++;
+		for (i = sideLength; i > 0; --i)
+		{
+			x--;
+			maxCells--;
+			if (checkPossibleDestinationCell(&check, startZone, center, x, y, layer, dest, startedInObstacle))
+			{
+				if (checkDestination(obj, x, y, layer, iRadius, center))
+					return true;
+			}
+		}
+		for (i = sideLength; i > 0; --i)
+		{
+			y--;
+			maxCells--;
+			if (checkPossibleDestinationCell(&check, startZone, center, x, y, layer, dest, startedInObstacle))
+			{
+				if (checkDestination(obj, x, y, layer, iRadius, center))
+					return true;
+			}
+		}
+		sideLength++;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002F2B88 size=1052 name=?SnapClosestGoalPosition@Pathfinder@@QAEXPAVObject@@PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Pathfinder::SnapClosestGoalPosition(Object *obj, Coord3D *pos)
+{
+	Int x, y;
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() called with pos=%g,%g,%g", pos->x, pos->y, pos->z);
+
+	Int iRadius;
+	Bool center;
+	getRadiusAndCenter(obj, &iRadius, &center);
+
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() iRadius=%d, center=%s", iRadius, center ? "TRUE" : "FALSE");
+
+	ICoord2D cell;
+	worldToCell(&cell, center, pos);
+	PathfindLayerEnum layer = TheTerrainLogic->getLayerForDestination(obj, pos);
+	*pos = cellToWorld(center, cell, LAYER_GROUND);
+
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() CheckDestination about to get called with cell=%d,%d, layer=%d, iRadius=%d, center=%s, pos=%g%g%g",
+			cell.x, cell.y, layer, iRadius, center ? "TRUE" : "FALSE", pos->x, pos->y, pos->z);
+
+	if (checkDestination(obj, cell.x, cell.y, layer, iRadius, center))
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() CheckDestination succeeds, returning...");
+		return;
+	}
+
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() CheckDestination fails, continuing...");
+
+	for (x = cell.x - 1; x < cell.x + 2; ++x)
+	{
+		for (y = cell.y - 1; y < cell.y + 2; ++y)
+		{
+			if (checkDestination(obj, x, y, layer, iRadius, center))
+			{
+				*pos = cellToWorld(center, x, y, layer);
+				if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() CheckDestination2 succeeds with cell=%d,%d, layer=%d, iRadius=%d, center=%s, pos=%g%g%g",
+						cell.x, cell.y, layer, iRadius, center ? "TRUE" : "FALSE", pos->x, pos->y, pos->z);
+				return;
+			}
+		}
+	}
+
+	if (iRadius == 0)
+	{
+		for (x = cell.x - 1; x < cell.x + 2; ++x)
+		{
+			for (y = cell.y - 1; y < cell.y + 2; ++y)
+			{
+				PathfindCell *theCell = getCell(layer, x, y);
+				if (theCell && theCell->rva0052DB73(obj->getID()))
+				{
+					*pos = cellToWorld(center, x, y, layer);
+					if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+						theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() CheckDestination3 succeeds with cell=%d,%d, layer=%d, iRadius=%d, center=%s, pos=%g%g%g",
+							cell.x, cell.y, layer, iRadius, center ? "TRUE" : "FALSE", pos->x, pos->y, pos->z);
+					return;
+				}
+			}
+		}
+		for (x = cell.x - 1; x < cell.x + 2; ++x)
+		{
+			for (y = cell.y - 1; y < cell.y + 2; ++y)
+			{
+				PathfindCell *theCell = getCell(layer, x, y);
+				if (theCell && !theCell->rva0052DB11(obj->getID()))
+				{
+					*pos = cellToWorld(center, x, y, layer);
+					if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+						theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() CheckDestination4 succeeds with cell=%d,%d, layer=%d, iRadius=%d, center=%s, pos=%g%g%g",
+							cell.x, cell.y, layer, iRadius, center ? "TRUE" : "FALSE", pos->x, pos->y, pos->z);
+					return;
+				}
+			}
+		}
+	}
+
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("CritterDesync: Pathfinder::SnapClosestGoalPosition() iRadius=%d>0 do nothing case, pos=%g%g%g", iRadius, pos->x, pos->y, pos->z);
+}
 
 // FUNCTION: BFME2 0x002F2FA4 size=123 name=?CheckForTarget@Pathfinder@@QAE_NPAX00PAVRva002CB35CObj@@0000PAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::CheckForTarget(Object *obj, Int cellX, Int cellY, Weapon *weapon, Object *victim, const Coord3D *victimPos, Int iRadius, Bool centerInCell, Coord3D *outPos)
+{
+	if (checkDestination(obj, cellX, cellY, LAYER_GROUND, iRadius, centerInCell))
+	{
+		Coord3D pos;
+		pos = cellToWorldForObject(obj, cellX, cellY, LAYER_GROUND);
+		if (weapon->isWithinAttackRange(obj, &pos, victim, victimPos, 10.0f, 1))
+		{
+			*outPos = pos;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002F30B0 size=63 name=?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F18D4Info@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 template Int Pathfinder::iterateCellsAlongLine<ViewAttackBlockedStruct>(const Coord3D *, const Coord3D *, PathfindLayerEnum, ViewAttackBlockedStruct *);
@@ -1890,6 +2400,10 @@ template Int Pathfinder::iterateCellsAlongLine<segmentIntersectsStruct>(const Co
 // FUNCTION: BFME2 0x002F314A size=544 name=?isAttackViewBlockedByObstacle@Pathfinder@@QAE_NPBVObject@@ABVCoord3D@@01@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002F336A size=40 name=?rva002F336A@Rva002F336AOwner@@QAE_NHH@Z evidence=?:placeholder tier=A
+Bool Pathfinder_IsCheckForTarget::test(Int cellX, Int cellY)
+{
+	return m_pathfinder->CheckForTarget(m_obj, cellX, cellY, m_weapon, m_victim, m_victimPos, m_iRadius, m_centerInCell, m_dest);
+}
 
 // FUNCTION: BFME2 0x002F3392 size=541 name=?rva002F3392@Pathfinder@@QAE_NPAVPathNode@@0IPAVCoord3D@@11@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1902,6 +2416,7 @@ template Int Pathfinder::iterateCellsAlongLine<segmentIntersectsStruct>(const Co
 // FUNCTION: BFME2 0x002F3738 size=33 name=?rva002F3738@Rva002F3738@@QAEXPAPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002F379E size=467 name=?rva002F379E@Pathfinder@@QAE_NPAUICoord2D@@HPAX@Z evidence=?:placeholder tier=A
+template Bool Pathfinder::iterateCircular2<Pathfinder_IsCheckForTarget>(const ICoord2D *, Int, Pathfinder_IsCheckForTarget *);
 
 // FUNCTION: BFME2 0x002F3971 size=506 name=?GetAircraftPath@Pathfinder@@QAEPAVPath@@PBVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1920,6 +2435,14 @@ bool Pathfinder::isAttackViewBlockedByObstacle(const Object *source, const Coord
 }
 
 // FUNCTION: BFME2 0x002F3BB3 size=86 name=?AdjustTargetDestination@Pathfinder@@QAE_NPAVObject@@HHHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::AdjustTargetDestination(Object *obj, Int target, Int targetPos, Int weapon, const Coord3D *dest)
+{
+	ICoord2D destCell = worldToCellInExtentForObject(obj, dest);
+	if (destCell.x < 0)
+		return false;
+	return iterateCircular2(&destCell, TheWritableGlobalData->m_maxCellsAdjustTargetDestination,
+		&Pathfinder_IsCheckForTarget(this, obj, typedPointerArg<Object>(target), positionArg(targetPos), typedPointerArg<Weapon>(weapon), const_cast<Coord3D *>(dest)));
+}
 
 // FUNCTION: BFME2 0x002F3C09 size=884 name=?MoveAllies@Pathfinder@@QAE_NPAVObject@@PAVPath@@_N@Z evidence=N:ledger tier=A
 
@@ -1940,8 +2463,70 @@ bool Pathfinder::isAttackViewBlockedByObstacle(const Object *source, const Coord
 // FUNCTION: BFME2 0x002F477E size=835 name=?QuickDoesPathExist@Pathfinder@@QAE_NPAVObject@@PBVCoord3D@@1H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002F4AC1 size=114 name=?rva002F4AC1@Pathfinder@@QAE_NPBUICoord2D@@HHPAVObject@@W4PathfindLayerEnum@@HPAURva002E7261Info@@PAX4@Z evidence=?:placeholder tier=A
+Bool Pathfinder::checkZoneLine(const ICoord2D *cell, Int dx, Int dy, Object *obj, PathfindLayerEnum layer, Int startZone, ZoneChangeStruct *info, const PathfindMoveCheck *check, LocomotorSet *locoSet)
+{
+	ICoord2D end = *cell;
+	end.x += dx;
+	end.y += dy;
+	iterateCellsAlongLine(cell, &end, layer, info);
+	if (info->m_zone != -1)
+	{
+		Int endZone = m_zoneManager.rva0053241F(check, info->m_zone);
+		if (startZone == endZone || rva002F4115(obj, startZone, endZone, locoSet))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002F4B33 size=600 name=?QuickDoesPathExistToStructure@Pathfinder@@QAE_NPAVObject@@PBVCoord3D@@0H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::QuickDoesPathExistToStructure(Object *obj, const Coord3D *from, Object *structure, Int locomotorSetInt)
+{
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai == NULL && locomotorSetInt == 0)
+		return false;
+	LocomotorSet *locoSet = locomotorSetInt ? locomotorSetArg(locomotorSetInt) : &ai->getLocomotorSet();
+	if ((locoSet->getValidSurfaces() & 0x8F) == 0)
+		return false;
+
+	Coord3D to = *structure->getPosition();
+	PathfindLayerEnum toLayer = TheTerrainLogic->getLayerForDestination(obj, &to);
+	PathfindLayerEnum fromLayer = TheTerrainLogic->getLayerForDestination(obj, from);
+	PathfindCell *fromCell = getClampedCell(fromLayer, from);
+	PathfindCell *toCell = getClampedCell(toLayer, &to);
+	if (toCell->getType() != PathfindCell::CELL_OBSTACLE)
+	{
+		GeometryShape *shape = structure->getGeometryInfo()->getGeometryShape(0);
+		const Real *offset = &shape->m_offsetX;
+		to.x += offset[0];
+		to.y += offset[1];
+		to.z += offset[2];
+		toCell = getClampedCell(toLayer, &to);
+		if (toCell->getType() != PathfindCell::CELL_OBSTACLE)
+			return QuickDoesPathExist(obj, from, &to, locoSet);
+	}
+	ObjectID obstacleID = toCell->getObstacleID();
+	ICoord2D toGrid;
+	worldToCell(&toGrid, true, &to);
+	const ThingTemplate *tt = obj->getTemplate();
+	Int slopeLimit = tt->m_slopeLimitIndex;
+	Bool canPathThroughGates = tt->m_canPathThroughGates;
+	PathfindMoveCheck check(locoSet, !canPathThroughGates, slopeLimit - 1, obj->rva0028AFBB());
+	Int startZone = m_zoneManager.rva0053241F(&check, fromCell->m_unk0x08);
+	ZoneChangeStruct info;
+	info.m_unk0x00 = this;
+	info.m_obstacleID = obstacleID;
+	info.m_zone = -1;
+	info.m_cellX = -1;
+	info.m_cellY = -1;
+	Int delta = 2 - (Int)(structure->getGeometryInfo()->getMajorRadius() * -0.1f);
+	if (checkZoneLine(&toGrid, delta, 0, obj, toLayer, startZone, &info, &check, locoSet))
+		return true;
+	if (checkZoneLine(&toGrid, -delta, 0, obj, toLayer, startZone, &info, &check, locoSet))
+		return true;
+	if (checkZoneLine(&toGrid, 0, delta, obj, toLayer, startZone, &info, &check, locoSet))
+		return true;
+	return checkZoneLine(&toGrid, 0, -delta, obj, toLayer, startZone, &info, &check, locoSet);
+}
 
 // FUNCTION: BFME2 0x002F4D8B size=201 name=?cellCallback@Rva002F4D8BInfo@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
 
@@ -2016,8 +2601,54 @@ template Int Pathfinder::iterateCellsAlongLine<MADStruct>(const Coord3D *, const
 // FUNCTION: BFME2 0x002F6E22 size=366 name=??0Pathfinder@@QAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002F6F90 size=341 name=?rva002F6F90@Rva002F6F90Context@@QAE_NIH@Z evidence=?:placeholder tier=A
+Bool Pathfinder_IsCheckForAdjust::test(Int cellX, Int cellY)
+{
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("\t\t  Pathfinder_IsCheckForAdjust() called with cell=%d,%d", cellX, cellY);
+	Int allyCount;
+	if (!m_pathfinder->CheckForAdjust(m_obj, *m_locoSet, m_isHuman, cellX, cellY, m_layer, m_iRadius, m_centerInCell, &m_dest, m_groupDest, m_originalZ, &allyCount, m_onlyIfLayer))
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("\t\t  Pathfinder_IsCheckForAdjust() checkAdjust failed");
+		return false;
+	}
+	if (allyCount == 0 || m_obj->isKindOf(KINDOF_PATH_THROUGH_INFANTRY))
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("\t\t  Pathfinder_IsCheckForAdjust() allyCount=%s, isInfantry=%s, returning true",
+				allyCount ? "TRUE" : "FALSE",
+				m_obj->isKindOf(KINDOF_PATH_THROUGH_INFANTRY) ? "TRUE" : "FALSE");
+		return true;
+	}
+	if (allyCount < m_foundWithAllies || m_foundWithAllies == 0)
+	{
+		m_foundWithAllies = allyCount;
+		m_foundWithAlliesCell.x = cellX;
+		m_foundWithAlliesCell.y = cellY;
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("\t\t  Pathfinder_IsCheckForAdjust() allyCount=%d, m_foundWithAllies=%d", allyCount, m_foundWithAllies);
+	}
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("\t\t  Pathfinder_IsCheckForAdjust() total failure, return false", allyCount, m_foundWithAllies);
+	return false;
+}
 
 // FUNCTION: BFME2 0x002F70E5 size=102 name=?rva002F70E5@Rva002F70E5Context@@QAE_NIH@Z evidence=?:placeholder tier=A
+Bool Pathfinder_IsCheckForMeleeHordeAdjust::test(Int cellX, Int cellY)
+{
+	Int allyCount;
+	if (!m_pathfinder->rva002F57E6(m_obj, *m_locoSet, m_isHuman, cellX, cellY, m_layer, m_iRadius, m_centerInCell, &m_dest, m_originalZ, &allyCount))
+		return false;
+	if (allyCount == 0)
+		return true;
+	if (allyCount < m_foundWithAllies || m_foundWithAllies == 0)
+	{
+		m_foundWithAllies = allyCount;
+		m_foundWithAlliesCell.x = cellX;
+		m_foundWithAlliesCell.y = cellY;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002F714B size=91 name=?MoveAlliesAwayFromDestination@Pathfinder@@QAEHPAVObject@@PBVCoord3D@@1@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Int Pathfinder::MoveAlliesAwayFromDestination(Object *obj, const Coord3D *from, const Coord3D *to)
@@ -2052,10 +2683,13 @@ Path *Pathfinder::FindClosestHierarchicalPath(Bool a, const LocomotorSet &locomo
 // FUNCTION: BFME2 0x002F8B00 size=813 name=?ExamineNeighboringCellsForSidewaysAttack@Pathfinder@@QAEHPAVPathfindCell@@PBUICoord2D@@HABVLocomotorSet@@_N3HPAU3@PAVObject@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002F8E2D size=700 name=?rva002F8E2D@Pathfinder@@QAE_NPBUICoord2D@@HPAU2@PAX@Z evidence=?:placeholder tier=A
+template Bool Pathfinder::iterateCircular1<Pathfinder_IsCheckForAdjust>(const ICoord2D *, Int, ICoord2D *, Pathfinder_IsCheckForAdjust *);
 
 // FUNCTION: BFME2 0x002F90E9 size=467 name=?rva002F90E9@Pathfinder@@QAE_NPAUICoord2D@@HPAX@Z evidence=?:placeholder tier=A
+template Bool Pathfinder::iterateCircular2<Pathfinder_IsCheckForAdjust>(const ICoord2D *, Int, Pathfinder_IsCheckForAdjust *);
 
 // FUNCTION: BFME2 0x002F92BC size=700 name=?rva002F92BC@Pathfinder@@QAE_NPBUICoord2D@@HPAU2@PAX@Z evidence=?:placeholder tier=A
+template Bool Pathfinder::iterateCircular1<Pathfinder_IsCheckForMeleeHordeAdjust>(const ICoord2D *, Int, ICoord2D *, Pathfinder_IsCheckForMeleeHordeAdjust *);
 
 // FUNCTION: BFME2 0x002F9578 size=63 name=?iterateCellsAlongLine@Pathfinder@@QAEHPBVCoord3D@@0W4PathfindLayerEnum@@PAURva002F4D8BInfo@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 template Int Pathfinder::iterateCellsAlongLine<ApproachToTargetStruct>(const Coord3D *, const Coord3D *, PathfindLayerEnum, ApproachToTargetStruct *);
@@ -2068,6 +2702,32 @@ template Int Pathfinder::iterateCellsAlongLine<TightenPathStruct>(const Coord3D 
 // FUNCTION: BFME2 0x002F9DBA size=1096 name=?GetMoveAwayFromPath@Pathfinder@@QAEPAVPath@@PAVObject@@0PAV2@01@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002FA202 size=218 name=?AdjustHordeMeleeDestination@Pathfinder@@QAE_NPAVObject@@PAXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::AdjustHordeMeleeDestination(Object *obj, const LocomotorSet &locomotorSet, Coord3D *dest)
+{
+	if (obj->isKindOf(KINDOF_PROJECTILE))
+		return true;
+
+	Bool center = isCellDiameterOdd(obj);
+	ICoord2D destCell;
+	worldToCell(&destCell, center, dest);
+	Real originalZ = TheTerrainLogic->getLayerHeight(dest->x, dest->y, TheTerrainLogic->getLayerForDestination(obj, dest), NULL, true);
+
+	Pathfinder_IsCheckForMeleeHordeAdjust test(this, obj, locomotorSet, *dest, originalZ);
+	ICoord2D found;
+	found.x = 0;
+	found.y = 0;
+	if (iterateCircular1(&destCell, TheWritableGlobalData->m_maxCellsAdjustHordeMeleeDestination, &found, &test))
+	{
+		*dest = cellToWorld(center, found, test.m_layer);
+		return true;
+	}
+	if (test.m_foundWithAllies)
+	{
+		*dest = cellToWorld(center, test.m_foundWithAlliesCell, test.m_layer);
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002FA2DC size=277 name=?CanApproachToTarget@Pathfinder@@QAE_NPAVObject@@PBVCoord3D@@PAVRva002C9B80Owner@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -2086,6 +2746,86 @@ template Int Pathfinder::iterateCellsAlongLine<TightenPathStruct>(const Coord3D 
 // FUNCTION: BFME2 0x002FC9B1 size=1566 name=?FindAttackPathSideways@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@02PAVRva002C9B80Owner@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x002FCFCF size=885 name=?AdjustDestination@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@PAVCoord3D@@PBU4@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::AdjustDestination(Object *obj, const LocomotorSet &locomotorSet, Coord3D *dest, const Coord3D *groupDest)
+{
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("  Pathfinder::AdjustDestination() onEnter dest=%g,%g,%g", dest->x, dest->y, dest->z);
+
+	if (obj->isKindOf(KINDOF_PROJECTILE))
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("  projectile return TRUE");
+		return true;
+	}
+
+	Bool center = isCellDiameterOdd(obj);
+	ICoord2D destCell;
+	worldToCell(&destCell, center, dest);
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("  AdjDest obj=%i, dest=%g,%g,%g, center=%i", obj->getID(), dest->x, dest->y, dest->z, center ? 1 : 0);
+
+	PathfindLayerEnum layer = TheTerrainLogic->getLayerForDestination(obj, dest);
+	Real originalZ = 0.0f;
+	if (groupDest)
+	{
+		originalZ = groupDest->z;
+	}
+	else if (!obj->isKindOf(KINDOF_SHIP) || !TheTerrainLogic->isUnderwater(dest->x, dest->y, &originalZ, NULL, NULL))
+	{
+		originalZ = TheTerrainLogic->getLayerHeight(dest->x, dest->y, layer, NULL, true);
+	}
+
+	Pathfinder_IsCheckForAdjust test(this, obj, locomotorSet, *dest, groupDest, originalZ, obj->isKindOf(KINDOF_DOZER) ? layer : LAYER_INVALID);
+	ICoord2D found;
+	found.x = 0;
+	found.y = 0;
+	if (iterateCircular1(&destCell, TheWritableGlobalData->m_maxCellsAdjustDestination, &found, &test))
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("  got %d,%d", found.x, found.y);
+		*dest = cellToWorld(center, found, test.m_layer);
+		Bool badGroup = false;
+		if (groupDest)
+		{
+			if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+				theLogicRandomLogFile->addLine("        groupDest tighten path case...");
+			TightenPath(obj, locomotorSet, dest, groupDest);
+			Int cost = CheckPathCost(obj, locomotorSet, groupDest, dest);
+			double dx = fabs(groupDest->x - dest->x);
+			Int dist = (Int)dx;
+			double dy = fabs(groupDest->y - dest->y);
+			dist += (Int)dy;
+			if (dist * 1.4f < cost)
+			{
+				if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+					theLogicRandomLogFile->addLine("        badGroup = true in tighten case");
+				badGroup = true;
+			}
+		}
+		if (!badGroup)
+			return true;
+	}
+
+	if (test.m_foundWithAllies)
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("  got with allies %d,%d", test.m_foundWithAlliesCell.x, test.m_foundWithAlliesCell.y);
+		*dest = cellToWorld(center, test.m_foundWithAlliesCell, test.m_layer);
+		return true;
+	}
+
+	if (groupDest)
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("  IterateCircular with groupDest");
+		return iterateCircular2(&destCell, TheWritableGlobalData->m_maxCellsAdjustDestination,
+			&Pathfinder_IsCheckForAdjust(this, obj, locomotorSet, *dest, NULL, dest->z, test.m_onlyIfLayer));
+	}
+
+	if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+		theLogicRandomLogFile->addLine("  got NOTHING");
+	return false;
+}
 
 // FUNCTION: BFME2 0x002FD344 size=781 name=?FindPath@Pathfinder@@QAEPAVPath@@PAVObject@@ABVLocomotorSet@@PBVCoord3D@@2PA_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

@@ -1333,6 +1333,15 @@ Bool ScriptConditions::rva003E5CB1(Parameter *pUnitParm, Parameter *pPlayerParm)
 }
 
 // FUNCTION: BFME2 0x003E5D95 size=56 name=?rva003E5D95@ScriptConditions@@IAEEPAVParameter@@PAUCond003E5D95@@@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E5D95(Parameter *p0, Parameter *p1)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(p0);
+	if (obj == NULL)
+		return false;
+
+	Bool wanted = p1->getInt() != 0;
+	return obj->isKindOf(KINDOF_WEBBED) != wanted ? false : true;
+}
 
 // FUNCTION: BFME2 0x003E5DE9 size=70 name=?evaluateIsDestroyed@ScriptConditions@@IAE_NPAVParameter@@@Z evidence=N:ledger
 
@@ -1486,6 +1495,50 @@ Bool ScriptConditions::evaluatePlayerHasUnitTypeInArea(Condition *pCondition, Pa
 }
 
 // FUNCTION: BFME2 0x003E63CD size=217 name=?rva003E63CD@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@11@Z evidence=?:placeholder
+Bool ScriptConditions::rva003E63CD(Condition *pCondition, Parameter *pComparisonParm, Parameter *pCountParm, Parameter *pTriggerParm)
+{
+	PolygonTrigger *trigger = TheScriptEngine->getQualifiedTriggerAreaByName(pTriggerParm->getString());
+	if (!trigger)
+		return false;
+	if ((UnsignedInt)TheTerrainLogic->m_unk0x1910 <= pCondition->getCustomFrame())
+	{
+		if (pCondition->getCustomData() == -1)
+			return false;
+		if (pCondition->getCustomData() == 1)
+			return true;
+	}
+	Int count = TheTerrainLogic->rva0027F171(trigger);
+	Bool comparison = false;
+	switch (pComparisonParm->getInt())
+	{
+	case Parameter::LESS_THAN:
+		comparison = count < pCountParm->getInt();
+		break;
+	case Parameter::LESS_EQUAL:
+		comparison = count <= pCountParm->getInt();
+		break;
+	case Parameter::EQUAL:
+		comparison = count == pCountParm->getInt();
+		break;
+	case Parameter::GREATER_EQUAL:
+		comparison = count >= pCountParm->getInt();
+		break;
+	case Parameter::GREATER:
+		comparison = count > pCountParm->getInt();
+		break;
+	case Parameter::NOT_EQUAL:
+		comparison = count != pCountParm->getInt();
+		break;
+	}
+	pCondition->setCustomFrame(TheScriptEngine->m_frameObjectCountChanged);
+	if (comparison)
+	{
+		pCondition->setCustomData(1);
+		return true;
+	}
+	pCondition->setCustomData(-1);
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E64A6 size=559 name=?evaluatePlayerHasUnitKindInArea@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@1111@Z evidence=N:ledger
 
@@ -2232,6 +2285,31 @@ Bool ScriptConditions::evaluateHasCommandPointsToBuildTeam(Parameter *pPlayerPar
 }
 
 // FUNCTION: BFME2 0x003E81E8 size=250 name=?evaluateHasCommandPointsToBuildUnit@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
+Bool ScriptConditions::evaluateHasCommandPointsToBuildUnit(Parameter *pPlayerParm, Parameter *pTypeParm)
+{
+	ObjectTypesTemp types;
+	Script_objectTypesFromParam(pTypeParm, types.m_types);
+	UnsignedInt count = types.m_types->getListSize();
+	if (!count)
+		return false;
+	Int mask = TheScriptEngine->rva00357B82(pPlayerParm);
+	if (!mask)
+		return false;
+	Player *player = ThePlayerList->getPlayerFromMask(mask);
+	if (!player)
+		return false;
+	Int available = player->m_command.rva002A7548(1);
+	for (UnsignedInt i = 0; i < count; ++i)
+	{
+		const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(types.m_types->getNthInList(i));
+		if (!thingTemplate)
+			continue;
+		Int needed = thingTemplate->m_commandPoints;
+		if (available <= needed)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x003E82E2 size=205 name=?evaluatePlayerHasKilledTypeUnits@ScriptConditions@@IAE_NPAVParameter@@00@Z evidence=N:ledger
 Bool ScriptConditions::evaluatePlayerHasKilledTypeUnits(Parameter *pPlayerParm, Parameter *pCountParm, Parameter *pTypeParm)
