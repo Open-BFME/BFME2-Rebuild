@@ -1881,6 +1881,16 @@ void HordeContain::onDelete()
 }
 
 // FUNCTION: BFME2 0x0046E6EA size=86 name=?rva0046E6EA@Rva0046E6EA@@QAE_NPAURva0046E6EAObject@@PBURva0046E6EACoord@@PAU3@_N@Z evidence=?:placeholder tier=A
+Bool HordeContain::rva0046E6EA(Object *unit, Coord3D *position, Object *horde, Bool flag)
+{
+	// While the horde scales a wall its climbers take their spot along the wall instead of asking the pathfinder.
+	if (rva00468C37() && unit->getTemplate()->isKindOf(KINDOF_CAN_CLIMB_WALLS))
+	{
+		rva0046B05B(unit, position, horde);
+		return true;
+	}
+	return TheAI->pathfinder()->rva002EF3EE(unit, position, horde, flag);
+}
 
 // FUNCTION: BFME2 0x0046E740 size=130 name=?rva0046E740@HordeContain@@QAEXH@Z evidence=?:placeholder tier=A
 
