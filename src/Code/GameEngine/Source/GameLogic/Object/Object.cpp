@@ -693,10 +693,10 @@ void Object::setLayer(PathfindLayerEnum layer)
 }
 
 // FUNCTION: BFME2 0x0028B511 size=20 name=?rva0028B511@Object@@QBEHXZ evidence=?:placeholder tier=A
-int Object::rva0028B511() const
+PathfindLayerEnum Object::rva0028B511() const
 {
 	if (m_forceGroundLayer)
-		return 1;
+		return LAYER_GROUND;
 	return m_layer;
 }
 
