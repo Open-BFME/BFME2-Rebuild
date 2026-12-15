@@ -1,10 +1,11 @@
-// ScoreKeeper.h: a player's score tallies (Player embeds one at +0x3BC). SIZE 0x338.
+// ScoreKeeper.h: a player's score tallies (Player embeds one at +0x3BC). SIZE 0x334.
 // Target facts (code RVAs, tables VAs):
 //  - Snapshot base: table 0x00C1AD98 is the deleting dtor 0x0039C5E1, then
 //    loadPostProcess 0x0039B78D, GetSnapshotName 0x0039C3A6 and xfer 0x0039C7B8
 //    (the map spells them LoadPostProcess and DoXfer). The ctor 0x0039CAE1
 //    stores it at +0 and ends by calling reset(0), which fills the scalars.
-//  - Size 0x338: the span Player gives it (+0x3BC..+0x6F4).
+//  - Size 0x334: Player's next member at +0x6F0 is written by Player::init 0x002AF729,
+//    newMap 0x002B0D00 and xfer 0x002B1522, never by ScoreKeeper's own code.
 //  - +0x04 money earned: addMoneyEarned 0x003B0CA9 adds to it. StatsCollector::
 //    collectScoreKeeperStats 0x00437634 copies +0x08, +0x04, the units total,
 //    +0x70, +0x74, the buildings total, +0xC8 and +0xCC into its money
@@ -205,10 +206,9 @@ public:
 	StringRecord m_unk0x310;		// +0x310 a text and two words (0, 3) built by the ctor; the dtor releases the text (releaseBuffer<G> 0x00036E70)
 	_STL::vector<PerFrameStats> m_frameStats;	// +0x31C the per-frame records (stride 0x14); reset clears it
 	_STL::vector<void *> m_unk0x328;	// +0x328 addObjectBuilt pushes the frame-stats count; clear() is retail vector<void*>::erase 0x0031BD55 (the pointer-specialised vector, not vector<int>)
-	unsigned char m_unk0x334[0x4];		// +0x334 padding to SIZE
 };
-// SIZE 0x338
-typedef char ScoreKeeperSize[(sizeof(ScoreKeeper) == 0x338) ? 1 : -1];
+// SIZE 0x334
+typedef char ScoreKeeperSize[(sizeof(ScoreKeeper) == 0x334) ? 1 : -1];
 typedef char ScoreKeeperUnitsOffset[(offsetof(ScoreKeeper, m_totalUnitsDestroyed) == 0x20) ? 1 : -1];
 typedef char ScoreKeeperBuildingsOffset[(offsetof(ScoreKeeper, m_totalBuildingsDestroyed) == 0x78) ? 1 : -1];
 
