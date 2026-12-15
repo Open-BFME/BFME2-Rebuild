@@ -506,4 +506,12 @@ public:
   void doNamedUseCommandButtonAbility(Parameter *unit, const AsciiString &ability);
   void doNamedUseCommandButtonAbilityOnNamed(Parameter *unit, const AsciiString &ability, const AsciiString &target);
   void doNamedUseCommandButtonAbilityAtWaypoint(Parameter *unit, const AsciiString &ability, const AsciiString &waypoint);
+  void doNamedSetFlameStatus(Parameter *unit, Bool ignite);
+  void doPlayerSetUnitSpawningEnabled(const AsciiString &playerName, Bool enable);
+  void doTeamSetFlameStatus(const AsciiString &teamName, Bool ignite);
+  void updateBaseConstructionSpeed(const AsciiString &playerName, Int delayInSeconds);
+  void doPlayerClearLightPoints(const AsciiString &playerName);
+  void doAffectPlayerSkillset(const AsciiString &playerName, Int skillset);
+  void doNamedGrantExperienceLevel(Parameter *unit, const AsciiString &levelName);
+  void doTeamGiveUpgradeToTeam(Parameter *sourceTeamParm, Parameter *targetTeamParm);
 };

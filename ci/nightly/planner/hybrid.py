@@ -1,6 +1,6 @@
 
 """Vendored link planner module; see ci/nightly/PROVENANCE.md."""
-import argparse, collections, csv, hashlib, json, os, pickle, re, shutil, subprocess, sys, time
+import argparse, collections, csv, hashlib, json, os, re, shutil, subprocess, sys, time
 import concurrent.futures
 from pathlib import Path
 
@@ -12,7 +12,7 @@ BASE = L / "base/a4df5d39b2"
 RETAIL = Path(os.environ["NIGHTLY_BASELINE"])
 VC = Path(os.environ["NIGHTLY_VC_ROOT"])
 sys.path.insert(0, str(L))
-import coffsym, resolve
+import abi, coffsym, refindex, resolve
 
 LINKER_KNOWN = {"___ImageBase"}
 IMPORT_ROOTS = ["__imp__GetVersion@0", "__imp__GetVersionExA@4", "__imp__SHGetSpecialFolderPathW@16"]
@@ -71,7 +71,7 @@ class Main:
                 self.obj_data[obj_path_main(r["source"])].append((a, r["name"], r["section"]))
                 self.name_rva[r["name"]].add(a)
                 self.rva_names[a].add(r["name"])
-        idx = pickle.loads((base / "index.pkl").read_bytes())
+        idx = refindex.load(base, log)
         idx["objects"].pop("build/exit_link/retail.def", None)
         self.order = [p for p in idx["order"] if p != "build/exit_link/retail.def"]
         self.objects = idx["objects"]
@@ -312,6 +312,7 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
     localized = collections.defaultdict(set)
     externed = collections.defaultdict(set)
     qbridges, qn_defs = {}, None
+    abi_refused = {}
     alt_of = None
     r = None
 
@@ -381,11 +382,20 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
     rebinds_used, rebinds_skipped = {}, {}
 
     rbf_ = os.environ.get("NIGHTLY_REBINDS_FILE", str(L / "inputs/rebinds.json"))
+    rebinds_unres = set()
     if rbf_ and Path(rbf_).exists():
         for n_, sp_ in json.loads(Path(rbf_).read_text()).items():
             tgt = sp_["to"]
             defs_ = [o_ for o_ in in_rsp if (main.objects.get(o_, {}).get("defs", {}).get(n_) or [0, ""])[1] == "code"]
             has_t = [o_ for o_ in in_rsp if tgt in main.objects.get(o_, {}).get("defs", {})]
+            if not abi.compatible(n_, tgt, "rebind"):
+                rebinds_skipped[n_] = f"calling convention differs: {abi.describe(n_)} against {abi.describe(tgt)}"
+                continue
+            if not defs_ and has_t:
+                bridges[n_] = tgt
+                rebinds_used[n_] = {"to": tgt, "localized_in": []}
+                rebinds_unres.add(n_)
+                continue
             if not defs_ or not has_t:
                 rebinds_skipped[n_] = f"base definers {len(defs_)}, target definers {len(has_t)}"
                 continue
@@ -458,6 +468,9 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             for a in sorted(name_rvas(main, rb, n)):
                 alts = [m for m in (main.rva_names.get(a, set()) | {x["name"] for x in rb.rva_rows.get(a, [])})
                         if m != n and m in defined]
+                for m in [m for m in alts if not abi.compatible(n, m, "rva")]:
+                    abi_refused.setdefault(n, {})[m] = "rva"
+                    alts.remove(m)
                 if alts:
                     bridges[n] = sorted(alts)[0]
                     changed = True
@@ -478,7 +491,9 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             if name_rvas(main, rb, n):
                 continue
             c_ = [m for m in qn_defs.get(n.split("@@")[0], ()) if m != n and m in defined]
-            if len(c_) == 1 and len(qn_defs[n.split("@@")[0]]) == 1:
+            if len(c_) == 1 and len(qn_defs[n.split("@@")[0]]) == 1 and not abi.compatible(n, c_[0], "name"):
+                abi_refused.setdefault(n, {})[c_[0]] = "name"
+            elif len(c_) == 1 and len(qn_defs[n.split("@@")[0]]) == 1:
                 bridges[n] = c_[0]
                 qbridges[n] = c_[0]
                 changed = True
@@ -528,11 +543,39 @@ def plan(main, rb, tus, objs, base_unres, base_dups, rounds=14):
             if d[0] and n in own and r["winner"].get(n) not in (rel, None):
                 shadow.append((tu, n, r["winner"].get(n)))
     idx.pop("<bridges>", None)
+    final_refs = set(main.needed)
+    for o_ in order:
+        if o_ != "<bridges>" and o_ in idx:
+            s_ = idx[o_]
+            final_refs.update(s_.get("undefs", ()))
+            final_refs.update(s_.get("include", ()))
+            for w_, a_ in s_.get("weak", {}).items():
+                final_refs.add(w_)
+                if a_:
+                    final_refs.add(a_)
+            for _a, b_ in s_.get("alt", ()):
+                final_refs.add(b_)
+    for k_, v_ in bridges.items():
+        if k_ not in rebinds_unres:
+            final_refs.add(v_)
+    queue = list(final_refs)
+    while queue:
+        cur = queue.pop()
+        tgt = bridges.get(cur)
+        if tgt and tgt not in final_refs:
+            final_refs.add(tgt)
+            queue.append(tgt)
+    for n_ in sorted(rebinds_unres):
+        if n_ not in final_refs:
+            bridges.pop(n_, None)
+            rebinds_used.pop(n_, None)
+            rebinds_skipped[n_] = "not referenced in final object order"
     return {"order": order, "index": idx, "sub_objs": sub_objs, "drops": cands, "straddle": straddle,
             "unresolved": unres, "duplicates": dups, "shadow": shadow, "rebuilt": set(sub_objs.values()),
             "resolved": r, "dropped": dropped, "kept_back": kept_back, "bridges": bridges,
             "localized": {o_: sorted(ns_) for o_, ns_ in localized.items() if ns_},
             "externed": {o_: sorted(ns_) for o_, ns_ in externed.items() if ns_}, "qbridges": qbridges,
+            "abi_refused": abi_refused,
             "twins": twins_used, "pads": {po: sp for po, sp in pads_used.items() if po in order},
             "pads_skipped": dict(pads_skipped, **{po: "dropped from the order" for po in pads_used if po not in order}),
             "rb_extern": {rel: sorted(ns) for rel, ns in rb_extern.items()}, "rb_pads": rb_pads, "rebinds": rebinds_used,
@@ -687,7 +730,16 @@ def real_link(main, p, outdir):
         stub = "build/exit_link/diagnostic_stubs_main.obj"
         if not (BASE / stub).exists():
             stub = "build/exit_link/diagnostic_stubs.obj"
-        lines.append(f'"{stub}"')
+        rbu_ = sorted(n_ for n_, v_ in (p.get("rebinds") or {}).items() if not v_["localized_in"])
+        if rbu_:
+            sys.path.insert(0, str(L / "planner"))
+            import localize2
+            dst = outdir / "localized" / Path(stub).name
+            gc, _gd = localize2.localize(BASE / stub, dst, rbu_)
+            p["stub_rebound"] = gc
+            lines.append(f'"{wpath(dst)}"')
+        else:
+            lines.append(f'"{stub}"')
     lines.append('/DEF:"build/exit_link/retail.def"')
     lines.append('"build/exit_link/retail_resources.obj"')
     lines += [f"/INCLUDE:{n}" for n in IMPORT_ROOTS]
@@ -728,7 +780,7 @@ def real_link(main, p, outdir):
         r'error LNK20(?:01|19): unresolved external symbol (?:"[^"]*" \(([^)\s]+)\)|(\S+))', r.stdout)})
     dups = sorted({m.group(1) or m.group(2) for m in re.finditer(r"LNK2005: (?:\"[^\"]*\" \(([^)]+)\)|(\S+)) already defined", r.stdout)})
     return {"rc": r.returncode, "seconds": round(time.time() - t0), "image": image.exists() and r.returncode == 0,
-            "unresolved": unres, "duplicates": dups,
+            "unresolved": unres, "duplicates": dups, "stub_rebound": p.get("stub_rebound") or [],
             "errors": [l for l in r.stdout.splitlines() if " error LNK" in l or "fatal error" in l][:200]}
 
 
@@ -766,6 +818,9 @@ def run(sha, tier_names, do_link, outroot, stubs=False, base=None):
                             "kept_back": len(p["kept_back"]), "bridges": len(p["bridges"]), "shadowed": len(p["shadow"]),
                             "localized_objects": len(p["localized"]), "localized_names": sum(map(len, p["localized"].values())),
                             "externed_names": sum(map(len, p["externed"].values())), "qname_bridges": len(p["qbridges"]),
+                            "bridges_refused_abi": {n_: {m_: f"{ev_}: {abi.describe(n_)} against {abi.describe(m_)}"
+                                                         for m_, ev_ in ms_.items()}
+                                                    for n_, ms_ in sorted((p.get("abi_refused") or {}).items())},
                             "data_twins": len(p.get("twins") or {}),
                             "pads": sorted(p.get("pads") or {}), "pads_skipped": p.get("pads_skipped") or {},
                             "pad_rebuilt_externs": p.get("rb_extern") or {},

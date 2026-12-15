@@ -25,7 +25,7 @@ void *Rva006CB9D0(const char *szValue)
 AptValue *createArray(int count, AptValue **pAptValue)
 {
     if (!(pAptValue != 0)) {
-        g_bfmeAptAssertAtE17734("pAptValue != NULL", "C:\projects\bfme2patch103\bfme2\Code\Libraries\Source\Apt\AptValueFactory.cpp", 0xac);
+        g_bfmeAptAssertAtE17734("pAptValue != NULL", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\AptValueFactory.cpp", 0xac);
         if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
     }
     return new AptArray(count, pAptValue);

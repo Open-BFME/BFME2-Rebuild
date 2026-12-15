@@ -9,7 +9,8 @@ import zlib
 from pathlib import Path, PurePosixPath
 import sys
 
-sys.path.append(str(Path(__file__).resolve().parent / "engine/gen"))
+sys.path.append(str(Path(__file__).resolve().parents[2] / "tools" / "gates"))
+sys.path.append(str(Path(__file__).resolve().parents[2] / "tools" / "judge"))
 from cpp import Source
 
 MAX_OBJECT = 16 * 1024**2

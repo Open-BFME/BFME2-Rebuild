@@ -7,7 +7,11 @@
 class PillageModule : public DamagerModule
 {
 public:
+	PillageModule(Thing *thing, const ModuleData *moduleData);
+	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+
 	virtual NameKeyType getModuleNameKey() const;
+	virtual void onDamageDealt(Int amount, Object *victim);
 
 protected:
 	virtual const char *GetSnapshotName() const;

@@ -27,9 +27,9 @@ void SpecialPowerUpdateModule::slot43(float readyFraction)
 
 
 // FUNCTION: BFME2 0x00494AD9 size=6 name=?Rva00494AD9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
-int Rva00494AD9Get(void)
+const char *WeaponModeSpecialPowerUpdate::GetSnapshotName() const
 {
-	return (int)"WeaponModeSpecialPowerUpdate";
+	return "WeaponModeSpecialPowerUpdate";
 }
 
 // FUNCTION: BFME2 0x00494ADF size=20 name=?eq@Rva0025A3F0@@QBE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion

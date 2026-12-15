@@ -135,6 +135,12 @@ DynamicPortalBehaviour::~DynamicPortalBehaviour()
 }
 
 // FUNCTION: BFME2 0x00460C73 size=10 name=?get@Rva00460C73FloatChase32Field@@QBEMXZ evidence=?:placeholder tier=A
+Real DynamicPortalBehaviour::get() const
+{
+	const ModuleData *moduleData = getModuleData();
+	const DynamicPortalBehaviourModuleData *data = static_cast<const DynamicPortalBehaviourModuleData *>(moduleData);
+	return data->m_topAttackRadius;
+}
 
 // FUNCTION: BFME2 0x00460C7D size=61 name=?upgradeRemovalImplementation@DynamicPortalBehaviour@@MAEXXZ evidence=N:ledger tier=A
 void DynamicPortalBehaviour::upgradeRemovalImplementation()

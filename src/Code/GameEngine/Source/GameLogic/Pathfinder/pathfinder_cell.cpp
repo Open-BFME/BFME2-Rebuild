@@ -116,10 +116,52 @@ void PathfindCell::RemoveFromClosedList()
 }
 
 // FUNCTION: BFME2 0x0052DB11 size=60 name=?rva0052DB11@Rva0052DB11@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool PathfindCell::rva0052DB11(Int objID)
+{
+	if (!m_info)
+		return false;
+
+	for (PathfindCellObjectLink *link = m_info->m_objectLists[3]; link; link = link->m_next)
+	{
+		Object *object = link->m_object;
+		if (object->getID() == objID)
+			continue;
+		for (PathfindCellObjectLink *other = m_info->m_objectLists[0]; other; other = other->m_next)
+		{
+			if (other->m_object == object)
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0052DB4D size=38 name=?rva0052DB4D@Rva0052DB4D@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool PathfindCell::rva0052DB4D(Int value)
+{
+	if (!m_info)
+		return false;
+
+	for (PathfindCellObjectLink *link = m_info->m_objectLists[2]; link; link = link->m_next)
+	{
+		if (link->m_object->getID() != value)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0052DB73 size=38 name=?rva0052DB73@Rva0052DB73@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool PathfindCell::rva0052DB73(Int objID)
+{
+	if (!m_info)
+		return true;
+
+	for (PathfindCellObjectLink *link = m_info->m_objectLists[0]; link; link = link->m_next)
+	{
+		if (link->m_object->getID() != objID)
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0052DB99 size=11 name=??0MixFileInfoBuffer@@QAE@XZ evidence=N:ledger tier=A
 PathfindCellInfo::PathfindCellInfo()

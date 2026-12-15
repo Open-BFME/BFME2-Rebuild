@@ -16,6 +16,51 @@ snapshot was exported from that revision or a later one. Treat
 checkout before you start (search `src/` and `include/` for the RVA and the
 function name).
 
+## Which list to use
+
+Pick the view that matches your goal:
+
+| Worklist | Best for | Ranking |
+| --- | --- | --- |
+| [Top 250 high-byte TUs](top250_high_bytes.tsv) | **Swarm / high-throughput matching** — the top 250 unfinished TUs hold ~71.5% of all remaining unmatched bytes | Unmatched bytes descending (tie-breakers: proven gap, `named` before `unk`, path) |
+| [Top 250 BFME2-only `src/unk/` TUs](bfme2_unk_top.tsv) | **BFME2-only subsystems** — attack the largest address-named `src/unk/` TUs, annotated with inferred primary class/prefix from `config/map.json` | Unmatched bytes descending within `src/unk/` (tie-breakers: proven gap, path) |
+| [Functions missing from the standalone link](link_ranked.tsv) | **Closing standalone link gaps** — target the highest-fanout missing symbols blocking standalone link convergence | Link referrer count descending (tie-breakers: RVA, symbol) |
+| [Files to finish](files.tsv) | **Beginner / small cleanups** — close out nearly finished files with only a few remaining functions | Fewest unmatched functions first, `named` before `address-named` |
+| [Unwritten functions with a Zero Hour counterpart](unwritten_with_zero_hour_counterpart.tsv) | **Zero Hour reference leads** — individual unwritten functions with a direct donor body/declaration | Snapshot priority with link referrer count |
+| [Drafts in use](draft_headers_in_use.tsv) | **Header promotion** — retire provisional `include/Draft/` headers included by source files | Direct includer count descending |
+| [Stand-in types](stand_in_types.tsv) | **Type cleanup** — replace `void *` stand-ins in real headers | Header path and line |
+
+## High-impact TU views
+
+### Top 250 high-byte TUs (`top250_high_bytes.tsv`)
+
+Lists the top 250 unfinished translation units ranked strictly by `unmatched_bytes`
+descending (tie-breakers: larger proven byte gap, `named` before `unk`, path
+ascending). Because `files.tsv` places nearly finished files first, its top rows
+cover small byte totals; `top250_high_bytes.tsv` focuses multi-function and swarm
+sessions on the largest remaining byte pools first.
+
+Columns: `rank`, `tu`, `unmatched_bytes`, `total_bytes`, `matched_pct`,
+`unwritten_funcs` (`MISSING` verdict count, excluding already-tried `PARTIAL`
+bodies), `largest_func_bytes` (largest unmatched owned function in the TU),
+`has_zh_counterpart` (`yes` if the TU has a remaining row in
+`unwritten_with_zero_hour_counterpart.tsv` or a matching path under the Zero Hour
+reference tree, else `no`), and `category` (`named` vs `unk`).
+
+### Top 250 BFME2-only `src/unk/` TUs (`bfme2_unk_top.tsv`)
+
+Lists the top 250 unfinished `src/unk/` translation units ranked strictly by
+`unmatched_bytes` descending (tie-breakers: larger proven byte gap, path
+ascending). Most BFME2-only code lives in address-named TUs with no Zero Hour
+counterpart; `inferred_class` extracts the dominant non-placeholder class,
+namespace, or C symbol prefix from `config/map.json` (weighted by owned bytes,
+or `unidentified` when only placeholder names exist), and
+`link_referrers_waiting` cross-references demand from [link_ranked.tsv](link_ranked.tsv).
+
+Columns: `rank`, `tu`, `inferred_class`, `unmatched_bytes`, `total_bytes`,
+`matched_pct`, `unwritten_funcs`, `largest_func_bytes`, `link_referrers_waiting`,
+`has_zh_counterpart`.
+
 ## Choose a file to finish
 
 The unit of work is a file: finish one source file, or replace one Draft
@@ -194,11 +239,12 @@ This rebuilds `draft_headers_in_use.tsv`, `draft_headers_unused.tsv` and
 `stand_in_types.tsv` from the checked-out source, and leaves existing function
 tables untouched.
 
-To refresh `unwritten_with_zero_hour_counterpart.tsv`, `link_ranked.tsv` or
-`files.tsv` locally, pass the published inputs from `worklist/inputs/` on the
-`progress` branch (`--unwritten`, `--ranked` and `--verdicts`), ideally into a
-temporary directory with `--output`. For example, to check that a committed
-function drops out of `unwritten_with_zero_hour_counterpart.tsv`:
+To refresh `unwritten_with_zero_hour_counterpart.tsv`, `link_ranked.tsv`,
+`files.tsv`, `top250_high_bytes.tsv` or `bfme2_unk_top.tsv` locally, pass the
+published inputs from `worklist/inputs/` on the `progress` branch (`--unwritten`,
+`--ranked` and `--verdicts`), ideally into a temporary directory with `--output`.
+For example, to check that a committed function drops out of
+`unwritten_with_zero_hour_counterpart.tsv`:
 
 ```sh
 out=$(mktemp -d)
@@ -206,7 +252,7 @@ python3 worklist/generate.py --unwritten /path/to/unwritten.tsv --output "$out"
 ```
 
 See [Progress card and worklists](../ci/progress/README.md#worklists) for the
-full recipe to regenerate all six tables from the published `worklist/inputs/`
+full recipe to regenerate all eight tables from the published `worklist/inputs/`
 files on `progress`.
 
 The function lists depend on reference correspondence, current checker

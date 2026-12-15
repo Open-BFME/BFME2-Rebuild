@@ -226,20 +226,45 @@ class QueueHandoff(unittest.TestCase):
                         BFME_STATE_INCREMENTAL_ONLY="true", **human)
         self.api.api.open.assert_not_called()
 
-    def test_workflow_guards_for_recovery_and_seed(self):
+    def test_workflow_guards_for_seed(self):
         workflow = (ROOT / WORKFLOW).read_text()
         self.assertIn("BFME_STATE_QUEUE_RUN: '${{ inputs.queue_run }}'", workflow)
         guard = workflow.split("Start one seed run", 1)[1].split("env:", 1)[0]
         self.assertIn("env.BFME_STATE_INCREMENTAL_ONLY != 'true' && env.BFME_STATE_QUEUE_RUN == ''", guard)
-        recover = workflow.split("\n  recover:\n", 1)[1].split("runs-on:", 1)[0]
-        self.assertIn("inputs.queue_run == ''", recover)
-        self.assertIn("inputs.incremental_only != true", recover)
 
     def test_no_recursive_queue_request(self):
         self.receive()
         with self.assertRaises(origin.Held):
             self.invoke("after-seed")
         self.api.api.open.assert_not_called()
+
+    def test_queue_push_sparse_checkout_can_import_state_origin(self):
+        import shutil
+        import subprocess
+
+        workflow = (ROOT / WORKFLOW).read_text(encoding="utf-8")
+        marker = "Check out state tools for merge queue push handoff"
+        section = workflow.split(marker, 1)[1].split("sparse-checkout: |", 1)[1]
+        paths = []
+        for line in section.splitlines():
+            if not line.strip():
+                continue
+            if not line.startswith("            "):
+                break
+            paths.append(line.strip())
+        self.assertIn("tools/gates", paths)
+        self.assertIn("tools/judge", paths)
+        with tempfile.TemporaryDirectory() as tmp:
+            sparse_root = Path(tmp)
+            for rel in paths:
+                shutil.copytree(ROOT / rel, sparse_root / rel,
+                                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            probe = subprocess.run(
+                [sys.executable, "-B", "-c",
+                 "import sys; sys.path.insert(0, 'ci/managed-state'); import state_origin"],
+                cwd=sparse_root, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(probe.returncode, 0, probe.stderr)
 
 
 if __name__ == "__main__":

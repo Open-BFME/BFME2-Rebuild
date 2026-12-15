@@ -62,6 +62,7 @@ public:
 	char rva004079D5(Int key, CreateAHeroBlingTreeNode **out);											// 0x004079D5: finds a bling group; stores its node
 	Int GetBlingCount(Int blingKey) const;											// 0x004079F4: ids in the bling group
 	Int GetBlingId(Int blingKey, UnsignedInt index) const;							// 0x00407A29: one id of the bling group
+	Bool UpdateCommandSet(UnsignedInt rank);										// gives the hero's object its command set for a rank
 	void Reset();																	// 0x004091F9: back to a blank hero
 	void InitButtonList();															// 0x00409457: fills the command button names once
 	Int rva00409EA0();																// 0x00409EA0: the number of command button names

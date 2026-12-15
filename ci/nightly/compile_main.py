@@ -10,12 +10,15 @@ gets. This shard takes the files whose position in the size-balanced assignment 
 The source projection (every file under src/ and include/, packed for the compiler) is the same for every batch of a
 run, so it is built once per runner and reused, not rebuilt for each batch of 8 files. Each batch logs its compiler
 and comparison seconds separately. The sealed compiler takes one request at a time on this image.
-Each shard also reuses up to 160 MiB of configuration data read from its pinned commit.
+Each shard also reuses up to 160 MiB of configuration data read from its pinned commit: the three ledger files
+under config/ are written once per shard process into a read-only folder and hard-linked into every batch, and the
+judge parses and verifies them once per process, not once per batch (share_config below).
 
 Writes OUT_DIR/judge.jsonl (one judge result per file: functions, matches, rows, errors), OUT_DIR/obj/ (the
 compiled objects with their compile receipts) and OUT_DIR/shard.json. All come from public source only.
+Each judge.jsonl row keeps the address and verdict of a function and, where the judge gave them, its percent and
+proof fields; shard.json names the checker. The state parity check (ci/state/parity.py) reads both.
 """
-from copy import copy
 import json
 import os
 from pathlib import Path
@@ -31,6 +34,7 @@ ENGINE = ROOT.parent / "managed-nt2"
 sys.path.insert(0, str(CHECK))
 sys.path.insert(1, str(ENGINE))
 
+from common import shard_repository  # noqa: E402
 from plan_shards import assign, source_files  # noqa: E402
 
 BATCH = 8
@@ -68,32 +72,6 @@ def fail(expected, found):
     raise SystemExit(1)
 
 
-def shard_repository(Git, path, sha, config):
-    """Keep immutable Git output for only the fixed configuration of this private shard."""
-    wanted = {f"{sha}:config/{name}" for name in config}
-
-    class ShardGit(Git):
-        def __init__(self):
-            self.blobs = {}
-            self.remaining = 160 * 1024**2
-            super().__init__(path, initialize=True)
-
-        def run(self, *args, **options):
-            # data_entry still checks the size and writes a private file for every request.
-            if options or len(args) != 3 or args[:2] != ("cat-file", "blob") or args[2] not in wanted:
-                return super().run(*args, **options)
-            key = args[2]
-            if key in self.blobs:
-                return copy(self.blobs[key])
-            result = super().run(*args)
-            if result.returncode == 0 and len(result.stdout) <= self.remaining:
-                self.blobs[key] = copy(result)
-                self.remaining -= len(result.stdout)
-            return result
-
-    return ShardGit()
-
-
 def memoize_projection(measure_mod, compare_mod):
     """Build the source projection and its packed form once per process (same commit for every batch)."""
     built, packed = {}, {}
@@ -111,9 +89,104 @@ def memoize_projection(measure_mod, compare_mod):
             packed[key] = (files, original_pack(files))
         return packed[key][1]
 
-    measure_mod.projection = compare_mod.projection = projection
+    measure_mod.projection = projection
     measure_mod.pack_sources = pack_sources
     return built
+
+
+def share_config(measure_mod, judge, store, names):
+    """Write each ledger file under config/ once per process and hard-link it into every batch.
+
+    Every batch of a shard judges against the same commit, so its config/<name> blobs are the same bytes. The check
+    engine writes them into each batch folder (measure.data_entry), then reads and hashes them again to find its
+    cached ledger and parsed documents. Here the first request writes the blob once, through the engine's own
+    data_entry, into `store` (read-only); every batch gets a hard link to that one file. A batch file is trusted
+    without re-reading only while it is that same file (device and inode) with the size and modification time
+    recorded when it was written; any other file takes the engine's unchanged path. The first batch still goes
+    through the engine's full check of the three files against the pinned commit (judge.ledger), and the ledger
+    and documents it returns are the ones later batches receive, as the engine's own caches already did after
+    hashing. Returns the counters the shard summary reports."""
+    for name in ("_config_read", "ledger"):
+        if not callable(getattr(judge, name, None)):
+            fail(f"the judge's {name} to exist for the shared configuration", "none")
+    wanted = {"config/" + name for name in names}
+    shared, files, ledgers = {}, {}, {}
+    stats = {"written": 0, "linked": 0, "copied": 0, "ledger_loads": 0, "ledger_reused": 0,
+             "documents_read": 0, "documents_reused": 0}
+    original_entry, original_read, original_ledger = measure_mod.data_entry, judge._config_read, judge.ledger
+
+    def known(path):
+        """The record of the shared file `path` is a hard link to, or None for any other file."""
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        entry = files.get((st.st_dev, st.st_ino))
+        if entry is None or entry["size"] != st.st_size or entry["mtime_ns"] != st.st_mtime_ns:
+            return None
+        return entry
+
+    def data_entry(git, rev, name, root, **options):
+        if name not in wanted or options:
+            return original_entry(git, rev, name, root, **options)
+        key = (rev, name)
+        if key not in shared:
+            home = store / str(len(shared))
+            original_entry(git, rev, name, home)
+            source = home / name
+            os.chmod(source, 0o444)
+            st = os.stat(source)
+            files[(st.st_dev, st.st_ino)] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "document": None}
+            shared[key] = source
+            stats["written"] += 1
+        target = Path(root) / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if os.path.lexists(target):
+                target.unlink()
+            os.link(shared[key], target)
+            stats["linked"] += 1
+        except OSError:
+            original_entry(git, rev, name, root)
+            stats["copied"] += 1
+
+    def config_read(path, payload=None):
+        entry = known(path)
+        if entry is None:
+            return original_read(path, payload=payload)
+        if entry["document"] is None:
+            entry["document"] = original_read(path, payload=payload)
+            stats["documents_read"] += 1
+        else:
+            stats["documents_reused"] += 1
+        return entry["document"]
+
+    def ledger(job, verified_blobs=None):
+        entries = [known(Path(job) / "config" / name) for name in names]
+        key = tuple(id(entry) for entry in entries) if verified_blobs is None and all(entries) else None
+        if key is not None and key in ledgers:
+            stats["ledger_reused"] += 1
+            return ledgers[key]
+        loaded = original_ledger(job, verified_blobs=verified_blobs)
+        stats["ledger_loads"] += 1
+        if key is not None:
+            ledgers[key] = loaded
+        return loaded
+
+    measure_mod.data_entry = data_entry
+    judge._config_read = config_read
+    judge.ledger = ledger
+    return stats
+
+
+def judge_row(row):
+    """What judge.jsonl keeps of one function row: address, verdict and, when the judge gave them, the percent and
+    the proof fields the state branch records (ci/managed-state/state_snapshot.compact reads the same four)."""
+    keep = {"rva": row.get("rva"), "status": row.get("status")}
+    for field in ("pct", "credited", "proof"):
+        if field in row:
+            keep[field] = row[field]
+    return keep
 
 
 def prepare():
@@ -130,7 +203,7 @@ def prepare():
         from wide import measure_batch
     except ImportError as e:
         fail("the managed check modules importable from ci/managed-check and ci/managed-nt2", repr(e))
-    for name in ("projection", "pack_sources"):
+    for name in ("projection", "pack_sources", "data_entry"):
         if not callable(getattr(measure_mod, name, None)):
             fail(f"measure.{name} to exist for the projection hook", "none")
     built = memoize_projection(measure_mod, compare_mod)
@@ -145,6 +218,7 @@ def prepare():
         fail(f"baseline/game.dat with SHA-256 {PIN['baseline_sha256']}", "a different file")
     return dict(sha=sha, PIN=PIN, native_commands=native_commands, protected_judge=protected_judge, Git=Git,
                 audit=audit, measure_batch=measure_batch, config=measure_mod.CONFIG, built=built,
+                measure=measure_mod,
                 checkout=checkout, baseline=baseline)
 
 
@@ -177,6 +251,7 @@ def compile_files(files, out, label):
         git.run("update-ref", "refs/heads/main", sha)
         judge = protected_judge(work / "home", tools, baseline)
         judge.BARE = git.path
+        shared = share_config(p["measure"], judge, work / "config-once", p["config"])
         commands = native_commands(git, judge, sha, files, tools)
         for begin in range(0, len(commands), BATCH):
             batch = commands[begin:begin + BATCH]
@@ -201,7 +276,7 @@ def compile_files(files, out, label):
                 if res.get("functions") and res.get("function_match") == res.get("functions"):
                     counts["fully_matching"] += 1
                 keep = {k: res.get(k) for k in ("tu", "functions", "function_match", "object_verified", "gates", "error")}
-                keep["rows"] = [{"rva": r.get("rva"), "status": r.get("status")} for r in res.get("rows", [])]
+                keep["rows"] = [judge_row(r) for r in res.get("rows", [])]
                 log.write(json.dumps(keep, sort_keys=True) + "\n")
             shutil.rmtree(job, ignore_errors=True)
             batch_seconds.append(round(monotonic() - t0, 1))
@@ -210,6 +285,9 @@ def compile_files(files, out, label):
             print(f"Nightly {label}: batch {begin // BATCH + 1}, {len(names)} files, {batch_seconds[-1]:.1f} s "
                   f"(compiler {spans.get('compile', 0.0):.1f} s, comparison {spans.get('compare', 0.0):.1f} s).", flush=True)
     counts["projections_built"] = len(built)
+    counts["config"] = shared
+    counts["checker"] = PIN.get("checker")
+    counts["row_detail"] = True
     counts["compiler_s"] = round(split["compile"], 1)
     counts["comparison_s"] = round(split["compare"], 1)
     return counts, batch_seconds

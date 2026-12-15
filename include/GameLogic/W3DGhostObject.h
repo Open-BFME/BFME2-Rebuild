@@ -19,8 +19,8 @@ public:
 	virtual ~W3DGhostObject();
 
 	virtual GhostObject *getNextGhostObject() const;
-	virtual void vslot00();
-	virtual void vslot01();
+	virtual void detach();
+	virtual void reset();
 	virtual void snapShot(Int playerIndex);
 	virtual void freeSnapShot(Int playerIndex);
 

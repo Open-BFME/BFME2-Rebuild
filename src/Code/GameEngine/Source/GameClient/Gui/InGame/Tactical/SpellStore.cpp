@@ -22,6 +22,10 @@ extern AptSpellStore *g_Va00A03314;
 // FUNCTION: BFME2 0x0043C6EA size=27 name=?rva0043C6EA@Rva0043C6EA@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0043C712 size=6 name=?name@Rva0043C712Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
+const char *SpellStore::GetSnapshotName() const
+{
+	return "SpellStore";
+}
 
 // FUNCTION: BFME2 0x0043C718 size=60 name=?xfer@SpellStore@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:K
 void SpellStore::xfer(Xfer *xfer)

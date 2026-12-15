@@ -31,7 +31,7 @@ LivingWorldScoreKeeper::PerTurnStats::PerTurnStats()
 // FUNCTION: BFME2 0x004EE155 size=6 name=?GetSnapshotName@PerTurnStats@LivingWorldScoreKeeper@@UBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *LivingWorldScoreKeeper::PerTurnStats::GetSnapshotName() const
 {
-  return "PerTurnStats";
+  return "LivingWorldScoreKeeper::PerTurnStats";
 }
 
 // FUNCTION: BFME2 0x004EE15B size=78 name=?xfer@PerTurnStats@LivingWorldScoreKeeper@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion

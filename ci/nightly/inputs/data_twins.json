@@ -1,0 +1,204 @@
+{
+ "?TheDrawGroupInfo@@3PAUDrawGroupInfo@@A": {
+  "from": "8a5330e666",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^game^engine^device_^source_^w3^d^device_^game^client_^w3^d^display^string^manager.obj",
+  "rebuilt": "?TheDrawGroupInfo@@3PAVDrawGroupInfo@@A",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_GameEngine_Source_Common_INI_INIDrawGroupInfo.cpp.obj",
+  "retail_va": "0xe01cd8"
+ },
+ "?_DesiredBufferSize@BufferedFileClass@@0HA": {
+  "main_obj": "build/match/^code_^libraries_^source_^w^w^vegas_^w^w^lib_bufffile.obj",
+  "rebuilt": "?_DesiredBufferSize@BufferedFileClass@@2HA",
+  "rebuilt_obj": "src_Code_Libraries_Source_WWVegas_WWLib_bufffile.cpp.obj",
+  "rule": "access-variant"
+ },
+ "?g_008601E0@@3MA": {
+  "from": "8a5330e666",
+  "main_kind": "data",
+  "main_obj": "build/match/^code_^game^engine_^source_^game^network_^transport.obj",
+  "rebuilt": "__real@3d0d3dcb",
+  "rebuilt_kind": "data",
+  "rebuilt_obj": "src_Code_GameEngine_Source_GameNetwork_Transport.cpp.obj",
+  "retail_va": "0xc601e0"
+ },
+ "?g_00BC98B0@@3QBQBXB": {
+  "from": "8a5330e666",
+  "main_kind": "data",
+  "main_obj": "build/match/^code_^game^engine^device_^source_^w3^d^device_^game^client_^drawable_^draw_^w3^d^default^draw.obj",
+  "rebuilt": "??_7W3DDefaultDraw@@6B@",
+  "rebuilt_kind": "data",
+  "rebuilt_obj": "src_Code_GameEngineDevice_Source_W3DDevice_GameClient_Drawable_Draw_W3DDefaultDraw.cpp.obj",
+  "retail_va": "0xbc98b0"
+ },
+ "?g_00BF3AC0@@3QBQBXB": {
+  "from": "8e5aa8d1a5",
+  "main_kind": "data",
+  "main_obj": "build/match/^code_^game^engine_^source_^game^logic_^object_^collide_^crate^collide_^money^crate^collide^module^data^ctor.obj",
+  "off": "vtable vs address-named table: uncertain, not applied",
+  "rebuilt": "??_7VeterancyCrateCollideModuleData@@6B@",
+  "rebuilt_kind": "data",
+  "rebuilt_obj": "src_unk_O00255B09.cpp.obj",
+  "retail_va": "0xbf3ac0"
+ },
+ "?g_00C39070@@3QBDB": {
+  "from": "8e5aa8d1a5",
+  "main_kind": "data",
+  "main_obj": "build/match/^code_^game^engine_^source_^common_^system_^save^game_^rva0040a092^finish.obj",
+  "off": "a string literal; two copies of a constant are harmless",
+  "rebuilt": "??_C@_0DO@NADNCPBE@Unknown?5command?5?8?$CFs?8?5found?5in?5co@",
+  "rebuilt_kind": "data",
+  "rebuilt_obj": "src_Code_GameEngine_Source_GameClient_Gui_ControlBar_CommandSet.cpp.obj",
+  "retail_va": "0xc39070"
+ },
+ "?g_aptFreeCallback@@3P6AXPAX@ZA": {
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt.obj",
+  "rebuilt": "?g_pfnMemFree@@3P6AXPAX@ZA",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_DogmaAllocator.cpp.obj",
+  "rule": "same retail VA 0xe1772c from both sides"
+ },
+ "?g_aptReleaseGateAtE180EC@@3_NA": {
+  "from": "8a5330e666",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^value_^apt^value^ref^count^b^f^m^e2.obj",
+  "rebuilt": "?g_bAptGCDestroying@@3_NA",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptGC.cpp.obj",
+  "retail_va": "0xe180ec"
+ },
+ "?g_bfmeAptAllocAtE17728@@3P6APAXI@ZA": {
+  "from": "8a5330e666",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^dogma^allocator.obj",
+  "rebuilt": "?g_pfnMemAlloc@@3P6APAXI@ZA",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_DogmaAllocator.cpp.obj",
+  "retail_va": "0xe17728"
+ },
+ "?g_bfmeAptFreeSizeAtE17730@@3P6AXPAXI@ZA": {
+  "from": "8a5330e666",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^dogma^allocator.obj",
+  "rebuilt": "?g_pfnMemFreeSize@@3P6AXPAXI@ZA",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_DogmaAllocator.cpp.obj",
+  "retail_va": "0xe17730"
+ },
+ "?g_bfmeAptMatrixCallbackAtE177A0@@3P6AXPAUAptMatrix@@@ZA": {
+  "from": "8e5aa8d1a5",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^rendering^context.obj",
+  "rebuilt": "?aptNotifyVertexMatrixChanged@@3P6AXPAUAptMatrix@@@ZA",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptRenderingContext.cpp.obj",
+  "retail_va": "0xe177a0"
+ },
+ "?g_clipStackBlock@@3PAXA": {
+  "from": "8a5330e666",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^math^clip^stack.obj",
+  "rebuilt": "?m_pClipStackBlock@AptMath@@2PAXA",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptMath.cpp.obj",
+  "retail_va": "0xe180f8"
+ },
+ "?g_pChainBlockAllocator@@3PAVRva006DB270@@A": {
+  "from": "8a5330e666",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^rva006^d6^d20^ctor.obj",
+  "rebuilt": "?g_pDogmaPoolManager@@3PAVDOGMA_PoolManager@@A",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_DogmaAllocator.cpp.obj",
+  "retail_va": "0xe176e8"
+ },
+ "?g_pChainBlockAllocatorF4@@3PAVRva006D2A60@@A": {
+  "from": "8a5330e666",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^game^engine_^source_^common_^rva006^c^b^f40^siblings.obj",
+  "rebuilt": "?g_pAptValueGCPoolManager@@3PAVAptValueGC_PoolManager@@A",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptGC.cpp.obj",
+  "retail_va": "0xe176f4"
+ },
+ "?m_nStackCapacity@AptMath@@0GA": {
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^math^clip^stack.obj",
+  "rebuilt": "?m_nStackCapacity@AptMath@@2GA",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptMath.cpp.obj",
+  "rule": "access-variant"
+ },
+ "?m_nStackCount@AptMath@@0GA": {
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^math^clip^stack.obj",
+  "rebuilt": "?m_nStackCount@AptMath@@2GA",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptMath.cpp.obj",
+  "rule": "access-variant"
+ },
+ "?m_pStackBase@AptMath@@0PAUClipTransform_t@1@A": {
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^math^clip^stack.obj",
+  "rebuilt": "?m_pClipStack@AptMath@@2PAUClipTransform_t@1@A",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptMath.cpp.obj",
+  "rule": "same retail VA 0xe180f4 from both sides"
+ },
+ "?staticTextPlayerID@@3PAHA": {
+  "from": "8e5aa8d1a5",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^game^engine_^source_^game^client_^g^u^i_^rva0050^d^e39^observer.obj",
+  "off": "uncertain (two arrays in Zero Hour / vtable vs table): not applied",
+  "rebuilt": "?staticTextPlayer@@3PAPAVGameWindow@@A",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_GameEngine_Source_GameClient_Gui_ControlBar_ControlBarObserver.cpp.obj",
+  "retail_va": "0xe0462c"
+ },
+ "_GPSearchManagerHostname": {
+  "from": "e4ae73a6d9",
+  "main_kind": "data",
+  "main_obj": "build/match/^code_^game^engine_^source_^game^network_^game^spy_gp_gpi^search.obj",
+  "off": "gpsp vs gpcm hostname strings (GameSpy SDK: two different char arrays); one retail VA for both is a map attribution question, not a split global: not applied",
+  "rebuilt": "_GPConnectionManagerHostname",
+  "rebuilt_kind": "data",
+  "rebuilt_obj": "src_gamespy-sdk_GameSpy_gp_gpiConnect.c.obj",
+  "retail_va": "0xddddc0"
+ },
+ "?g_aptBackgroundCallback@@3P6AXH@ZA": {
+  "from": "04194f7449",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^movie^frame^controls.obj",
+  "rebuilt": "?g_pfnAptBackground@@3P6AXH@ZA",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptMovie.cpp.obj",
+  "retail_va": "0xe17738",
+  "why": "one retail cell, two names; the reference code sets its name, the rebuilt rows read theirs (null): u100-s04-l11 (AptMovie.cpp alone) calls address 0"
+ },
+ "?g_bfmeAptFreeAtE17784@@3P6AXPAXH@ZA": {
+  "from": "04194f7449",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^movie^frame^controls.obj",
+  "rebuilt": "?g_pfnAptSound@@3P6AXPAXH@ZA",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptMovie.cpp.obj",
+  "retail_va": "0xe17784",
+  "why": "one retail cell, two names; the reference code sets its name, the rebuilt rows read theirs (null): same unit as the background callback"
+ },
+ "?spFrameStack@AptScriptFunctionBase@@1PAVAptFrameStack@@A": {
+  "from": "04194f7449",
+  "main_kind": "bss",
+  "main_obj": "build/match/^code_^libraries_^source_^apt_^apt^object_^apt^script^function.obj",
+  "rebuilt": "?spFrameStack@AptScriptFunctionBase@@2PAVAptFrameStack@@A",
+  "rebuilt_kind": "bss",
+  "rebuilt_obj": "src_Code_Libraries_Source_Apt_AptObject_AptScriptFunction.cpp.obj",
+  "retail_va": "0xe1835c",
+  "why": "one retail cell, two names; the reference code sets its name, the rebuilt rows read theirs (null): u100-s06-l11 (AptScriptFunction.cpp alone) faults in SetArgument on the null frame stack; reference declares it protected (@@1), the rebuild public (@@2)"
+ },
+ "?g_timedOperationHead@@3PAVTimedOp@@A": {
+  "main_obj": "build/match/^code_^game^engine_^source_^common_^timed^operations_update^timed^ops.obj",
+  "rebuilt": "?TheTimedOps@@3PAVTimedOp@@A",
+  "rebuilt_obj": "src_unk_O003FE60F.cpp.obj",
+  "rule": "same retail VA 0xe02ec0 from both sides"
+ },
+ "?g_timedOperationSerial@@3HA": {
+  "main_obj": "build/match/^code_^game^engine_^source_^common_^game^engine^control.obj",
+  "rebuilt": "?TheNextTimedOpId@@3HA",
+  "rebuilt_obj": "src_unk_O003FE60F.cpp.obj",
+  "rule": "same retail VA 0xdc1984 from both sides"
+ }
+}

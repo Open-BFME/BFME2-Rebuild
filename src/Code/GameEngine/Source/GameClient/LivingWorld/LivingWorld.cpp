@@ -9,6 +9,10 @@
 #include "Apt/AptRef.h"
 #include "Common/Xfer.h"
 #include "GameClient/Mouse.h"
+#include "GameClient/ControlBar.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldManager.h"
 
 // War of the Ring map singleton, native VA 0x00DFEF18.
 LivingWorld *TheLivingWorld = 0;
@@ -85,6 +89,25 @@ const char *LivingWorld::GetSnapshotName() const
 // FUNCTION: BFME2 0x002BECCD size=67 name=?rva002BECCD@Rva002BECCD@@QAEXURvaFloatPair@@M@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002BED10 size=89 name=?rva002BED10@Rva002BED10@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorld::rva002BED10()
+{
+	setActive(false);
+	setMode(1, 1);
+	unknownSlot7();
+	HideControlBar(true);
+
+	if (TheLivingWorldLogic != NULL)
+	{
+		TheLivingWorldLogic->init();
+		if (TheGameLogic != NULL)
+			TheGameLogic->clear();
+	}
+
+	if (TheLivingWorldManager != NULL)
+		TheLivingWorldManager->rva0021427A();
+
+	unknownSlot6();
+}
 
 // FUNCTION: BFME2 0x002BED69 size=11 name=?rva002BED69@Rva002D3627Host@@QAEHXZ evidence=?:placeholder tier=A
 

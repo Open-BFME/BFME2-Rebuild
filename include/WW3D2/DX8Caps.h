@@ -172,8 +172,9 @@ public:
 	bool Support_Gamma() const { return SupportGamma; }
 	bool Support_NPatches() const { return SupportNPatches; }
 	bool Support_PointSprites() const { return SupportPointSprites; }
-	bool Support_ModAlphaAddClr() const;
-	int Get_Vendor() const { return VendorId; }
+	bool Support_ModAlphaAddClr() const { return SupportModAlphaAddClr; }
+	bool Is_Fog_Allowed() const { return IsFogAllowed; }
+	unsigned Get_Vendor() const { return VendorId; }
 	unsigned Get_Raw_Device_ID() const { return RawDeviceId; }
 	int Get_Max_Textures_Per_Pass() const { return MaxTexturesPerPass; }	// +0x2B0 (Release_Refs 0x0012D3D0 reads it through the current caps)
 	bool Support_Texture_Format(WW3DFormat format) const
@@ -190,7 +191,6 @@ public:
 	}
 	bool Is_Valid_Display_Format(int width, int height, WW3DFormat format);		// 0x0012B330
 	bool rva0091B6A0(int format);
-	bool Is_Fog_Allowed() const;
 
 private:
 	static VendorIdType Define_Vendor(unsigned vendor_id);						// 0x0012A640
@@ -226,7 +226,9 @@ private:
 	bool SupportNPatches;					// +0x13B
 	bool SupportBumpEnvmap;					// +0x13C
 	bool SupportBumpEnvmapLuminance;		// +0x13D
+protected:
 	bool SupportTextureFormat[123];		// +0x13E (indexed by the Direct3D format number below 118, then DXT1..DXT5)
+private:
 	bool SupportRenderToTextureFormat[118];	// +0x1B9
 	bool SupportDepthStencilFormat[118];	// +0x22F
 	bool SupportZBias;						// +0x2A5

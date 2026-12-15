@@ -29,10 +29,10 @@ public:
     void rva0055A91A(); // unhooks from the score keeper and clears the frame list
     void hookToKeeper(ScoreKeeper *scoreKeeper);
     virtual const char *GetSnapshotName() const;
-    virtual void DoXfer(Xfer *xfer); // 0x0055AA68
 
 protected:
     virtual void loadPostProcess(); // 0x0055A962
+    virtual void xfer(Xfer *xfer);
 
 private:
     UnsignedInt m_trackingDuration; // 0x0055AA37 adds it to each recorded frame

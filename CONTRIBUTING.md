@@ -150,8 +150,8 @@ list at the end of that page.
    Draft pull requests can run source rules, but **automatic Boat admission
    waits until the pull request is marked Ready for review** (maintainer-started
    comparisons are separate).
-9. Read the **BFME II / Admission**, **BFME II / Boat**, and **BFME II / Landing**
-   statuses and fix measured code refusals (at most three rounds).
+9. Read the **BFME II / Admission**, **BFME II / source rules**, and **BFME II / Boat**
+   statuses and fix measured code refusals (at most three rounds). Passing PRs enter GitHub's Merge Queue automatically.
 
 ## Choose and prepare a change
 
@@ -188,8 +188,8 @@ a separately coordinated change.
 Three comparison checks report on pull requests—**BFME II / source rules**
 (G1-G8), **BFME II / Boat** (Visual C++ 7.1 match comparison), and
 **BFME II / Inline virtual** (pending can land; a fresh failure blocks; a stale
-failure triggers re-measurement)—alongside **BFME II / Admission** and
-**BFME II / Landing**.
+failure triggers re-measurement)—alongside **BFME II / Admission**; passing PRs
+are enqueued into GitHub's native Merge Queue automatically.
 
 - **Ready source-only fork PRs** (1-8 eligible `src/` paths affecting at most 8
   translation units, passing current source rules, within daily limits of 250
@@ -215,8 +215,8 @@ Read the statuses to see who must act: **Admission** reports budget holds
 (retried automatically), conflicts (update your branch and push), or maintainer
 waits; **Boat** Details shows code refusals to fix (with first differing offset
 and compiled instructions when available) versus unmeasured runner faults
-(retried automatically up to twice before a maintainer hold); **Landing** names
-any remaining merge hold.
+(retried automatically up to twice before a maintainer hold); GitHub's Merge
+Queue squash-merges once the queue commit checks pass.
 
 A local Visual C++ 7.1 check is optional (see
 [Checker inputs and methods](tools/README.md)), while running

@@ -40,27 +40,10 @@ class Resolver:
   # a later walk may bind the symbol elsewhere: an unproven walk leaves no binding that later checks must agree with.
   # REPLACED: the soft bindings the current walk replaced; they come back if this walk ends unproven too.
   self.soft=set();self.touched=set();self.replaced={}
-  self.named=symbols.get('symbols',{});self.tables=symbols.get('vtables',{});self.data_items=symbol_index(symbols)['data_items']
-  # Retail vtables by address (any name): their listed slot counts and names, for the content proof in vtable().
-  self.table_sizes={};self.table_names={}
-  for tname,listed in self.tables.items():
-   for v in listed:
-    try:a=int(v['rva'],16);n=int(v['slots'])
-    except (KeyError,TypeError,ValueError):continue
-    self.table_sizes.setdefault(a,set()).add(n);self.table_names.setdefault(a,set()).add(tname)
-  # Listed extents the map itself leaves open (batch8): '?:deleting-dtor at slot N (an unreferenced table may abut)'
-  # (the table may end after slot N), and an end 'at next vtable X' where the map lists no table at X (the claimed end
-  # is unsupported; retail's run of code pointers bounds the table). Every other listed length is exact.
-  self.table_open={}
-  for tname,listed in self.tables.items():
-   for v in listed:
-    try:a=int(v['rva'],16);n=int(v['slots'])
-    except (KeyError,TypeError,ValueError):continue
-    evidence=v.get('evidence') or ''
-    abut=re.search(r'\?:deleting-dtor at slot (\d+) \(an unreferenced table may abut\)',evidence)
-    ends=[int(x,16) for x in re.findall(r'X:ends at next vtable (0x[0-9A-Fa-f]+)',evidence)]
-    if abut:self.table_open[a]=('abut',int(abut.group(1))+1,n)
-    elif ends and any(x not in self.table_sizes for x in ends):self.table_open[a]=('unsupported end',None,n)
+  self.named=symbols.get('symbols',{});self.tables=symbols.get('vtables',{})
+  sym_idx=symbol_index(symbols);self.data_items=sym_idx['data_items']
+  # Retail vtables by address (any name): pre-indexed once per immutable symbols document.
+  self.table_sizes=sym_idx['table_sizes'];self.table_names=sym_idx['table_names'];self.table_open=sym_idx['table_open']
  def code_run(self,rva,limit=1024):
   """Retail's run of code pointers from RVA, up to the next listed table or the first dword not pointing into code."""
   k=0
@@ -109,6 +92,12 @@ class Resolver:
   row named for the alias whose retail bytes are jmp [slot], where retail's import directory names the slot with the
   alias's export. A slot that thunks of different imports jump through maps to None (unproven)."""
   if self._alias_slots is None:
+   cache=getattr(self.pe,'_import_alias_cache',None)
+   if cache is not None:
+    for cached_map,cached_slots in cache:
+     if cached_map is self.map:
+      self._alias_slots=cached_slots
+      return self._alias_slots
    imports=getattr(self.pe,'imports',{});claims={}
    for a,row in self.rows.items():
     if row.get('role')!='import_thunk':continue
@@ -122,11 +111,11 @@ class Resolver:
      if want==imp['name']:claims.setdefault(slot,[]).append(None)
      elif imp['name'] in IMPORT_ALIASES.get((imp['dll'].lower(),want),()):
       claims.setdefault(slot,[]).append({'name':want,'thunk':a,'thunk_name':thunk_name,'import':'%s!%s'%(imp['dll'],imp['name'])})
-   self._alias_slots={}
+   slots_map={}
    for slot,found in claims.items():
     aliases={d['name'] for d in found if d}
     if not aliases:continue
-    self._alias_slots[slot]=[d for d in found if d][0] if len(aliases)==1 and None not in found else None
+    slots_map[slot]=[d for d in found if d][0] if len(aliases)==1 and None not in found else None
    # a class retail imports at ONE slot of its DLL needs no designation: whichever name of the class the
    # source calls, the import library binds it to that one entry (retail's _mbsdup slot is where _strdup lands).
    groups={}
@@ -137,16 +126,27 @@ class Resolver:
    for (dll,names),slots in groups.items():
     if len(slots)==1 and slots[0] not in claims:
      imp=imports[slots[0]]
-     self._alias_slots[slots[0]]={'single':True,'names':names,'import':'%s!%s'%(imp['dll'],imp['name']),'own':imp['name']}
+     slots_map[slots[0]]={'single':True,'names':names,'import':'%s!%s'%(imp['dll'],imp['name']),'own':imp['name']}
+   self._alias_slots=slots_map
+   try:
+    if cache is None:self.pe._import_alias_cache=[(self.map,slots_map)]
+    else:
+     if len(cache)>=4:cache.pop(0)
+     cache.append((self.map,slots_map))
+   except AttributeError:pass
   return self._alias_slots
  def in_image(self,rva):
   try:self.pe.section(rva,1);return True
   except ValueError:return False
  def bind(self,index,rva):
+  already_hard=index in self.bindings and index not in self.soft
   if index in self.bindings and self.bindings[index]!=rva:
-   if index not in self.soft:self.fail('inconsistent relocation binding for '+self.obj.symbols[index]['name'],True)
+   if already_hard:self.fail('inconsistent relocation binding for '+self.obj.symbols[index]['name'],True)
    self.replaced.setdefault(index,self.bindings[index])
-  self.bindings[index]=rva;self.soft.discard(index);self.touched.add(index)
+  self.bindings[index]=rva;self.soft.discard(index)
+  # Never mark an already-proven hard binding as touched by an unproven walk,
+  # so a later unproven walk cannot downgrade a previously proven binding to soft.
+  if not already_hard:self.touched.add(index)
  def named_data(self,index,rva,n,parent,name):
   """A defined data item whose address the name proves (map row or proven symbol evidence): the reference is proven
   as it would be with the item left external. Its contents are still compared: contents proven wrong fail the
@@ -385,12 +385,17 @@ class Resolver:
   self.active.add(key)
   try:
    cb=self.obj.bytes(loc,size);tb=self.pe.read(rva,size);mask=bytearray(size);rels=self.obj.relocs(loc,size)
+   # Validate ALL operand bounds and overlaps before checking unsupported relocation kinds,
+   # so out-of-bounds or overlapping relocations are always Mismatch regardless of table order.
+   for off,typ,index in rels:
+    if typ==0:continue
+    w=2 if typ in (1,2,10) else 4
+    if off<0 or off+w>size:self.fail('relocation operand crosses compared extent',True)
+    if any(mask[off:off+w]):self.fail('overlapping relocation operands',True)
+    mask[off:off+w]=b'\1'*w
    for off,typ,index in rels:
     if typ==0:continue
     if typ not in (6,7,20):self.fail('unsupported i386 relocation type %d'%typ)
-    if off+4>size:self.fail('relocation operand crosses compared extent',True)
-    if any(mask[off:off+4]):self.fail('overlapping relocation operands',True)
-    mask[off:off+4]=b'\1'*4
    if any(a!=b and not mask[i] for i,(a,b) in enumerate(zip(cb,tb))):
     # A callee compiled in this unit that does not match yet leaves the reference unproven, not wrong.
     dependency=kind=='code' and len(self.code_frames)>1
@@ -571,6 +576,7 @@ class Resolver:
   if content_readonly:self.proofs.append({'kind':'content-proven-readonly','name':name,'rva':'0x%08X'%rva,'size':n,'identity':'content/reference binding; spelling not established'})
   if '0x%08X'%rva in self.symbols.get('typed_tables',{}):self.proofs.append({'kind':'binary-parser-table','rva':'0x%08X'%rva,'types':self.symbols['typed_tables']['0x%08X'%rva]})
  def require_retail_code(self,rva,context):
+  if rva<0 or not self.in_image(rva):self.fail(context+' points outside retail image',True)
   if not self.pe.section(rva,1)['flags']&32:self.fail(context+' points at non-code retail memory',True)
  def require_code_pointer(self,index,context):
   sym=self.obj.symbols[index]
@@ -629,6 +635,7 @@ class Resolver:
   return '?'
  def funcinfo(self,index,rva,parent):
   if parent is None:self.fail('FuncInfo has no identified parent')
+  if rva<0 or not self.in_image(rva):self.fail('FuncInfo points outside retail image',True)
   loc=self.obj.loc(index)
   if self.obj.root(loc[0])!=self.folded_frame_root(parent):self.fail('FuncInfo belongs to a different COFF parent',True)
   cb=self.obj.bytes(loc,28);tb=self.pe.read(rva,28)
@@ -638,29 +645,64 @@ class Resolver:
   states,tries,ips=U(cb,4),U(cb,12),U(cb,20)
   if states>4096 or tries>512 or ips>4096:self.fail('FuncInfo count exceeds structural bound')
   self.bind(index,rva)
-  for off,count,width,kind in [(8,states,8,'unwind-map'),(16,tries,20,'try-map'),(24,ips,8,'ip-state-map')]:
-   reloc=[(o,k,j) for o,k,j in self.obj.relocs(loc,28) if o==off and k!=0]
+  all_rels=[(o,k,j) for o,k,j in self.obj.relocs(loc,28) if k!=0]
+  expected_specs=[(8,states,8,'unwind-map'),(16,tries,20,'try-map'),(24,ips,8,'ip-state-map')]
+  allowed_offs={off for off,count,_,_ in expected_specs if count}
+  by_off={}
+  for ro,rk,rj in all_rels:
+   if ro not in allowed_offs:self.fail('FuncInfo has unexpected relocation at +0x%X'%ro,True)
+   if rk!=6:self.fail('FuncInfo map pointer at +0x%X must use DIR32'%ro,True)
+   if ro in by_off:self.fail('FuncInfo has duplicate relocation at +0x%X'%ro,True)
+   by_off[ro]=(ro,rk,rj)
+  for off,count,width,kind in expected_specs:
    if not count:
-    if reloc or U(cb,off)!=U(tb,off):self.fail('non-null pointer for empty FuncInfo map at 0x%X'%off,True)
+    if U(cb,off)!=U(tb,off):self.fail('non-null pointer for empty FuncInfo map at 0x%X'%off,True)
     continue
-   if len(reloc)!=1 or reloc[0][1]!=6:self.fail('FuncInfo map pointer has no exact DIR32 relocation')
-   target=U(tb,off)-self.pe.base
-   if target<0:self.fail('FuncInfo map pointer outside image',True)
-   self.table(reloc[0][2],U(cb,off),target,count,width,kind,parent)
+   reloc=by_off.get(off)
+   if reloc is None:self.fail('FuncInfo map pointer has no exact DIR32 relocation',True)
+   raw_target=U(tb,off)
+   if raw_target<self.pe.base:self.fail('FuncInfo map pointer outside image',True)
+   target=raw_target-self.pe.base
+   self.table(reloc[2],U(cb,off),target,count,width,kind,parent)
   self.proofs.append({'kind':'funcinfo','rva':'0x%08X'%rva,'states':states,'try_blocks':tries,'parent':'0x%08X'%parent})
  def table(self,index,addend,rva,count,width,kind,parent):
+  if rva<0 or rva-addend<0 or not self.in_image(rva):self.fail(kind+' points outside retail image',True)
   self.bind(index,rva-addend);loc=self.obj.loc(index,addend)
   if self.obj.root(loc[0])!=self.folded_frame_root(parent):self.fail(kind+' belongs to wrong COFF parent',True)
   if kind in ('unwind-map','handler-array'):
    for k in range(count):
     at=(loc[0],loc[1]+k*width);rel=[(o,t,j) for o,t,j in self.obj.relocs(at,width) if t!=0]
     codeoff=4 if kind=='unwind-map' else 12
+    cb=self.obj.bytes(at,width);tb=self.pe.read(rva+k*width,width)
+    seen_offs=set()
     for off,typ,target in rel:
+     if off<0 or off in seen_offs or off+4>width:self.fail(kind+' has overlapping or out-of-bounds relocation',True)
+     seen_offs.add(off)
      if off==codeoff:
       if typ!=6:self.fail(kind+' action must use DIR32',True)
       self.require_code_pointer(target,kind+' action')
-      self.require_retail_code(U(self.pe.read(rva+k*width+codeoff,4))-self.pe.base,kind+' action')
+      self.require_retail_code(U(tb,codeoff)-self.pe.base,kind+' action')
      elif not (kind=='handler-array' and off==4 and typ==6):self.fail(kind+' has a relocation in a scalar field',True)
+    if codeoff not in seen_offs:
+     if kind=='handler-array' or U(cb,codeoff)!=0 or U(tb,codeoff)!=0:
+      self.fail(kind+' non-null action has no DIR32 relocation',True)
+    if kind=='handler-array' and 4 not in seen_offs and (U(cb,4)!=0 or U(tb,4)!=0):
+     self.fail('handler-array non-null type descriptor has no DIR32 relocation',True)
+   self.block(loc,rva,count*width,parent,kind);return
+  if kind=='ip-state-map':
+   for k in range(count):
+    at=(loc[0],loc[1]+k*8);rel=[(o,t,j) for o,t,j in self.obj.relocs(at,8) if t!=0]
+    cb=self.obj.bytes(at,8);tb=self.pe.read(rva+k*8,8)
+    seen_offs=set()
+    for off,typ,target in rel:
+     if off<0 or off in seen_offs or off+4>8:self.fail('ip-state-map has overlapping or out-of-bounds relocation',True)
+     seen_offs.add(off)
+     if off!=0:self.fail('ip-state-map has a relocation in a scalar field',True)
+     if typ!=6:self.fail('ip-state-map ip must use DIR32',True)
+     self.require_code_pointer(target,'ip-state-map ip')
+     self.require_retail_code(U(tb,0)-self.pe.base,'ip-state-map ip')
+    if 0 not in seen_offs and (U(cb,0)!=0 or U(tb,0)!=0):
+     self.fail('ip-state-map non-null ip has no DIR32 relocation',True)
    self.block(loc,rva,count*width,parent,kind);return
   if kind!='try-map':self.block(loc,rva,count*width,parent,kind);return
   for k in range(count):
@@ -670,11 +712,13 @@ class Resolver:
    if catches>512:self.fail('handler array count exceeds bound')
    rel=[(o,t,j) for o,t,j in self.obj.relocs(at,20) if t!=0]
    if catches:
-    if len(rel)!=1 or rel[0][:2]!=(16,6):self.fail('handler array pointer relocation invalid')
-    self.table(rel[0][2],U(cb,16),U(tb,16)-self.pe.base,catches,16,'handler-array',parent)
+    if len(rel)!=1 or rel[0][:2]!=(16,6):self.fail('handler array pointer relocation invalid',True)
+    raw_target=U(tb,16)
+    if raw_target<self.pe.base:self.fail('handler array pointer outside image',True)
+    self.table(rel[0][2],U(cb,16),raw_target-self.pe.base,catches,16,'handler-array',parent)
    elif rel or cb[16:]!=tb[16:]:self.fail('empty try block has different handler pointer',True)
  def verify(self,index,rva,parent=None,kind='code',size=None):
-  start=len(self.proofs);saved=(dict(self.bindings),dict(self.reverse),set(self.done),self.nodes,set(self.soft));mark=len(self.unproven);self.touched=set();self.replaced={}
+  start=len(self.proofs);saved=(dict(self.bindings),dict(self.reverse),set(self.done),dict(self.block_notes),self.nodes,set(self.soft));mark=len(self.unproven);self.touched=set();self.replaced={}
   try:
    if kind=='code':self.code(index,rva,parent)
    elif kind=='fold-member':self.code(index,rva,parent,member=True)
@@ -683,11 +727,13 @@ class Resolver:
    else:self.block(self.obj.loc(index),rva,size or self.obj.extent(index),parent,kind)
    notes=self.unproven[mark:];del self.unproven[mark:]
    if notes:
-    self.soft|=self.touched             # this walk's bindings stay for the extras rules but bind no later walk
+    self.soft|=self.touched             # newly added/soft bindings stay for extras rules but bind no later walk
     self.bindings.update(self.replaced) # and replace no earlier unproven one
+    # Never leak sub-block memoizations produced under soft/unproven bindings into later proven walks.
+    self.done=saved[2];self.block_notes=saved[3]
     return {'status':'UNVERIFIED_RELOCATION','why':notes[0]+('' if len(notes)==1 else ' (+%d more unproven)'%(len(notes)-1)),'unproven':notes[:20],'proofs':self.proofs[start:]}
    return {'status':'MATCH','proofs':self.proofs[start:]}
-  except (Unverified,Mismatch,ValueError,struct.error,KeyError,IndexError) as exc:
+  except (Unverified,Mismatch,ValueError,struct.error) as exc:
    del self.unproven[mark:]
-   self.bindings,self.reverse,self.done,self.nodes,self.soft=saved
+   self.bindings,self.reverse,self.done,self.block_notes,self.nodes,self.soft=saved
    return {'status':'WRONG_RELOCATION' if isinstance(exc,Mismatch) else 'UNVERIFIED_RELOCATION','why':str(exc),'proofs':self.proofs[start:]}

@@ -113,6 +113,7 @@ public:
 
 	HAnimClass *Get_HAnim() const;								// 0x00196120
 	PivotMapClass *Get_Pivot_Map() const;							// 0x00196130
+	unsigned char get() const;
 	void Copy(const HAnimComboDataClass *src);						// 0x00196220
 	void Clear();										// 0x001962B0
 	void Set_Pivot_Map(PivotMapClass *map);							// 0x00196310

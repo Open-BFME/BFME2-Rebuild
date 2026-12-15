@@ -5,7 +5,7 @@ import re
 
 from cpp import Source, matching
 from definitions import CLASS_HEAD, IDENT, LINKAGE, NAMESPACE
-from header_removal import Declaration, NAME
+from header_inventory import Declaration, NAME
 
 
 ACCESS = {"public", "protected", "private"}

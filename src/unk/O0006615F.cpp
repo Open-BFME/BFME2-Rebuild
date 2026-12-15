@@ -12,9 +12,6 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x0006615F size=126 name=?Set_DX8_Render_State@DXWrapper@@SAXKI@Z evidence=N:ledger tier=B hypothesis:Z
-// The device is a Direct3D 9 device behind Direct3D 8's name: SetRenderState is slot 57 (+0xE4), SetTextureStageState slot 67 (+0x10C).
-typedef HRESULT(__stdcall *DX8Wrapper_SetRenderStateFn)(IDirect3DDevice9 *, DWORD, DWORD);
-typedef HRESULT(__stdcall *DX8Wrapper_SetTextureStageStateFn)(IDirect3DDevice9 *, DWORD, DWORD, DWORD);
 
 void DXWrapper::Set_DX8_Render_State(unsigned long state, unsigned value)
 {
@@ -27,7 +24,7 @@ void DXWrapper::Set_DX8_Render_State(unsigned long state, unsigned value)
 	}
 
 	RenderStates[state] = value;
-	((*(DX8Wrapper_SetRenderStateFn **)D3DDevice)[57])(D3DDevice, state, value);
+	D3DDevice->SetRenderState(static_cast<D3DRENDERSTATETYPE>(state), value);
 	number_of_DX8_calls++;
 	render_state_changes++;
 }
@@ -37,7 +34,7 @@ void DXWrapper::Set_DX8_Texture_Stage_State(unsigned stage, unsigned long state,
 {
 	if (stage >= MAX_TEXTURE_STAGES) {
 		// Direct call to D3D. Stage state is not cached.
-		((*(DX8Wrapper_SetTextureStageStateFn **)D3DDevice)[67])(D3DDevice, stage, state, value);
+		D3DDevice->SetTextureStageState(stage, static_cast<D3DTEXTURESTAGESTATETYPE>(state), value);
 		number_of_DX8_calls++;
 		return;
 	}
@@ -50,7 +47,7 @@ void DXWrapper::Set_DX8_Texture_Stage_State(unsigned stage, unsigned long state,
 	}
 
 	TextureStageStates[stage][state] = value;
-	((*(DX8Wrapper_SetTextureStageStateFn **)D3DDevice)[67])(D3DDevice, stage, state, value);
+	D3DDevice->SetTextureStageState(stage, static_cast<D3DTEXTURESTAGESTATETYPE>(state), value);
 	number_of_DX8_calls++;
 	texture_stage_state_changes++;
 }

@@ -8,6 +8,8 @@
 #include "GameLogic/Module/AIGateUpdateModuleData.h"
 #include "GameLogic/Module/AIGateUpdate.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Map/PolygonTrigger.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 
@@ -24,6 +26,17 @@ static const FieldParse s_aIGateUpdateModuleDataFieldParse[] =
 
 
 // FUNCTION: BFME2 0x004B0802 size=116 name=??1AIGateUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+AIGateUpdate::~AIGateUpdate()
+{
+	PolygonTrigger *trigger = PolygonTrigger::getPolygonTriggerByID(m_unk0x24);
+	if (trigger != NULL)
+	{
+		PolygonTrigger::removePolygonTrigger(trigger);
+		TheGameLogic->onPolygonTriggerDeleted(trigger);
+		::delete trigger;
+	}
+}
+
 // FUNCTION: BFME2 0x004B0876 size=6 name=?GetSnapshotName@AIGateUpdate@@MBEPBDXZ evidence=N:ledger
 const char *AIGateUpdate::GetSnapshotName() const
 {

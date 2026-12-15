@@ -1,13 +1,13 @@
 """Compare a protected base and validated source-only candidate on the sealed Boat image."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-import functools
 import hashlib
 import io
 import multiprocessing
 from time import monotonic
 import os
 from collections import Counter
+from collections.abc import Mapping
 from itertools import permutations
 from pathlib import Path
 import posixpath
@@ -19,6 +19,7 @@ import tempfile
 from types import SimpleNamespace
 
 from common import HEX40, PIN, digest, encoded, read, validate_binding, write
+from common import shard_repository
 from intake import reconstruct
 from gitrepo import Git, git_environment, safe_path
 from pool_compare import TrustedPaths
@@ -26,7 +27,7 @@ from pool_protocol import decode
 import measure as canary_measure
 from measure import audit, pin, setup_home
 from edited_functions import edited
-from diff_scope import diff_lines
+from edited_functions import diff_lines
 from finished_index import (GLOBAL as _FI_GLOBAL, MAX_SOURCE_ARCHIVE as _FI_MAX_ARCHIVE,
                             MEMBER as _FI_MEMBER, Owners, REAL_HEADERS as _FI_REAL_HEADERS,
                             RealHeaders, is_named_tu as _fi_is_named_tu)
@@ -81,8 +82,9 @@ def _install_config_and_ledger_memos(judge):
     if callable(orig_config_read):
         by_digest = {}
 
-        def cached_config_read(path):
-            payload = Path(path).read_bytes()
+        def cached_config_read(path, payload=None):
+            if payload is None:
+                payload = Path(path).read_bytes()
             sig = hashlib.sha256(payload).digest()
             if config_lock is not None:
                 with config_lock:
@@ -107,7 +109,7 @@ def _install_config_and_ledger_memos(judge):
     if callable(orig_ledger):
         state = {"key": None, "digests": None, "ledger": None}
 
-        def cached_ledger(job):
+        def cached_ledger(job, verified_blobs=None):
             job_path = Path(job)
             bare = str(getattr(judge, "BARE", ""))
             names = ("map.json", "header_manifest.json", "symbols.json")
@@ -120,7 +122,7 @@ def _install_config_and_ledger_memos(judge):
             if (digests is not None and main_ref is not None and state["ledger"] is not None
                     and state["key"] == key and state["digests"] == digests):
                 return state["ledger"]
-            loaded = orig_ledger(job_path)
+            loaded = orig_ledger(job_path, verified_blobs=verified_blobs)
             if digests is not None and main_ref is not None:
                 state["key"] = key
                 state["digests"] = digests
@@ -765,9 +767,35 @@ def _projection_key(git, revision):
     return (str(repo), getattr(git, "hooks", None), revision, tuple(env.items()), tuple(stamps))
 
 
+class _Includes(Mapping):
+    """Resolve paths against the full index, but scan directives only on first use."""
+
+    def __init__(self, files):
+        self._files = files
+        self._labels = {}
+
+    def __contains__(self, path):
+        return path in self._files
+
+    def __iter__(self):
+        return iter(self._files)
+
+    def __len__(self):
+        return len(self._files)
+
+    def __getitem__(self, path):
+        if path not in self._labels:
+            self._labels[path] = tuple(
+                m[1].decode("utf-8", "surrogateescape")
+                for line in self._files[path].splitlines()
+                if b"#" in line and (m := _PD_INCLUDE.match(line))
+            )
+        return self._labels[path]
+
+
 class _LazyRealHeaders:
     """Exact drop-in equivalent of `RealHeaders` that parses headers lazily on closure demand."""
-    def __init__(self, git, tree, definitions, shared_memo=None, *, archives=None):
+    def __init__(self, git, tree, definitions, shared_memo=None, *, archives=None, sources=None):
         saved = archives.pop(_projection_key(git, tree), None) if archives else None
         if saved is not None and saved[0] is git:
             raw = saved[1]
@@ -777,7 +805,7 @@ class _LazyRealHeaders:
             raise ValueError("The exact source tree exceeds the progress census limit.")
         self._definitions = definitions
         self._memo = {} if shared_memo is None else shared_memo
-        self.includes = {}
+        files = {}
         self._raw_headers = {}
         self._classes = {}
         with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
@@ -787,13 +815,15 @@ class _LazyRealHeaders:
                     continue
                 with archive.extractfile(entry) as stream:
                     content = stream.read()
-                self.includes[name] = tuple(
-                    m[1].decode("utf-8", "surrogateescape")
-                    for line in content.splitlines()
-                    if b"#" in line and (m := _PD_INCLUDE.match(line))
-                )
+                # progress() only queries an owner present on this side. Its
+                # closure can visit any accepted include/ path, including
+                # a Draft that itself includes real headers.
+                if sources is None or name in sources or name.startswith("include/"):
+                    files[name] = content
                 if name.startswith("include/") and not name.startswith(_PD_DRAFT) and name.lower().endswith(_FI_REAL_HEADERS):
                     self._raw_headers[name] = content
+        self.includes = _Includes(files)
+        self._closures = {}
 
     def _classes_for(self, header):
         found = self._classes.get(header)
@@ -818,8 +848,9 @@ class _LazyRealHeaders:
                 return candidate
         return None
 
-    @functools.lru_cache(maxsize=4096)
     def closure(self, owner):
+        if owner in self._closures:
+            return self._closures[owner]
         stack = [owner]
         seen = set()
         while stack:
@@ -829,6 +860,10 @@ class _LazyRealHeaders:
                 if child and child not in seen:
                     seen.add(child)
                     stack.append(child)
+        # Keep the cache on this revision. A process-wide method cache
+        # would keep every archived file alive after its report is done.
+        if len(self._closures) < 4096:
+            self._closures[owner] = seen
         return seen
 
     def ready(self, owner, name):
@@ -862,8 +897,8 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
 
     report = from_landing(state, prior, changed, first_difference, owners, edited=scope)
     header_memo = {}
-    old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo, archives=archives)
-    new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo, archives=archives)
+    old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo, archives=archives, sources=indexed_old)
+    new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo, archives=archives, sources=indexed_new)
 
     def finished(address, after):
         tree = new_headers if after else old_headers
@@ -1148,7 +1183,7 @@ def main(admission, out):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="bfme-managed-check-") as name:
         work = Path(name)
-        git = Git(work / "source.git", initialize=True)
+        git = shard_repository(Git, work / "source.git", plan["base"])
         alternate = (Path.cwd() / ".git/objects").resolve(strict=True)
         (git.path / "objects/info/alternates").write_text(str(alternate) + "\n")
         if Git(Path.cwd() / ".git").rev("HEAD") != plan["base"]:
@@ -1162,6 +1197,7 @@ def main(admission, out):
                           compile={side: native_commands(git, judge, rev, plan["request_paths"], roots)
                                    for side, rev in (("base", plan["base"]), ("head", tip))})
             old, new = measure_pair(git, judge, native, roots, work / "base", work / "head")
+        git.release_ledgers()
         attach_blockers(judge, work / "base", old, include_symbols=False)
         attach_blockers(judge, work / "head", new, baseline=old, include_symbols=True)
         objects = [(path, *(work / side / "obj" / (path.replace("/", "_") + ".obj")

@@ -49,7 +49,7 @@ public:
 	virtual void removeFactionBibDrawable(Drawable *);	// slot 13: removes the bib by the drawable's id
 	virtual void removeAllBibs();	// slot 14
 	virtual void removeBibHighlighting();	// slot 15: forwards to the render object's bib-highlight reset
-	virtual void rva00091E19(int, float, int);	// slot 16
+	virtual void rva00091E19(const Coord3D *, float, int);	// slot 16
 	virtual void rva00091E38();	// slot 17: per-frame tree and shrub buffer update through the render object
 	virtual void removeTreesAndPropsForConstruction(const Coord3D *, const GeometryInfo &, float);	// slot 18
 	virtual void rva00091E64(const Coord3D *, const GeometryInfo *, float);	// slot 19
@@ -62,8 +62,8 @@ public:
 	virtual void rva00091FBA();	// slot 26
 	virtual void rva00091FAB();	// slot 27
 	virtual void rva00091F51();	// slot 28
-	virtual void rva00091F62();	// slot 29
-	virtual void rva00091F73();	// slot 30
+	virtual Bool rva00091F62(UnsignedInt, Int);	// slot 29
+	virtual Bool rva00091F73(UnsignedInt, Bool);	// slot 30
 	virtual void rva00091F84();	// slot 31
 	virtual void rva00091F95();	// slot 32
 	virtual void rva00091DB2();	// slot 33

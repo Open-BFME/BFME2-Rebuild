@@ -2,12 +2,18 @@
 // object=G0028A807 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/ThingTemplate.h"
+#include "GameLogic/PathfinderPosGoalManager.h"
 
 // FUNCTION: BFME2 0x0028A807 size=4 name=?inc@Rva0028A807DwordCounter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0028A80B size=4 name=?inc@Rva0028A80BDwordCounter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0028A80F size=4 name=?inc@Rva0028A80FDwordCounter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0028A813 size=5 name=?enable@Rva0028A813OneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0028A818 size=18 name=?rva0028A818@@YAPAVXfer@@PAV1@PAVPathfinderPosGoalManager@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Xfer *rva0028A818(Xfer *xfer, PathfinderPosGoalManager *manager)
+{
+	manager->rva004DD658(xfer);
+	return xfer;
+}
 // FUNCTION: BFME2 0x0028A82A size=24 name=?rva0028A82A@FiringTracker@@QBEPAXPAX@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0028A842 size=9 name=?get@Rva0028A842CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0028A84B size=23 name=?rva0028A84B@Rva0028A7B7@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

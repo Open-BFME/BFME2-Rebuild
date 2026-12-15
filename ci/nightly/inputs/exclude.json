@@ -1,0 +1,3 @@
+{
+ "src/Code/GameEngine/Source/Common/CRCDebug.cpp": "substituting it drops the reference object that alone defines _fprintf; the kept objects' calls then pull msvcrt.lib's import member, whose __imp__fprintf duplicates imp_msvcr71.lib's (LNK2005). The static plan sees libraries as name lists and cannot predict a member's second name."
+}

@@ -27,4 +27,13 @@ inline SurfaceClass &SurfaceClass::operator=(const SurfaceClass &other)
 	return *this;
 }
 
+inline void SurfaceClass::Release()
+{
+	if (m_surface)
+	{
+		m_surface->Release();
+		m_surface = 0;
+	}
+}
+
 #endif

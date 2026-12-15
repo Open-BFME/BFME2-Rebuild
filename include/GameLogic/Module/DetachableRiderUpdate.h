@@ -5,6 +5,7 @@ class DetachableRiderUpdate : public UpdateModule
 {
 public:
  DetachableRiderUpdate(Thing *,const ModuleData *);
+ static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
  virtual ~DetachableRiderUpdate();
  virtual NameKeyType getModuleNameKey() const;
  virtual UpdateSleepTime update();

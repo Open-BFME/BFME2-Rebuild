@@ -13,6 +13,7 @@
 #include "GameClient/TileData.h"
 #include "WWLib/RefCountClass.h"
 
+struct Coord3D;
 struct DataChunkInfo;
 struct RGBColor;
 class DataChunkInput;
@@ -43,9 +44,11 @@ struct TXTextureClass
 	Int m_globalTextureClass;
 	Int m_firstTile;
 	Int m_numTiles;
-	char m_unrecovered0C[0x14 - 0x0C];
+	Int m_width;
+	char m_unrecovered10[0x14 - 0x10];
 	AsciiString m_name;
-	char m_unrecovered18[0x28 - 0x18];
+	ICoord2D m_positionInTexture;
+	char m_unrecovered20[0x28 - 0x20];
 };
 
 struct TCliffInfo
@@ -60,7 +63,7 @@ struct TCliffInfo
 	Short tileIndex;
 };
 
-enum { NUM_TEXTURE_CLASSES = 0x200, NUM_SOURCE_TILES = 0x2000 };
+enum { NUM_TEXTURE_CLASSES = 0x200, NUM_SOURCE_TILES = 0x1000 };
 
 class WorldHeightMap : public RefCountClass
 {
@@ -74,12 +77,47 @@ public:
 	static Bool readTiles(InputStream *pStr, InputStream *pNormalStr, TileData **tiles, Int numRows);
 
 	UnsignedShort getHeight(Int xIndex, Int yIndex) const;
-	UnsignedShort getClippedHeight(Int x, Int y);
+	UnsignedShort getClippedHeight(Int x, Int y)
+	{
+		if (x < 0)
+			x = 0;
+		else if (x >= m_width)
+			x = m_width - 1;
+
+		if (y < 0)
+			y = 0;
+		else if (y >= m_height)
+			y = m_height - 1;
+
+		return m_data[x + y * m_width];
+	}
 	void setHeight(Int xIndex, Int yIndex, UnsignedShort height);
 	Bool getFlipState(Int xIndex, Int yIndex) const;
+	void setFlipState(Int xIndex, Int yIndex, Bool value);
+	Bool getTessellationState(Int xIndex, Int yIndex) const;
+	void setTessellationState(Int xIndex, Int yIndex, Bool value);
+	void clearTessellationState();
+	void setVisibilityState(Int xIndex, Int yIndex, UnsignedByte value);
+	void clearVisibilityState();
+	void setVisibilityCircle(const Coord3D *center, Real radius, UnsignedByte value);
+	void setPassableState(Int xIndex, Int yIndex, UnsignedByte value);
+	void setImpassableToPlayersState(Int xIndex, Int yIndex, Bool state);
+	UnsignedByte getImpassableToPlayersState(Int xIndex, Int yIndex);
+	void setPassageWidthState(Int xIndex, Int yIndex, UnsignedByte value);
+	void setExtraPassableState(Int xIndex, Int yIndex, Bool state);
+	void setTerrainClassState(Int xIndex, Int yIndex, UnsignedByte value);
+	Byte getTerrainClassState(Int xIndex, Int yIndex);
 	Bool getCliffState(Int xIndex, Int yIndex) const;
+	void setCliffState(Int xIndex, Int yIndex, Bool state);
+	Bool isCliffMappedTexture(Int xIndex, Int yIndex);
+	Bool shouldFlipForCliff(Int xIndex, Int yIndex);
 	Bool setDrawOrg(Int xOrg, Int yOrg);
+	Int updateTileTexturePositions(Int *edgeHeight);
 	void getUVForNdx(Int tileNdx, Real *minU, Real *minV, Real *maxU, Real *maxV, Bool fullTile);
+	Bool getUVForTileIndex(Int ndx, Short tileNdx, Real U[4], Real V[4], Bool fullTile);
+	Bool getUVData(Int xIndex, Int yIndex, Real U[4], Real V[4], Bool fullTile);
+	Bool getExtraAlphaUVData(Int xIndex, Int yIndex, Real U[4], Real V[4], UnsignedByte alpha[4], Bool *needFlip, Bool *cliff);
+	void getAlphaUVData(Int xIndex, Int yIndex, UnsignedByte alpha[4], Int unused);
 	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
 	AsciiString getTerrainNameAt(Real x, Real y);
 	Int rva000AC4C6(Int tileNdx);
@@ -103,7 +141,14 @@ public:
 	UnsignedShort *m_data;
 	std::vector<UnsignedByte> m_cellFlipState;
 	Int m_flipStateWidth;
-	char m_unrecovered38[0x98 - 0x38];
+	std::vector<UnsignedByte> m_cellCliffState;
+	std::vector<UnsignedByte> m_cellTessellationState;
+	std::vector<UnsignedByte> m_cellVisibilityState;
+	std::vector<UnsignedByte> m_cellPassableState;
+	std::vector<UnsignedByte> m_cellImpassableToPlayersState;
+	std::vector<UnsignedByte> m_cellPassageWidthState;
+	std::vector<UnsignedByte> m_cellExtraPassableState;
+	std::vector<UnsignedByte> m_cellTerrainClassState;
 	Short *m_tileNdxes;
 	Int *m_blendTileNdxes;
 	Int *m_cliffInfoNdxes;
@@ -111,6 +156,7 @@ public:
 	Int m_numBitmapTiles;
 	Int m_numEdgeTiles;
 	TileData *m_sourceTiles[NUM_SOURCE_TILES];
+	TileData *m_edgeTiles[NUM_SOURCE_TILES];
 	std::vector<TBlendTileInfo> m_blendedTiles;
 	std::vector<TCliffInfo> m_cliffInfo;
 	Int m_numTextureClasses;
@@ -125,6 +171,9 @@ public:
 
 	static TileData *m_alphaTiles[12];
 
+	TileData *getSourceTile(UnsignedInt ndx);
+	Bool getRawTileData(Short tileNdx, Int width, UnsignedByte *buffer, Int bufLen, Int channel);
+	void blendTile(TBlendTileInfo *pBlend, Int width, Int channel);
 	UnsignedByte *getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend);
 	UnsignedByte *getPointerToTileData(Int xIndex, Int yIndex, Int width, Int lodBias, UnsignedByte *dest, Int destPitch);
 

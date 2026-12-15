@@ -12,8 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "managed-check"))
 from common import HEX40, REPO, REPO_ID, encoded, read
 from github_status import GitHub
-from state_delta import (ANCESTOR_LIMIT, COMPACT_SCOPE, GRAPH_PATHS, QUEUE_REFRESH_MIGRATION, REPORT_DIRS,
-                         STATE_FLOW, graph_blob, graph_change, predecessors, source_changes)
+from state_delta import ANCESTOR_LIMIT, REPORT_DIRS, STATE_FLOW, predecessors, source_changes
 from state_snapshot import git
 from state_fetch import RUN_ID, WORKFLOW, select_artifact, select_run, verified_run
 
@@ -92,20 +91,12 @@ def report_only_push(root, sha, event):
     if names.pop() != b"":
         return False
     prefixes = tuple(prefix.encode("ascii") for prefix in REPORT_DIRS)
-    scope_paths = {path.encode("ascii") for path in COMPACT_SCOPE}
-    unclassified = {name for name in names if name != b"ci/README.md"
+    state_flow = STATE_FLOW.encode("ascii")
+    unclassified = {name for name in names if name == state_flow or (
+                    name != b"ci/README.md"
                     and not (b"/" not in name and name.endswith(b".md"))
-                    and not name.startswith(prefixes)}
-    if not unclassified:
-        return bool(names)
-    if unclassified <= scope_paths and STATE_FLOW.encode("ascii") in names:
-        # The reviewed handoff is transport-only. No measurement on its own landing.
-        pair = tuple(graph_blob(root, rev, STATE_FLOW) for rev in (before, sha))
-        if pair in (QUEUE_REFRESH_MIGRATION, QUEUE_REFRESH_MIGRATION[::-1]):
-            return True
-    graph_paths = {path for path in GRAPH_PATHS if path.encode("ascii") in unclassified}
-    return (unclassified <= {path.encode("ascii") for path in graph_paths} | scope_paths
-            and graph_change(root, before, sha, graph_paths) is not None)
+                    and not name.startswith(prefixes))}
+    return bool(names) and not unclassified
 
 
 def original_actor(env, sha, name, number):

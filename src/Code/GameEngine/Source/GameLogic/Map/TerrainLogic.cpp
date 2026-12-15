@@ -15,6 +15,7 @@
 #include "Common/Coord3D.h"
 #include "GameLogic/Bridge.h"
 #include "GameLogic/Map/PolygonTrigger.h"
+#include "GameLogic/Map/WaterArea.h"
 #include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/Matrix3D.h"
@@ -41,6 +42,19 @@
 #include "Common/Xfer.h"
 #include "GameClient/TerrainRoadCollection.h"
 #include "GameLogic/FireLogicSystem.h"
+#include "Common/PlayerList.h"
+#include "Common/Player.h"
+#include "Common/FileSystem.h"
+#include "Common/File.h"
+#include "Common/KindOf.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAcceptByKindOf.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "debug/Debug.h"
+
+bool bfmeRva000387C0();
+void _bfme_debugRecordCallsite(int kind);
+extern KindOfMaskType KINDOFMASK_NONE;
 
 // The pathfinder's cell size.
 static const Real PATHFIND_CELL_SIZE_F = 10.0f;
@@ -143,6 +157,13 @@ void TerrainLogic::update()
 }
 
 // FUNCTION: BFME2 0x0027CE80 size=26 name=?rva0027CE80@Rva0027CE80@@QAEXXZ evidence=?:placeholder tier=A
+void TerrainLogic::deleteWaypoints()
+{
+	while (TheWaypointListHead)
+	{
+		::delete TheWaypointListHead;
+	}
+}
 
 // FUNCTION: BFME2 0x0027CE9A size=34 name=?getGroundHeight@TerrainLogic@@UBEMMMPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Real TerrainLogic::getGroundHeight(Real x, Real y, Coord3D *normal) const
@@ -188,8 +209,25 @@ void alignToTerrain(Real angle, const Coord3D &pos, const Coord3D &normal, Matri
 }
 
 // FUNCTION: BFME2 0x0027D08D size=11 name=?ensureByte18@Rva0027D02F@@QAEXXZ evidence=?:placeholder tier=A
+void Rva0027D098::markTreeFlag()
+{
+	if (!m_unk0x18)
+		m_unk0x18 = true;
+}
 
 // FUNCTION: BFME2 0x0027D098 size=62 name=?rva0027D098@Rva0027D098@@QAEXXZ evidence=?:placeholder tier=A
+void Rva0027D098::rva0027D098()
+{
+	m_pos.zero();
+	m_id = 0;
+	m_unk0x10 = 0;
+	m_template = NULL;
+	m_unk0x18 = false;
+	m_unk0x1C.zero();
+	m_unk0x28 = 1;
+	m_unk0x2C = true;
+	m_unk0x2D = true;
+}
 
 // FUNCTION: BFME2 0x0027D0D6 size=206 name=?getPartitionBucket@TerrainLogic@@QAEHPAM@Z evidence=N:ledger tier=A
 Int TerrainLogic::getPartitionBucket(Real *pos)
@@ -214,20 +252,75 @@ Int TerrainLogic::getPartitionBucket(Real *pos)
 }
 
 // FUNCTION: BFME2 0x0027D1A4 size=34 name=?rva0027D1A4@TerrainLogic@@QAEXPBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void TerrainLogic::rva0027D1A4(const Coord3D *pos, Real radius, Int arg)
+{
+	if (TheTerrainVisual)
+		TheTerrainVisual->rva00091E19(pos, radius, arg);
+}
 
 // FUNCTION: BFME2 0x0027D1C6 size=41 name=?rva0027D1C6@Rva0027D1C6@@QAEPAV1@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027D1EF size=85 name=?rva0027D1EF@Rva0027D244@@QAEXPAV1@0@Z evidence=?:placeholder tier=A
+void TerrainLogic::ClosestTreeFinder::operator()(Rva0027D098 *tree, const Coord3D *pos)
+{
+	Coord3D diff(*pos);
+	diff.x -= tree->m_pos.x;
+	diff.y -= tree->m_pos.y;
+	Real distSq = diff.y * diff.y + diff.x * diff.x;
+	if (m_id == 0 || distSq < m_distSq)
+	{
+		m_id = tree->m_id;
+		m_pos = tree->m_pos;
+		m_distSq = distSq;
+		m_tree = tree;
+	}
+}
 
 // FUNCTION: BFME2 0x0027D244 size=50 name=?rva0027D244@Rva0027D244@@QAEPAV1@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027D276 size=151 name=?rva0027D276@Rva0027D244@@QAEXPAV1@0@Z evidence=?:placeholder tier=A
+void TerrainLogic::ClosestReachableTreeFinder::operator()(Rva0027D098 *tree, const Coord3D *pos)
+{
+	Real dx = pos->x - tree->m_pos.x;
+	Real dy = pos->y - tree->m_pos.y;
+	Real distSq = dy * dy + dx * dx;
+	if (m_id != 0 && distSq >= m_distSq)
+		return;
+
+	if (TheAI->pathfinder()->QuickDoesPathExist(m_obj, m_obj->getPosition(), &tree->m_pos, NULL))
+	{
+		if (TheAI->pathfinder()->IsGroundLineOnly(m_obj->getPosition(), &tree->m_pos))
+		{
+			m_id = tree->m_id;
+			m_pos = tree->m_pos;
+			m_distSq = distSq;
+			m_tree = tree;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0027D30D size=58 name=?rva0027D30D@Rva0027D30D@@QAEXPAVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void TerrainLogic::CountTreesInTriggerFunctor::operator()(Rva0027D098 *tree, const Coord3D *pos)
+{
+	ICoord3D pt;
+	pt.x = tree->m_pos.x;
+	pt.y = tree->m_pos.y;
+	pt.z = tree->m_pos.z;
+	if (m_trigger->pointInTrigger(pt))
+		++m_count;
+}
 
 // FUNCTION: BFME2 0x0027D347 size=24 name=?rva0027D347@Rva0027D347@@QAEXPAURva0027D347Arg@@H@Z evidence=?:placeholder tier=A
+void TerrainLogic::SetTreeVisualIntFunctor::operator()(Rva0027D098 *tree, const Coord3D *pos)
+{
+	TheTerrainVisual->rva00091F62(tree->m_id, m_arg);
+}
 
 // FUNCTION: BFME2 0x0027D35F size=25 name=?rva0027D35F@Rva0027D35F@@QAEXPAURva0027D35FArg@@H@Z evidence=?:placeholder tier=A
+void TerrainLogic::SetTreeVisualBoolFunctor::operator()(Rva0027D098 *tree, const Coord3D *pos)
+{
+	TheTerrainVisual->rva00091F73(tree->m_id, m_flag);
+}
 
 // FUNCTION: BFME2 0x0027D378 size=83 name=?rva0027D378@Rva0027D378@@QAEHPAXH@Z evidence=?:placeholder tier=A
 
@@ -403,6 +496,29 @@ Coord3D TerrainLogic::findFarthestEdgePoint(const Coord3D *farthestFrom) const
 }
 
 // FUNCTION: BFME2 0x0027D77D size=152 name=?Rva0027D77D@W3DTerrainLogic@@UAE_NMMPAM0PA_N@Z evidence=?:placeholder tier=A
+Bool TerrainLogic::isUnderwater(Real x, Real y, Real *waterZ, Real *terrainZ, Bool *isRiver)
+{
+	// get the water handle at this location
+	Real terrainHeight = getGroundHeight(x, y);
+	const WaterHandle *waterHandle = getWaterHandle(x, y, terrainHeight);
+
+	// if no water here, no height, no nuttin
+	if (waterHandle == NULL)
+		return FALSE;
+
+	Real wZ = getWaterHeight(waterHandle);
+
+	// fill out the optional answers
+	if (waterZ)
+		*waterZ = wZ;
+	if (terrainZ)
+		*terrainZ = terrainHeight;
+	if (isRiver)
+		*isRiver = waterHandle->isRiver();
+
+	// see if the terrain height here is below the water
+	return terrainHeight < wZ;
+}
 
 // FUNCTION: BFME2 0x0027D815 size=70 name=?Rva0027D815@W3DTerrainLogic@@UAEMMM@Z evidence=?:placeholder tier=A
 Real TerrainLogic::getWaterDepth(Real x, Real y)
@@ -451,6 +567,11 @@ void TerrainLogic::changeWaterHeightOverTime(const WaterHandle *water, Real fina
 // FUNCTION: BFME2 0x0027D960 size=248 name=?Rva0027D960@W3DTerrainLogic@@QAEXPAXPAM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027DA58 size=18 name=?Rva0027DA58@W3DTerrainLogic@@QAEXXZ evidence=?:placeholder tier=A
+void TerrainLogic::freeAmbientLightmap()
+{
+	delete[] m_unk0x24;
+	m_unk0x24 = NULL;
+}
 
 // FUNCTION: BFME2 0x0027DA6A size=507 name=?rva0027DA6A@W3DTerrainLogic@@QAE_NPBMPAM@Z evidence=?:placeholder tier=A
 // The ambient lightmap's colour at a world point: the point is clamped to the map, scaled to
@@ -500,8 +621,102 @@ bool W3DTerrainLogic::rva0027DA6A(const float *pos, float *color)
 
 
 // FUNCTION: BFME2 0x0027DC65 size=141 name=?Rva0027DC65Check@@YA_NPAM@Z evidence=?:placeholder tier=A
+// Moves a position outside the map to the nearest point on its edge; true when the position is not underwater.
+Bool constrainToMapLand(Coord3D *pos)
+{
+	if (TheTerrainLogic)
+	{
+		Region3D extent;
+		TheTerrainLogic->activeBoundaryExtent(&extent);
+		if (!extent.isInRegionNoZ(pos))
+			*pos = TheTerrainLogic->findClosestEdgePoint(pos);
+		return !TheTerrainLogic->isUnderwater(pos->x, pos->y, NULL, NULL, NULL);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0027DCF2 size=683 name=?rva0027DCF2@Rva0027DCF2@@QAEXPAVCoord3D@@MPAVRva0027D244@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+template <class Functor>
+void TerrainLogic::iterateTreesNearPoint(const Coord3D *pos, Real radius, Functor *functor, UnsignedByte skipFlagged, Int filterMode)
+{
+	Int count = m_unk0x578.size();
+	if (count == 0)
+		return;
+
+	radius += 7.0f;
+	Region3D extent;
+	getExtentIncludingBorder(&extent);
+
+	Real x = pos->x - radius;
+	Real y = pos->y - radius;
+	if (extent.lo.x > x)
+		x = extent.lo.x;
+	if (extent.lo.y > y)
+		y = extent.lo.y;
+	if (x > extent.hi.x)
+		x = extent.hi.x;
+	if (y > extent.hi.y)
+		y = extent.hi.y;
+	Real fMinX = floor((x - extent.lo.x) / (extent.hi.x - extent.lo.x) * 49.9f);
+	Int minX = Float_To_Long(fMinX);
+	Real fMinY = floor((y - extent.lo.y) / (extent.hi.y - extent.lo.y) * 49.9f);
+	Int minY = Float_To_Long(fMinY);
+
+	x = pos->x + radius;
+	y = pos->y + radius;
+	if (extent.lo.x > x)
+		x = extent.lo.x;
+	if (extent.lo.y > y)
+		y = extent.lo.y;
+	if (x > extent.hi.x)
+		x = extent.hi.x;
+	if (y > extent.hi.y)
+		y = extent.hi.y;
+	Real fMaxX = ceil((x - extent.lo.x) / (extent.hi.x - extent.lo.x) * 49.9f);
+	Int maxX = Float_To_Long(fMaxX);
+	Real fMaxY = ceil((y - extent.lo.y) / (extent.hi.y - extent.lo.y) * 49.9f);
+	Int maxY = Float_To_Long(fMaxY);
+
+	for (Int cellX = minX; cellX < maxX; ++cellX)
+	{
+		for (Int cellY = minY; cellY < maxY; ++cellY)
+		{
+			Int idx = m_treePartition[cellY * 50 + cellX];
+			while (idx != -1)
+			{
+				if (idx < 0 || idx >= count)
+					break;
+				Rva0027D098 *tree = m_unk0x578[idx];
+				if (tree->m_id != 0)
+				{
+					if (!skipFlagged || !tree->m_unk0x18)
+					{
+						Bool ok = true;
+						if (filterMode == 1)
+						{
+							if (!tree->m_unk0x2C)
+								ok = false;
+						}
+						else if (filterMode == 2)
+						{
+							if (!tree->m_unk0x2D)
+								ok = false;
+						}
+						if (ok)
+						{
+							Real dx = tree->m_pos.x - pos->x;
+							Real dy = tree->m_pos.y - pos->y;
+							Real dz = tree->m_pos.z - pos->z;
+							if (radius * radius > dx * dx + dy * dy + dz * dz)
+								(*functor)(tree, pos);
+						}
+					}
+				}
+				idx = tree->m_next;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0027DF9D size=683 name=?rva0027DF9D@Rva0027DF9D@@QAEXPAVCoord3D@@MPAVRva0027D244@@_NH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -747,14 +962,73 @@ void TerrainLogic::addWaypointLink(Int id1, Int id2)
 // FUNCTION: BFME2 0x0027F108 size=52 name=?rva0027F108@BfmeThingCME@@QAEHPAXMHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0027F13C size=53 name=?rva0027F13C@Rva0027F13CHost@@QAEHHHM@Z evidence=?:placeholder tier=A
+Coord3D *TerrainLogic::rva0027F13C(Object *truck, const Coord3D *from, Real radius)
+{
+	ClosestReachableTreeFinder finder(truck);
+	iterateTreesNearPoint(from, radius, &finder, false, 2);
+	return &finder.m_tree->m_pos;
+}
+
+static inline const Int &maxIntRef(const Int &a, const Int &b)
+{
+	return (a > b) ? a : b;
+}
 
 // FUNCTION: BFME2 0x0027F171 size=108 name=?rva0027F171@BfmeThingCME@@QAEHPAVPolygonTrigger@@@Z evidence=?:placeholder tier=A
+Int TerrainLogic::rva0027F171(PolygonTrigger *trigger)
+{
+	CountTreesInTriggerFunctor functor;
+	functor.m_count = 0;
+	functor.m_trigger = trigger;
+	Coord3D center;
+	trigger->getCenterPoint(&center);
+	IRegion2D bounds;
+	trigger->getBounds(&bounds);
+	Int height = bounds.hi.y - bounds.lo.y;
+	Int width = bounds.hi.x - bounds.lo.x;
+	Int maxDim = maxIntRef(width, height);
+	Real radius = maxDim;
+	iterateTreesNearPoint(&center, radius, &functor, false, 0);
+	return functor.m_count;
+}
 
 // FUNCTION: BFME2 0x0027F1DD size=177 name=?rva0027F1DD@BfmeThingCME@@QAEXPAVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void TerrainLogic::rva0027F1DD(const Coord3D *pos, Real radius)
+{
+	for (std::vector<Rva0027D098 *>::iterator it = m_unk0x578.begin(); it != m_unk0x578.end(); ++it)
+	{
+		if ((*it)->m_id != 0)
+		{
+			Coord3D position = *pos;
+			position.sub(&(*it)->m_pos);
+			Coord3D delta(position);
+			if (delta.GetLength2D() <= radius)
+			{
+				UnsignedInt id = (*it)->m_id;
+				if (TheFireLogicSystem)
+					TheFireLogicSystem->rva0028641F(id, &(*it)->m_pos);
+				(*it)->rva0027D098();
+				TheTerrainVisual->rva00091EDD(id);
+				m_unk0x1910 = TheGameLogic->getFrame();
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0027F28E size=36 name=?rva0027F28E@TerrainLogic@@QAEXPBVCoord3D@@MH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void TerrainLogic::rva0027F28E(const Coord3D *pos, float radius, int arg)
+{
+	SetTreeVisualIntFunctor functor;
+	functor.m_arg = arg;
+	iterateTreesNearPoint(pos, radius, &functor, false, 0);
+}
 
 // FUNCTION: BFME2 0x0027F2B2 size=36 name=?rva0027F2B2@BfmeThingCME@@QAEXPAVCoord3D@@ME@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void TerrainLogic::rva0027F2B2(const Coord3D *pos, Real radius, Bool flag)
+{
+	SetTreeVisualBoolFunctor functor(flag);
+	iterateTreesNearPoint(pos, radius, &functor, false, 0);
+}
 
 // FUNCTION: BFME2 0x0027F2D6 size=52 name=?rva0027F2D6@Rva0027F2D6@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -1320,6 +1594,63 @@ Waypoint *TerrainLogic::getWaypointByPath(const AsciiString &label)
 // FUNCTION: BFME2 0x0028170E size=228 name=?rva0028170E@Rva0028170EHost@@QAEPAURva0028170EArea@@MMM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002817F2 size=443 name=?LoadAmbientLightmap@TerrainLogic@@QAEXABVAsciiString@@@Z evidence=N:ledger tier=A
+void TerrainLogic::LoadAmbientLightmap(const AsciiString &filename)
+{
+	freeAmbientLightmap();
+
+	File *file = TheFileSystem->openFile(filename.str(), File::READ | File::BINARY, 0);
+	if (file == NULL)
+		return;
+
+	TgaHeader header;
+	if (file->read(&header, sizeof(header)) != sizeof(header))
+	{
+		if (bfmeRva000387C0())
+		{
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << filename << " is damaged").CrashDone(2);
+		}
+		file->close();
+		return;
+	}
+
+	if (header.idLength != 0 || header.colorMapType != 0 || header.imageType != 2 || header.bitsPerPixel != 24)
+	{
+		file->close();
+		if (bfmeRva000387C0())
+		{
+			_bfme_debugRecordCallsite(1);
+			theDebug->SkipNext();
+			(theDebug->CrashBegin(0, 0, 0) << filename << " is no valid 24 bit RGB TGA").CrashDone(2);
+		}
+		return;
+	}
+
+	m_unk0x28 = header.width;
+	m_unk0x2C = header.height;
+	m_unk0x24 = new UnsignedByte[m_unk0x28 * m_unk0x2C * 3];
+	file->read(m_unk0x24, m_unk0x2C * m_unk0x28 * 3);
+	file->close();
+
+	if (header.imageDescriptor & 0x20)
+	{
+		for (UnsignedInt y = 0; y < m_unk0x2C / 2; ++y)
+		{
+			UnsignedByte *topRow = m_unk0x24 + y * m_unk0x28 * 3;
+			UnsignedByte *bottomRow = m_unk0x24 + (m_unk0x2C - y - 1) * m_unk0x28 * 3;
+			UnsignedInt rowBytes = m_unk0x28 * 3;
+			for (UnsignedInt x = 0; x != rowBytes; ++x)
+			{
+				UnsignedByte tmp = *topRow;
+				*topRow = *bottomRow;
+				*bottomRow = tmp;
+				++topRow;
+				++bottomRow;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00281A15 size=30 name=?forEach@Rva00281A15List@@QAEXP8Rva00281A15Listener@@AEXPAX@Z0@Z evidence=?:placeholder tier=A
 
@@ -1762,6 +2093,34 @@ void TerrainLogic::rva00283CE7(UnsignedInt id)
 }
 
 // FUNCTION: BFME2 0x00283D70 size=295 name=?rva00283D70@TerrainLogic@@QAEPAVObject@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Object *TerrainLogic::rva00283D70(const Coord3D *position)
+{
+	ClosestTreeFinder finder;
+	iterateTreesNearPoint(position, 10.0f, &finder, false, 0);
+	Rva0027D098 *tree = finder.m_tree;
+	Object *obj = NULL;
+	if (tree != NULL)
+	{
+		const ThingTemplate *tmpl = tree->m_template;
+		if (tmpl != NULL)
+		{
+			CreateMask mask;
+			memset(&mask, 0, sizeof(mask));
+			Team *team = ThePlayerList->getNeutralPlayer()->getDefaultTeam();
+			obj = TheThingFactory->newObject(tmpl, team, &mask, INVALID_ID);
+			obj->teleportTo(&tree->m_pos, false);
+		}
+		UnsignedInt id = tree->m_id;
+		tree->rva0027D098();
+		TheTerrainLogic->rva00283CE7(id);
+		return obj;
+	}
+
+	PartitionFilterAcceptByKindOf filterKind(KindOfMaskType(KindOfMaskType::kInit, KINDOF_SUPPLY_SOURCE), KINDOFMASK_NONE);
+	PartitionFilterAlive filterAlive;
+	filterKind.And(filterAlive);
+	return ThePartitionManager->getClosestObject(position, 10.0f, FROM_CENTER_2D, &filterKind);
+}
 
 // FUNCTION: BFME2 0x00283E9C size=270 name=?buildBeacons@TerrainLogic@@IAEXXZ evidence=N:ledger tier=A
 

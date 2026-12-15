@@ -257,14 +257,6 @@ AutoPickUpEatObjectEntryVector::~AutoPickUpEatObjectEntryVector() { destroyRange
 void AutoPickUpEatObjectEntryVector::clearStorage()
 { destroyRange(m_start,m_finish); void *block=m_start; if(block) free(block); }
 
-AutoPickUpUpdateModuleData::AutoPickUpUpdateModuleData()
- : m_scanDelayTime(BfmeLogicFramesPerSecond),m_scanDistance(300.0f)
-{
- m_runFromButtonNumber=0;
- m_autoThrowObject=0; m_runFromButton=0; m_canScanWhileAttackingOrMoving=0;
- m_pickUpFilter.initFromStorages(KindOfMaskType(KINDOFMASK_NONE),KindOfMaskType(KINDOFMASK_NONE));
-}
-
 void AutoPickUpEatObjectEntryVector::insertOverflow(AutoPickUpEatObjectEntry *position,const AutoPickUpEatObjectEntry &value,const FalseType &,unsigned count,bool atEnd)
 {
  const unsigned oldSize=size();
@@ -285,63 +277,6 @@ void AutoPickUpEatObjectEntryVector::push_back(const AutoPickUpEatObjectEntry &v
 {
  if(m_finish!=m_end) { ConstructAutoPickUpEntry(m_finish,value); ++m_finish; }
  else insertOverflow(m_finish,value,FalseType(),1,true);
-}
-
-void AutoPickUpUpdateModuleData::iniParseEatObjectEntry(INI *ini, void *instance, void *store, const void *)
-{
-	AutoPickUpEatObjectEntry entry;
-
-	const char *token = ini->getNextTokenOrNull(ini->getSepsColon());
-	if (token == 0 || _strcmpi(token, "MyHealth") != 0)
-		throw INIException(3,
-			"AutoPickUpUpdateModuleData::iniParseEatObjectEntry -- Expecting 'MyHealth' entry. You specified %s.",
-			token);
-	if (strcmp(token, "MyHealth") != 0)
-		throw INIException(3,
-			"AutoPickUpUpdateModuleData::iniParseEatObjectEntry -- Entry for 'MyHealth' is case sensitive. You specified %s.",
-			token);
-	INI::parsePercentToReal(ini, instance, &entry.m_myHealth, 0);
-
-	token = ini->getNextTokenOrNull(ini->getSepsColon());
-	if (token == 0 || _strcmpi(token, "TargetHealth") != 0)
-		throw INIException(3,
-			"AutoPickUpUpdateModuleData::iniParseEatObjectEntry -- Expecting 'TargetHealth' entry. You specified %s.",
-			token);
-	if (strcmp(token, "TargetHealth") != 0)
-		throw INIException(3,
-			"AutoPickUpUpdateModuleData::iniParseEatObjectEntry -- Entry for 'TargetHealth' is case sensitive. You specified %s.",
-			token);
-	INI::parsePercentToReal(ini, instance, &entry.m_targetHealth, 0);
-
-	token = ini->getNextTokenOrNull(ini->getSepsColon());
-	if (token == 0 || _strcmpi(token, "Filter") != 0)
-		throw INIException(3,
-			"AutoPickUpUpdateModuleData::iniParseEatObjectEntry -- Expecting 'Filter' entry. You specified %s.",
-			token);
-	if (strcmp(token, "Filter") != 0)
-		throw INIException(3,
-			"AutoPickUpUpdateModuleData::iniParseEatObjectEntry -- Entry for 'Filter' is case sensitive. You specified %s.",
-			token);
-	iniParseObjectFilter(ini, instance, &entry.m_filter, 0);
-
-	((AutoPickUpEatObjectEntryVector *)store)->push_back(entry);
-}
-
-void AutoPickUpUpdateModuleData::buildFieldParse(MultiIniFieldParse &p)
-{
-	static const FieldParse dataFieldParse[] =
-	{
-		{ "ScanDelayTime", INI::parseDurationUnsignedInt, 0, offsetof(AutoPickUpUpdateModuleData, m_scanDelayTime) },
-		{ "PickUpFilter", iniParseObjectFilter, 0, offsetof(AutoPickUpUpdateModuleData, m_pickUpFilter) },
-		{ "ScanDistance", INI::parseReal, 0, offsetof(AutoPickUpUpdateModuleData, m_scanDistance) },
-		{ "EatObjectEntry", AutoPickUpUpdateModuleData::iniParseEatObjectEntry, 0, offsetof(AutoPickUpUpdateModuleData, m_eatObjectEntries) },
-		{ "AutoThrowObject", INI::parseBool, 0, offsetof(AutoPickUpUpdateModuleData, m_autoThrowObject) },
-		{ "RunFromButton", INI::parseBool, 0, offsetof(AutoPickUpUpdateModuleData, m_runFromButton) },
-		{ "RunFromButtonNumber", INI::parseInt, 0, offsetof(AutoPickUpUpdateModuleData, m_runFromButtonNumber) },
-		{ "CanScanWhileAttackingOrMoving", INI::parseBool, 0, offsetof(AutoPickUpUpdateModuleData, m_canScanWhileAttackingOrMoving) },
-		{ 0, 0, 0, 0 }
-	};
-	p.add(dataFieldParse);
 }
 
 AutoPickUpEatObjectEntry::~AutoPickUpEatObjectEntry() {}

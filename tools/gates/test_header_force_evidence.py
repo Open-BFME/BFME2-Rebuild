@@ -82,6 +82,14 @@ class ForceEvidenceTests(unittest.TestCase):
     def test_missing_donor_holds(self):
         self.assertEqual(len(self.evaluate(BODY, donor=None)[1]), 1)
 
+    def test_h8_noinline_refuses_new_and_allows_existing(self):
+        from header_noinline import check_noinline
+        existing = "__declspec(noinline) int keep(int x);\n"
+        self.assertEqual(check_noinline("include/Foo.h", existing, existing), [])
+        findings = check_noinline("include/Foo.h", "", "__declspec(noinline) int added(int x);\n")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].rule, "H8")
+
 
 if __name__ == "__main__":
     unittest.main()

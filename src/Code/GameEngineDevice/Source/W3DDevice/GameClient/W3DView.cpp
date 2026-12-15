@@ -106,19 +106,6 @@ static inline const Coord3D &toCoord3D(const Vector3 &v)
 	return *(const Coord3D *)&v;
 }
 
-// Only this file sets the fade parameters of the two filters, and W3DView::setFadeParameters expands them in place.
-inline void ScreenBWFilter::setFadeParameters(Int fadeFrames, Int direction)
-{
-	m_curFadeFrame = 0;
-	m_fadeFrames = fadeFrames;
-	m_fadeDirection = direction;
-}
-inline void ScreenCrossFadeFilter::setFadeParameters(Int fadeFrames, Int direction)
-{
-	m_curFadeFrame = 0;
-	m_fadeFrames = fadeFrames;
-	m_fadeDirection = direction;
-}
 void Rva00085553Get(int fadeFrames, int direction);	// (the map's spelling): starts BFME 2's screen transition fade
 
 // FUNCTION: BFME2 0x00085553 size=44 name=?Rva00085553Get@@YAXHH@Z evidence=?:placeholder tier=B hypothesis:K

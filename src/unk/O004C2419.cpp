@@ -9,6 +9,13 @@
 #include "GameLogic/Module/InvisibilitySpecialPowerModuleData.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/InvisibilityManager.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/ObjectIterator.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterSameMapStatus.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/Rva002614DFFilter.h"
+#include "GameLogic/Rva002614ECFilter.h"
 // FUNCTION: BFME2 0x004C2419 size=52 name=?doSpecialPowerAtObject@InvisibilitySpecialPower@@UAEXPAVObject@@I@Z evidence=N:ledger tier=B hypothesis:cohesion
 void InvisibilitySpecialPower::doSpecialPowerAtObject(Object *object, unsigned int commandOptions)
 {
@@ -22,4 +29,20 @@ void InvisibilitySpecialPower::doSpecialPowerAtObject(Object *object, unsigned i
 // FUNCTION: BFME2 0x004C24DF size=56 name=??1InvisibilitySpecialPowerModuleData@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004C2517 size=271 name=?doSpecialPowerAtLocation@InvisibilitySpecialPower@@UAEXPBVCoord3D@@I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+void InvisibilitySpecialPower::doSpecialPowerAtLocation(const Coord3D *location, unsigned int commandOptions)
+{
+	SpecialPowerModule::doSpecialPowerAtLocation(location, commandOptions);
+	const InvisibilitySpecialPowerModuleData *data = static_cast<const InvisibilitySpecialPowerModuleData *>(m_moduleData);
 
+	Rva002614DFFilter notMe(m_object);
+	PartitionFilterAlive alive;
+	PartitionFilterSameMapStatus sameMap(m_object);
+	Rva002614ECFilter filter(&data->m_objectFilter, m_object->getControllingPlayer(), true);
+	notMe.And(alive);
+	notMe.And(sameMap);
+	notMe.And(filter);
+
+	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(location, data->m_broadcastRadius, 0, &notMe, 1);
+	while (Object *other = iter.next())
+		TheGameLogic->getManager178()->rva00439CF7(other, data->m_duration, &data->m_invisibilityNugget);
+}

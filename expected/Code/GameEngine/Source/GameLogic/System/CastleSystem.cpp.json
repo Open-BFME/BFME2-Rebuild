@@ -468,7 +468,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva003968CE@Rva003968CE@@QAEXXZ"
+        "?rva003968CE@Rva003968CE@@QAEXXZ",
+        "?clear@?$map@HIU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAEXXZ"
       ],
       "parent": "0x0039611E",
       "object": "retained:O003956E8",
@@ -573,7 +574,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva00396994@Rva00396994@@QAEXXZ"
+        "?rva00396994@Rva00396994@@QAEXXZ",
+        "??1?$map@HIU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAE@XZ"
       ],
       "parent": "0x003968D3",
       "object": "retained:O003956E8",
@@ -657,7 +659,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?insert@?$map@HHU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHH@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHH@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHH@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHH@2@@Z"
+        "?insert@?$map@HHU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHH@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHH@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHH@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHH@2@@Z",
+        "?insert@?$map@HIU?$less@H@_STL@@V?$allocator@U?$pair@$$CBHI@_STL@@@2@@_STL@@QAE?AU?$pair@U?$_Rb_tree_iterator@U?$pair@$$CBHI@_STL@@U?$_Nonconst_traits@U?$pair@$$CBHI@_STL@@@2@@_STL@@_N@2@ABU?$pair@$$CBHI@2@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -825,7 +828,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "??1?$vector@URvaPair0039973B@@V?$allocator@URvaPair0039973B@@@_STL@@@_STL@@QAE@XZ"
+        "??1?$vector@URvaPair0039973B@@V?$allocator@URvaPair0039973B@@@_STL@@@_STL@@QAE@XZ",
+        "??1?$vector@UCastlePreBuiltEntry@@V?$allocator@UCastlePreBuiltEntry@@@_STL@@@_STL@@QAE@XZ"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846,7 +850,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "??1?$vector@URva00395D77@@V?$allocator@URva00395D77@@@_STL@@@_STL@@QAE@XZ"
+        "??1?$vector@URva00395D77@@V?$allocator@URva00395D77@@@_STL@@@_STL@@QAE@XZ",
+        "??1?$vector@UCastleFactionDecal@@V?$allocator@UCastleFactionDecal@@@_STL@@@_STL@@QAE@XZ"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -867,7 +872,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "??1Rva00399800@@QAE@XZ"
+        "??1Rva00399800@@QAE@XZ",
+        "?_M_clear@?$vector@UCastleFactionDecal@@V?$allocator@UCastleFactionDecal@@@_STL@@@_STL@@IAEXXZ"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -1863,7 +1869,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "__ehhandler$?rva003979FB@Rva003979FB@@QAEXPBH0@Z"
+        "__ehhandler$?rva003979FB@Rva003979FB@@QAEXPBH0@Z",
+        "__ehhandler$?setModelConditionStateOnCastle@CastleBehavior@@QAEXABVModelConditionFlags@@0@Z"
       ],
       "parent": "0x003979FB",
       "object": "retained:O003956E8",
@@ -1899,7 +1906,7 @@
       "parent_rva": "0x00397BD9",
       "fold_group": "",
       "name": "__ehhandler$?onBodyDamageStateChange@CastleMemberBehavior@@UAEXPBVDamageInfo@@W4BodyDamageType@@1@Z",
-      "name_evidence": "X:m02 request (m02 R6X12CastleDamageHeaderLive-0x00780ED2 (x12))",
+      "name_evidence": "X:request (R6X12CastleDamageHeaderLive-0x00780ED2)",
       "confidence": "high",
       "evidence": "X:eh-stub FuncInfo=0x0092BC18;X:parent-by-prologue",
       "object_id": "retained:O003956E8",
@@ -2012,7 +2019,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "__ehhandler$?rva00397FEB@@YAPAXPAXI0H@Z"
+        "__ehhandler$?rva00397FEB@@YAPAXPAXI0H@Z",
+        "__ehhandler$?buildOnFoundation@CastleBehavior@@SAPAVObject@@W4ObjectID@@0PBVThingTemplate@@_N@Z"
       ],
       "parent": "0x00397FEB",
       "object": "retained:O003956E8",

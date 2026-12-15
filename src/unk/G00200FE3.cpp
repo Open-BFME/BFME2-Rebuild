@@ -13,7 +13,7 @@ extern AerialPathfinder *TheAerialPathfinder;
 
 void parseAerialPathfindNoFlyZoneDefinition(INI *ini)
 {
-	AsciiString name(ini->getNextSubToken("="));
+	AsciiString name(ini->getNextSubToken("TriggerArea"));
 	PolygonTrigger *area = TheTerrainLogic->getTriggerAreaByName(name);
 	Real height = ini->scanReal(ini->getNextSubToken("Height"));
 	if (area)

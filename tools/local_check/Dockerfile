@@ -1,7 +1,7 @@
 # Local pre-check image: the Boat compiler environment without the compiler.
 #
 # Ubuntu 24.04 with the exact Wine packages of the hosted bfme2-compiler-v1 image
-# (docs/compiler-image.md, tools/compiler-image/fresh-install.sh), Python 3, Git and
+# (docs/compiler-image.md, docs/compiler-image.md), Python 3, Git and
 # the LLVM demangler built from tools/judge/demangle.cpp. It contains no Microsoft
 # file: the verified Visual C++ 7.1 root is mounted read-only at run time.
 #

@@ -61,6 +61,7 @@ public:
 	void ReAcquireResources();
 	void ReleaseResources();
 	void Reset();
+	void releaseTrack(TerrainTracksRenderObjClass *mod);
 	void update();
 	void flush();
 

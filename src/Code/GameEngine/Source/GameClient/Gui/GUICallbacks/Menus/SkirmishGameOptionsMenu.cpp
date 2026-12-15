@@ -41,7 +41,7 @@ UnicodeString SkirmishPreferences::Rva0043B9F5()
 	name = QuotedPrintableToUnicodeString(m_currentUserName);
 	name.trim();
 	if (name.isEmpty())
-		name = L"";
+		name = UnicodeString::TheEmptyString;
 	return name;
 }
 

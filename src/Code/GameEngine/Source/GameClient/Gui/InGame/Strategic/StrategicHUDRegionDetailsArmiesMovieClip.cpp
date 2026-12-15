@@ -115,7 +115,7 @@ void StrategicHUD::RegionDetailsArmiesMovieClip::Impl::Update()
 {
 	if (m_commandPointsOver)
 	{
-		UnicodeString tooltip = TheGameText->fetch("STRATEGICHUD:ArmyCurrentOverMaxCommandPoints");
+		UnicodeString tooltip = TheGameText->fetch("STRATEGICHUD:ArmyCurrentOverMaxCommandPointsTooltip");
 		TheMouse->rva001EEA6D(tooltip, -1, 0, 1.0f);
 	}
 }

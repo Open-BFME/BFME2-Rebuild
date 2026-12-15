@@ -448,11 +448,11 @@ bool StringBase<char>::startsWithNoCase(const StringBase<char> &s) const
 
 // StringBase<char>::find 0x0002C459 is emitted in this object too (COMDAT): the
 // first occurrence of a character, or null.
-template <>
-const char *StringBase<char>::find(char c) const
+template <class CharT>
+const CharT *StringBase<CharT>::find(CharT c) const
 {
-	const char *p = str();
-	const char *end = p + getLength();
+	const CharT *p = str();
+	const CharT *end = p + getLength();
 	for (; p != end; ++p)
 	{
 		if (*p == c)
@@ -460,6 +460,8 @@ const char *StringBase<char>::find(char c) const
 	}
 	return 0;
 }
+
+template const char *StringBase<char>::find(char c) const;
 
 // FUNCTION: BFME2 0x0002C485 size=45 name=?AsciiStringCopyConstructAtRva0002C485@@YAXPAVAsciiString@@ABV1@@Z evidence=N:ledger tier=A
 
