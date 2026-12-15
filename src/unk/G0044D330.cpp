@@ -6,6 +6,7 @@
 AsciiString AsciiStringToQuotedPrintable(AsciiString original);
 AsciiString QuotedPrintableToAsciiString(AsciiString original);
 void Rva00559F11Parse(const char *str, Int *out);
+void Rva0055A087Format(Int *rules, AsciiString *out);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0044D330 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -141,6 +142,12 @@ void GameModePreferences::rva0044DD83(AsciiString value)
 	(*this)[makeKey("Map")] = AsciiStringToQuotedPrintable(value);
 }
 // FUNCTION: BFME2 0x0044DDFB size=95 name=?rva0044DDFB@GameModePreferences@@QAEXPAH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameModePreferences::rva0044DDFB(int *rules)
+{
+	AsciiString text;
+	Rva0055A087Format(rules, &text);
+	(*this)[makeKey("Rules")] = text;
+}
 // FUNCTION: BFME2 0x0044DE5A size=103 name=?rva0044DE5A@GameModePreferences@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void GameModePreferences::rva0044DE5A(const AsciiString &name)
 {
