@@ -50,6 +50,7 @@ public:
 	virtual void initiateIntentToDoSpecialPower(const SpecialPowerTemplate *, const Object *, const Coord3D *, unsigned int, const Waypoint *);	// 0x0049C51A (SpecialPowerUpdateInterface slot 0 at +0x20)
 	void releaseTarget();
 	void GetDeliveryTarget();
+	virtual void triggerAbilityEffect();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x0049C93F, map: placeholder ?update@Rva0049C93F@@QAEHXZ)
 	void beginDelivery(Object *target);	// 0x0049C67E (map: placeholder rva0049C67E): releases the old target, plays SpawnOutFX at the new one, flags it (status 3) and starts the fade
 	HordeContainInterface *rva0049C5F4(Object *obj);	// 0x0049C5F4 (map: placeholder rva0049C5F4 returning void *): the horde interface of the contain that produced obj, 0 when there is none
