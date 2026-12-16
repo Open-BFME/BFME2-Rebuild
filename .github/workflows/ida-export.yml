@@ -12,10 +12,16 @@ on:
       - config/symbols.json
       - 'tools/ida/**'
       - tools/gates/debt_inventory.py
+      - tools/gates/definitions.py
       - tools/gates/cpp.py
       - tools/gates/ratchets.py
       - tools/gates/config.json
       - 'reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/**'
+      - .github/workflows/ida-export.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/ida/**'
       - .github/workflows/ida-export.yml
   workflow_run:
     workflows: ["Progress card and worklists"]
@@ -33,13 +39,48 @@ on:
 permissions: {}
 
 concurrency:
-  group: bfme-ida-kit
-  cancel-in-progress: true
+  group: bfme-ida-kit-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'publish' }}
+  cancel-in-progress: false
 
 jobs:
+  verify-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Read verdicts (read-only)
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/progress:refs/remotes/origin/progress
+          git show origin/progress:worklist/inputs/verdicts.json > "$RUNNER_TEMP/verdicts.json"
+
+      - name: Build twice, must be identical
+        run: |
+          set -euo pipefail
+          for side in a b; do
+            python3 -B tools/ida/export_ida.py --repo . --verdicts "$RUNNER_TEMP/verdicts.json" \
+              --verdict-ancestry "pr:check" --out "$RUNNER_TEMP/$side" --zip "$RUNNER_TEMP/zip-$side/bfme2_ida_kit.zip"
+          done
+          diff -r "$RUNNER_TEMP/a" "$RUNNER_TEMP/b"
+          cmp "$RUNNER_TEMP/zip-a/bfme2_ida_kit.zip" "$RUNNER_TEMP/zip-b/bfme2_ida_kit.zip"
+          python3 -B -c 'import json,sys;s=json.load(open(sys.argv[1]))["stats"];print({k:s[k] for k in ("name_union_pairs","name_union_missing","zh_index_files","look_index_functions","suspects")});sys.exit(1 if s["name_union_missing"] or not s["zh_index_files"] or not s["look_index_functions"] else 0)' "$RUNNER_TEMP/a/manifest.json"
+
+      - name: Unit tests
+        env:
+          BFME2_VERDICTS: ${{ runner.temp }}/verdicts.json
+        run: python3 -B -m unittest discover -s tools/ida
+
   kit:
     if: >-
       github.repository == 'Open-BFME/BFME2-Rebuild' &&
+      github.event_name != 'pull_request' &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -96,14 +137,24 @@ jobs:
           PIN: ${{ github.event_name == 'workflow_dispatch' && inputs.pin }}
         run: |
           set -euo pipefail
+          HEAD_SHA=$(git rev-parse HEAD)
           assets=("$RUNNER_TEMP"/a/* "$RUNNER_TEMP/zip-a/bfme2_ida_kit.zip")
-          gh release view ida-kit >/dev/null 2>&1 || gh release create ida-kit \
-            --title "IDA/Ghidra kit" --notes "Auto-generated from config/map.json and config/symbols.json. Data only; see manifest.json." \
-            --latest=false
+          if gh release view ida-kit >/dev/null 2>&1; then
+            gh release edit ida-kit --target "$HEAD_SHA" \
+              --notes "Auto-generated from config/map.json and config/symbols.json at ${HEAD_SHA:0:12}. Data only; see manifest.json."
+          else
+            gh release create ida-kit --target "$HEAD_SHA" \
+              --title "IDA/Ghidra kit" --notes "Auto-generated from config/map.json and config/symbols.json at ${HEAD_SHA:0:12}. Data only; see manifest.json." \
+              --latest=false
+          fi
           gh release upload ida-kit "${assets[@]}" --clobber
           if [ "$PIN" = "true" ]; then
-            tag="ida-kit-$(git rev-parse --short=12 HEAD)"
-            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$(git rev-parse HEAD)" \
-              --title "IDA/Ghidra kit $tag" --notes "Pinned kit build. Data only; see manifest.json." --latest=false
-            gh release upload "$tag" "${assets[@]}" --clobber
+            tag="ida-kit-${HEAD_SHA:0:12}"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Pinned immutable release $tag already exists; refusing to overwrite."
+              exit 1
+            fi
+            gh release create "$tag" --target "$HEAD_SHA" \
+              --title "IDA/Ghidra kit $tag" --notes "Pinned immutable kit build at ${HEAD_SHA:0:12}. Data only; see manifest.json." --latest=false
+            gh release upload "$tag" "${assets[@]}"
           fi

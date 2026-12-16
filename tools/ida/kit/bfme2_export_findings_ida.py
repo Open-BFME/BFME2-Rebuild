@@ -42,7 +42,6 @@ import zlib
 
 try:
     import ida_bytes
-    import ida_dirtree
     import ida_funcs
     import ida_kernwin
     import ida_lines
@@ -54,6 +53,10 @@ try:
     import idc
 except ImportError:  # outside IDA; the unit tests install fakes first
     ida_bytes = None
+try:
+    import ida_dirtree
+except ImportError:  # IDA 7.4 - 7.6 or outside IDA
+    ida_dirtree = None
 
 KIT_META = {}  # @@KIT_META@@
 
@@ -82,7 +85,7 @@ _SCRUBBERS = (
         r"xor|and|or|imul|idiv|shl|shr|sar|inc|dec|ret|retn|fld|fstp|fild|fmul|fadd)\s+"
         r"(?:e?[abcd]x|e?[sd]i|e?[sb]p|[abcd][lh]|st\(?\d|xmm\d|dword|word|byte|qword|offset|large|\[|"
         r"[0-9a-f]+h\b|0x[0-9a-f]+|(?:sub|loc|off|unk|byte|dword|j)_[0-9a-f]+)")),
-    ("hexrays_local", re.compile(r"\bv\d+\b.*=")),
+    ("hexrays_local", re.compile(r"(?:^|[;\s])v\d+\s*=\s*(?!\d+\s*,)")),
 )
 _CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
@@ -210,7 +213,8 @@ def is_kit_line(line):
 
 
 def proto_hash(ea):
-    decl = ida_typeinf.print_type(ea, ida_typeinf.PRTYPE_1LINE) or ""
+    get_type = getattr(idc, "get_type", None)
+    decl = (get_type(ea) if get_type else None) or ida_typeinf.print_type(ea, ida_typeinf.PRTYPE_1LINE) or ""
     return hashlib.sha1(decl.encode("utf-8")).hexdigest()[:16]
 
 
@@ -231,7 +235,20 @@ def auto_variant_base(name):
 # --------------------------------------------------------------------------
 # Collection
 # --------------------------------------------------------------------------
+def _has_baseline(state):
+    """True when Apply has recorded a pre-kit snapshot (or legacy v2 Apply state)."""
+    if not state:
+        return False
+    meta = state.get("meta") or {}
+    if meta.get("snapshotted"):
+        return True
+    # Legacy v2 databases had no `snapshotted` flag, only `runs` / `pre_user` / `ea`.
+    return bool(meta.get("runs") or state.get("ea") or state.get("pre_names") is not None or state.get("pre_user") is not None)
+
+
 def collect(state, base, include_pre_existing=False):
+    state = state or {}
+    has_base = _has_baseline(state)
     ea_map = state.get("ea", {})
     pre_names = state.get("pre_names")
     if pre_names is None:  # v2 baseline: only user names outside the ledger were recorded
@@ -250,29 +267,48 @@ def collect(state, base, include_pre_existing=False):
     def skip(reason):
         skipped[reason] = skipped.get(reason, 0) + 1
 
-    all_names = {}
-    for ea, name in idautils.Names():
-        all_names.setdefault(name, set()).add(ea)
-    known = set(v for v in pre_names.values() if v)
+    # Marks-only explorer mode (boundary marked before any Apply, and not include_pre_existing):
+    # never dump pre-existing IDB names, prototypes or types without a snapshot baseline (P0).
+    if not has_base and not include_pre_existing:
+        boundaries = []
+        for m in state.get("marks", []):
+            ea = base + int(m["rva"], 16)
+            idx = ida_lines.E_PREV if m["kind"] == "obj_start" else ida_lines.E_NEXT
+            if any(l.startswith(MARK_PREFIX + m["kind"]) for l in read_extra(ea, idx)):
+                boundaries.append({"rva": m["rva"], "kind": m["kind"], "note": m.get("note", ""), "source": "human"})
+        return {
+            "renames": [], "moves": [], "splits": [],
+            "boundaries": sorted(boundaries, key=lambda r: (r["rva"], r["kind"])),
+            "types": [], "prototypes": [], "notes": [],
+            "scrubbed": {}, "skipped": {"no_apply_baseline": 1},
+        }
+
+    # Only compare IDA auto-variants (j_* / *_N) against pre-existing & kit names, NOT newly typed user names!
+    known = {v for v in pre_names.values() if v}
+    for rec in ea_map.values():
+        for fld in ("n", "l"):
+            if rec.get(fld):
+                known.add(rec[fld])
 
     def ida_variant(name, ea):
         b = auto_variant_base(name)
-        return b is not None and (b in known or any(e != ea for e in all_names.get(b, ())))
+        return b is not None and b in known
 
     def human_name(key, ea, cur, rec):
         """None if CUR is the user's own edit worth exporting, else the reason it is not."""
         if not cur or not is_user_name(ea):
             return "dummy"
-        if is_lib(ea):
-            return "flirt"
         if rec is not None and (cur == rec.get("n") or cur == rec.get("l")):
             return "kit"
         pre = pre_names.get(key)
-        if key in pre_names and pre in (None, cur):
+        was_pre = (key in pre_names and pre in (None, cur)) or (rec is not None and cur == rec.get("u"))
+        if is_lib(ea):
+            # Skip untouched FLIRT library names; export if the analyst renamed a false-positive FLIRT function.
+            if was_pre or not has_base:
+                return "flirt"
+        if was_pre:
             return None if include_pre_existing else "pre_existing"
-        if rec is not None and cur == rec.get("u"):
-            return None if include_pre_existing else "pre_existing"
-        if ida_variant(cur, ea):
+        if ida_variant(cur, ea) and not include_pre_existing:
             return "ida_auto_variant"
         return None
 
@@ -288,6 +324,8 @@ def collect(state, base, include_pre_existing=False):
         renames.append({"rva": key, "kind": rec.get("k", "code"), "old": rec.get("l", ""), "new": cur,
                         "demangled": demangle(cur), "pre_kit": cur == pre_names.get(key) or cur == rec.get("u")})
     for ea, name in idautils.Names():
+        if ea < base:
+            continue
         key = hx(ea - base)
         if key in ea_map:
             continue
@@ -298,11 +336,14 @@ def collect(state, base, include_pre_existing=False):
             continue
         fn = ida_funcs.get_func(ea)
         renames.append({"rva": key, "kind": "code" if fn and fn.start_ea == ea else "data", "old": "",
-                        "new": name, "demangled": demangle(name), "pre_kit": pre_names.get(key) == name})
+                        "new": name, "demangled": demangle(name),
+                        "pre_kit": (not has_base) or (pre_names.get(key) == name)})
 
     moves, split_members, boundaries, prototypes, notes = [], {}, [], [], []
-    dt = ida_dirtree.get_std_dirtree(ida_dirtree.DIRTREE_FUNCS)
+    dt = ida_dirtree.get_std_dirtree(ida_dirtree.DIRTREE_FUNCS) if ida_dirtree is not None else None
     for fea in idautils.Functions():
+        if fea < base:
+            continue
         key = hx(fea - base)
         rec = ea_map.get(key, {})
         parent = dt_parent(dt, fea) if dt is not None else None
@@ -357,16 +398,17 @@ def collect(state, base, include_pre_existing=False):
             boundaries.append({"rva": m["rva"], "kind": m["kind"], "note": m.get("note", ""), "source": "human"})
 
     types = []
-    baseline = state.get("types", {})
-    for name, ordinal in sorted(local_types().items()):
-        decl = idc.print_decls(str(ordinal), ida_typeinf.PDF_DEF_FWD | ida_typeinf.PDF_DEF_BASE) or ""
-        plain = idc.print_decls(str(ordinal), 0) or ""
-        sha = hashlib.sha1(plain.encode("utf-8")).hexdigest()
-        if baseline.get(name) == sha:
-            continue
-        decl, dropped = scrub(decl)
-        note_scrub("types", dropped)
-        types.append({"name": name, "decl": decl, "sha1": sha})
+    if has_base:
+        baseline = state.get("types", {})
+        for name, ordinal in sorted(local_types().items()):
+            decl = idc.print_decls(str(ordinal), ida_typeinf.PDF_DEF_FWD | ida_typeinf.PDF_DEF_BASE) or ""
+            plain = idc.print_decls(str(ordinal), 0) or ""
+            sha = hashlib.sha1(plain.encode("utf-8")).hexdigest()
+            if baseline.get(name) == sha:
+                continue
+            decl, dropped = scrub(decl)
+            note_scrub("types", dropped)
+            types.append({"name": name, "decl": decl, "sha1": sha})
 
     return {
         "renames": sorted(renames, key=lambda r: (r["rva"], r["new"])),
@@ -417,13 +459,19 @@ def run(interactive=None, out_dir=None, now=None, include_pre_existing=False):
         interactive = not ida_kernwin.cvar.batch
     state = load_state()
     if not state:
-        log("no kit baseline in this IDB; run bfme2_import_ida.py first")
-        return None
+        if include_pre_existing:
+            state = {"meta": dict(KIT_META), "ea": {}, "marks": [], "folders": {}, "bounds": [], "types": {}}
+        else:
+            log("no kit baseline in this IDB; run Edit -> BFME2 -> Apply Annotations first, "
+                "or use 'Export findings (incl. my pre-existing names)...' to export your existing IDB names")
+            return None
     meta = state.setdefault("meta", {})
     if interactive and "author" not in meta:
         handle = ida_kernwin.ask_str("", 0, "GitHub handle for credit (optional, asked once)")
-        meta["author"] = re.sub(r"[^A-Za-z0-9-]", "", handle or "")[:39]
-        save_state(state)
+        if handle is not None:
+            meta["author"] = re.sub(r"[^A-Za-z0-9-]", "", handle)[:39]
+            if _has_baseline(state) or state.get("marks"):
+                save_state(state)
     base = ida_nalt.get_imagebase()
     doc = build_document(state, base, include_pre_existing)
     stamp = time.strftime("%Y%m%dT%H%MZ", time.gmtime(now))

@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         In IDA, **Edit -> BFME2 -> Export findings...** writes `bfme2_findings_<map>_<time>.json` next to your
-        database. Drag that file into the box below; GitHub attaches it and a bot picks it up.
+        database. Drag that file into the box below; GitHub attaches it for maintainer/assistant triage.
         The file holds names, RVAs, folder moves, local types and prototypes. It never contains bytes or disassembly.
   - type: textarea
     id: findings

@@ -37,6 +37,8 @@ from collections import Counter
 KIT_VERSION = "2.1"
 KIT_SCHEMA = "bfme2-ida-kit/2.1"
 IMAGE_BASE = 0x400000
+RETAIL_SHA256 = "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640"
+RETAIL_MD5 = "34391b253b0ee12d6cec1178f46d3bf9"
 REPO_URL = "https://github.com/Open-BFME/BFME2-Rebuild"
 ZH_ROOT = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code"
 
@@ -691,9 +693,11 @@ class Kit:
         return obj if self.valid_object(obj) else ""
 
     def _index_ranges(self):
+        # Index ONLY exported live objects so dropped empty proposal twins never
+        # lend unrelated .rdata/.data/.bss ranges to retained objects (P0).
         spans = []
-        for o in self.m["objects"]:
-            oid = self.canon(o["object_id"])
+        for o in self.live:
+            oid = o["object_id"]
             for f in ("text_ranges", "rdata_ranges", "data_ranges", "bss_ranges"):
                 for a, b in parse_ranges(o.get(f)):
                     if b > a:
@@ -926,8 +930,8 @@ class Kit:
                 slots = int_or_none(e.get("slots")) or 0
                 ev = e.get("evidence") or ""
                 row = self._base_row(rva, "vtable", name, cls, "", ".rdata",
-                                     slots * 4 if slots else "", "vtable", e.get("confidence"), "vtables")
-                self._place(row, rva, cands)
+                                     slots * 4 if slots else "", "vtable", e.get("confidence"), "vtables", order=i)
+                self._place(row, rva, [(name, e)])
                 row["evidence"] = ev
                 if i == 0:
                     row["apply"] = "1" if cls != "placeholder" else "0"
@@ -1017,7 +1021,8 @@ class Kit:
                 unnamed += 1
             di = self.data_items.get(rva) or {}
             size = int_or_none(di.get("size"))
-            count = size // 16 if size and size % 16 == 0 else 0
+            # Single-entry (16 B) touched spans are not table extents; require >= 2 entries or scan.
+            count = size // 16 if size and size >= 32 and size % 16 == 0 else 0
             row = self._base_row(rva, "table", name, "real" if name else "placeholder", "",
                                  di.get("section") or ".rdata", size, "field_parse_table", "high", "typed_tables")
             self._place(row, rva)
@@ -1155,11 +1160,20 @@ class Kit:
                                  "%d of %d Zero Hour counterparts of this unnamed object are in %s" % (n, total, top))
         for rid in sorted(self.twins):
             ro = self.objects[rid]
+            r_text = clean(ro.get("text_ranges"))
             for tid, owns in self.twins[rid]:
                 to = self.objects[tid]
-                if (to.get("path") or "").lower() != (ro.get("path") or "").lower():
-                    self.add_suspect("HELD", rid, self.first_start(ro), "newer map proposal %s names %s [ev=%s] (%s)" % (
-                        tid, to.get("path") or "-", to.get("path_evidence") or "-",
+                t_text = clean(to.get("text_ranges"))
+                path_diff = (to.get("path") or "").lower() != (ro.get("path") or "").lower()
+                text_diff = bool(t_text and t_text != r_text)
+                if path_diff or text_diff:
+                    parts = []
+                    if path_diff:
+                        parts.append("names %s [ev=%s]" % (to.get("path") or "-", to.get("path_evidence") or "-"))
+                    if text_diff:
+                        parts.append("text=%s vs %s" % (t_text, r_text or "-"))
+                    self.add_suspect("HELD", rid, self.first_start(ro), "newer map proposal %s %s (%s)" % (
+                        tid, "; ".join(parts),
                         "owns %d rows" % owns if owns else "no rows; folded into this object"))
         for o in self.layout:
             if o.get("alt_names"):
@@ -1251,8 +1265,12 @@ class Kit:
             if lib:
                 prev_lib = lib
             alt = [o.get("alt_names") or ""] if o.get("alt_names") else []
+            r_text = clean(o.get("text_ranges"))
             for tid, owns in self.twins.get(oid, ()):
-                alt.append("held:%s=%s" % (tid, (self.objects[tid].get("path") or "-")))
+                to = self.objects[tid]
+                t_text = clean(to.get("text_ranges"))
+                span_note = (" [text:%s]" % t_text) if t_text and t_text != r_text else ""
+                alt.append("held:%s=%s%s" % (tid, (to.get("path") or "-"), span_note))
             fl = flags.get(oid, Counter())
             flag_text = ",".join(f if fl[f] == 1 else "%s:%d" % (f, fl[f]) for f in SUSPECT_FLAGS if fl.get(f))
             tu = (o.get("tu") or "").replace("\\", "/")
@@ -1394,7 +1412,14 @@ def build_idc(groups, meta):
         out.extend(chunk)
         out.append("}")
         out.append("")
+    sha_lo = idc_escape((meta.get("retail_sha256") or "").lower())
+    sha_hi = idc_escape((meta.get("retail_sha256") or "").upper())
     out.append("static main() {")
+    out.append("  auto sha = retrieve_input_file_sha256();")
+    out.append('  if (sha != "" && sha != "%s" && sha != "%s") {' % (sha_lo, sha_hi))
+    out.append('    msg("[BFME2] REFUSING: input SHA-256 %s is not retail BFME II 1.06 game.dat; nothing changed.\\n", sha);')
+    out.append("    return;")
+    out.append("  }")
     out.append("  auto delta = get_imagebase() - 0x%X;" % IMAGE_BASE)
     out.append("  auto_wait();")
     out.append('  msg("[BFME2] IDC fallback: %d addresses in %d parts\\n");' % (len(calls), len(parts)))
@@ -1450,7 +1475,8 @@ All {n_objects:,} object extents in the ledger are hypotheses (extent_is_hypothe
 is true for every one of them, including the high-confidence ones). An object
 column, folder or banner is the repo's current guess, never a recovered .obj
 fact. The "assignment" column says how firm it is:
-  assigned_in_repo  the function sits under its `// FUNCTION:` line in that TU
+  assigned_in_repo  a `// FUNCTION:` annotation sits in that mapped TU at the
+                    verdict revision (includes both matched and MISSING stubs)
   provisional       the ledger places it there, but the repo does not (yet), or
                     the placement is a gap unit / provisional grade / range claim
   unassigned        no object; the cell is blank on purpose (never nearest-filled)
@@ -1471,24 +1497,50 @@ IDA Pro 7.4 - 9.3+
      BFME2 Objects...            every .obj with flags, verdicts and dirty MATCHes
      Where am I    Ctrl-Shift-B  object, neighbours, src link, ZH pointer,
                                  suspects; copies the GitHub URL
-     Next MISSING  Ctrl-Shift-N  next MISSING/PARTIAL function in this .obj
+     Next MISSING  Ctrl-Shift-J  next MISSING/PARTIAL function in this .obj
      Apply Annotations to IDB... opt-in writes, each a checkbox: names,
                                  comments, functions, folders, banners, types,
                                  colours. Only names and comments are pre-ticked.
+                                 Take an IDA snapshot (Ctrl-Shift-W) or copy your
+                                 .i64 first: large Applies exceed IDA's 128 MB
+                                 undo buffer.
      Mark object start / end     records a boundary finding
-     Export findings...          writes bfme2_findings_*.json
+     Export findings...          writes bfme2_findings_*.json (post-Apply edits,
+                                 or boundary marks only if Apply has not run)
+     Export findings (incl. my pre-existing names)...
+                                 also exports user names/prototypes you already
+                                 had in the IDB before the kit ran
    Batch: idat -A -S"bfme2_import_ida.py --apply=names,comments" game.i64
-   applies without a dialog (run_apply() from Python does the same).
+   applies without a dialog (use --apply=all for all 7 kinds; run_apply() from
+   Python does the same).
 
 What "Apply" can name: {code_named:,} code names, {vt_named:,} vtable names,
-{data_named:,} proven data names and {tables_named:,} FieldParse tables.
+{data_named:,} proven data names and {tables_named:,} named FieldParse tables
+({tables_formatted:,} tables eligible for Types formatting).
 Unproven data candidates ({hints:,}) and placeholder names ({placeholders:,})
 are comments only. Names with a real identifier on a placeholder class
 ({partial:,}) are applied unless APPLY_PARTIAL_NAMES = False. Vtable and
-FieldParse formatting never crosses the next known symbol or the segment end.
+FieldParse formatting validates each entry, skips interior user names/types,
+and never crosses the next known symbol or the segment end.
 
 Legend
 ------
+Comment & banner codes:
+  ev=     object path evidence (F=confirmed file/assert, W=WW/engine match,
+          Z=Zero Hour match, L=link-order/import, invented=synthetic gap unit)
+  conf=   ledger confidence (high, medium, low)
+  grade=  placement grade (confirmed, provisional)
+  why=    symbol evidence tags (N:ledger, X:xref/code, S:struct/fields,
+          H:historical/unproven data candidate, P:partial/placeholder)
+  ver=    repo build verdict at the verdict commit:
+            PROVEN / MATCH*  byte-matched AND all symbol references verified
+            MATCH            byte-matched (masked relocations)
+            PARTIAL N%       partially matched
+            MISSING          stub/unwritten in repo
+            NO_SOURCE        no `// FUNCTION:` row in repo yet
+            WRONG_REF        compiles/matches bytes, wrong symbol reference
+            MISNAMED         repo .cpp body symbol disagrees with the ledger
+                             identity (NOT a statement that the ledger name is wrong)
 zh=File.cpp:L     Zero Hour defines the same Class::method in the same file
 zh!=File.cpp:L    Zero Hour defines it in another file (or ours is in unk/)
                   Both are comparison pointers only, never proof of identical
@@ -1500,25 +1552,27 @@ look=casts:3,...  a MATCH function whose source still carries lexical debt:
 Suspect flags (bfme2_suspects.tsv, one row per witness; "flags" column):
   ZH!=    ZH puts the function in another file than our non-F file name
   ZHVOTE  unnamed unk/ object where 3+ functions point to one ZH file
-  HELD    retained object whose newer map proposal names a different file
+  HELD    retained object whose newer map proposal names a different file or .text span
   ALT     object has alternate candidate names
   OWN!=   data in one object's range referenced only by another object's code
   CL!=    the TU's `// cl:` optimisation disagrees with the retail flag shape
-  XCU?    static initializer with no object (unassigned .CRT$XCU slot)
+  XCU?    static initializer with no object (unassigned .CRT$XC slot)
 {n_suspects:,} witnesses: {suspect_counts}.
 Library boundary banners mark the first object of a new library family
 (e.g. GameEngine -> WWVegas). Proposal twins of retained objects that own no
-rows ({twins_folded}) are folded into the retained object (see alt_names).
+rows ({twins_folded}) are folded into the retained object (their competing
+paths/ranges stay listed in alt_names).
 
 Sharing what you found
 ----------------------
-Rename functions, drag them between .obj folders, create new folders under
-/BFME2/text/<band>/ for objects that should be split, mark boundaries and edit
-local types. Then Edit -> BFME2 -> Export findings... and drop the JSON on a
-new "IDA/Ghidra findings" issue: {repo}/issues/new?template=ida-findings.yml
-Only your own edits since the first Apply are exported: names, prototypes and
-bounds that existed before the kit ran are snapshotted and skipped. The export
-holds names, RVAs, folder moves, types and prototypes; never bytes or disassembly.
+Rename functions, drag them between .obj folders (requires "Folders" ticked in
+Apply), create new folders under /BFME2/text/<band>/ for objects that should be
+split, mark boundaries and edit local types. Then Edit -> BFME2 -> Export
+findings... (or "Export findings (incl. my pre-existing names)..." to share
+names you already had in your IDB) and attach the JSON to a new
+"IDA/Ghidra findings" issue: {repo}/issues/new?template=ida-findings.yml
+The export holds names, RVAs, folder moves, types and prototypes; never bytes or
+disassembly.
 
 Other files
 -----------
@@ -1530,8 +1584,9 @@ bfme2_symbols.tsv          every (address, ledger name) pair: map names and all
                            recovered retail symbol table.
 bfme2_objects.tsv          .obj units in .text layout order with flags
 bfme2_suspects.tsv         placement witnesses (flag, object, va, rva, path, detail)
-bfme2_symbols.idc          IDC fallback for IDA without Python (names dummy-named
-                           addresses only and never removes your comments)
+bfme2_symbols.idc          IDC fallback for IDA without Python (checks retail
+                           SHA-256 when stored, creates missing functions, names
+                           dummy-named addresses only and never removes comments)
 bfme2_ghidra_symbols.txt   Ghidra: Script Manager -> ImportSymbolsScript.py
 bfme2_import_ghidra.py     Ghidra: builds a "BFME2 objects" Program Tree with one
                            fragment per .obj (asks for bfme2_objects.tsv)
@@ -1607,7 +1662,9 @@ def build_kit(repo, out, verdicts_path=None, ancestry_override=None, zip_path=No
 
     meta = {
         "kit_version": KIT_VERSION, "map_snapshot": m["snapshot"], "verdict_sha": vsha,
-        "retail_sha256": s["retail_sha256"], "main_sha": ctx["main_sha"], "repo_url": REPO_URL,
+        "retail_sha256": s["retail_sha256"],
+        "retail_md5": RETAIL_MD5 if (s.get("retail_sha256") or "").lower() == RETAIL_SHA256 else "",
+        "main_sha": ctx["main_sha"], "src_ref": src_ref, "repo_url": REPO_URL,
         "image_base": IMAGE_BASE, "zh_root": ZH_ROOT,
     }
 
@@ -1644,7 +1701,8 @@ def build_kit(repo, out, verdicts_path=None, ancestry_override=None, zip_path=No
         kit=KIT_VERSION, snap12=m["snapshot"][:12], main12=ctx["main_sha"][:12],
         vsha12=(vsha or "none")[:12], retail12=s["retail_sha256"][:12], repo=REPO_URL,
         n_objects=st["objects_in_map"], code_named=st["applied_code"], vt_named=st["applied_vtable"],
-        data_named=st["applied_data"], tables_named=st["typed_tables"], hints=st["data_unproven_hints"],
+        data_named=st["applied_data"], tables_named=st["applied_table"],
+        tables_formatted=st["typed_tables"], hints=st["data_unproven_hints"],
         placeholders=st["placeholder_rows"], partial=st["applied_partial"], zh_same=st["zh_same"],
         zh_other=st["zh_other"], dirty=st["look_dirty_match"], n_suspects=st["suspects"],
         suspect_counts=", ".join("%s %d" % (f, st["suspects_" + f]) for f in SUSPECT_FLAGS),
@@ -1661,13 +1719,14 @@ def build_kit(repo, out, verdicts_path=None, ancestry_override=None, zip_path=No
     write_text(os.path.join(out, "manifest.json"), json.dumps(manifest, indent=1, sort_keys=True) + "\n")
 
     if zip_path:
-        write_zip(out, zip_path)
+        write_zip(out, zip_path, sorted(files) + ["manifest.json"])
     return manifest
 
 
-def write_zip(out, zip_path):
-    """Deterministic zip: fixed timestamps, sorted members, fixed permissions."""
-    names = sorted(n for n in os.listdir(out) if os.path.isfile(os.path.join(out, n)))
+def write_zip(out, zip_path, file_names=None):
+    """Deterministic zip: fixed timestamps, sorted manifest allowlist, fixed permissions."""
+    names = sorted(set(file_names)) if file_names is not None else sorted(
+        n for n in os.listdir(out) if os.path.isfile(os.path.join(out, n)))
     os.makedirs(os.path.dirname(os.path.abspath(zip_path)), exist_ok=True)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:

@@ -46,7 +46,7 @@ placeholder one are applied unless `APPLY_PARTIAL_NAMES = False`.
 
 `bfme2_suspects.tsv` lists placement witnesses: `ZH!=` (Zero Hour defines the method in
 another file than our non-F name), `ZHVOTE` (3+ functions of an unnamed object point to one
-Zero Hour file), `HELD` (a retained object's newer proposal names another file), `ALT`,
+Zero Hour file), `HELD` (a retained object's newer proposal names another file or .text span), `ALT`,
 `OWN!=` (data in one object's range referenced only by another object's code), `CL!=`
 (`// cl:` optimisation against the retail flag shape) and `XCU?` (static initializer with a
 `.CRT$XC` slot and no object). Proposal twins of retained objects that own no rows are folded
