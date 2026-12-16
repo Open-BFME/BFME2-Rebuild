@@ -7,6 +7,7 @@
 #include "Common/INI.h"
 #include "GameLogic/Module/AIGateUpdateModuleData.h"
 #include "GameLogic/Module/AIGateUpdate.h"
+#include "GameLogic/Module/GateOpenAndCloseBehavior.h"
 #include "GameLogic/Object.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
@@ -63,6 +64,12 @@ AIGateUpdate::AIGateUpdate(Thing *thing, const ModuleData *moduleData) :
 }
 
 // FUNCTION: BFME2 0x004B0942 size=26 name=?getOpener@AIGateUpdate@@QAEPAVGateOpener@@XZ evidence=N:ledger
+GateOpener *AIGateUpdate::getOpener()
+{
+	if (m_unk0x20 == NULL)
+		m_unk0x20 = findGateOpenAndCloseBehavior(getObject());
+	return m_unk0x20;
+}
 
 // FUNCTION: BFME2 0x004B095C size=139 name=?xfer@AIGateUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
 void AIGateUpdate::xfer(Xfer *xfer)

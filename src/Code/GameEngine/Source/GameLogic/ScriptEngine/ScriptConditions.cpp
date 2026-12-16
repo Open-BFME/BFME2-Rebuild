@@ -206,7 +206,7 @@ Bool ScriptConditions::evaluateNamedGateIsOpen(Parameter *pUnitParm)
 	GateOpenAndCloseBehavior *gate = (GateOpenAndCloseBehavior *)theUnit->findUpdateModule(gateKey);
 	if (gate == 0)
 		return false;
-	return gate->slot6();	// GatePrimary slot 6 (+0x18): open() refuses while it is set
+	return gate->slot6();	// GateOpener slot 6 (+0x18): open() refuses while it is set
 }
 
 // FUNCTION: BFME2 0x003E3F41 size=24 name=?evaluateNamedCreated@ScriptConditions@@IAE_NPAVParameter@@@Z evidence=N:ledger

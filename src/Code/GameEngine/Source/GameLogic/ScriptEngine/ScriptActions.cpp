@@ -1696,7 +1696,7 @@ void ScriptActions::doNamedCloseGate(Parameter *unit)
 		return;
 	if (!gate->slot10())
 		return;
-	gate->close();	// GatePrimary slot 8 (+0x20), 0x0049920B
+	gate->close();	// GateOpener slot 8 (+0x20), 0x0049920B
 }
 
 // FUNCTION: BFME2 0x003BCDD7 size=146 name=?Rva003BCDD7Do@ScriptActions@@QAEXPAVParameter@@@Z evidence=?:placeholder tier=A
@@ -1713,7 +1713,7 @@ void ScriptActions::doNamedOpenGate(Parameter *unit)
 		return;
 	if (!gate->slot10())
 		return;
-	gate->open();	// GatePrimary slot 7 (+0x1C), 0x004991CB
+	gate->open();	// GateOpener slot 7 (+0x1C), 0x004991CB
 }
 
 // FUNCTION: BFME2 0x003BCE69 size=146 name=?doSetUnitReferenceToHomeBaseOfPlayer@ScriptActions@@IAEXABVAsciiString@@0_N@Z evidence=N:ledger tier=A
