@@ -1,0 +1,102 @@
+name: IDA kit
+
+# Publishes the data-only IDA Pro / Ghidra kit (tools/ida/export_ida.py) as assets of the
+# rolling `ida-kit` release. Reads origin/progress verdicts read-only; never writes the
+# progress branch, any bundle.sha256, PIN or checker input.
+on:
+  push:
+    branches: [main]
+    paths:
+      - config/map.json
+      - config/symbols.json
+      - 'tools/ida/**'
+      - .github/workflows/ida-export.yml
+  workflow_run:
+    workflows: ["Progress card and worklists"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '7 19 * * *'
+  workflow_dispatch:
+    inputs:
+      pin:
+        description: Also publish an immutable ida-kit-<main12> release
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: bfme-ida-kit
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    if: >-
+      github.repository == 'Open-BFME/BFME2-Rebuild' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Read verdicts (read-only; never write the progress branch)
+        id: verdicts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/progress:refs/remotes/origin/progress
+          git show origin/progress:worklist/inputs/verdicts.json > "$RUNNER_TEMP/verdicts.json"
+          VSHA=$(python3 -B -c 'import json,sys;print(json.load(open(sys.argv[1]))["sha"])' "$RUNNER_TEMP/verdicts.json")
+          [[ "$VSHA" =~ ^[0-9a-f]{40}$ ]] || { echo "bad verdict sha"; exit 1; }
+          git fetch --no-tags --depth=1 origin "$VSHA"
+          HEAD_SHA=$(git rev-parse HEAD)
+          read -r STATUS AHEAD < <(gh api "repos/$GH_REPO/compare/$VSHA...$HEAD_SHA" --jq '.status + " " + (.ahead_by|tostring)')
+          case "$STATUS" in
+            ahead|identical) echo "ancestry=ancestor:$AHEAD" >> "$GITHUB_OUTPUT" ;;
+            *) echo "verdict sha $VSHA is $STATUS relative to $HEAD_SHA"; exit 1 ;;
+          esac
+
+      - name: Build twice, must be identical
+        env:
+          ANCESTRY: ${{ steps.verdicts.outputs.ancestry }}
+        run: |
+          set -euo pipefail
+          for side in a b; do
+            python3 -B tools/ida/export_ida.py --repo . --verdicts "$RUNNER_TEMP/verdicts.json" \
+              --verdict-ancestry "$ANCESTRY" --out "$RUNNER_TEMP/$side" --zip "$RUNNER_TEMP/zip-$side/bfme2_ida_kit.zip"
+          done
+          diff -r "$RUNNER_TEMP/a" "$RUNNER_TEMP/b"
+          cmp "$RUNNER_TEMP/zip-a/bfme2_ida_kit.zip" "$RUNNER_TEMP/zip-b/bfme2_ida_kit.zip"
+
+      - name: Unit tests
+        env:
+          BFME2_VERDICTS: ${{ runner.temp }}/verdicts.json
+        run: python3 -B -m unittest discover -s tools/ida
+
+      - name: Publish release assets (tag ida-kit; separate from hybrid-link-ref-*)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PIN: ${{ github.event_name == 'workflow_dispatch' && inputs.pin }}
+        run: |
+          set -euo pipefail
+          assets=("$RUNNER_TEMP"/a/* "$RUNNER_TEMP/zip-a/bfme2_ida_kit.zip")
+          gh release view ida-kit >/dev/null 2>&1 || gh release create ida-kit \
+            --title "IDA/Ghidra kit" --notes "Auto-generated from config/map.json and config/symbols.json. Data only; see manifest.json." \
+            --latest=false
+          gh release upload ida-kit "${assets[@]}" --clobber
+          if [ "$PIN" = "true" ]; then
+            tag="ida-kit-$(git rev-parse --short=12 HEAD)"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$(git rev-parse HEAD)" \
+              --title "IDA/Ghidra kit $tag" --notes "Pinned kit build. Data only; see manifest.json." --latest=false
+            gh release upload "$tag" "${assets[@]}" --clobber
+          fi
