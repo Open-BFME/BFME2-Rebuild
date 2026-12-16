@@ -50,8 +50,7 @@ public:
 
 	// Operand order from the retail copies (0x000D449F loads a.Y*b.Y first).
 	static Real Dot_Product(const Vector2 &a, const Vector2 &b) { return a.Y * b.Y + a.X * b.X; }
-	// 0x0007B32D: a.Y*b.X - b.Y*a.X.
-	static Real Perp_Dot_Product(const Vector2 &a, const Vector2 &b) { return a.Y * b.X - b.Y * a.X; }
+	static Real Perp_Dot_Product(const Vector2 &a, const Vector2 &b);
 };
 // SIZE 0x8
 
@@ -79,6 +78,13 @@ WWINLINE Vector2 operator+(const Vector2 &a, const Vector2 &b)
 WWINLINE Vector2 operator-(const Vector2 &a, const Vector2 &b)
 {
 	return Vector2(a.X - b.X, a.Y - b.Y);
+}
+
+// Defined below the operators, as in Zero Hour's vector2.h: retail's out-of-line
+// copies of operator+ and operator- come before this one. Operand order is retail's.
+inline Real Vector2::Perp_Dot_Product(const Vector2 &a, const Vector2 &b)
+{
+	return a.Y * b.X - b.Y * a.X;
 }
 
 WWINLINE void Vector2::Normalize(void)
