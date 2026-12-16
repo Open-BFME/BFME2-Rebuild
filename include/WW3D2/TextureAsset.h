@@ -44,6 +44,9 @@ class ChunkLoadClass;
 class TextureAsset : public TextureBaseClass
 {
 public:
+	TextureAsset() {}
+	explicit TextureAsset(const TextureBaseClass &that) : TextureBaseClass(that) {}
+
 	class Impl
 	{
 	public:
