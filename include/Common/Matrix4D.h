@@ -5,6 +5,8 @@
 #ifndef BFME2_MATRIX4D_H
 #define BFME2_MATRIX4D_H
 
+class Coord3D;
+
 class Matrix4D
 {
 public:
@@ -18,6 +20,8 @@ public:
 	Matrix4D &operator*=(float scalar);
 	Matrix4D &operator/=(float scalar);
 	Matrix4D &Multiply(const Matrix4D &a, const Matrix4D &b);
+
+	Coord3D &GetXVector(Coord3D &result) const;
 
 	float m[4][4];	// 0x00
 };
