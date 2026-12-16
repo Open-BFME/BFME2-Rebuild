@@ -52,6 +52,7 @@ extern Int IDLE_COUNTDOWN_DELAY;
 #include "Common/ActionManager.h"
 #include "Common/GlobalData.h"
 #include "GameLogic/PartitionFilterLineOfSight.h"
+#include "GameLogic/Rva00390533.h"
 // cl: /O1
 NameKeyType Rva0045EE2CGet();	// 0x0045EE2C: the StancesBehavior module name key
 Real normalizeAngle(Real angle);	// 0x00238954 (GameCommon.cpp)
@@ -3900,12 +3901,175 @@ StateReturnType AIAttackPositionAimAtTargetState::update()
 }
 
 // FUNCTION: BFME2 0x0034A879 size=591 name=?onEnter@AIAttackFireWeaponState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+// Checks that the weapon can fire at the target and starts the shot.
+StateReturnType AIAttackFireWeaponState::onEnter()
+{
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	m_unk0x24 = false;
+	obj->setStatus(OBJECT_STATUS_END_FIRE_STATE, false);
+
+	// a passive unit approaches but does not attack
+	if (!(ai->getMoodMatrixActionAdjustment((MoodMatrixAction)2) & 1))
+		return STATE_FAILURE;
+
+	Object *victim = getMachineGoalObject();
+	if (victim)
+	{
+		// only a bloodthirsty or a dissident (model condition 206) unit attacks its own side
+		if (!obj->testStatus(OBJECT_STATUS_BLOODTHIRSTY) && !obj->testModelConditionState((ModelConditionFlagType)206)
+			&& !victim->isKindOf(KINDOF_MINE) && !victim->isKindOf(KINDOF_WEBBED) && !victim->isKindOf(KINDOF_TREE))
+		{
+			if (victim->getControllingPlayer() == obj->getControllingPlayer())
+			{
+				ai->friend_setGoalObject(NULL);
+				getMachine()->setGoalObject(NULL);
+				return STATE_FAILURE;
+			}
+		}
+
+		Rva00390533 *physics = static_cast<Rva00390533 *>(victim->m_physics);
+		if (physics && physics->rva00390533())
+		{
+			getMachine()->setGoalObject(NULL);
+			return STATE_FAILURE;
+		}
+
+		if (!obj->isKindOf(KINDOF_HORDE) && victim->isKindOf(KINDOF_HORDE))
+		{
+			getMachine()->setGoalObject(NULL);
+			return STATE_FAILURE;
+		}
+	}
+
+	const Weapon *weapon = obj->getCurrentWeapon();
+	if (weapon == NULL)
+		return STATE_FAILURE;
+
+	if (!obj->isKindOf(KINDOF_IMMOBILE) && !weapon->m_template->canFireWhileMoving() && !weapon->m_template->isMeleeWeapon() && ai->isMoving())
+		return STATE_FAILURE;
+
+	char inRange;
+	if (victim)
+	{
+		if (obj->getTeam()->getPrototype()->getTemplateInfo()->m_attackCommonTarget)
+		{
+			if (obj->getTeam()->getTeamTargetObject() == NULL)
+				obj->getTeam()->setTeamTargetObject(victim);
+		}
+		inRange = weapon->isWithinAttackRange(static_cast<const Object *>(obj), static_cast<const Object *>(victim), 0.0f, 1);
+	}
+	else
+	{
+		const Coord3D *goalPos = getMachine()->getGoalPosition();
+		inRange = weapon->isWithinAttackRange(obj, const_cast<Coord3D *>(goalPos), 0.0f, 1);
+	}
+	if (!inRange)
+		return STATE_FAILURE;
+
+	if (victim)
+	{
+		if (isObjectOrProducerContained(victim))
+			return STATE_FAILURE;
+		if (!victim->isSignificantlyAboveTerrain() && ai->isDoingGroundMovement() && !rva003430A3(obj, victim, const_cast<Weapon *>(weapon)))
+			return STATE_FAILURE;
+	}
+
+	if (weapon->getStatus() != READY_TO_FIRE)
+		return STATE_SUCCESS;
+
+	// horde members start their shots on even frames only
+	if (obj->testStatus(OBJECT_STATUS_HORDE_MEMBER) && (TheGameLogic->getFrame() & 1))
+	{
+		m_unk0x24 = true;
+	}
+	else
+	{
+		obj->setStatus(OBJECT_STATUS_IS_FIRING_WEAPON, true);
+		Object *goalObject = getMachineGoalObject();
+		obj->preFireCurrentWeapon(goalObject, getMachine()->getGoalPosition());
+		if (weapon->getTemplate()->m_noVictimNeeded && victim)
+			getMachine()->setGoalPosition(victim->getPosition());
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x0034AAC8 size=1047 name=?update@AIAttackFireWeaponState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0034AEDF size=238 name=?onEnter@AIAttackPositionFireWeaponState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+// Checks that the weapon can fire at the goal position and starts the shot.
+StateReturnType AIAttackPositionFireWeaponState::onEnter()
+{
+	Object *obj = getMachineOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	m_unk0x24 = false;
+	obj->setStatus(OBJECT_STATUS_END_FIRE_STATE, false);
+
+	if (!(ai->getMoodMatrixActionAdjustment((MoodMatrixAction)2) & 1))
+		return STATE_FAILURE;
+
+	const Weapon *weapon = obj->getCurrentWeapon();
+	if (weapon == NULL)
+		return STATE_FAILURE;
+
+	if (!obj->isKindOf(KINDOF_IMMOBILE) && !weapon->getTemplate()->canFireWhileMoving() && !weapon->getTemplate()->isMeleeWeapon() && ai->isMoving())
+		return STATE_FAILURE;
+
+	const Coord3D *goalPos = getMachine()->getGoalPosition();
+	if (!weapon->isWithinAttackRange(obj, const_cast<Coord3D *>(goalPos), 0.0f, 1))
+		return STATE_FAILURE;
+
+	if (weapon->getStatus() != READY_TO_FIRE)
+		return STATE_SUCCESS;
+
+	// horde members start their shots on even frames only
+	if (obj->testStatus(OBJECT_STATUS_HORDE_MEMBER) && (TheGameLogic->getFrame() & 1))
+	{
+		m_unk0x24 = true;
+	}
+	else
+	{
+		obj->setStatus(OBJECT_STATUS_IS_FIRING_WEAPON, true);
+		Object *victim = getMachineGoalObject();
+		obj->preFireCurrentWeapon(victim, getMachine()->getGoalPosition());
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x0034AFCD size=189 name=?update@AIAttackPositionFireWeaponState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+// Fires the weapon once it is ready, at the goal position.
+StateReturnType AIAttackPositionFireWeaponState::update()
+{
+	Object *obj = getMachineOwner();
+	WeaponSlotType slot;
+	const Weapon *weapon = obj->getCurrentWeapon(&slot);
+	if (weapon == NULL)
+		return STATE_FAILURE;
+	if (obj->isEffectivelyDead())
+		return STATE_FAILURE;
+	if (obj->testStatus(OBJECT_STATUS_END_FIRE_STATE))
+		return STATE_FAILURE;
+	if (m_unk0x24)
+	{
+		m_unk0x24 = false;
+		obj->setStatus(OBJECT_STATUS_IS_FIRING_WEAPON, true);
+		Object *victim = getMachineGoalObject();
+		obj->preFireCurrentWeapon(victim, getMachine()->getGoalPosition());
+		return STATE_CONTINUE;
+	}
+	WeaponStatus status = weapon->getStatus();
+	if (status == WEAPONSTATUS_4)
+		return STATE_CONTINUE;
+	if (status != READY_TO_FIRE)
+		return STATE_FAILURE;
+	if (m_unk0x20 && !m_unk0x20->isWeaponSlotOkToFire(slot))
+		return STATE_FAILURE;
+	obj->setFiringConditionForCurrentWeapon();
+	obj->fireCurrentWeapon(getMachine()->getGoalPosition());
+	obj->setStatus(OBJECT_STATUS_IGNORING_STEALTH, false);
+	m_unk0x20->notifyFired();
+	return STATE_SUCCESS;
+}
 
 // FUNCTION: BFME2 0x0034B08A size=83 name=?onExit@AIAttackFireWeaponState@@UAEXW4StateExitType@@@Z evidence=N:ledger tier=A
 void AIAttackFireWeaponState::onExit(StateExitType status)

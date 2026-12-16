@@ -636,6 +636,7 @@ public:
 	const Weapon *getCurrentWeapon(WeaponSlotType *slot = 0) const;	// 0x0028AEBD
 	void rva0028CDB6();	// 0x0028CDB6 (the map's name; HordeMeleeAmoeba::AttackUnit calls it)
 	void setFiringConditionForCurrentWeapon();	// 0x0028FC8F
+	void preFireCurrentWeapon(const Object *victim, const Coord3D *pos);	// 0x002919A7
 	void fireCurrentWeapon(const Coord3D *pos);	// 0x00291916 (fires the current weapon at pos; AIRampageState helper 0x0034BE57)
 	Bool isMoving() const;						// the locomotor speed is above the movement threshold
 	Bool isMobile() const;					// 0x002907A1 (AIUpdateInterface::privateFacePosition 0x00267D65, privateTightenToPosition 0x00267DAD)

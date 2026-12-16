@@ -1327,8 +1327,8 @@ protected:
 	virtual void xfer(Xfer *xfer);				// slot 3 (shared empty 0x0047A69C)
 
 public:
-	Int m_unk0x20;				// +0x20: the constructor 0x0033F483 stores its second argument here
-	Bool m_unk0x24;				// +0x24: the constructor 0x0033F483 clears it
+	NotifyWeaponFiredInterface *m_unk0x20;	// +0x20: the attack state to ask and to tell about the shot; may be null
+	Bool m_unk0x24;				// +0x24: onEnter put the shot off to the next frame
 };
 // SIZE 0x28
 
@@ -1337,10 +1337,17 @@ class AIAttackPositionFireWeaponState : public State
 {
 public:
 	AIAttackPositionFireWeaponState(StateMachine *machine, Int unk);	// 0x0033F4B1
+	virtual StateReturnType onEnter();				// slot 4, 0x0034AEDF
+	virtual StateReturnType update();				// slot 6, 0x0034AFCD
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033F4D9
+
+public:
+	NotifyWeaponFiredInterface *m_unk0x20;		// +0x20: the attack state to ask and to tell about the shot; may be null
+	Bool m_unk0x24;				// +0x24: onEnter put the shot off to the next frame
 };
+// SIZE 0x28
 
 class AIMeleeReAcquireState : public State
 {
