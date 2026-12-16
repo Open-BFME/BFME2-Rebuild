@@ -18,6 +18,11 @@ void setSkipCinematicSubsystemExclusions(UnsignedByte skip)
 // FUNCTION: BFME2 0x003B9418 size=9 name=?rva003B9418@Rva003B940A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003B9421 size=10 name=?rva003B9421@Rva003B940A@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003B942B size=8 name=?Rva003B942BSetPreferLocalFiles@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva003B942BSetPreferLocalFiles()
+{
+	BFME2PreferLocalFiles = true;
+}
+
 // FUNCTION: BFME2 0x003B9433 size=10 name=?Rva003B9433@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003B9455 size=9 name=?parsePreferLocalFiles@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int parsePreferLocalFiles(char* const* args, int index)
