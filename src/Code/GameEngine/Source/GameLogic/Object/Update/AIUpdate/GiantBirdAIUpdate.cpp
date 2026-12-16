@@ -21,6 +21,8 @@
 #include "GameLogic/Module/GiantBirdAIUpdateModuleData.h"
 #include "Common/INI.h"
 #include "GameLogic/Object/Locomotor.h"
+#include "GameLogic/Map/PolygonTrigger.h"
+#include "GameLogic/AIGroup.h"
 
 // The locomotor set names the two locomotor-type fields scan, through the terminating null.
 static const char *TheLocomotorSetNames[] =
@@ -697,6 +699,46 @@ StateReturnType AIGiantBirdAttackState::update()
 // FUNCTION: BFME2 0x0036A524 size=151 name=?update@GiantBirdGuardInnerState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0036A5BB size=417 name=?onEnter@GiantBirdGuardOuterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
+StateReturnType GiantBirdGuardOuterState::onEnter()
+{
+	if (getGuardMachine()->getGuardMode() == GUARDMODE_GUARD_WITHOUT_PURSUIT)
+		return STATE_SUCCESS;
+
+	AIGuardMachine *guard = getGuardMachine();
+	Object *targetToGuard = TheGameLogic->findObjectByID(guard->getTargetToGuardID());
+	Team *teamToGuard = TheTeamFactory->findTeamByID(guard->getTeamToGuardID());
+	Coord3D pos;
+	if (targetToGuard)
+		pos = *targetToGuard->getPosition();
+	else if (teamToGuard)
+		teamToGuard->rva0039E5B9(&pos);
+	else
+		pos = *getGuardMachine()->getPositionToGuard();
+
+	AIGuardMachine *machine = getGuardMachine();
+	Object *nemesis = TheGameLogic->findObjectByID(machine->getNemesisID());
+	if (nemesis == NULL)
+		return STATE_SUCCESS;
+
+	Object *obj = machine->getOwner();
+	Real range = TheAI->getAdjustedVisionRangeForObject(obj, 3);
+	const PolygonTrigger *area = getGuardMachine()->getAreaToGuard();
+	if (area)
+	{
+		if (getGuardMachine()->hasBfmeAreaCenter())
+			pos = *getGuardMachine()->getBfmeAreaCenter();
+		else
+			area->getCenterPoint(&pos);
+	}
+	m_exitConditions.m_center = pos;
+	m_exitConditions.m_radiusSqr = range * range;
+	m_exitConditions.m_attackGiveUpFrame = static_cast<UnsignedInt>(TheGameLogic->getFrame() + (8.0f > static_cast<Real>(TheAI->getAiData()->m_guardChaseUnitsDuration) ? 8.0f : static_cast<Real>(TheAI->getAiData()->m_guardChaseUnitsDuration)));
+	m_exitConditions.m_conditionsToConsider = ExitConditions::ATTACK_ExitIfExpiredDuration | ExitConditions::ATTACK_ExitIfOutsideRadius | ExitConditions::ATTACK_ExitIfNoUnitFound;
+
+	m_attackState = new AIAttackState(getMachine(), false, true, false, &m_exitConditions);
+	m_attackState->getMachine()->setGoalObject(nemesis);
+	return m_attackState->onEnter() ? STATE_SUCCESS : STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x0036A75C size=127 name=?update@GiantBirdGuardOuterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 StateReturnType GiantBirdGuardOuterState::update()
