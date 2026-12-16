@@ -88,6 +88,11 @@ void W3DTerrainVisual::removeAllBibs()
 }
 
 // FUNCTION: BFME2 0x00091E0A size=15 name=?rva00091E0A@Rva00091DC4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeBibHighlighting()
+{
+	if (m_logicHeightMap)
+		m_terrainRenderObject->removeTerrainBibHighlighting();
+}
 
 // FUNCTION: BFME2 0x00091E19 size=31 name=?rva00091E19@W3DTerrainVisual@@UAEXHMH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
