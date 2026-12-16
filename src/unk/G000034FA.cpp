@@ -455,6 +455,13 @@ Coord3D &Matrix4D::GetYVector(Coord3D &result) const
 	return result;
 }
 // FUNCTION: BFME2 0x00004BEE size=24 name=?GetZVector@Matrix4D@@QBEAAVCoord3D@@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
+Coord3D &Matrix4D::GetZVector(Coord3D &result) const
+{
+	result.x = m[0][2];
+	result.y = m[1][2];
+	result.z = m[2][2];
+	return result;
+}
 // FUNCTION: BFME2 0x00004C28 size=6 name=?width@Region2D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00004C2E size=55 name=?isInside@Region2D@@QBE_NABVCoord2D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Bool Region2D::isInside(const Coord2D &point) const
