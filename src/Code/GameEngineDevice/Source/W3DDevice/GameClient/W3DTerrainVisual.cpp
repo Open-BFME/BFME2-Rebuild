@@ -106,6 +106,11 @@ void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, co
 }
 
 // FUNCTION: BFME2 0x00091E64 size=31 name=?rva00091E64@W3DTerrainVisual@@UAEXPBVCoord3D@@PBVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091E64(const Coord3D *pos, const GeometryInfo *geom, Real angle)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removePropsForConstruction(pos, *geom, angle);
+}
 
 // FUNCTION: BFME2 0x00091E83 size=90 name=?rva00091E83@Rva00091E83@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
