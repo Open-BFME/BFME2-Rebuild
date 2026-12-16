@@ -14,4 +14,9 @@ unsigned char Rva0004CAB7GetByte()
 // FUNCTION: BFME2 0x0004CABD size=20 name=?get@ParticleSystem@@QBEHXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004CAD1 size=19 name=?Fabs@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004CAE4 size=24 name=?Set@Vector2@@QAEXMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "WWMath/Vector2.h"
+
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+extern void (Vector2::*const Vector2SetComponents)(Real, Real) = &Vector2::Set;
+
 // FUNCTION: BFME2 0x0004CAFC size=10 name=?get@Rva004CAFCCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
