@@ -689,9 +689,9 @@ int MeshLoadContextClass::Add_Vertex_Material(VertexMaterialClass *vmat)
 // FUNCTION: BFME2 0x0018A2F0 size=93 name=?Add_Texture@MeshLoadContextClass@@AAEHPAVTextureClass@@@Z evidence=N:ledger tier=A
 int MeshLoadContextClass::Add_Texture(TextureClass *tex)
 {
+	TextureHandles.Add(*tex);
 	int index = Textures.Count();
 	Textures.Add(tex);
-	TextureHandles.Add_Assigned(*tex);
 	return index;
 }
 
