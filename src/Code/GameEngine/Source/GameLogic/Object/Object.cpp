@@ -3466,7 +3466,7 @@ void Object::rva00294759(Int level)
 char Object::rva00294815()
 {
 	const ThingTemplate *tmpl = getTemplate();
-	if (tmpl->m_crushOnlyWhileCharging && !rva00293926((KindOfType)MODELCONDITION_132))
+	if (tmpl->m_crushOnlyWhileCharging && !rva00293926((KindOfType)MODELCONDITION_CHARGING))
 		return 0;
 	char level = m_modelConditions.testShifted(214) && tmpl->m_mountedCrusherLevel != -1 ? tmpl->m_mountedCrusherLevel : tmpl->m_crusherLevel;
 	Real bonus = 0.0f;

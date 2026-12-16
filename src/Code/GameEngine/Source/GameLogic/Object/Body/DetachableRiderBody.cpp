@@ -89,7 +89,7 @@ void DetachableRiderBody::attemptDamage(DamageInfo *damageInfo)
 	Bool upgraded = isAlreadyUpgraded();
 
 	Bool riderless = GetGameLogicRandomValueReal(0.0f, 1.0f, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Body\\DetachableRiderBody.cpp", 0x5e) < data->m_riderlessDeathChance;
-	if (obj->getModelConditionFlags().testShifted(MODELCONDITION_72))
+	if (obj->getModelConditionFlags().testShifted(MODELCONDITION_FREEFALL))
 		riderless = true;
 
 	if (upgraded && !riderless && !obj->testStatus(OBJECT_STATUS_RIDERLESS) && !obj->isDisabledByType(DISABLED_PARALYZED))

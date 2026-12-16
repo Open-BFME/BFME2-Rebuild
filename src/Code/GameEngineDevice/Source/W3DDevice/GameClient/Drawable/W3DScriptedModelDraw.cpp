@@ -989,9 +989,6 @@ static inline Team *teamOf(Object *obj)
 	return obj->m_team;
 }
 
-// Zero Hour's MODELCONDITION_RUBBLE.
-static const UnsignedInt MODELCONDITION_RUBBLE = 5;
-
 // FUNCTION: BFME2 0x000B5FE6 size=453 name=?rva000B5FE6@W3DScriptedModelDraw@@QAEXXZ evidence=?:placeholder tier=A
 void W3DScriptedModelDraw::rva000B5FE6()
 {

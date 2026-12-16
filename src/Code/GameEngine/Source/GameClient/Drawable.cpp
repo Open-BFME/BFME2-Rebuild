@@ -2740,7 +2740,6 @@ void Drawable::startAmbientSoundIfFlagged()
 // FUNCTION: BFME2 0x0027930F size=69 name=?rva0027930F@Rva0027930FHost@@QAEXH@Z evidence=?:placeholder tier=A
 void Drawable::rva0027930F(Int timeOfDay)
 {
-	const Int MODELCONDITION_NIGHT = 7;
 	ModelConditionFlags flags(getObject()->getModelConditionFlags());
 	flags.set(MODELCONDITION_NIGHT, timeOfDay == TIME_OF_DAY_NIGHT);
 	rva002791E7(flags, 0, 0);

@@ -245,9 +245,9 @@ void FireWeaponUpdate::Rva0048BDF8Helper()
 UpdateSleepTime FireWeaponUpdate::update()
 {
 	const FireWeaponUpdateModuleData *data = getFireWeaponUpdateModuleData();
-	if (data->m_heroModeTrigger && !getObject()->getModelConditionFlags().testShifted(MODELCONDITION_220))
+	if (data->m_heroModeTrigger && !getObject()->getModelConditionFlags().testShifted(MODELCONDITION_HERO))
 		return rva0048BA3E();
-	if (data->m_chargingModeTrigger && !getObject()->getModelConditionFlags().testShifted(MODELCONDITION_132))
+	if (data->m_chargingModeTrigger && !getObject()->getModelConditionFlags().testShifted(MODELCONDITION_CHARGING))
 		return rva0048BA3E();
 	if (data->m_aliveOnly && getObject()->isEffectivelyDead())
 		return rva0048BA3E();

@@ -178,7 +178,7 @@ UpdateSleepTime RubbleRiseUpdate::update()
 	Object *obj = getObject();
 	Drawable *drawable = obj->getDrawable();
 
-	if (m_riseState == RISESTATE_WAITING && drawable && obj->getModelConditionFlags().testBool(MODELCONDITION_RUBBLE_RISE_START))
+	if (m_riseState == RISESTATE_WAITING && drawable && obj->getModelConditionFlags().testBool(MODELCONDITION_POST_RUBBLE))
 	{
 		const Coord3D *pos = obj->getPosition();
 		doPhaseStuff(RRPHASE_INITIAL, pos);
@@ -248,8 +248,8 @@ UpdateSleepTime RubbleRiseUpdate::update()
 
 			doRubbleDoneStuff();
 
-			obj->clearModelConditionState(MODELCONDITION_RUBBLE_RISE_START);
-			obj->setModelConditionState(MODELCONDITION_RUBBLE_RISE_DONE);
+			obj->clearModelConditionState(MODELCONDITION_POST_RUBBLE);
+			obj->setModelConditionState(MODELCONDITION_POST_COLLAPSE);
 			obj->setOrientation(obj->getOrientation());
 
 			BodyModuleInterface *body = obj->getBodyModule();
