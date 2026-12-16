@@ -44,3 +44,5 @@ void Rva0007B459MatrixArrayTransform::transform_inplace(Vector3 *inout, int coun
 // FUNCTION: BFME2 0x0007B501 size=192 name=?Transform_Vector@Matrix3D@@SAXABV1@ABVVector3@@PAV2@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B5C1 size=7 name=?get@Rva0007B5C1DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B5C8 size=112 name=?get_far_extent@@YAXABVVector3@@0PAV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+#include "WWMath/colmathplane.h"
+extern void (*const GetFarExtent)(const Vector3 &, const Vector3 &, Vector3 *) = &get_far_extent;
