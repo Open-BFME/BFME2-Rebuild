@@ -26,6 +26,10 @@ env:
   BFME_OBJECT_DRIFT_MODE: '${{ vars.BFME_OBJECT_DRIFT_MODE }}'
   BFME_OBJECT_DRIFT_GENERATION: '${{ vars.BFME_OBJECT_DRIFT_GENERATION }}'
 
+# A `Cleanup:` trailer in the pull request body (class-A, class-B, class-C, attested-drift or promote) selects the drift
+# policy intake binds. A body edit never starts this workflow (edited runs only for a base change), and publication
+# refuses a measurement whose live trailer, labels or approval changed since (github_io.py, fork_admission.py). To
+# evaluate the current policy, re-run all jobs, or re-apply boat-ok (attested-drift needs the owner's own label event).
 concurrency:
   group: >-
     managed-pr-${{ github.event_name == 'repository_dispatch' && 'dispatch' || github.event.pull_request.number }}-${{
@@ -959,6 +963,9 @@ jobs:
             exit 0
           fi
           exit "$rc"
+      # Besides summary.md and verdict.json, this keeps policy-receipt.json: the bounded, source-free PR policy receipt
+      # (pr, head, measured base/tree, plan hash, drift policy, cleanup class, rollout, object identity) that the merge
+      # queue's merge_queue_attest.py reads through this run's newest protected Boat status.
       - name: Retain readable summary for the owner
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

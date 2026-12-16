@@ -622,6 +622,111 @@ class CleanupOrchestrationTests(unittest.TestCase):
         self.assertEqual(labels, ["UNCHANGED (PARTIAL 87.2%)", "UNCHANGED (MISSING)"])
 
 
+class CleanupClassCliTests(unittest.TestCase):
+    """--cleanup-class: the hosted `Cleanup:` class rules (one object-drift resolution and PARTIAL retention)."""
+
+    def run_main(self, base_rows, head_rows, cleanup_class, *, base_obj=None, head_obj=None, extra=()):
+        plan = precheck.Plan("b", "h", changed=["src/a.cpp"], affected=["src/a.cpp"])
+        base_obj = tie_object() if base_obj is None else base_obj
+        head_obj = tie_object() if head_obj is None else head_obj
+        calls = []
+
+        def judge_factory(backend, config, repo, image):
+            def judge(revision, tus, objects):
+                calls.append(revision)
+                first = len(calls) == 1
+                for tu in tus:
+                    (Path(objects) / coff_identity.object_name(tu)).write_bytes(base_obj if first else head_obj)
+                return judge_doc(base_rows if first else head_rows)
+            return judge
+
+        with mock.patch.object(precheck, "check_local_main"), \
+                mock.patch.object(precheck, "ledger_rows", return_value=[]) as ledger, \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            code = precheck.main(["--backend", "host", "--base", "HEAD", "--cleanup-class", cleanup_class, *extra],
+                                 gate=lambda repo, base, head: ("pass", "report"), planner=lambda *a: plan,
+                                 judge_factory=judge_factory, toolchain=lambda path: {"roots": {"vc71": "/vc"}})
+        return code, out.getvalue(), ledger
+
+    def partial(self, pct):
+        return [{"rva": "0x401000", "status": "PARTIAL", "pct": pct, "symbol": "?f@@YAXXZ", "name": "f"}]
+
+    def test_identity_classes_need_identical_objects(self):
+        for cleanup in ("class-A", "class-C"):
+            with self.subTest(cleanup=cleanup):
+                code, out, ledger = self.run_main(self.partial(50.0), self.partial(50.0), cleanup)
+                self.assertEqual(code, 0, out)
+                self.assertIn("CLEANUP CLASS PASS", out)
+                self.assertTrue(ledger.called)
+                code, out, _ = self.run_main(self.partial(50.0), self.partial(50.0), cleanup,
+                                             head_obj=tie_object(targets=("A", "A")))
+                self.assertEqual(code, 1, out)
+                self.assertIn("object-drift", out)
+                self.assertIn("identity policy refused", out)
+
+    def test_class_b_keeps_partial_rows_and_strict_drift(self):
+        code, out, _ = self.run_main(self.partial(87.2), self.partial(87.1), "class-B")
+        self.assertEqual(code, 0, out)
+        code, out, _ = self.run_main(self.partial(87.2), self.partial(87.0), "class-B")
+        self.assertEqual(code, 1, out)
+        self.assertIn("partial-regression", out)
+        code, out, _ = self.run_main(self.partial(50.0), self.partial(50.0), "class-B",
+                                     head_obj=tie_object(targets=("A", "A")))
+        self.assertEqual(code, 1, out)
+        self.assertIn("strict policy refused", out)
+        # Attested drift (the owner's approved batch) waives the same drift.
+        code, out, _ = self.run_main(self.partial(50.0), self.partial(50.0), "attested-drift",
+                                     head_obj=tie_object(targets=("A", "A")))
+        self.assertEqual(code, 0, out)
+
+    def test_default_keeps_the_ordinary_preflight_and_json_names_the_class(self):
+        plan = precheck.Plan("b", "h", changed=["src/a.cpp"], affected=["src/a.cpp"])
+        calls = []
+
+        def judge_factory(backend, config, repo, image):
+            def judge(revision, tus, objects):
+                calls.append(revision)
+                first = len(calls) == 1
+                for tu in tus:
+                    (Path(objects) / coff_identity.object_name(tu)).write_bytes(
+                        tie_object() if first else tie_object(targets=("A", "A")))
+                return judge_doc(self.partial(50.0))
+            return judge
+
+        with mock.patch.object(precheck, "check_local_main"), \
+                mock.patch.object(precheck, "ledger_rows", return_value=[]) as ledger, \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            code = precheck.main(["--backend", "host", "--base", "HEAD"],
+                                 gate=lambda repo, base, head: ("pass", "report"), planner=lambda *a: plan,
+                                 judge_factory=judge_factory, toolchain=lambda path: {"roots": {"vc71": "/vc"}})
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertNotIn("Cleanup class", out.getvalue())
+        self.assertFalse(ledger.called)
+        # Explicitly requesting --cleanup-class none runs ordinary hosted drift parity (not a silent no-op).
+        code, out, ledger = self.run_main(self.partial(50.0), self.partial(50.0), "none",
+                                          head_obj=tie_object(targets=("A", "A")))
+        self.assertEqual(code, 1, out)
+        self.assertIn("Cleanup class none", out)
+        self.assertIn("object-drift", out)
+        self.assertTrue(ledger.called)
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "out.json"
+            code, out, _ = self.run_main(self.partial(50.0), self.partial(50.0), "class-B",
+                                         extra=("--json", str(target)))
+            doc = json.loads(target.read_text(encoding="utf-8"))
+        self.assertEqual((code, doc["cleanup_class"], doc["drift"]["drift_policy"]), (0, "class-B", "ordinary"))
+
+    def test_cleanup_class_needs_a_judge_backend(self):
+        for extra in (["--compile-only"], ["--backend", "native"], ["--backend", "wine"]):
+            with self.subTest(extra=extra), mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+                code = precheck.main(["--base", "HEAD", "--cleanup-class", "class-B", *extra],
+                                     gate=lambda *a: ("pass", ""), planner=lambda *a: self.fail("must not plan"),
+                                     toolchain=lambda path: {})
+                self.assertEqual(code, 2, err.getvalue())
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr", new_callable=io.StringIO):
+            precheck.build_parser().parse_args(["--cleanup-class", "class-D"])
+
+
 class GitFixture(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()

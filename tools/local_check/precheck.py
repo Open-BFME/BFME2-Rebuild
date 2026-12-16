@@ -5,7 +5,7 @@ usage:
   precheck.py [--base origin/main] [--head HEAD] [--backend auto|host|wsl|docker|native|wine]
               [--compile-only] [--skip-gate | --gate-json FILE] [--image NAME] [--build-image] [--config FILE]
               [--json FILE] [--cleanup [--trusted-batch-preview [--attested-drift]]] [--working-tree]
-              [--profile] [--boy-scout]
+              [--cleanup-class none|class-A|class-B|class-C|attested-drift|promote] [--profile] [--boy-scout]
   precheck.py --pick-cleanup [--tier defects|promote|class-b|all] [--shard K/N] [--limit N] [--json FILE]
 
 Steps, mirroring the hosted BFME II / Boat check:
@@ -40,6 +40,13 @@ Cleanup mode (--cleanup; judge backends only, never --compile-only, native or wi
   --working-tree measures uncommitted edits through a temporary Git index: diagnostic only, it never
   certifies a cleanup.
 
+--cleanup-class CLASS (judge backends only) previews the hosted rules of the pull request's `Cleanup:` trailer:
+every PARTIAL row keeps its score within one tenth and its status (partial-regression), and each unit's base and
+head objects go through tools/judge/binary_model.compare_object_drift with the hosted strict-versus-ordinary
+resolution (compact_extras.evaluate_object_drift): class-A and class-C need whole-object identity, class-B (or a
+change with no newly matched function) needs no strict unexplained unit, attested-drift waives drift (only the
+repository owner's approved batch gets that hosted), and none or promote need no ordinary unexplained unit.
+
 --pick-cleanup lists work from the checked-out base: Priority-0 FIX_KNOWN_DEFECTS first (WRONG_REFERENCE,
 MISNAMED, PARTIAL, unproven MATCH, then objects to VERIFY, read from the published state branch), then
 maintainer-approved PROMOTE Drafts. Class B stays closed while CLASS_B_ENABLED is False. Open pull requests
@@ -63,6 +70,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import types
 from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -74,6 +82,9 @@ sys.path.insert(0, str(HERE))
 import backends, coff_identity, setup_toolchain, verify_toolchain  # noqa: E402
 
 CI_PATHS = [REPO_ROOT / "ci/managed-check", REPO_ROOT / "ci/managed-nt2", REPO_ROOT / "tools/gates"]
+JUDGE_PATH = REPO_ROOT / "tools/judge"
+# The pull request `Cleanup:` classes the hosted check resolves (fork_admission.classify_policy); none is ordinary.
+CLEANUP_CLASSES = ("none", "class-A", "class-B", "class-C", "attested-drift", "promote")
 NARROW_UNITS = 8
 LEDGER_FILES = ("map.json", "header_manifest.json", "symbols.json")
 RETAIL_SHA256 = "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640"
@@ -597,46 +608,67 @@ def unchanged_label(row):
     return f"UNCHANGED ({row.get('status')})"
 
 
-def partial_regressions(old, new, *, attested=False):
-    """Every PARTIAL row of every unit, keyed by (rva, paired symbol): (findings, allowed attested deletions)."""
+def partial_regressions(old, new, *, attested=False, require_same_symbol=False, strict=False):
+    """Every PARTIAL row of every unit, using hosted sibling re-pair and attested-junk semantics.
+    When STRICT is true (explicit --cleanup-class hosted preview), incomplete paired evidence (a one-sided
+    row or UNKNOWN_RVA) fails closed before any attested-junk exception is considered."""
+    for path in CI_PATHS:
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
+    import compare  # noqa: E402
     findings, allowed = [], []
     for tu in sorted(old):
-        after = {(r["rva"], r.get("symbol") or ""): r for r in new.get(tu, {}).get("rows", [])}
-        by_rva = defaultdict(list)
-        for r in new.get(tu, {}).get("rows", []):
-            by_rva[r["rva"]].append(r)
+        before_facts = {}
         for row in old[tu].get("rows", []):
-            if row.get("status") != "PARTIAL":
-                continue
-            key = (row["rva"], row.get("symbol") or "")
-            head = after.get(key)
-            before_t = tenths(row)
-            entry = {"tu": tu, "rva": row["rva"], "symbol": key[1], "before": f"PARTIAL {before_t / 10:.1f}%"}
-            if head is None:
-                moved = by_rva.get(row["rva"], [])
-                status = moved[0]["status"] if moved else "absent"
-                if status == "MATCH":
+            rva = row.get("rva")
+            if isinstance(rva, str):
+                before_facts[int(rva, 16)] = (row.get("status"), tenths(row), row.get("symbol") or None)
+        after_facts = {}
+        for row in new.get(tu, {}).get("rows", []):
+            rva = row.get("rva")
+            if isinstance(rva, str):
+                after_facts[int(rva, 16)] = (row.get("status"), tenths(row), row.get("symbol") or None)
+        tu_strict = strict and not old[tu].get("error") and not new.get(tu, {}).get("error")
+        try:
+            tu_found, tu_excused = compare.tu_partial_findings(
+                tu, before_facts, after_facts, trusted=attested, strict=tu_strict)
+        except ValueError as err:
+            findings.append({"tu": tu, "rva": "", "symbol": "", "before": "incomplete",
+                             "after": "incomplete", "reason": str(err), "code": "incomplete",
+                             "before_tenths": None, "after_status": "MISSING", "after_tenths": None})
+            continue
+        reported_rvas = {int(rva, 16) for rva, *_ in tu_found} | {int(rva, 16) for rva, *_ in tu_excused}
+        for rva, reason, before_t, status, after_t in tu_found:
+            sym = before_facts.get(int(rva, 16), (None, None, None))[2] or ""
+            after_str = f"{status} {after_t / 10:.1f}%" if after_t is not None else status
+            why = (f"PARTIAL dropped {before_t - after_t} tenths of a percent"
+                   if reason == "drop" else f"PARTIAL became {status}")
+            findings.append({"tu": tu, "rva": rva, "symbol": sym, "before": f"PARTIAL {before_t / 10:.1f}%",
+                             "after": after_str, "reason": why, "code": reason,
+                             "before_tenths": before_t, "after_status": status, "after_tenths": after_t})
+        for rva, reason, before_t, status, after_t in tu_excused:
+            sym = before_facts.get(int(rva, 16), (None, None, None))[2] or ""
+            after_str = f"{status} {after_t / 10:.1f}%" if after_t is not None else status
+            why = (f"attested deletion of a PARTIAL under {JUNK_PARTIAL_PCT}%"
+                   if reason == "attested-junk" else "sibling re-pair")
+            allowed.append({"tu": tu, "rva": rva, "symbol": sym, "before": f"PARTIAL {before_t / 10:.1f}%",
+                            "after": after_str, "reason": why, "code": reason})
+        if require_same_symbol:
+            for addr in sorted(before_facts):
+                if addr in reported_rvas:
                     continue
-                entry["after"] = (f"{status} (paired {moved[0].get('symbol') or '-'})" if moved else "absent")
-                if attested and before_t < JUNK_PARTIAL_PCT * 10 and status in ("absent", "MISSING"):
-                    allowed.append({**entry, "reason": f"attested deletion of a PARTIAL under {JUNK_PARTIAL_PCT}%"})
-                else:
-                    findings.append({**entry, "reason": "PARTIAL row deleted or re-paired"})
-                continue
-            status = head.get("status")
-            if status == "MATCH":
-                continue
-            if status in PARTIAL_LOSS:
-                entry["after"] = status
-                if attested and status == "MISSING" and before_t < JUNK_PARTIAL_PCT * 10:
-                    allowed.append({**entry, "reason": f"attested deletion of a PARTIAL under {JUNK_PARTIAL_PCT}%"})
-                else:
-                    findings.append({**entry, "reason": f"PARTIAL became {status}"})
-                continue
-            after_t = tenths(head)
-            entry["after"] = f"{status} {after_t / 10:.1f}%"
-            if before_t - after_t > PARTIAL_TOLERANCE_TENTHS:
-                findings.append({**entry, "reason": f"PARTIAL dropped {before_t - after_t} tenths of a percent"})
+                prior = before_facts[addr]
+                current = after_facts.get(addr)
+                if (prior[0] == "PARTIAL" and prior[1] is not None and current is not None
+                        and current[0] == "PARTIAL" and prior[2] is not None and current[2] != prior[2]
+                        and not (current[2] is not None and compare._sibling(addr, before_facts, after_facts,
+                                                                             prior[2], current[2]))):
+                    findings.append({"tu": tu, "rva": f"0x{addr:08X}", "symbol": prior[2],
+                                     "before": f"PARTIAL {prior[1] / 10:.1f}%",
+                                     "after": f"PARTIAL (paired {current[2] or '-'})",
+                                     "reason": "PARTIAL row deleted or re-paired", "code": "repair",
+                                     "before_tenths": prior[1], "after_status": "PARTIAL",
+                                     "after_tenths": current[1]})
     return findings, allowed
 
 
@@ -647,7 +679,183 @@ def _is_compile_timeout(item):
     return isinstance(err, str) and "timed out" in err.lower()
 
 
-def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None, cleanup=False, attested=False):
+# (drift_policy, cleanup_class) the hosted check binds for each `Cleanup:` class (fork_admission.classify_policy). A
+# local attested-drift preview cannot see the owner's boat-ok label event; it shows what an approved batch would get.
+LOCAL_POLICIES = {"none": ("ordinary", "none"), "class-A": ("class-A", "class-A"), "class-B": ("ordinary", "class-B"),
+                  "class-C": ("class-C", "class-C"), "attested-drift": ("attested", "attested-drift"),
+                  "promote": ("ordinary", "promote")}
+DRIFT_FAULT = "!comparator-fault"
+
+
+def _binary_model():
+    if str(JUDGE_PATH) not in sys.path:
+        sys.path.insert(0, str(JUDGE_PATH))
+    import binary_model  # noqa: E402
+    return binary_model
+
+
+def ledger_rows(repo, revision):
+    """Every config/map.json row of REVISION (the comparator's counterpart lookups), or () when it has none."""
+    raw = git(repo, "show", f"{revision}:config/map.json", check=False)
+    try:
+        rows = json.loads(raw).get("rows") if raw else None
+    except ValueError:
+        rows = None
+    return rows if isinstance(rows, list) else ()
+
+
+def local_head_headers(repo, head_rev, head_obj, work, compare):
+    """{relpath: text} of repository headers included by HEAD_OBJ (from work/head or git show HEAD_REV:<path>)."""
+    if head_obj is None:
+        return None
+    listing = Path(head_obj).with_suffix(".obj.includes.json")
+    if not listing.is_file():
+        return None
+    try:
+        entries = json.loads(listing.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(entries, list):
+        return None
+    if work is not None:
+        on_disk = compare.head_header_texts(Path(work) / "head", head_obj)
+        if on_disk:
+            return on_disk
+    if not entries:
+        return {}
+    if repo is None or head_rev is None:
+        return None
+    texts, total = {}, 0
+    for raw in entries:
+        if not isinstance(raw, str):
+            continue
+        rel = raw.replace("\\", "/")
+        if rel.startswith("/") or ".." in Path(rel).parts:
+            continue
+        raw_bytes = subprocess.run(["git", "-C", str(repo), "show", f"{head_rev}:{rel}"],
+                                   capture_output=True).stdout
+        if not raw_bytes:
+            continue
+        total += len(raw_bytes)
+        if total > compare.MAX_HEADER_BYTES:
+            raise ValueError("The head object's repository headers exceed the object-drift allowance.")
+        texts[rel] = raw_bytes.decode("utf-8", "replace")
+    return texts
+
+
+def local_edited_scope(repo, base, head):
+    """Hosted edited_items() projection for local parity, or () when git metadata is unavailable."""
+    if repo is None or not base or not head or base == head:
+        return ()
+    for path in (*CI_PATHS, JUDGE_PATH):
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
+    import compare, edited_functions  # noqa: E402
+    if not git(repo, "diff", "--no-renames", "--name-only", base, head, "--", "src", "include", check=False).strip():
+        return ()
+    try:
+        class _Git:
+            def run(self, *args, check=True):
+                return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=check)
+
+            def value(self, *args):
+                return self.run(*args).stdout.decode("utf-8", "replace").strip()
+
+        g = _Git()
+        owners = compare.Owners(g, base)
+        annot = re.compile(r"//\s*FUNCTION:\s*BFME2\s+0x([0-9A-Fa-f]+)")
+        adapter = types.SimpleNamespace(ANNOT=annot, land_gate9=types.SimpleNamespace(diff_lines=compare.diff_lines))
+        return edited_functions.edited(g, adapter, base, head, owners)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ()
+
+
+def evaluate_local_drift(old, new, work, *, cleanup_class, gained, ledger=(), drift_mode="enforce",
+                         edited_scope=(), repo=None, head_rev=None, partial_findings=None):
+    """Hosted object-drift parity for --cleanup-class over the kept base and head objects.
+
+    Each unit's pair runs tools/judge/binary_model.compare_object_drift (ordinary and strict explanations), then the
+    hosted compact_extras.evaluate_object_drift resolves it once for the whole change: class-A and class-C need
+    whole-object identity, class-B (or a change with no newly matched function) needs no strict unexplained unit,
+    attested-drift waives drift, and the rest need no ordinary unexplained unit. The local check enforces. LEDGER is
+    the ledger rows, or a callable that loads them the first time a compiled pair needs them."""
+    for path in CI_PATHS:
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
+    import compact_extras, compare  # noqa: E402
+    binary_model = _binary_model()
+    drift_policy, normalized = LOCAL_POLICIES[cleanup_class]
+    loaded = []
+
+    def ledger_now():
+        if not loaded:
+            loaded.append(ledger() if callable(ledger) else ledger)
+        return loaded[0]
+
+    by_tu_partial = defaultdict(list)
+    for pf in partial_findings or ():
+        by_tu_partial[pf["tu"]].append([pf["rva"], pf.get("code", "drop"), pf.get("before_tenths"),
+                                        pf.get("after_status", pf["after"]), pf.get("after_tenths")])
+
+    tables, units = {}, {}
+    for tu in sorted(new):
+        base_obj = Path(work) / "base" / "obj" / coff_identity.object_name(tu) if work is not None else None
+        head_obj = Path(work) / "head" / "obj" / coff_identity.object_name(tu) if work is not None else None
+        record = {"error": bool(new[tu].get("error")), "partial_regressed": by_tu_partial.get(tu, [])}
+        if base_obj is None or not base_obj.is_file() or head_obj is None or not head_obj.is_file():
+            record.update(objects_identical=None, unexplained_drift_units_ordinary=None,
+                          unexplained_drift_units_strict=None, partial_conditional_rows=None)
+            tables[tu] = record
+            continue
+        sides = {side: [r for r in list(item.get("rows") or ()) + list(item.get("expected") or ())
+                        if isinstance(r, dict)] for side, item in (("base", old.get(tu, {})), ("head", new[tu]))}
+        base_bytes, head_bytes = base_obj.read_bytes(), head_obj.read_bytes()
+        headers = local_head_headers(repo, head_rev, head_obj, work, compare)
+        tu_edited = compare.tu_scope(edited_scope, tu)
+        try:
+            result = binary_model.compare_object_drift(base_bytes, head_bytes, ledger_rows=ledger_now(),
+                                                       base_rows=sides["base"], head_rows=sides["head"],
+                                                       edited_scope=tu_edited, head_headers=headers)
+        except Exception:  # noqa: BLE001 - as hosted: a comparator fault is unexplained drift, never identity
+            tu_names = frozenset(name for row in ledger_now() if isinstance(row, dict)
+                                 for name in (row.get("accepted_names") or ()))
+            identical = binary_model.compare_objects_identical(base_bytes, head_bytes, tu_names)[0]
+            fault = [] if identical else [DRIFT_FAULT]
+            result = {"objects_identical": identical, "unexplained_drift_units_ordinary": fault,
+                      "unexplained_drift_units_strict": fault, "partial_conditional_rows": [] if identical else None}
+        identical = result["objects_identical"] is True
+        record.update(objects_identical=identical,
+                      unexplained_drift_units_ordinary=[] if identical else compact_extras.transport_units(
+                          result["unexplained_drift_units_ordinary"]),
+                      unexplained_drift_units_strict=[] if identical else compact_extras.transport_units(
+                          result["unexplained_drift_units_strict"]),
+                      partial_conditional_rows=result["partial_conditional_rows"])
+        units[tu] = {"identical": identical, "ordinary": len(record["unexplained_drift_units_ordinary"]),
+                     "strict": len(record["unexplained_drift_units_strict"])}
+        tables[tu] = record
+    base_tables = {tu: {"error": bool(item.get("error"))} for tu, item in old.items()}
+    scope = sorted(new)
+    resolved = compact_extras.evaluate_object_drift(
+        tables, total_gained=gained, cleanup_class=normalized, drift_policy=drift_policy,
+        identity_strict_tus=scope if drift_policy in ("class-A", "class-C") else (),
+        trusted_attested_tus=scope if drift_policy == "attested" else (),
+        class_b_tus=scope if normalized == "class-B" else (), object_drift_mode=drift_mode, base_tables=base_tables)
+    return {"cleanup_class": cleanup_class, "drift_policy": drift_policy, "units": units,
+            "findings": resolved["findings"], "all_objects_identical": resolved["all_objects_identical"],
+            "rules": sorted(resolved["rules"])}
+
+
+def class_verdict(old, new, work, *, cleanup_class, gained, ledger=(), edited_scope=(), repo=None, head_rev=None):
+    """--cleanup-class: all-row PARTIAL non-regression (hosted strict=True completeness) plus object-drift resolution."""
+    findings, allowed = partial_regressions(old, new, attested=cleanup_class == "attested-drift", strict=True)
+    drift = evaluate_local_drift(old, new, work, cleanup_class=cleanup_class, gained=gained, ledger=ledger,
+                                 edited_scope=edited_scope, repo=repo, head_rev=head_rev, partial_findings=findings)
+    rules = set(drift["rules"]) | ({"partial-regression"} if findings else set())
+    return {"drift": drift | {"partial_regressions": findings, "attested_deletions": allowed}, "rules": sorted(rules)}
+
+
+def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None, cleanup=False, attested=False,
+                  cleanup_class=None, ledger=(), edited_scope=(), repo=None, head_rev=None):
     _intake, compare, *_ = modules or ci_modules()
     old, new = results_table(old_doc), results_table(new_doc)
     missing = sorted(set(old) ^ set(new))
@@ -661,10 +869,14 @@ def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None, cleanup
         compare.attach_blockers(reader, work / "base", old, include_symbols=False)
         compare.attach_blockers(reader, work / "head", new, baseline=old, include_symbols=True)
     prior = old
-    if cleanup and attested:
+    if (cleanup and attested) or cleanup_class == "attested-drift":
         # An attested deletion of a junk PARTIAL row is the owner's to make; measure the rest without it.
-        dropped = {(d["tu"], d["rva"]) for d in partial_regressions(old, new, attested=True)[1]}
-        prior = {tu: {**item, "rows": [r for r in item["rows"] if (tu, r["rva"]) not in dropped]}
+        # Explicit --cleanup-class enforces hosted strict=True completeness before allowing any exception.
+        dropped = {(d["tu"], int(d["rva"], 16))
+                   for d in partial_regressions(old, new, attested=True, strict=cleanup_class is not None)[1]
+                   if d.get("code") == "attested-junk"}
+        prior = {tu: {**item, "rows": [r for r in item["rows"]
+                                       if not (isinstance(r.get("rva"), str) and (tu, int(r["rva"], 16)) in dropped)]}
                  for tu, item in old.items()}
     counts, rules, hints = compare.reduction(compare.index(prior), compare.index(new))
     rules = set(rules)
@@ -682,6 +894,12 @@ def judge_verdict(old_doc, new_doc, changed, *, work=None, modules=None, cleanup
     if cleanup:
         verdict.update(cleanup_verdict(old, new, work, attested=attested))
         verdict["rules"] = sorted(set(verdict["rules"]) | set(verdict["cleanup"]["rules"]))
+    if cleanup_class is not None:
+        # Hosted parity for a declared `Cleanup:` class (read from WORK before it is deleted).
+        checked = class_verdict(old, new, work, cleanup_class=cleanup_class, gained=counts["gained"], ledger=ledger,
+                                edited_scope=edited_scope, repo=repo, head_rev=head_rev)
+        verdict["drift"] = checked["drift"]
+        verdict["rules"] = sorted(set(verdict["rules"]) | set(checked["rules"]))
     return verdict
 
 
@@ -695,14 +913,15 @@ def cleanup_verdict(old, new, work, *, attested=False):
         identity = coff_identity.compare_units(work / "base" / "obj", work / "head" / "obj", sorted(new))
     if identity["status"] == "refused" or (identity["status"] != "identical" and not attested):
         rules.append("object-drift")
-    findings, allowed = partial_regressions(old, new, attested=attested)
+    findings, allowed = partial_regressions(old, new, attested=attested, require_same_symbol=True)
     if findings:
         rules.append("partial-regression")
     return {"cleanup": {"identity": identity, "partial_regressions": findings, "attested_deletions": allowed,
                         "attested": attested, "rules": rules}}
 
 
-def judge_sides(judge, base, head, plan, *, cleanup=False, attested=False):
+def judge_sides(judge, base, head, plan, *, cleanup=False, attested=False, cleanup_class=None, ledger=(),
+                edited_scope=(), repo=None):
     """Judge both revisions and compare them; their objects live only as long as the comparison."""
     if type(judge) is JudgeRunner and judge.run is subprocess.run:
         verify_retail_image(judge.retail)
@@ -735,7 +954,9 @@ def judge_sides(judge, base, head, plan, *, cleanup=False, attested=False):
             old, new = (d["summary"].get("verdict_sha256") for d in docs)
             if not isinstance(old, str) or not re.fullmatch(r"[0-9a-f]{64}", old) or new != old:
                 raise SetupError("missing or inconsistent judge verdict identity between revisions")
-        return judge_verdict(*docs, plan.changed, work=work, cleanup=cleanup, attested=attested)
+        return judge_verdict(*docs, plan.changed, work=work, cleanup=cleanup, attested=attested,
+                             cleanup_class=cleanup_class, ledger=ledger, edited_scope=edited_scope,
+                             repo=repo, head_rev=head)
 
 
 def export_sources(repo, revision, destination):
@@ -840,6 +1061,8 @@ def print_report(plan, verdict, compile_only):
         for h in verdict["hints"]: print("  - " + h)
         if "cleanup" in verdict:
             print_cleanup(verdict["cleanup"])
+        if "drift" in verdict:
+            print_drift(verdict["drift"])
     if verdict["rules"]:
         print("REGRESSION: " + ", ".join(verdict["rules"]))
         if not compile_only and plan.changed:
@@ -847,6 +1070,21 @@ def print_report(plan, verdict, compile_only):
             print(f"Tip: inspect exact byte/asm diffs locally before pushing (e.g. judge.py --diff HEAD {sample}).")
     else:
         print("PASS: no regression against the base.")
+
+
+def print_drift(drift):
+    """The --cleanup-class report: per-unit drift units and the hosted policy's findings."""
+    print(f"Cleanup class {drift['cleanup_class']} (drift policy {drift['drift_policy']}):")
+    for tu, unit in sorted(drift["units"].items()):
+        state = "identical" if unit["identical"] else (f"{unit['ordinary']} ordinary / {unit['strict']} strict "
+                                                       f"unexplained unit(s)")
+        print(f"  OBJECT {tu}: {state}")
+    for item in drift["findings"]:
+        print(f"  OBJECT DRIFT {item['path']}: {item['policy']} policy refused ({item['reason']}, {item['units']} unit(s))")
+    for f in drift["partial_regressions"]:
+        print(f"  PARTIAL REGRESSION {f['tu']} {f['rva']} {f['symbol']}: {f['before']} -> {f['after']} ({f['reason']})")
+    if not drift["findings"] and not drift["partial_regressions"]:
+        print(f"CLEANUP CLASS PASS: {drift['cleanup_class']} object drift and PARTIAL rows within the hosted policy.")
 
 
 def print_cleanup(cleanup):
@@ -1229,6 +1467,8 @@ def build_parser():
                    help="local preview of the maintainer trusted-batch lane's G6 file-count waiver")
     p.add_argument("--attested-drift", action="store_true",
                    help="with --cleanup --trusted-batch-preview: report object drift as the owner's attested batch would")
+    p.add_argument("--cleanup-class", choices=CLEANUP_CLASSES, default=None,
+                   help="check the hosted object-drift and PARTIAL rules of this pull request `Cleanup:` class")
     p.add_argument("--working-tree", action="store_true", help="measure uncommitted edits (diagnostic only)")
     p.add_argument("--profile", action="store_true", help="print the time each stage took")
     p.add_argument("--boy-scout", action="store_true", help="print source-debt changes in the changed files")
@@ -1301,6 +1541,9 @@ def check_options(args, backend):
     if args.cleanup and (args.compile_only or backend not in CLEANUP_BACKENDS):
         raise SetupError("--cleanup needs a judge backend (host, wsl or docker): compile-only, native and wine "
                          "builds keep no comparable objects")
+    if args.cleanup_class is not None and (args.compile_only or backend not in CLEANUP_BACKENDS):
+        raise SetupError("--cleanup-class needs a judge backend (host, wsl or docker): compile-only, native and wine "
+                         "builds keep no comparable objects")
 
 
 def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_preview, planner=plan_changes,
@@ -1317,7 +1560,8 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_
     elif args.trusted_batch_preview and gate is run_gate:
         gate = functools.partial(run_gate, trusted_batch=True)
     extra = {"mode": "cleanup" if args.cleanup else "ordinary", "working_tree": args.working_tree,
-             "trusted_batch_preview": args.trusted_batch_preview, "attested_drift": args.attested_drift}
+             "trusted_batch_preview": args.trusted_batch_preview, "attested_drift": args.attested_drift,
+             "cleanup_class": args.cleanup_class}
     try:
         backend = backends.default_backend(compile_only=args.compile_only) if args.backend == "auto" else args.backend
         check_options(args, backend)
@@ -1367,8 +1611,12 @@ def main(argv=None, *, repo=REPO_ROOT, gate=run_gate, header_preview=run_header_
             if backend == "docker":
                 ensure_image(args.image, run=run, build=args.build_image)
             with timer.stage("judge"):
+                scope_items = local_edited_scope(repo, base, head) if args.cleanup_class is not None else ()
                 verdict = judge_sides(judge_factory(backend, config, repo, image=args.image), base, head, plan,
-                                      cleanup=args.cleanup, attested=args.attested_drift)
+                                      cleanup=args.cleanup, attested=args.attested_drift,
+                                      cleanup_class=args.cleanup_class,
+                                      ledger=functools.partial(ledger_rows, repo, base),
+                                      edited_scope=scope_items, repo=repo)
     except SetupError as err:
         print(f"precheck: {err}", file=sys.stderr); return 2
     print_report(plan, verdict, compile_only)

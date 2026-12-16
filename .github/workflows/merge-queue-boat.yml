@@ -19,6 +19,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
+      statuses: read
     env:
       BFME_PR_RUNNER: "${{ vars.BFME_PR_RUNNER || '' }}"
       # Object-drift rollout: report or enforce, and a positive generation. Missing or unknown values are hard errors.
@@ -71,6 +73,17 @@ jobs:
           (cd ci/managed-state && sha256sum -c --quiet bundle.sha256)
           python3 -B ci/managed-state/state_fetch.py "$folder/base-state.json" --merge-base
           echo "BFME_PROVIDER_STATE=$folder/base-state.json" >> "$GITHUB_ENV"
+      # The only credentialed planning step: it reads each candidate constituent's live pull request, its newest
+      # protected Boat status and that run's bounded policy receipt into a source-free attestation (exported as
+      # BFME_MQ_ATTESTATION). The planner below stays credential-free and attributes commits offline.
+      - name: Attest merge group constituents
+        shell: bash
+        env:
+          BFME_READ_TOKEN: '${{ github.token }}'
+          BFME_MQ_MAIN_SHA: '${{ steps.main.outputs.sha }}'
+        run: |
+          set -Eeuo pipefail
+          python3 -B ci/managed-check/merge_queue_attest.py "$RUNNER_TEMP/bfme-mq-attestation.json"
       - name: Build sharded Boat comparison plans
         id: plan
         shell: bash
@@ -81,7 +94,7 @@ jobs:
           BFME_MQ_SHARD_SIZE: "${{ vars.BFME_MQ_SHARD_SIZE || '8' }}"
         run: |
           set -Eeuo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" BFME_MQ_MAIN_SHA="$BFME_MQ_MAIN_SHA" BFME_MQ_SHARD_SIZE="${BFME_MQ_SHARD_SIZE:-}" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/merge_queue_plan.py "$RUNNER_TEMP/bfme-mq-plans"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" BFME_MQ_MAIN_SHA="$BFME_MQ_MAIN_SHA" BFME_MQ_SHARD_SIZE="${BFME_MQ_SHARD_SIZE:-}" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" BFME_MQ_ATTESTATION="${BFME_MQ_ATTESTATION:-}" python3 -B ci/managed-check/merge_queue_plan.py "$RUNNER_TEMP/bfme-mq-plans"
       - name: Upload merge group plans
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -196,9 +209,12 @@ jobs:
       BFME_PR_RUNNER: "${{ vars.BFME_PR_RUNNER || '' }}"
       BFME_OBJECT_DRIFT_MODE: '${{ vars.BFME_OBJECT_DRIFT_MODE }}'
       BFME_OBJECT_DRIFT_GENERATION: '${{ vars.BFME_OBJECT_DRIFT_GENERATION }}'
+    # statuses: write (which includes read) publishes noop, success and failure; pull-requests: read rechecks every
+    # attested constituent live before any success.
     permissions:
       contents: read
       statuses: write
+      pull-requests: read
     steps:
       - name: Check out trusted status writer
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

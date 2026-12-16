@@ -1,18 +1,61 @@
 """Aggregate sharded Boat verdicts for a GitHub Merge Queue group and post one status.
 
 Runs from a sparse checkout of ci/managed-check alone: imports stay within the standard library, common.py,
-compact_extras.py and github_status.py.
+compact_extras.py, fork_admission.py, merge_queue_attest.py and github_status.py.
 """
 import os
 from pathlib import Path
 import sys
 
 from common import CONTEXT, HEX40, REPO_ID, check_rollout, drift_rollout, read
-from compact_extras import (MAX_RECEIPT, check_group_receipt, load_witnesses, resolve_compact_extras,
-                            resolved_refusals, run_binding)
+from compact_extras import (MAX_RECEIPT, check_group_receipt, evaluate_object_drift, load_witnesses,
+                            resolve_compact_extras, resolved_refusals, run_binding)
+from fork_admission import check_policy
 from github_status import GitHub
+from merge_queue_attest import boat_statuses, check_attestation_proof, live_facts, newest_boat_status
 
 MAX_DESCRIPTION = 140
+GROUP_POLICY = {"drift_policy": "merge-group", "cleanup_class": "merge-group"}
+POLICY_UNIT_KEYS = ("identity_strict_tus", "trusted_attested_tus", "class_b_tus")
+LIVE_LABELS = {"head": "head", "author_association": "role", "trusted_batch": "trusted-batch label",
+               "boat_ok_label": "boat-ok label", "cleanup_class": "Cleanup: class"}
+
+
+def check_manifest_policy(manifest):
+    """The group drift policy, its three sorted unit sets and the bounded attestation proof of a passable plan."""
+    if check_policy(manifest) != GROUP_POLICY:
+        raise ValueError("The merge queue plan does not carry the merge-group drift policy.")
+    for key in POLICY_UNIT_KEYS:
+        units = manifest.get(key)
+        if (not isinstance(units, list) or len(units) > 512 or not all(isinstance(path, str) for path in units)
+                or units != sorted(set(units))):
+            raise ValueError("The merge queue plan has malformed drift-policy translation units.")
+    return check_attestation_proof(manifest.get("attestation_proof"))
+
+
+def verify_live_manifest(api, manifest, rollout):
+    """None while every attributed constituent is unchanged since the plan, else a bounded reason.
+
+    Rechecks each constituent's live head, role, trusted-batch and boat-ok labels and `Cleanup:` class, and its newest
+    protected BFME II / Boat status (a newer status of any state, or a new failure, supersedes the attested one). The
+    rollout generation is this run's (checked against the manifest before any exit)."""
+    if check_rollout(manifest) != rollout:
+        return "the object-drift rollout changed after planning"
+    for row in check_manifest_policy(manifest)["constituents"]:
+        number = row["pr"]
+        try:
+            facts = live_facts(api.call(f"pulls/{number}"), number)
+            if facts is None:
+                return f"pull request #{number} is no longer a pull request into main"
+            for key, label in LIVE_LABELS.items():
+                if facts[key] != row[key]:
+                    return f"pull request #{number} changed its {label} after planning"
+            newest = newest_boat_status(boat_statuses(api.call, row["head"])) or {}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return f"pull request #{number} could not be re-read"
+        if (newest.get("id"), newest.get("state")) != (row["status_id"], row["status_state"]):
+            return f"pull request #{number} has a newer BFME II / Boat status than the one attested"
+    return None
 
 
 def _clip(text, limit=MAX_DESCRIPTION):
@@ -106,7 +149,17 @@ def report_merge_group(plans_dir, verdicts_dir, receipts_dir=None, *, env=None, 
     except ValueError as error:
         return fail(f"Merge queue plan refused: {error}")
 
+    def live_problem():
+        try:
+            return verify_live_manifest(api, manifest, rollout)
+        except ValueError as error:
+            return str(error)
+
     if status == "noop":
+        # The constituents are rechecked live even when no translation unit (and so no shard) was measured.
+        problem = live_problem()
+        if problem:
+            return fail(f"Merge group constituents changed: {problem}")
         desc = f"No translation units affected on main {base[:12]}"
         api.status({"head": head}, "success", _clip(desc), context=CONTEXT)
         _write_summary(env, [
@@ -149,6 +202,10 @@ def report_merge_group(plans_dir, verdicts_dir, receipts_dir=None, *, env=None, 
         witnesses = load_witnesses(plans_dir, manifest.get("select_any_witnesses"), base=base)
     except (OSError, ValueError, TypeError):
         return fail("The bound select-any witness artifact is missing or changed")
+    try:
+        check_manifest_policy(manifest)
+    except ValueError as error:
+        return fail(f"Merge queue plan refused: {error}")
 
     failures = []
     rows = {}
@@ -184,6 +241,7 @@ def report_merge_group(plans_dir, verdicts_dir, receipts_dir=None, *, env=None, 
             and verdict.get("plan") == expected_plan
             and verdict.get("run") == run
             and {key: verdict.get(key) for key in rollout} == rollout
+            and {key: verdict.get(key) for key in GROUP_POLICY} == GROUP_POLICY
         )
         if not binding_ok:
             failures.append(f"Shard {shard}: verdict binding mismatch")
@@ -211,17 +269,25 @@ def report_merge_group(plans_dir, verdicts_dir, receipts_dir=None, *, env=None, 
         total_judged += judged if isinstance(judged, int) else 0
         total_gained += gained if isinstance(gained, int) else 0
 
-    per_unit = {}
+    per_unit, drift = {}, None
     if not failures:
         if len(owners) != total_tus:
             failures.append("The shard receipts do not cover the planned translation units")
         else:
-            # One exact pass over each complete side, then the select-any dependent refusals are rebuilt.
+            # One exact pass over each complete side, then the select-any dependent refusals are rebuilt, and object
+            # drift resolves once over the complete group with its total gain (no shard decided it).
             try:
                 resolved = {side: resolve_compact_extras(tables[side], witnesses) for side in ("base", "head")}
                 _rules, per_unit = resolved_refusals(resolved["base"], resolved["head"])
+                drift = evaluate_object_drift(
+                    resolved["head"], total_gained=total_gained, **GROUP_POLICY,
+                    identity_strict_tus=manifest["identity_strict_tus"],
+                    trusted_attested_tus=manifest["trusted_attested_tus"], class_b_tus=manifest["class_b_tus"],
+                    object_drift_mode=rollout["object_drift_mode"], base_tables=resolved["base"])
+                for tu, kinds in drift["per_unit"].items():
+                    per_unit[tu] = sorted(set(per_unit.get(tu, ())) | set(kinds))
             except (ValueError, TypeError, KeyError):
-                failures.append("The complete select-any resolution refused the shard receipts")
+                failures.append("The complete select-any and object-drift resolution refused the shard receipts")
     for shard in shards:
         if shard in rows:
             continue
@@ -231,7 +297,7 @@ def report_merge_group(plans_dir, verdicts_dir, receipts_dir=None, *, env=None, 
                 refused.update(kinds)
         report = reports.get(shard, {})
         if refused:
-            detail = (_failure_detail(report) if report.get("kind") == "regression"
+            detail = (_failure_detail(report) if report.get("kind") == "regression" and independent.get(shard)
                       else "Refused by rules: " + ", ".join(sorted(refused)[:4]))
             failures.append(f"Shard {shard}: {detail}")
             rows[shard] = f"| {shard} | Fail | {detail} |"
@@ -242,12 +308,23 @@ def report_merge_group(plans_dir, verdicts_dir, receipts_dir=None, *, env=None, 
         else:
             rows[shard] = f"| {shard} | Pass | {report.get('judged', 0)} TUs judged (+{gains.get(shard, 0)} matched) |"
 
+    if not failures:
+        # The attested constituents are rechecked live before a success is published.
+        problem = live_problem()
+        if problem:
+            failures.append(f"Merge group constituents changed: {problem}")
+
+    drift_line = []
+    if drift is not None and drift["violations"]:
+        verb = "refused" if rollout["object_drift_mode"] == "enforce" else "would be refused (report mode)"
+        drift_line = [f"- **Object drift:** {drift['violations']} translation unit(s) {verb}"]
     summary = [
         "### BFME II Merge Queue Boat",
         "",
         f"- **Base:** `{base[:12]}`",
         f"- **Head:** `{head[:12]}`",
         f"- **Shards:** {len(shards)} ({total_tus} TUs planned, {total_judged} judged, +{total_gained} matched)",
+        *drift_line,
         "",
         "| Shard | Status | Details |",
         "| --- | --- | --- |",

@@ -42,6 +42,9 @@ def receiver_env(run="910", attempt="1", *, batch_enabled=True):
         "BFME_TRIGGERING_ACTOR": "github-actions[bot]",
         "GITHUB_RUN_ATTEMPT": attempt,
         "GITHUB_RUN_ID": run,
+        # The claim re-verifies the decision's rollout against this run's repository rollout.
+        "BFME_OBJECT_DRIFT_MODE": "report",
+        "BFME_OBJECT_DRIFT_GENERATION": "1",
     }
     if batch_enabled:
         env["BFME_TRUSTED_BATCH_LANE"] = "yes"
@@ -154,6 +157,7 @@ class TrustedBatchAdmissionTests(unittest.TestCase):
             "version": 1, "repo": admit.REPO_ID, "number": 412, "base": MAIN, "head": HEAD,
             "tree": TREE, "kind": "wide", "plan": "5" * 64, "automatic_author": 424242,
             "automatic_kind": "trusted-batch", "object_drift_mode": "report", "object_drift_generation": 1,
+            "drift_policy": "ordinary", "cleanup_class": "none",
         }
 
         # authority() grants automatic_batch_allowed ONLY to eligible PR when switch is enabled.
@@ -209,6 +213,73 @@ class TrustedBatchAdmissionTests(unittest.TestCase):
             self.assertFalse(fork_admission.claim_compiler(
                 Receiver(pr2), book2, admit.ledger, b2, d2, receiver_env(run="911")
             ))
+        finally:
+            admit.ledger.days = original
+
+    def reserve(self, number):
+        pr = batch_pr(number=number)
+        book = LedgerApi(True, [pr], {number: [f"src/f{i}.cpp" for i in range(12)]})
+        book.run_id = ADMISSION_RUN
+        with redirect_stdout(io.StringIO()):
+            admit.handle(book, number, CONFIG, MAIN, None, CLOCK, source_proof=lambda *_: None, trusted_batch=True)
+        binding = {"number": number, "head": HEAD, "base": MAIN, "event_association": "OWNER"}
+        decision = {
+            "version": 1, "repo": admit.REPO_ID, "number": number, "base": MAIN, "head": HEAD,
+            "tree": TREE, "kind": "wide", "plan": "5" * 64, "automatic_author": 424242,
+            "automatic_kind": "trusted-batch", "object_drift_mode": "report", "object_drift_generation": 1,
+            "drift_policy": "ordinary", "cleanup_class": "none",
+        }
+        return pr, book, binding, decision
+
+    def test_decision_needs_all_four_policy_fields(self):
+        _pr, _book, binding, decision = self.reserve(420)
+        self.assertTrue(fork_admission.decision_matches(decision, binding))
+        for name in ("drift_policy", "cleanup_class", "object_drift_mode", "object_drift_generation"):
+            missing = dict(decision)
+            del missing[name]
+            with self.subTest(missing=name):
+                self.assertFalse(fork_admission.decision_matches(missing, binding))
+        for bad in ({"drift_policy": "unknown"}, {"cleanup_class": "class-Z"}, {"object_drift_mode": "off"},
+                    {"object_drift_generation": 0}, {"drift_policy": "merge-group", "cleanup_class": "merge-group"}):
+            with self.subTest(bad=bad):
+                self.assertFalse(fork_admission.decision_matches(dict(decision, **bad), binding))
+
+    def test_claim_rechecks_policy_rollout_and_the_live_trailer(self):
+        original = admit.ledger.days
+        admit.ledger.days = lambda clock=None: original(CLOCK)
+        try:
+            plain, class_b = "", "Cleanup: class-B"
+            attested = {"drift_policy": "attested", "cleanup_class": "attested-drift"}
+            # (first live body, latest live body, decision change, env change)
+            cases = {
+                # A bot dispatch never carries the owner's label event: attested drift is never claimable.
+                "attested decision": (plain, plain, attested, {}),
+                # The measured rollout must be this run's (missing, mixed or stale is refused).
+                "stale generation": (plain, plain, {}, {"BFME_OBJECT_DRIFT_GENERATION": "2"}),
+                "mixed mode": (plain, plain, {}, {"BFME_OBJECT_DRIFT_MODE": "enforce"}),
+                "missing rollout": (plain, plain, {}, {"BFME_OBJECT_DRIFT_MODE": None}),
+                # The live pull request still carries the measured `Cleanup:` class, on both reads.
+                "trailer added before the claim": (class_b, class_b, {}, {}),
+                "trailer removed after the claim": (class_b, plain, {"cleanup_class": "class-B"}, {}),
+                "trailer edited between reads": (plain, class_b, {}, {}),
+            }
+            for index, (name, (first, latest, change, env_change)) in enumerate(cases.items()):
+                with self.subTest(case=name):
+                    pr, book, binding, decision = self.reserve(430 + index)
+                    env = receiver_env()
+                    for key, value in env_change.items():
+                        if value is None:
+                            env.pop(key)
+                        else:
+                            env[key] = value
+                    receiver = Receiver(dict(pr, body=first), latest_pr=dict(pr, body=latest))
+                    self.assertFalse(fork_admission.claim_compiler(
+                        receiver, book, admit.ledger, binding, dict(decision, **change), env))
+            # The unchanged class-B pull request claims once with its class-B decision.
+            pr, book, binding, decision = self.reserve(450)
+            self.assertTrue(fork_admission.claim_compiler(
+                Receiver(dict(pr, body="Cleanup: class-B")), book, admit.ledger, binding,
+                dict(decision, cleanup_class="class-B"), receiver_env()))
         finally:
             admit.ledger.days = original
 

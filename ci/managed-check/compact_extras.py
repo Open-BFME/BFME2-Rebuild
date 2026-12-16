@@ -1,10 +1,12 @@
-"""Exact single-pass select-any provider resolution over complete compact side tables.
+"""Exact single-pass select-any provider resolution and the one object-drift resolution over complete compact side
+tables.
 
 Standard library and common.py only: the merge-queue report job checks out ci/managed-check alone (no
 ci/managed-nt2, no tools/judge), and it resolves the complete group here. The pass is
 tools/judge/emission_policy.py resolve_batch_extras over bounded facts: the provider pool is frozen from the TUs
 verified before the pass plus the saved witnesses of unmeasured TUs, a candidate resolves only on exactly one
 matching provider that LINK places earlier, and a TU verified by this pass never provides in it.
+evaluate_object_drift chooses strict or ordinary drift per unit once the complete gain is known.
 """
 import copy
 import json
@@ -26,8 +28,14 @@ VALID_STATUSES = frozenset({"MATCH", "PARTIAL", "MISSING", "MISNAMED", "WRONG_RE
                             "UNKNOWN_RVA"})
 LOSS_STATUSES = frozenset({"MISSING", "MISNAMED", "WRONG_REFERENCE", "COMPILE_ERROR"})
 BLOCKER_KINDS = frozenset({"emitted-row", "unexpected-code", "owned-order", "placeholder-virtual", "native-object"})
-# Refusals a complete select-any resolution can change: every structural blocker kind and VERIFIED retention.
-RESOLVED_RULES = BLOCKER_KINDS | {"verified"}
+OBJECT_DRIFT = "object-drift"
+# Refusals only the complete group decides: every structural blocker kind and VERIFIED retention (a complete
+# select-any resolution can change them) and object drift (its strict-versus-ordinary choice reads the group's gain).
+RESOLVED_RULES = BLOCKER_KINDS | {"verified", OBJECT_DRIFT}
+DRIFT_MODES = ("report", "enforce")
+IDENTITY_POLICIES = ("class-A", "class-C")
+MAX_DRIFT_FINDINGS = 64
+MAX_DRIFT_HINTS = 4
 FACT_KEYS = frozenset({"verified", "providers", "candidates", "rejected_extras", "independent_blockers",
                        "has_non_extra_blockers"})
 PAIRED_FIELDS = ("objects_identical", "unexplained_drift_units_ordinary", "unexplained_drift_units_strict",
@@ -175,9 +183,22 @@ def _check_units(units):
         raise ValueError("A native receipt has malformed object drift units.")
 
 
+def transport_units(units):
+    """Unexplained unit keys of tools/judge/binary_model.compare_object_drift in their bounded transport form: a key
+    that is not short printable ASCII without blanks travels as its SHA-256; at most MAX_UNITS, sorted and unique.
+    Only an empty list means no unexplained drift, so a capped list keeps its meaning."""
+    out = set()
+    for unit in units or ():
+        text = unit if isinstance(unit, str) else repr(unit)
+        out.add(text if _text(text, 512) else "#" + digest(text.encode("utf-8", "surrogatepass")))
+    return sorted(out)[:MAX_UNITS]
+
+
 def _check_conditional(rows):
     def tenths(value):
         return value is None or _int(value, 0, 1000)
+    # Emitted rows keep their relocation-check status (for example WRONG_RELOCATION), so both statuses are bounded
+    # status tokens rather than the owned-row status set.
     if rows is not None and (not isinstance(rows, list) or len(rows) > MAX_ROWS or not all(
             isinstance(row, dict) and set(row) == CONDITIONAL_KEYS and _text(row["role"], 32)
             and _int(row["rva"], 1, 2**32 - 1)
@@ -185,7 +206,8 @@ def _check_conditional(rows):
                                                         "explained_strict"))
             and (row["symbol_sha256"] is None or (isinstance(row["symbol_sha256"], str)
                                                   and HEX64.fullmatch(row["symbol_sha256"])))
-            and row["base_status"] in VALID_STATUSES and row["head_status"] in VALID_STATUSES
+            and isinstance(row["base_status"], str) and STATUS.fullmatch(row["base_status"])
+            and isinstance(row["head_status"], str) and STATUS.fullmatch(row["head_status"])
             and tenths(row["base_tenths"]) and tenths(row["head_tenths"]) for row in rows)):
         raise ValueError("A native receipt has malformed PARTIAL conditional rows.")
 
@@ -219,6 +241,8 @@ def check_side_record(record, side):
     """Pre-resolution select-any facts on both sides; the paired facts only on the head ("candidate") side."""
     if side not in ("parent", "candidate") or not isinstance(record, dict):
         raise ValueError("Unknown native receipt side.")
+    if "error" in record and not isinstance(record["error"], (bool, str)):
+        raise ValueError("A native receipt has a malformed compile outcome.")
     check_select_any_facts(record.get("select_any_facts"))
     if side == "candidate":
         check_paired_fields(record)
@@ -296,13 +320,14 @@ def resolved_refusals(base_tables, head_tables):
 
 # --------------------------------------------------------------------------------- merge-queue per-shard receipts
 def receipt_record(outcome, side):
-    """The source-free per-TU record a merge-queue shard transports for the group's resolution."""
+    """The source-free per-TU record a merge-queue shard transports for the group's resolution. A compile error on
+    either side travels as `"error": true` (no diagnostics): a parent error means the pair has no base object."""
     record = {"object_verified": bool(outcome["object_verified"]), "blockers": outcome["blockers"],
               "select_any_facts": outcome["select_any_facts"]}
     if side == "candidate":
         record.update({name: outcome[name] for name in PAIRED_FIELDS})
-        if outcome.get("error"):
-            record["error"] = True
+    if outcome.get("error"):
+        record["error"] = True
     return check_side_record(record, side)
 
 
@@ -322,9 +347,9 @@ def check_group_receipt(receipt, *, run, binding, rollout):
         raise ValueError("A merge-queue receipt has incomplete side tables.")
     for side, name in (("base", "parent"), ("head", "candidate")):
         for tu, record in tables[side].items():
-            allowed = {"object_verified", "blockers", "select_any_facts"}
+            allowed = {"object_verified", "blockers", "select_any_facts", "error"}
             if name == "candidate":
-                allowed |= set(PAIRED_FIELDS) | {"error"}
+                allowed |= set(PAIRED_FIELDS)
             if set(record) - allowed or (record.get("error", True) is not True):
                 raise ValueError("A merge-queue receipt carries private or unsupported fields.")
             _core(tu, record)
@@ -340,3 +365,106 @@ def run_binding(env):
     if not RUN.fullmatch(run) or not RUN.fullmatch(attempt):
         raise ValueError("Merge-queue artifacts require an exact Actions run and attempt.")
     return {"id": run, "attempt": attempt}
+
+
+# -------------------------------------------------------------------------------------- object-drift resolution
+def _policy_units(value):
+    if (not isinstance(value, (list, tuple, set, frozenset))
+            or not all(isinstance(path, str) for path in value) or len(value) > 4096):
+        raise ValueError("A drift policy names malformed translation units.")
+    return frozenset(value)
+
+
+def _drift_finding(tu, policy, reason, units):
+    return {"path": tu, "policy": policy, "reason": reason, "units": units}
+
+
+DRIFT_HINTS = {
+    "identity": "{path}: the compiled object changed under a Class A or Class C identity cleanup.",
+    "strict": ("{path}: {units} compiled object unit(s) changed without a strict explanation (a Class B cleanup or "
+               "a change with no newly matched function)."),
+    "ordinary": "{path}: {units} compiled object unit(s) changed without an explanation outside the edited rows.",
+    "missing": "{path}: the paired object-drift facts are missing for a compiled pair.",
+    "base-error": "{path}: the base failed to compile, so a Class A or Class C identity cannot be shown.",
+}
+
+
+def evaluate_object_drift(head_tables, *, total_gained, cleanup_class, drift_policy, identity_strict_tus=(),
+                          trusted_attested_tus=(), class_b_tus=(), object_drift_mode, base_tables=None):
+    """Resolve every translation unit's paired drift facts once, after the complete pull request or merge group and
+    its total gain are known. Narrow compare.py, the wide join and the merge-queue report call this one function on
+    their complete tables, so the outcome never depends on how the units were sharded.
+
+    Per unit, in order: a head compile error is skipped (the "compile" rule owns it); a base-only compile error leaves
+    no base object (refused only under an identity policy); a compiled pair without its facts fails closed. Then the
+    policy: identity (a Class A or Class C cleanup, or an identity-strict unit) needs identical objects; attested
+    drift (the owner's attested batch) waives unexplained drift and records that it did; strict (a Class B unit, a
+    Class B pull request, or no newly matched function at all) needs no strict unexplained unit and its conditional
+    PARTIAL rows; every other unit needs no ordinary unexplained unit. Under "enforce" a violation refuses as
+    "object-drift"; under "report" it is only recorded."""
+    if object_drift_mode not in DRIFT_MODES:
+        raise ValueError("Unknown object-drift mode.")
+    if type(total_gained) is not int or total_gained < 0:
+        raise ValueError("The object-drift resolution needs the complete gained count.")
+    if not isinstance(head_tables, dict) or (base_tables is not None and not isinstance(base_tables, dict)):
+        raise ValueError("The object-drift resolution needs complete side tables.")
+    identity_units, attested_units, class_b_units = (
+        _policy_units(value) for value in (identity_strict_tus, trusted_attested_tus, class_b_tus))
+    strict_all = cleanup_class == "class-B" or total_gained == 0
+    findings, policies, trusted_drift_used = [], {}, False
+    for tu in sorted(head_tables):
+        record = head_tables[tu]
+        if not isinstance(record, dict):
+            raise ValueError("A compact side table has a malformed translation unit record.")
+        base = (base_tables or {}).get(tu) or {}
+        if tu in identity_units or drift_policy in IDENTITY_POLICIES:
+            policy = "identity"
+        elif tu in attested_units or drift_policy == "attested":
+            policy = "attested"
+        elif tu in class_b_units or strict_all:
+            policy = "strict"
+        else:
+            policy = "ordinary"
+        policies[tu] = policy
+        if record.get("error"):
+            continue
+        if base.get("error"):
+            if policy == "identity":
+                findings.append(_drift_finding(tu, policy, "base-error", 0))
+            continue
+        identical = record.get("objects_identical")
+        ordinary = record.get("unexplained_drift_units_ordinary")
+        strict = record.get("unexplained_drift_units_strict")
+        if type(identical) is not bool or not isinstance(ordinary, list) or not isinstance(strict, list):
+            findings.append(_drift_finding(tu, policy, "missing", 0))
+            continue
+        if policy == "identity":
+            if identical is not True:
+                findings.append(_drift_finding(tu, policy, "identity", max(len(ordinary), 1)))
+        elif policy == "attested":
+            active = strict if strict_all else ordinary
+            if identical is not True and (active or ordinary or record.get("partial_regressed")):
+                trusted_drift_used = True
+        elif policy == "strict":
+            cond = record.get("partial_conditional_rows")
+            unexplained_cond = cond is None or any(not row["explained_strict"] for row in cond)
+            if strict or unexplained_cond:
+                findings.append(_drift_finding(tu, policy, "strict", max(len(strict), 1)))
+        else:
+            cond = record.get("partial_conditional_rows") or ()
+            unexplained_cond = any(not row["explained_ordinary"] for row in cond)
+            if ordinary or unexplained_cond:
+                findings.append(_drift_finding(tu, policy, "ordinary", max(len(ordinary), 1)))
+    enforce = object_drift_mode == "enforce" and bool(findings)
+    hints = [DRIFT_HINTS[item["reason"]].format(path=item["path"], units=item["units"])
+             for item in findings[:MAX_DRIFT_HINTS]]
+    counts = dict.fromkeys(("identity", "attested", "strict", "ordinary"), 0)
+    for policy in policies.values():
+        counts[policy] += 1
+    return {"rules": {OBJECT_DRIFT} if enforce else set(),
+            "per_unit": {item["path"]: [OBJECT_DRIFT] for item in findings} if enforce else {},
+            "findings": findings[:MAX_DRIFT_FINDINGS], "violations": len(findings), "hints": hints,
+            "policies": counts,
+            "all_objects_identical": bool(head_tables) and all(
+                record.get("objects_identical") is True for record in head_tables.values()),
+            "trusted_drift_used": trusted_drift_used}

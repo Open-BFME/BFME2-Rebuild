@@ -77,7 +77,15 @@ def commit_queue(work, remote, edits, *, deletes=(), queue_ref=QUEUE_REF):
     return head_sha
 
 
-def mq_env(tmp, base_sha, head_sha, *, head_ref=QUEUE_REF, event_name="merge_group", base_ref="refs/heads/main"):
+def attestation_doc(base_sha, head_sha, constituents=(), rollout=None, metadata_errors=()):
+    """merge_queue_attest.py's source-free constituent attestation for one group."""
+    return {"schema": 1, "base": base_sha, "head": head_sha, **(rollout or ROLLOUT),
+            "constituents": sorted(constituents, key=lambda item: item["pr"]),
+            "metadata_errors": list(metadata_errors)}
+
+
+def mq_env(tmp, base_sha, head_sha, *, head_ref=QUEUE_REF, event_name="merge_group", base_ref="refs/heads/main",
+           main_sha=None, constituents=(), rollout=None, metadata_errors=()):
     event_path = tmp / "event.json"
     event_path.write_text(json.dumps({
         "action": "checks_requested",
@@ -88,20 +96,34 @@ def mq_env(tmp, base_sha, head_sha, *, head_ref=QUEUE_REF, event_name="merge_gro
             "head_ref": head_ref,
         },
     }), encoding="utf-8")
-    return {
+    rollout = rollout or ROLLOUT
+    # The credentialed attestation step's output (BFME_MQ_ATTESTATION), bound to the planner's base and head.
+    attestation = tmp / "attestation.json"
+    attestation.write_bytes(common.encoded(attestation_doc(
+        main_sha or base_sha, head_sha, constituents, rollout, metadata_errors=metadata_errors)))
+    env = {
         "GITHUB_EVENT_NAME": event_name,
         "GITHUB_EVENT_PATH": str(event_path),
         "GITHUB_OUTPUT": str(tmp / "outputs.txt"),
         "GITHUB_STEP_SUMMARY": str(tmp / "summary.md"),
         "GITHUB_RUN_ID": "123456",
         "GITHUB_RUN_ATTEMPT": "1",
-        "BFME_OBJECT_DRIFT_MODE": "report",
-        "BFME_OBJECT_DRIFT_GENERATION": "1",
+        "BFME_OBJECT_DRIFT_MODE": rollout["object_drift_mode"],
+        "BFME_OBJECT_DRIFT_GENERATION": str(rollout["object_drift_generation"]),
+        "BFME_MQ_ATTESTATION": str(attestation),
     }
+    if main_sha is not None:
+        env["BFME_MQ_MAIN_SHA"] = main_sha
+    return env
 
 
 RUN = {"id": "123456", "attempt": "1"}
 ROLLOUT = {"object_drift_mode": "report", "object_drift_generation": 1}
+# What every passable merge-queue manifest binds beside its shards: the group drift policy, its three unit sets and
+# the attestation proof the report rechecks live (empty: no attributed constituent).
+GROUP_FIELDS = {"drift_policy": "merge-group", "cleanup_class": "merge-group", "identity_strict_tus": [],
+                "trusted_attested_tus": [], "class_b_tus": [],
+                "attestation_proof": {"constituents": [], "unattributed_commits": 0, "notes": []}}
 
 
 def select_any_facts(verified=True):
@@ -133,11 +155,19 @@ def read_outputs(path):
 
 
 class FakeGitHub:
-    def __init__(self):
+    def __init__(self, responses=None):
         self.calls = []
+        self.responses = dict(responses or {})
+        self.reads = []
 
     def status(self, binding, state, text, *, context=common.CONTEXT):
         self.calls.append((binding["head"], state, text, context))
+
+    def call(self, path):
+        self.reads.append(path)
+        if path not in self.responses:
+            raise ValueError(f"The GitHub API returned HTTP 404. ({path})")
+        return self.responses[path]
 
 
 class MergeQueuePlanTests(unittest.TestCase):
@@ -170,7 +200,8 @@ class MergeQueuePlanTests(unittest.TestCase):
 
             # Verify every shard matches compare.py + common.validate_binding + intake.reconstruct verbatim!
             rebuilt_git = Git(root / "verify.git", initialize=True)
-            (rebuilt_git.path / "objects/info/alternates").write_text((remote / "objects").resolve().as_posix() + "\n")
+            (rebuilt_git.path / "objects/info/alternates").write_text((remote / "objects").resolve().as_posix() + "\n",
+                                                                      newline="\n")
             all_tus = []
             for idx, expected_count in ((0, 8), (1, 2)):
                 shard_dir = out / f"shard-{idx}"
@@ -392,7 +423,7 @@ class MergeQueuePlanTests(unittest.TestCase):
 
             out = root / "plans"
             # Event's merge_group.base_sha is q1_sha, while BFME_MQ_MAIN_SHA is main_sha.
-            env = mq_env(root, q1_sha, head_sha) | {"BFME_MQ_MAIN_SHA": main_sha}
+            env = mq_env(root, q1_sha, head_sha, main_sha=main_sha)
             manifest = mq_plan.plan_merge_group(out, env=env, repo_dir=checkout, remote=str(remote))
 
             self.assertEqual(manifest["status"], "planned")
@@ -419,7 +450,7 @@ class MergeQueuePlanTests(unittest.TestCase):
                 "report": {"kind": "ok", "judged": 2, "messages": []},
                 "counts": {"gained": 2, "lost_credit": 0},
                 "functions": [],
-                "run": RUN, **ROLLOUT,
+                "run": RUN, **ROLLOUT, **mq_report.GROUP_POLICY,
             })
             binding = {"repo": common.REPO_ID, "number": 1, "base": main_sha, "head": head_sha,
                        "tree": manifest["tree"], "plan": manifest["shard_plans"]["0"]}
@@ -451,7 +482,7 @@ class MergeQueueReportTests(unittest.TestCase):
             "report": {"kind": kind, "judged": 4, "messages": list(messages)},
             "counts": {"gained": 2, "lost_credit": 0},
             "functions": [],
-            "run": RUN, **ROLLOUT,
+            "run": RUN, **ROLLOUT, **mq_report.GROUP_POLICY,
         }
 
     def _receipt(self, plan_hash, shard, rules=()):
@@ -467,7 +498,7 @@ class MergeQueueReportTests(unittest.TestCase):
             "status": "planned", "shards": [0, 1], "base": self.BASE, "head": self.HEAD,
             "tree": self.TREE, "total_tus": 8, "changed_count": 2,
             "shard_plans": {"0": self.PLAN0, "1": self.PLAN1}, "select_any_witnesses": witnesses,
-            "run": RUN, **ROLLOUT,
+            "run": RUN, **ROLLOUT, **GROUP_FIELDS,
         })
 
     def test_missing_manifest_reports_planner_failure(self):
@@ -487,7 +518,7 @@ class MergeQueueReportTests(unittest.TestCase):
             plans.mkdir()
             common.write(plans / "manifest.json", {
                 "status": "noop", "shards": [], "base": self.BASE, "head": self.HEAD,
-                "tree": self.TREE, "total_tus": 0, "run": RUN, **ROLLOUT,
+                "tree": self.TREE, "total_tus": 0, "run": RUN, **ROLLOUT, **GROUP_FIELDS,
             })
             api = FakeGitHub()
             env = mq_env(tmp, self.BASE, self.HEAD)

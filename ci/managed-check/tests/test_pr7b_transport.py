@@ -579,7 +579,8 @@ class WitnessArtifactTests(unittest.TestCase):
             receive.mkdir()
             run_git(root, "clone", "-q", "--bare", str(remote), str(receive / "source.git"))
             common.write(receive / "event.json", {"base": base, "head": head, "number": 42, "login": "test",
-                                                  "uid": 1, "approved": True})
+                                                  "uid": 1, "approved": True, "drift_policy": "ordinary",
+                                                  "cleanup_class": "none"})
             env = {"GITHUB_OUTPUT": str(root / "output"), "BFME_OBJECT_DRIFT_MODE": "enforce",
                    "BFME_OBJECT_DRIFT_GENERATION": "3"}
             out = root / "plan"
@@ -646,12 +647,13 @@ class MergeQueueGroupTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def manifest(self, witnesses=(), total=None, **extra):
+        from test_merge_queue import GROUP_FIELDS
         binding = compact_extras.write_witnesses(self.plans, BASE, sorted(witnesses))
         common.write(self.plans / "manifest.json", {
             "status": "planned", "shards": [0, 1], "base": BASE, "head": HEAD, "tree": TREE,
             "total_tus": 2 if total is None else total, "changed_count": 1,
             "shard_plans": {str(k): v for k, v in self.PLAN.items()}, "select_any_witnesses": binding,
-            "run": RUN, **ROLLOUT} | extra)
+            "run": RUN, **ROLLOUT, **GROUP_FIELDS} | extra)
 
     def record(self, result, side):
         rec = compact_record(result)
@@ -669,7 +671,7 @@ class MergeQueueGroupTests(unittest.TestCase):
         common.write(self.verdicts / f"bfme-mq-verdict-{name}" / "verdict.json",
                      {"version": 1, **{k: v for k, v in binding.items() if k != "plan"}, "plan": binding["plan"],
                       "report": {"kind": "ok", "judged": len(base), "messages": []}, "counts": {"gained": 0},
-                      "functions": [], "run": run, **rollout})
+                      "functions": [], "run": run, **rollout, **mq_report.GROUP_POLICY})
         if write_receipt:
             receipt = {"schema": 1, "run": run, "binding": binding, **rollout, "independent_rules": sorted(rules),
                        "tables": {"base": {tu: self.record(r, "base") for tu, r in base.items()},
@@ -743,6 +745,7 @@ class MergeQueueGroupTests(unittest.TestCase):
         self.assertIn("measured twice", self.run_report()[1][1])
 
     def test_manifest_rollout_and_attempt_are_checked_before_any_exit(self):
+        from test_merge_queue import GROUP_FIELDS
         for env_change, manifest_change in ((({"BFME_OBJECT_DRIFT_GENERATION": "2"}), {}),
                                             ({"BFME_OBJECT_DRIFT_MODE": ""}, {}),
                                             ({}, {"run": {"id": RUN["id"], "attempt": "9"}}),
@@ -753,9 +756,16 @@ class MergeQueueGroupTests(unittest.TestCase):
                 self.env.update(env_change)
                 common.write(self.plans / "manifest.json", {"status": "noop", "shards": [], "base": BASE,
                                                             "head": HEAD, "tree": TREE, "total_tus": 0,
-                                                            "run": RUN, **ROLLOUT} | manifest_change)
+                                                            "run": RUN, **ROLLOUT, **GROUP_FIELDS} | manifest_change)
                 code, (state, text) = self.run_report()
                 self.assertEqual((code, state), (1, "failure"), text)
+        # The same noop manifest passes with the current rollout and attempt.
+        self.tearDown()
+        self.setUp()
+        common.write(self.plans / "manifest.json", {"status": "noop", "shards": [], "base": BASE, "head": HEAD,
+                                                    "tree": TREE, "total_tus": 0, "run": RUN, **ROLLOUT,
+                                                    **GROUP_FIELDS})
+        self.assertEqual(self.run_report()[:2], (0, ("success", f"No translation units affected on main {BASE[:12]}")))
 
     def test_planner_binds_witnesses_rollout_run_and_the_shard_marker(self):
         from gitrepo import Git
@@ -1093,7 +1103,8 @@ class RolloutTests(unittest.TestCase):
     def test_decisions_carry_the_rollout(self):
         binding = {"number": 7, "base": BASE, "head": HEAD}
         decision = {"version": 1, "repo": common.REPO_ID, "number": 7, "base": BASE, "head": HEAD, "tree": TREE,
-                    "kind": "compile", "plan": "5" * 64, "automatic_author": 9, **ROLLOUT}
+                    "kind": "compile", "plan": "5" * 64, "automatic_author": 9, **ROLLOUT,
+                    "drift_policy": "ordinary", "cleanup_class": "none"}
         self.assertTrue(fork_admission.decision_matches(decision, binding))
         self.assertTrue(fork_admission.decision_matches(decision | {"automatic_kind": "wide", "kind": "wide"}, binding))
         for name in common.ROLLOUT_KEYS:
@@ -1212,13 +1223,14 @@ class SummaryCapTests(unittest.TestCase):
             root = Path(tmp)
             plans, verdicts, receipts = root / "plans", root / "verdicts", root / "receipts"
             plans.mkdir(); verdicts.mkdir(); receipts.mkdir()
+            from test_merge_queue import GROUP_FIELDS
             witness_binding = compact_extras.write_witnesses(plans, BASE, [])
             plan_hash = "9" * 64
             run = {"id": "77", "attempt": "1"}
             manifest = {
                 "status": "planned", "shards": [0], "base": BASE, "head": HEAD, "tree": TREE,
                 "total_tus": 1, "changed_count": 1, "shard_plans": {"0": plan_hash},
-                "select_any_witnesses": witness_binding, "run": run, **ROLLOUT,
+                "select_any_witnesses": witness_binding, "run": run, **ROLLOUT, **GROUP_FIELDS,
             }
             common.write(plans / "manifest.json", manifest)
             vdir = verdicts / "bfme-mq-verdict-77-1-0"
@@ -1226,7 +1238,7 @@ class SummaryCapTests(unittest.TestCase):
             vdir.mkdir(); rdir.mkdir()
             common.write(vdir / "verdict.json", {
                 "version": 1, "repo": common.REPO_ID, "number": 1, "base": BASE, "head": HEAD,
-                "tree": TREE, "plan": plan_hash, "run": run, **ROLLOUT,
+                "tree": TREE, "plan": plan_hash, "run": run, **ROLLOUT, **mq_report.GROUP_POLICY,
                 "counts": {"gained": 0}, "functions": [],
                 "report": {"kind": "infrastructure", "judged": 1, "messages": ["Worker crashed"]},
             })

@@ -12,9 +12,11 @@ from types import SimpleNamespace
 import base_cache
 from common import HEX64, PIN, check_rollout, digest, drift_rollout, encoded, read, validate_binding, write
 from compare import difference, make_report, native_commands, protected_judge, native_blockers, emitted_row_pairs, unexpected_symbol_pairs, measure_batch, measure_pair, memoized_projection
-from compare import bounded_partials, craft_counts, object_file, paired_fields, trusted_tus
+from compare import bounded_partials, craft_counts, drift_summary, head_header_texts, object_file, paired_fields
+from compare import plan_policy, trusted_tus, tu_scope
 from compare import index as indexed_table
 from compact_extras import PAIRED_FIELDS, load_witnesses, resolve_compact_extras
+from fork_admission import check_policy
 from emitted_data import record_pairs
 from compact_matrix import craft_total, make_compact, join_compact
 from common import shard_repository
@@ -45,6 +47,8 @@ def admission(path, *, kinds=("wide",)):
             or any(decision[key] != plan[key] for key in ("number", "repo", "base", "head", "tree"))
             or plan["base"] != os.environ["GITHUB_SHA"]):
         raise ValueError("The wide input differs from protected admission.")
+    # The decision repeats the plan's drift policy and cleanup class exactly (the rollout: verify_rollout).
+    check_policy(decision, plan_policy(plan))
     return plan, plan_hash
 
 
@@ -275,7 +279,7 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None, 
 
         @cache
         def edited_keys():
-            # Only partial listings need the full function-name index and source diff.
+            # Computed once per shard job: the partial listings and every pair's object-drift facts read it.
             adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
             return frozenset((item["owner"], item["address"])
                              for item in edited(git, adapter, plan["base"], tip, owners))
@@ -340,8 +344,11 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None, 
                         base_outcome = reports["base"].get(path) if side == "head" else None
                         if side == "head":
                             # Both objects of the pair are on this runner: the mandatory paired facts come now.
+                            head_obj = object_file(h_job, path)
                             raw.update(paired_fields(judge, path, b_results[path], raw, object_file(b_job, path),
-                                                     object_file(h_job, path), trusted_attested_tus=trusted))
+                                                     head_obj, trusted_attested_tus=trusted,
+                                                     edited_scope=tu_scope(edited_keys(), path),
+                                                     head_headers=head_header_texts(h_job, head_obj)))
                         reports[side][path] = sanitize_outcome(
                             raw, path, changed, judge=judge, obj=obj if obj.is_file() else None,
                             baseline=base_outcome, include_symbols=(side == "head"),
@@ -453,10 +460,11 @@ def combine_selected(source, matrix, expected, staging, out):
         report.pop("craft", None)
     stats = {"runners": len(doc["partition"]["shards"]), "paired_results": 2 * len(tables["base"])}
     out.mkdir(mode=0o700)
+    # make_report resolved object drift once over the joined tables with the full pull request's gain.
     write(out / "verdict.json", {key: plan[key] for key in ("version", "repo", "number", "base", "head", "tree")}
           | {"plan": plan_sha, "report": report, "counts": counts, "functions": functions,
              "matrix": stats, "run": run, "partial_regressed": bounded_partials(details["partial_regressed"])}
-          | rollout)
+          | rollout | plan_policy(plan) | drift_summary(details["object_drift"]))
 
 
 def main(mode, *args):

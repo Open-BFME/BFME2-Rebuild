@@ -24,6 +24,8 @@ HEAD = "b" * 40
 TREE = "c" * 40
 PLAN = "d" * 64
 EVIDENCE = "e" * 64
+POLICY = {"drift_policy": "ordinary", "cleanup_class": "none", "object_drift_mode": "report",
+          "object_drift_generation": 1}
 
 
 class StubGitHub(github_status.GitHub):
@@ -107,10 +109,11 @@ def _run_finish(*, pr_files=None, compare_doc=None, actual_main=NEW_MAIN, pr_doc
             event_payload = {"action": "synchronize", "pull_request": pr}
         event_path.write_text(json.dumps(event_payload), encoding="utf-8")
 
+        # Every compile and wide decision binds the four source-free policy fields; the verdict repeats them.
         decision = {
             "version": 1, "repo": common.REPO_ID, "number": 560,
             "base": BASE, "head": HEAD, "tree": TREE, "plan": PLAN,
-            "kind": decision_kind,
+            "kind": decision_kind, **POLICY,
         }
         if automatic:
             decision["automatic_author"] = pr["user"]["id"]
@@ -124,7 +127,8 @@ def _run_finish(*, pr_files=None, compare_doc=None, actual_main=NEW_MAIN, pr_doc
             "version": 1, "repo": common.REPO_ID, "number": 560,
             "base": BASE, "head": HEAD, "tree": TREE, "plan": PLAN,
             "report": {"kind": verdict_kind, "messages": [], "judged": 1},
-            "counts": {}, "functions": [],
+            "counts": {}, "functions": [], **POLICY,
+            "all_objects_identical": False, "trusted_drift_used": False,
         }
         if decision_kind == "wide":
             verdict["matrix"] = {"runners": 1, "paired_results": 2}
@@ -146,6 +150,8 @@ def _run_finish(*, pr_files=None, compare_doc=None, actual_main=NEW_MAIN, pr_doc
             "BFME_PR_COMPACT": "yes",
             "BFME_AUTO_HEADERS": "yes",
             "BFME_AUTOMATIC_CLAIM": "yes" if automatic else "",
+            "BFME_OBJECT_DRIFT_MODE": "report",
+            "BFME_OBJECT_DRIFT_GENERATION": "1",
             "GITHUB_OUTPUT": str(out_file),
             "GITHUB_STEP_SUMMARY": str(sum_file),
             "MANAGED_PUBLIC_REPORT": str(rep),

@@ -10,7 +10,7 @@ import tempfile
 from common import PIN, REPO_ID, digest, drift_rollout, policy, read, validate_binding, write
 from compact_extras import write_witnesses
 from gitrepo import Change, Git, GitFailure, Refusal, safe_path
-from fork_admission import TRUSTED_BATCH_KIND, narrow, trusted_batch_eligible, wide_eligible
+from fork_admission import TRUSTED_BATCH_KIND, check_policy, narrow, trusted_batch_eligible, wide_eligible
 from pool_compare import projection
 from pool_protocol import (DEVICE, MAX_FILE, MAX_FILES, MAX_SOURCE, PART,
                            compiler_source_problem, decode, encode)
@@ -657,12 +657,24 @@ def reconstruct(git, plan):
     return git.commit(tree, plan["base"], "Apply admitted source tree\n", "bfme-boat", 1)
 
 
+def policy_scopes(paths, drift_fields):
+    """The translation units each drift policy governs on a pull request: all of them, or none."""
+    request = list(paths)
+    return {"identity_strict_tus": request if drift_fields["drift_policy"] in ("class-A", "class-C") else [],
+            "trusted_attested_tus": request if drift_fields["drift_policy"] == "attested" else [],
+            "class_b_tus": request if drift_fields["cleanup_class"] == "class-B" else []}
+
+
 def main(work, out):
     work, out = Path(work), Path(out)
     out.mkdir(mode=0o700, exist_ok=True)
     # A missing, unknown or malformed rollout variable is a hard error at this boundary, never a default.
     rollout = drift_rollout(os.environ)
     event = read(work / "event.json", 4096)
+    # The drift policy and cleanup class come only from the bound authority (github_io.py bind); never a default.
+    drift_fields = check_policy(event)
+    if drift_fields["drift_policy"] == "merge-group":
+        raise ValueError("A pull request admission cannot carry the merge-group drift policy.")
     git = Git(work / "source.git")
     try:
         plan = candidate(git, event)
@@ -688,7 +700,10 @@ def main(work, out):
     # digest, size and count, and the rollout, before plan_hash.
     rows = pre_resolve_witnesses(git, plan["base"], providers.get("select_any"))
     plan["select_any_witnesses"] = write_witnesses(out, plan["base"], rows)
+    # The rollout, drift policy, cleanup class and the translation units each policy governs, before plan_hash.
     plan.update(rollout)
+    plan.update(drift_fields)
+    plan.update(policy_scopes(plan["request_paths"], drift_fields))
     write(out / "plan.json", plan)
     extra_auto = {}
     if automatic is not None:
@@ -697,9 +712,10 @@ def main(work, out):
             extra_auto["automatic_kind"] = TRUSTED_BATCH_KIND
         elif is_wide_auto:
             extra_auto["automatic_kind"] = "wide"
+    # The decision mirrors all four source-free policy fields (fork_admission.POLICY_FIELDS).
     write(out / "decision.json", {key: plan[key] for key in ("number", "head", "base", "tree")}
           | {"version": 1, "repo": REPO_ID, "kind": route, "plan": digest((out / "plan.json").read_bytes())}
-          | rollout | extra_auto)
+          | rollout | drift_fields | extra_auto)
     out_route = route
     if automatic is not None:
         out_route = "automatic-wide" if route == "wide" else "automatic"

@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import hashlib
 import io
+import json
 import multiprocessing
 from time import monotonic
 import os
@@ -22,8 +23,9 @@ from common import DRIFT_MODES, HEX40, HEX64, PIN, check_rollout, digest, drift_
 from common import validate_binding, write
 from common import shard_repository
 from compact_extras import (LOSS_STATUSES, MAX_RECEIPT, RECEIPT_SCHEMA, RESOLVED_RULES, STATUS, VALID_STATUSES,
-                            check_group_receipt, check_select_any_facts, check_side_record, load_witnesses,
-                            receipt_record, run_binding)
+                            check_group_receipt, check_select_any_facts, check_side_record, evaluate_object_drift,
+                            load_witnesses, receipt_record, run_binding, transport_units)
+from fork_admission import check_policy
 from managed_matrix import canonical_gate, check_gate_budget, check_pct
 from intake import reconstruct
 from gitrepo import Git, git_environment, safe_path
@@ -613,24 +615,153 @@ def trusted_tus(plan):
     return frozenset(tus)
 
 
-def paired_fields(judge, path, base_raw, head_raw, base_obj, head_obj, *, trusted_attested_tus=frozenset()):
-    """Mandatory per-TU paired facts, computed while both compiled objects of the pair exist.
+POLICY_TU_KEYS = ("identity_strict_tus", "trusted_attested_tus", "class_b_tus")
 
-    The drift unit lists and conditional rows stay None (not evaluated) unless the objects are identical; the
-    unit-anchored comparator fills them."""
+
+def policy_tus(plan):
+    """The translation units the protected plan places under identity, attested and Class B drift policy (sorted,
+    unique lists bound before the plan hash; never a default)."""
+    scopes = {}
+    for key in POLICY_TU_KEYS:
+        tus = plan.get(key)
+        if not isinstance(tus, list) or not all(isinstance(path, str) for path in tus) or tus != sorted(set(tus)):
+            raise ValueError("The protected plan has malformed drift-policy translation units.")
+        scopes[key] = frozenset(tus)
+    return scopes
+
+
+def plan_policy(plan):
+    """The drift policy of a protected plan: merge-group exactly on merge-queue shards, a pull request policy
+    otherwise."""
+    fields = check_policy(plan)
+    if (fields["drift_policy"] == "merge-group") != (plan.get("sharded") is True):
+        raise ValueError("The protected plan's drift policy does not match its route.")
+    policy_tus(plan)
+    return fields
+
+
+DRIFT_FAULT = "!comparator-fault"
+MAX_HEADER_BYTES = 64 * 1024**2
+
+
+def ledger_rows(judge):
+    """Every ledger row the judge loaded (config/map.json rows), for the comparator's counterpart lookups."""
+    doc = getattr(judge, "MAP", None)
+    rows = doc.get("rows") if isinstance(doc, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("The object-drift comparison needs the loaded ledger rows.")
+    return rows
+
+
+def drift_rows(outcome):
+    """A side's owned and emitted rows, as the comparator reads them."""
+    return [row for row in list(outcome.get("rows") or ()) + list(outcome.get("expected") or ())
+            if isinstance(row, dict)]
+
+
+def edited_scope_pairs(scope):
+    """Project edited_items() dicts or (owner, address) tuples to (owner, numeric address) pairs."""
+    pairs = set()
+    for item in scope or ():
+        if isinstance(item, dict):
+            owner, addr = item.get("owner"), item.get("address")
+        else:
+            owner, addr = item
+        if addr is not None:
+            pairs.add((owner, int(addr, 16) if isinstance(addr, str) else addr))
+    return frozenset(pairs)
+
+
+def edited_display_items(scope, owners):
+    """Project edited_items() dicts or (owner, address) pairs to the bounded display records reporting.py expects."""
+    if not scope:
+        return []
+    out = []
+    for item in scope:
+        if isinstance(item, dict):
+            out.append(item)
+            continue
+        owner, addr = item
+        num = int(addr, 16) if isinstance(addr, str) else addr
+        meta = owners.functions.get(num) if owners is not None and hasattr(owners, "functions") else None
+        name = meta[1] if meta else (f"0x{num:08X}" if num is not None else "")
+        out.append({"path": owner, "owner": owner, "address": num, "function": name,
+                    "before_body": True, "after_body": True, "line": 1})
+    if not isinstance(scope, (list, tuple)):
+        out.sort(key=lambda r: (r["owner"] or "", -1 if r["address"] is None else r["address"]))
+    return out
+
+
+def tu_scope(scope, path):
+    """The numeric RVAs edited in PATH from edited_items() records or (owner, address) pairs."""
+    return frozenset(address for owner, address in edited_scope_pairs(scope) if owner == path)
+
+
+def head_header_texts(job, obj):
+    """{path: text} of the repository headers the head object's compiler receipt lists (sealed SDK and STLport
+    headers excluded), for the comparator's inheritance closure; None when the receipt has no listing."""
+    listing = Path(obj).with_suffix(".obj.includes.json") if obj is not None else None
+    if listing is None or not listing.is_file():
+        return None
+    root, texts, total = Path(job).resolve(), {}, 0
+    for raw in json.loads(listing.read_text(encoding="utf-8")):
+        header = Path(raw)
+        try:
+            name = header.resolve().relative_to(root).as_posix()
+        except (OSError, ValueError):
+            continue
+        if not header.is_file():
+            continue
+        data = header.read_bytes()
+        total += len(data)
+        if total > MAX_HEADER_BYTES:
+            raise ValueError("The head object's repository headers exceed the object-drift allowance.")
+        texts[name] = data.decode("utf-8", "replace")
+    return texts
+
+
+def object_drift(judge, path, base_raw, head_raw, base_obj, head_obj, *, edited_scope=None, head_headers=None):
+    """The unit-anchored drift facts of one compiled pair (tools/judge/binary_model.compare_object_drift), in their
+    bounded transport form. Every field stays None, meaning not evaluated, only when either side has no object (a
+    compile error); a comparator fault is unexplained drift, never identity."""
+    if base_obj is None or head_obj is None or not Path(base_obj).is_file() or not Path(head_obj).is_file():
+        return {"objects_identical": None, "unexplained_drift_units_ordinary": None,
+                "unexplained_drift_units_strict": None, "partial_conditional_rows": None}
+    import binary_model  # tools/judge, sealed and on sys.path once protected_judge() has loaded the judge
+    rows = ledger_rows(judge)
+    try:
+        result = binary_model.compare_object_drift(
+            Path(base_obj).read_bytes(), Path(head_obj).read_bytes(), ledger_rows=rows,
+            base_rows=drift_rows(base_raw), head_rows=drift_rows(head_raw),
+            edited_scope=frozenset(edited_scope or ()), head_headers=head_headers)
+    except Exception:  # noqa: BLE001 - the identity check below decides; enforce refuses the fault
+        print(f"The object-drift comparator failed on {path}; its drift counts as unexplained.", file=sys.stderr)
+        identical = bool(objects_identical(base_obj, head_obj, tu_ledger_names(judge, path)))
+        units = [] if identical else [DRIFT_FAULT]
+        return {"objects_identical": identical, "unexplained_drift_units_ordinary": units,
+                "unexplained_drift_units_strict": units, "partial_conditional_rows": [] if identical else None}
+    identical = result["objects_identical"] is True
+    return {"objects_identical": identical,
+            "unexplained_drift_units_ordinary": [] if identical else transport_units(
+                result["unexplained_drift_units_ordinary"]),
+            "unexplained_drift_units_strict": [] if identical else transport_units(
+                result["unexplained_drift_units_strict"]),
+            "partial_conditional_rows": [dict(row) for row in result["partial_conditional_rows"]]}
+
+
+def paired_fields(judge, path, base_raw, head_raw, base_obj, head_obj, *, trusted_attested_tus=frozenset(),
+                  edited_scope=None, head_headers=None):
+    """Mandatory per-TU paired facts, computed while both compiled objects of the pair exist: the PARTIAL
+    regressions, the complete emitted rows, and the unit-anchored drift facts (both the ordinary and the strict
+    explanation, so the final strict-versus-ordinary choice never depends on how the units were sharded)."""
     before, base_issues = row_facts(base_raw)
     after, head_issues = row_facts(head_raw)
     if base_issues or head_issues:
         raise ValueError(f"Incomplete paired evidence in {path}: {(base_issues + head_issues)[0]}.")
     found, _allowed = tu_partial_findings(path, before, after, trusted=path in trusted_attested_tus, strict=True)
-    identical = (objects_identical(base_obj, head_obj, tu_ledger_names(judge, path))
-                 if base_obj is not None and head_obj is not None else None)
-    return {"objects_identical": identical,
-            "unexplained_drift_units_ordinary": [] if identical else None,
-            "unexplained_drift_units_strict": [] if identical else None,
-            "partial_conditional_rows": None,
-            "partial_regressed": found,
-            "emitted_complete_rows": emitted_complete_rows(head_raw)}
+    drift = object_drift(judge, path, base_raw, head_raw, base_obj, head_obj, edited_scope=edited_scope,
+                         head_headers=head_headers)
+    return drift | {"partial_regressed": found, "emitted_complete_rows": emitted_complete_rows(head_raw)}
 
 
 def unexpected_symbol_pairs(outcome, *, judge=None, obj=None, baseline=None):
@@ -1166,18 +1297,44 @@ def verify_transported_partials(table, findings):
             raise ValueError("A transported PARTIAL regression fact differs from the complete paired reduction.")
 
 
+def edited_items(git, judge, base, tip, owners=None):
+    """(owners, edited() items) for base..tip, computed once per job and shared by the drift facts and the report."""
+    owners = _owners_for(git, judge, base) if owners is None else owners
+    adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
+    return owners, edited(git, adapter, base, tip, owners)
+
+
+def resolve_object_drift(plan, rollout, old, new, gained):
+    """The one strict-versus-ordinary resolution over a complete side pair (compact_extras.evaluate_object_drift)."""
+    fields, scopes = plan_policy(plan), policy_tus(plan)
+    return evaluate_object_drift(new, total_gained=gained, cleanup_class=fields["cleanup_class"],
+                                 drift_policy=fields["drift_policy"],
+                                 identity_strict_tus=scopes["identity_strict_tus"],
+                                 trusted_attested_tus=scopes["trusted_attested_tus"],
+                                 class_b_tus=scopes["class_b_tus"],
+                                 object_drift_mode=rollout["object_drift_mode"], base_tables=old)
+
+
+def drift_summary(drift):
+    """The verdict's bounded, source-free object-drift record."""
+    return {"all_objects_identical": drift["all_objects_identical"],
+            "trusted_drift_used": drift["trusted_drift_used"],
+            "object_drift_violations": [dict(item) for item in drift["findings"][:16]]}
+
+
 def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None, archives=None,
-                details=None):
+                details=None, owners=None, scope=None):
     from header_definitions import global_class_defs
 
     base = plan["base"]
     rollout = check_rollout(plan)
-    owners = _owners_for(git, judge, base)
-    adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
     # The edited scope comes first: PARTIAL facts name edited and collateral rows, and a paired reduction (any
-    # edited_scope, even empty) refuses incomplete evidence.
-    scope = edited(git, adapter, base, tip, owners)
-    edited_scope = frozenset((item["owner"], item["address"]) for item in scope if item["address"] is not None)
+    # edited_scope, even empty) refuses incomplete evidence. A caller that already computed it passes it in.
+    if scope is None:
+        owners, scope = edited_items(git, judge, base, tip, owners)
+    elif owners is None:
+        raise ValueError("An edited scope needs the owners it was computed with.")
+    edited_scope = edited_scope_pairs(scope)
     trusted = trusted_tus(plan)
     indexed_old, indexed_new = index(old), index(new)
     counts, rules, hints = reduction(indexed_old, indexed_new, edited_scope=edited_scope,
@@ -1185,6 +1342,12 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
     findings, _allowed = partial_regressions(indexed_old, indexed_new, edited_scope=edited_scope,
                                              trusted_attested_tus=trusted)
     verify_transported_partials(new, findings)
+    # Object drift resolves once over this complete pull request with its full gain. A merge-queue shard is never the
+    # complete group: merge_queue_report.py resolves the group's drift, so a shard refuses nothing for it here.
+    drift = resolve_object_drift(plan, rollout, old, new, counts["gained"])
+    if plan.get("sharded") is not True:
+        rules |= drift["rules"]
+        hints.extend(drift["hints"])
     craft = craft_counts(indexed_old, indexed_new)
     state = {"new": indexed_new, "gains": counts["gained"], "jt": plan["request_paths"],
              "kind": "regression" if rules else "ok"}
@@ -1196,7 +1359,8 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
         obj = find_object(path)
         return difference(judge, obj, row, own) if obj else None
 
-    report = from_landing(state, prior, changed, first_difference, owners, edited=scope)
+    report = from_landing(state, prior, changed, first_difference, owners,
+                          edited=edited_display_items(scope, owners))
     header_memo = {}
     old_headers = _LazyRealHeaders(git, base, global_class_defs, header_memo, archives=archives, sources=indexed_old)
     new_headers = _LazyRealHeaders(git, tip, global_class_defs, header_memo, archives=archives, sources=indexed_new)
@@ -1221,7 +1385,7 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
                  for row in clean["edited"]]
     clean["craft"] = craft
     if details is not None:
-        details.update(rules=set(rules), partial_regressed=findings, edited_scope=edited_scope)
+        details.update(rules=set(rules), partial_regressed=findings, edited_scope=edited_scope, object_drift=drift)
     return clean, counts, functions
 
 
@@ -1510,6 +1674,9 @@ def main(admission, out):
     # The rollout bound before the plan hash is this run's repository rollout: no mixed mode, no stale generation.
     rollout = check_rollout(plan, drift_rollout(os.environ))
     check_rollout(decision, rollout)
+    # The drift policy and cleanup class are bound the same way: the decision repeats the plan's exactly.
+    drift_fields = plan_policy(plan)
+    check_policy(decision, drift_fields)
     run = run_binding(os.environ)
     if plan["base"] != os.environ["GITHUB_SHA"] or len(plan["request_paths"]) > 8:
         raise ValueError("This workflow requires the admitted protected revision and at most eight translation units.")
@@ -1548,18 +1715,24 @@ def main(admission, out):
         objects = [(path, *(work / side / "obj" / (path.replace("/", "_") + ".obj")
                             for side in ("base", "head"))) for path in plan["request_paths"]]
         record_pairs(judge, work / "head", objects, new)
+        # The edited scope is computed once for the job: the drift facts and the report both read it.
+        owners, scope = edited_items(git, judge, plan["base"], tip)
         # Mandatory paired facts and their validation run here, unconditionally and before the report: never behind
         # an optional export and never inside its exception handler.
         for path in plan["request_paths"]:
             check_gate_budget(old[path]["gates"])
             check_gate_budget(new[path]["gates"])
+            head_obj = object_file(work / "head", path)
             new[path].update(paired_fields(judge, path, old[path], new[path], object_file(work / "base", path),
-                                           object_file(work / "head", path), trusted_attested_tus=trusted))
+                                           head_obj, trusted_attested_tus=trusted,
+                                           edited_scope=tu_scope(scope, path),
+                                           head_headers=head_header_texts(work / "head", head_obj)))
             check_side_record(old[path], "parent")
             check_side_record(new[path], "candidate")
         details = {}
         report, counts, functions = make_report(git, judge, plan, tip, old, new,
-            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"), archives=archives, details=details)
+            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"), archives=archives, details=details,
+            owners=owners, scope=scope)
         receipt = group_receipt(plan, plan_hash, rollout, run, old, new, details["rules"]) if sharded else None
         if advisory_root := os.environ.get("BFME_INLINE_EXPORT"):
             try:
@@ -1582,7 +1755,8 @@ def main(admission, out):
     out.mkdir(mode=0o700)
     write(out / "verdict.json", {key: plan[key] for key in ("version", "repo", "number", "base", "head", "tree")}
           | {"plan": plan_hash, "report": report, "counts": counts, "functions": functions, "run": run,
-             "partial_regressed": bounded_partials(details["partial_regressed"])} | rollout)
+             "partial_regressed": bounded_partials(details["partial_regressed"])} | rollout | drift_fields
+          | drift_summary(details["object_drift"]))
     if receipt is not None:
         write(out / "receipt.json", receipt)
         if (out / "receipt.json").stat().st_size > MAX_RECEIPT:
