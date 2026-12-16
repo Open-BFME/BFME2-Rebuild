@@ -52,6 +52,7 @@ private:
 
 	int Add_Shader(ShaderClass shader);
 	int Add_Vertex_Material(VertexMaterialClass *vmat);
+	int Add_Texture(TextureClass *tex);
 	void Add_Legacy_Material(ShaderClass shader, VertexMaterialClass *vmat, const TextureAsset &tex);
 
 	ShaderClass Peek_Shader(int index);
