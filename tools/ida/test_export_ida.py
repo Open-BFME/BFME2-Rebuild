@@ -2,11 +2,13 @@
 
     python3 -B -m unittest discover -s tools/ida
 
-LiveKitTests builds the real kit twice from config/map.json + config/symbols.json
-(+ origin/progress verdicts when the ref is available) and checks determinism and
-the P0/P1 regressions. FakeIdaTests run the generated importer and findings
-exporter against an in-memory IDA so idempotency, upgrades and user-preservation
-rules are exercised without IDA.
+LiveKitTests builds the real kit twice from config/map.json + config/symbols.json,
+origin/progress verdicts, the debt inventory and the Zero Hour reference tree, and
+checks determinism, the exhaustive (rva, name) union, suspects and the P0/P1
+regressions; every live TSV row also goes through the importer's validators.
+FakeIdaTests run the generated importer and findings exporter against an in-memory
+IDA so the read-only launch, opt-in Apply, span caps, idempotency, upgrades and
+the findings noise filter are exercised without IDA.
 """
 import csv
 import hashlib
@@ -104,6 +106,11 @@ def _verdicts_file(tmp):
     return out
 
 
+def _row_comment(row, objects_by_id, manifest):
+    ev = (objects_by_id.get(row["object"]) or {}).get("ev", "")
+    return "\n".join(X.compose_comment(row, ev, manifest["verdict_sha"], bool(manifest["verdict_sha"])))
+
+
 @unittest.skipUnless(os.path.isfile(os.path.join(REPO, "config", "map.json")), "needs config/map.json")
 class LiveKitTests(unittest.TestCase):
     @classmethod
@@ -113,9 +120,12 @@ class LiveKitTests(unittest.TestCase):
         cls.a = os.path.join(cls.tmp, "a")
         cls.b = os.path.join(cls.tmp, "b")
         cls.manifest = X.build_kit(REPO, cls.a, cls.verdicts, zip_path=os.path.join(cls.tmp, "a.zip"))
+        X._LOOK_CACHE.clear()  # the second build recomputes everything
         X.build_kit(REPO, cls.b, cls.verdicts, zip_path=os.path.join(cls.tmp, "b.zip"))
         cls.rows = read_tsv(os.path.join(cls.a, "bfme2_symbols.tsv"))
         cls.objects = read_tsv(os.path.join(cls.a, "bfme2_objects.tsv"))
+        cls.suspects = read_tsv(os.path.join(cls.a, "bfme2_suspects.tsv"))
+        cls.obj_by_id = {o["object"]: o for o in cls.objects}
         with open(os.path.join(REPO, "config", "symbols.json"), encoding="utf-8") as f:
             cls.sym = json.load(f)
         with open(os.path.join(REPO, "config", "map.json"), encoding="utf-8") as f:
@@ -127,6 +137,9 @@ class LiveKitTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def rows_at(self, rva):
+        return self.by_va.get("0x%08X" % (BASE + rva), [])
 
     # ---- determinism ---------------------------------------------------
     def test_two_builds_are_byte_identical(self):
@@ -147,12 +160,88 @@ class LiveKitTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256(data).hexdigest(), entry["sha256"], n)
             self.assertEqual(len(data), entry["bytes"], n)
         self.assertEqual(self.manifest["files"]["bfme2_symbols.tsv"]["rows"], len(self.rows))
+        self.assertEqual(self.manifest["files"]["bfme2_suspects.tsv"]["rows"], len(self.suspects))
         self.assertEqual(self.manifest["retail_sha256"], self.sym["retail_sha256"])
         self.assertEqual(self.manifest["map_snapshot"], self.map["snapshot"])
+        self.assertEqual(self.manifest["kit_version"], "2.1")
 
     def test_sorted_by_va_kind_name(self):
         keys = [(int(r["va"], 16), int(r["kind_rank"]), r["name"]) for r in self.rows]
         self.assertEqual(keys, sorted(keys))
+
+    # ---- item 4: exhaustive (rva, raw name) union ----------------------------
+    def test_name_union_is_exhaustive(self):
+        union = set()
+        for r in self.map["rows"]:
+            for n in [r.get("name")] + list(r.get("accepted_names") or []):
+                if (n or "").strip():
+                    union.add((int(r["rva"], 16), n.strip()))
+        for name, p in self.sym["symbols"].items():
+            for c in p["candidates"]:
+                union.add((int(c["rva"], 16), name))
+        for name, entries in self.sym["vtables"].items():
+            for e in entries:
+                union.add((int(e["rva"], 16), name))
+        have = {(int(r["rva"], 16), r["name"]) for r in self.rows if r["name"]}
+        missing = sorted(union - have)
+        self.assertEqual(missing[:10], [])
+        self.assertEqual(len(missing), 0)
+        self.assertEqual(self.manifest["stats"]["name_union_pairs"], len(union))
+        self.assertEqual(self.manifest["stats"]["name_union_missing"], 0)
+        pairs = [(r["rva"], r["name"]) for r in self.rows if r["name"]]
+        self.assertEqual(len(pairs), len(set(pairs)), "one row per distinct (rva, name)")
+        tables = [r for r in self.rows if r["kind"] == "table"]
+        self.assertEqual(len(tables), len(self.sym["typed_tables"]))
+
+    def test_astra_acceptance_examples(self):
+        exc = {int(r["rva"], 16) for r in self.rows if r["name"] == "??1exception@@UAE@XZ"}
+        self.assertTrue({0x203EBA, 0x629856} <= exc)
+        names_43a = {r["name"] for r in self.rows_at(0x43A09D)}
+        self.assertIn("?getTeam@Object@@QAEPAVTeam@@XZ", names_43a)
+        self.assertIn("?rva0043A09D@Rva0043A09D@@QAEPAXXZ", names_43a)
+        prim = [r for r in self.rows_at(0x43A09D) if r["primary"] == "1"]
+        self.assertEqual([r["name"] for r in prim], ["?getTeam@Object@@QAEPAVTeam@@XZ"])
+        row_b3 = next(r for r in self.map["rows"] if r["rva"] == "0x000B3FD0")
+        names_b3 = {r["name"] for r in self.rows_at(0xB3FD0)}
+        self.assertTrue(set(row_b3["accepted_names"]) <= names_b3)
+        self.assertGreaterEqual(len(names_b3), 146)
+        self.assertEqual(sum(r["primary"] == "1" for r in self.rows_at(0xB3FD0)), 1)
+        self.assertEqual(sum(r["apply"] == "1" for r in self.rows_at(0xB3FD0)), 1)
+        first = next(r for r in self.rows_at(0x1000) if r["primary"] == "1")
+        self.assertEqual((first["assignment"], first["object"]), ("provisional", "G00001000"))
+        blank = next(r for r in self.rows_at(0x11B4) if r["primary"] == "1")
+        self.assertEqual((blank["assignment"], blank["object"], blank["tu_or_path"]), ("unassigned", "", ""))
+        for r in self.rows:
+            self.assertIn(r["assignment"], X.ASSIGNMENTS)
+            if not r["object"]:
+                self.assertEqual(r["assignment"], "unassigned", r["rva"])
+        self.assertGreater(self.manifest["stats"]["assignment_assigned_in_repo"], 30000)
+
+    def test_via_code_never_fills_object(self):
+        import bisect
+        items = {int(d["rva"], 16): d for d in self.sym["data_items"] if d["owner_object"].startswith("code:")}
+        rows = sorted((int(m["rva"], 16), m) for m in self.map["rows"])
+        starts = [a for a, _ in rows]
+        checked = 0
+        for r in self.rows:
+            if r["kind"] == "code":
+                continue
+            item = items.get(int(r["rva"], 16))
+            if item is None:
+                continue
+            crva = int(item["owner_object"][5:], 16)
+            self.assertEqual(r["via_code_rva"], "0x%08X" % crva)
+            i = bisect.bisect_right(starts, crva) - 1
+            mr = rows[i][1]
+            inside = rows[i][0] <= crva < rows[i][0] + max(int(mr["size"] or 0), 1)
+            expect = mr["object"] if inside and mr["object"] not in ("", "unknown") else ""
+            if expect and expect not in self.obj_by_id:
+                continue  # a folded proposal twin resolves to its retained object
+            self.assertEqual(r["via_code_object"], expect, r["rva"])
+            if r["owner"] in ("via-code", "via-code-unresolved"):
+                self.assertEqual(r["object"], "")
+            checked += 1
+        self.assertGreater(checked, 1000)
 
     # ---- P0-1 ----------------------------------------------------------
     def test_unproven_candidates_never_applied(self):
@@ -161,7 +250,7 @@ class LiveKitTests(unittest.TestCase):
         for r in self.rows:
             if r["kind"] == "hint":
                 self.assertEqual(r["apply"], "0", r["name"])
-                self.assertIn("hint=unproven", r["cmt"])
+                self.assertIn("hint=unproven", r["notes"])
             if r["kind"] == "data" and r["apply"] == "1":
                 self.assertIn((int(r["rva"], 16), r["name"]), proven)
         self.assertEqual(self.manifest["stats"]["unproven_hint_rows_applied"], 0)
@@ -170,14 +259,16 @@ class LiveKitTests(unittest.TestCase):
         rows = [r for r in self.rows if r["name"] == "??1exception@@UAE@XZ"]
         applied = [r for r in rows if r["apply"] == "1"]
         self.assertLessEqual(len(applied), 1)
-        dups = [r for r in rows if "icf-dup-of=" in r["cmt"]]
-        self.assertTrue(dups or len(rows) == 1)
+        self.assertTrue(any("icf-dup-of=" in r["notes"] for r in rows) or len(rows) == 1)
 
     # ---- P0-2 ----------------------------------------------------------
     def test_one_primary_and_at_most_one_applied_per_va(self):
         for va, group in self.by_va.items():
             self.assertEqual(sum(r["primary"] == "1" for r in group), 1, va)
             self.assertLessEqual(sum(r["apply"] == "1" for r in group), 1, va)
+            if any(r["source"].split(",")[0] == "map" for r in group):
+                prim = next(r for r in group if r["primary"] == "1")
+                self.assertEqual(prim["source"].split(",")[0], "map", va)
         applied = [r["name"] for r in self.rows if r["apply"] == "1"]
         self.assertEqual(len(applied), len(set(applied)), "applied names must be unique")
 
@@ -239,43 +330,23 @@ class LiveKitTests(unittest.TestCase):
                 eas.append(ea)
                 self.assertLessEqual(len(name), 511)
         self.assertEqual(len(eas), len(set(eas)), "one IDC call per EA")
+        self.assertEqual(len(eas), len(self.by_va))
         self.assertNotIn("set_func_cmt(ea, cmt, 1)", idc)
         self.assertNotIn("set_cmt(ea, cmt, 1)", idc)
 
-    # ---- P1-3 / P1-4 / joins --------------------------------------------
+    # ---- joins -----------------------------------------------------------
     def test_object_join_uses_row_object(self):
         diff = [r for r in self.map["rows"] if r.get("name") and r.get("object_id")
                 and r["object_id"] != r["object"] and r["object"] not in ("", "unknown")][:200]
         self.assertTrue(diff)
         for mr in diff:
-            va = "0x%08X" % (BASE + int(mr["rva"], 16))
-            row = next(r for r in self.by_va[va] if r["kind"] == "code")
+            row = next(r for r in self.rows_at(int(mr["rva"], 16))
+                       if r["kind"] == "code" and r["source"].startswith("map"))
             self.assertEqual(row["object"], mr["object"])
             self.assertEqual(row["raw_object"], mr["object_id"])
-            self.assertIn("raw=" + mr["object_id"], row["cmt"])
+            self.assertIn("raw=" + mr["object_id"], _row_comment(row, self.obj_by_id, self.manifest))
 
-    def test_code_owner_resolution(self):
-        rows = sorted((int(m["rva"], 16), m) for m in self.map["rows"])
-        starts = [a for a, _ in rows]
-        import bisect
-        items = {int(d["rva"], 16): d for d in self.sym["data_items"] if d["owner_object"].startswith("code:")}
-        checked = 0
-        for r in self.rows:
-            if r["owner"] != "via-code":
-                continue
-            item = items.get(int(r["rva"], 16))
-            if item is None:
-                continue
-            crva = int(item["owner_object"][5:], 16)
-            i = bisect.bisect_right(starts, crva) - 1
-            self.assertEqual(r["object"], rows[i][1]["object"])
-            checked += 1
-            if checked > 200:
-                break
-        self.assertGreater(checked, 0)
-        self.assertEqual(sum(1 for r in self.rows if "obj=code:" in r["cmt"]), 0)
-
-    def test_objects_layout_order_and_folders(self):
+    def test_objects_layout_order_folders_and_twins(self):
         starts = []
         for o in self.objects:
             rs = X.parse_ranges(o["text_ranges"])
@@ -287,19 +358,32 @@ class LiveKitTests(unittest.TestCase):
             if o["path"].startswith("import/"):
                 self.assertTrue(o["folder"].startswith("/BFME2/imports/"))
             else:
-                self.assertRegex(o["folder"], r"^/BFME2/text/\d{4}-\d{4}/%04d %s " % (int(o["layout_idx"]), o["object"]))
+                self.assertRegex(o["folder"], r"^/BFME2/text/\d{4}-\d{4}/%04d %s " % (
+                    int(o["layout_idx"]), re.escape(o["object"])))
         malloc = next(o for o in self.objects if o["path"] == "import/msvcr71.dll!malloc")
         self.assertEqual(malloc["tu"], "import/msvcr71.dll!malloc")
         self.assertEqual(malloc["folder"], "/BFME2/imports/msvcr71.dll")
-        self.assertGreater(self.manifest["stats"]["link_inversions"], 0)
+        for gone in ("link_inversion", "link_delta", "extent_is_hypothesis"):
+            self.assertNotIn(gone, X.OBJECT_COLUMNS)
+        # populated proposal twins stay as their own claim; empty twins fold into the retained object
+        self.assertIn("retained:O00030000", self.obj_by_id)
+        self.assertIn("O0002FC80", self.obj_by_id)
+        self.assertNotIn("O0035D45A", self.obj_by_id)
+        self.assertIn("held:O0035D45A=", self.obj_by_id["retained:O0035D4DB"]["alt_names"])
+        self.assertIn("HELD", self.obj_by_id["retained:O0035D4DB"]["flags"])
+        owned = {r["object"] for r in self.map["rows"]}
+        ids = {o["object_id"] for o in self.map["objects"]}
+        for oid in ids - set(self.obj_by_id):
+            self.assertNotIn(oid, owned)
+        self.assertEqual(len(ids) - len(self.objects), self.manifest["stats"]["twins_folded"])
+        self.assertTrue(any(o["lib_from"] for o in self.objects))
 
     def test_verdict_and_src_join(self):
-        if not self.verdicts:
-            self.skipTest("origin/progress verdicts not available")
+        self.assertTrue(self.verdicts, "origin/progress verdicts are required (git fetch origin progress)")
         with open(self.verdicts, encoding="utf-8") as f:
             v = json.load(f)
         self.assertEqual(self.manifest["verdict_sha"], v["sha"])
-        code = {int(r["rva"], 16): r for r in self.rows if r["kind"] == "code"}
+        code = {int(r["rva"], 16): r for r in self.rows if r["kind"] == "code" and r["primary"] == "1"}
         n = 0
         for tu, payload in v["tus"].items():
             proven = {int(k, 16) for k in payload.get("proven", [])}
@@ -312,23 +396,103 @@ class LiveKitTests(unittest.TestCase):
                 n += 1
         self.assertGreater(n, 1000)
         self.assertEqual(self.manifest["stats"]["verdict_tu_mismatches"], 0)
-        area = code.get(0x30B395)
-        if area:
-            self.assertTrue(area["src"].startswith("Code/GameEngine/Source/Common/AreaPolygon.cpp:"))
-            self.assertIn("@" + v["sha"][:7], area["cmt"])
+        area = code[0x30B395]
+        self.assertTrue(area["src"].startswith("Code/GameEngine/Source/Common/AreaPolygon.cpp:"))
+        self.assertIn("@" + v["sha"][:7], _row_comment(area, self.obj_by_id, self.manifest))
 
-    # ---- P1-8 ----------------------------------------------------------
-    def test_fieldparse_duplicates_and_unnamed(self):
-        tables = [r for r in self.rows if r["kind"] == "table"]
-        self.assertEqual(len(tables), len(self.sym["typed_tables"]))
-        names = [r["name"] for r in tables if r["name"]]
-        self.assertEqual(len(names), len(set(names)))
-        self.assertIn("g_fieldParse_WindowTransitionTransition", names)
-        self.assertIn("g_fieldParse_WindowTransitionTransition_5", names)
-        unnamed = [r for r in tables if not r["name"]]
-        self.assertEqual(len(unnamed), self.manifest["stats"]["typed_tables_unnamed"])
-        for r in unnamed:
-            self.assertIn("table=unnamed", r["cmt"])
+    # ---- items 7-9: ZH pointers, suspects, look ------------------------------
+    def test_zh_pointers(self):
+        root = os.path.join(REPO, *X.ZH_ROOT.split("/"))
+        self.assertTrue(os.path.isdir(root))
+        refs = [r for r in self.rows if r["zh_ref"]]
+        self.assertGreater(len(refs), 1000)
+        for r in refs[::max(1, len(refs) // 400)]:
+            m = re.fullmatch(r"zh(!?)=(.+):(\d+)", r["zh_ref"])
+            self.assertTrue(m, r["zh_ref"])
+            self.assertEqual(r["kind"], "code")
+            self.assertNotEqual(r["name_class"], "placeholder")
+            with open(os.path.join(root, *m.group(2).split("/")), "rb") as f:
+                line = f.read().decode("latin-1").split("\n")[int(m.group(3)) - 1]
+            cls, meth = X.zh_key(r["name"])
+            self.assertIn("%s::%s" % (cls, meth), re.sub(r"\s+", "", line))
+            same = os.path.basename(m.group(2)).lower() == os.path.basename(r["tu_or_path"]).lower()
+            self.assertEqual(m.group(1) == "", same, r["zh_ref"])
+            self.assertIn("comparison pointer", _row_comment(r, self.obj_by_id, self.manifest))
+        self.assertEqual(self.manifest["stats"]["zh_same"] + self.manifest["stats"]["zh_other"], len(refs))
+
+    def test_suspects_and_flags(self):
+        st = self.manifest["stats"]
+        for f in X.SUSPECT_FLAGS:
+            self.assertGreater(st["suspects_" + f], 0, f)
+            self.assertEqual(st["suspects_" + f], sum(1 for s in self.suspects if s["flag"] == f), f)
+        per = {}
+        for s in self.suspects:
+            if s["object"]:
+                self.assertIn(s["object"], self.obj_by_id)
+                per.setdefault(s["object"], {}).setdefault(s["flag"], 0)
+                per[s["object"]][s["flag"]] += 1
+        for o in self.objects:
+            c = per.get(o["object"], {})
+            expect = ",".join(f if c[f] == 1 else "%s:%d" % (f, c[f]) for f in X.SUSPECT_FLAGS if c.get(f))
+            self.assertEqual(o["flags"], expect, o["object"])
+        vote = self.obj_by_id["O000EFB68"]
+        self.assertIn("ZHVOTE", vote["flags"])
+        self.assertTrue(vote["zh_vote"].startswith("W3DVolumetricShadow.cpp "))
+        self.assertIn("CL!=", self.obj_by_id["O000CFF4C"]["flags"])
+        xcu = [s for s in self.suspects if s["flag"] == "XCU?"]
+        self.assertTrue(all(".CRT$XC" in s["detail"] and s["object"] == "" for s in xcu))
+        held = [s for s in self.suspects if s["flag"] == "HELD" and s["object"] == "retained:O00030000"]
+        self.assertTrue(held and "memorypool_allocator.cpp" in held[0]["detail"])
+
+    def test_look_only_on_dirty_match(self):
+        labels = set(X.LOOK_ORDER)
+        dirty = [r for r in self.rows if r["look"]]
+        self.assertGreater(len(dirty), 100)
+        for r in dirty:
+            self.assertEqual(r["verdict"], "MATCH", r["rva"])
+            for part in r["look"].split(","):
+                k, _, n = part.partition(":")
+                self.assertIn(k, labels)
+                self.assertGreater(int(n), 0)
+        self.assertEqual(self.manifest["stats"]["look_dirty_match"], sum(1 for r in dirty if r["primary"] == "1"))
+        self.assertEqual(sum(int(o["match_dirty"]) for o in self.objects),
+                         sum(1 for r in dirty if r["primary"] == "1" and r["object"]))
+
+    # ---- item 10: cuts ---------------------------------------------------------
+    def test_cut_inputs_are_not_shipped(self):
+        self.assertEqual(set(os.listdir(self.a)), {
+            "README.txt", "manifest.json", "bfme2_symbols.tsv", "bfme2_objects.tsv", "bfme2_suspects.tsv",
+            "bfme2_symbols.idc", "bfme2_ghidra_symbols.txt", "bfme2_import_ida.py",
+            "bfme2_export_findings_ida.py", "bfme2_import_ghidra.py"})
+        with open(os.path.join(HERE, "export_ida.py"), encoding="utf-8") as f:
+            src = f.read()
+        for cut in ("header_manifest", "identity_overlays", "reseed21", "demangled.json", "defects.tsv",
+                    "neighbours.json", "eh_parents", "names_ready"):
+            self.assertNotIn(cut, src, cut)
+        self.assertNotIn("hex_comment", X._LOOK_KIND)
+        self.assertNotIn("hex_comment", X._LOOK_COHORT)
+        with open(os.path.join(self.a, "README.txt"), encoding="utf-8") as f:
+            readme = f.read()
+        self.assertIn("every object boundary is a hypothesis", readme)
+        self.assertIn("ZERO changes to your database", readme)
+
+    # ---- item 1: the importer reads every live row -------------------------------
+    def test_importer_validates_every_live_row(self):
+        mod = _FakeIda().load(os.path.join(self.a, "bfme2_import_ida.py"), "live_importer")
+        rows = mod.read_tsv(os.path.join(self.a, "bfme2_symbols.tsv"), mod.SYMBOL_COLUMNS, mod.SYMBOL_VALIDATORS)
+        objects = mod.read_tsv(os.path.join(self.a, "bfme2_objects.tsv"), mod.OBJECT_COLUMNS, mod.OBJECT_VALIDATORS)
+        suspects = mod.read_tsv(os.path.join(self.a, "bfme2_suspects.tsv"), mod.SUSPECT_COLUMNS,
+                                mod.SUSPECT_VALIDATORS)
+        self.assertEqual(len(rows), len(self.rows))
+        self.assertEqual(len(objects), len(self.objects))
+        self.assertEqual(len(suspects), len(self.suspects))
+        self.assertGreater(sum(1 for r in rows if r["object"].startswith("retained:")), 9000)
+        self.assertTrue(any(o["object"].startswith("retained:") for o in objects))
+        kit = mod.KitData(rows, objects, suspects)
+        self.assertEqual(len(kit.vas), len(self.by_va))
+        for r in self.rows[::40]:
+            ev = (self.obj_by_id.get(r["object"]) or {}).get("ev", "")
+            self.assertEqual(mod.compose_comment(r, ev, "a" * 40, True), X.compose_comment(r, ev, "a" * 40, True))
 
     # ---- generated scripts -------------------------------------------------
     def test_generated_scripts_compile(self):
@@ -350,6 +514,19 @@ class LiveKitTests(unittest.TestCase):
         mod = _load_plain(os.path.join(self.a, "bfme2_export_findings_ida.py"), "gen_exporter")
         self.assertTrue(mod.self_check())
 
+    def test_fieldparse_duplicates_and_unnamed(self):
+        tables = [r for r in self.rows if r["kind"] == "table"]
+        names = [r["name"] for r in tables if r["name"]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertIn("g_fieldParse_WindowTransitionTransition", names)
+        self.assertIn("g_fieldParse_WindowTransitionTransition_5", names)
+        unnamed = [r for r in tables if not r["name"]]
+        self.assertEqual(len(unnamed), self.manifest["stats"]["typed_tables_unnamed"])
+        for r in tables:
+            self.assertIn("label=generated", r["notes"])
+        for r in unnamed:
+            self.assertIn("table=unnamed", r["notes"])
+
 
 def _load_plain(path, name):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -359,7 +536,7 @@ def _load_plain(path, name):
 
 
 # ===========================================================================
-# Exporter static guarantees
+# Static guarantees
 # ===========================================================================
 class ExporterStaticTests(unittest.TestCase):
     @classmethod
@@ -397,18 +574,99 @@ class ExporterStaticTests(unittest.TestCase):
         self.assertEqual(sum(dropped.values()), 5)
         self.assertEqual(dropped["hexdump"], 1)
 
+    def test_auto_variant_base(self):
+        f = self.mod.auto_variant_base
+        self.assertEqual(f("malloc_0"), "malloc")
+        self.assertEqual(f("j_Target"), "Target")
+        self.assertEqual(f("j_abs_0"), "abs")
+        self.assertEqual(f("j_j_free_12"), "free")
+        self.assertIsNone(f("alphaReal"))
+        self.assertIsNone(f("?alpha@@YAXXZ"))
+
     def test_importer_live_fetch_is_data_only(self):
         with open(os.path.join(HERE, "kit", "bfme2_import_ida.py"), encoding="utf-8") as f:
             src = f.read()
         for bad in ("exec(", "eval(", "importlib", "pickle", "marshal"):
             self.assertNotIn(bad, src)
-        self.assertIn('FETCH_FILES = ("bfme2_symbols.tsv", "bfme2_objects.tsv")', src)
+        self.assertIn('FETCH_FILES = ("bfme2_symbols.tsv", "bfme2_objects.tsv", "bfme2_suspects.tsv")', src)
         self.assertIn("LIVE_FETCH = False", src)
 
     def test_importer_columns_match_generator(self):
         mod = _FakeIda().load(os.path.join(HERE, "kit", "bfme2_import_ida.py"), "importer_cols")
         self.assertEqual(tuple(mod.SYMBOL_COLUMNS), X.SYMBOL_COLUMNS)
         self.assertEqual(tuple(mod.OBJECT_COLUMNS), X.OBJECT_COLUMNS)
+        self.assertEqual(tuple(mod.SUSPECT_COLUMNS), X.SUSPECT_COLUMNS)
+        self.assertEqual(tuple(mod.FUNC_ROLES), X.FUNC_ROLES)
+
+    def test_compose_comment_copy_is_identical(self):
+        def block(path):
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            return text[text.index("# BEGIN compose_comment"):text.index("# END compose_comment")]
+        self.assertEqual(block(os.path.join(HERE, "export_ida.py")),
+                         block(os.path.join(HERE, "kit", "bfme2_import_ida.py")))
+
+    def test_object_ids_with_colons_validate(self):
+        mod = _FakeIda().load(os.path.join(HERE, "kit", "bfme2_import_ida.py"), "importer_rx")
+        for oid in ("retained:O00030000", "O0030B395", "G00001000", "x.y-z"):
+            self.assertTrue(mod.SYMBOL_VALIDATORS["object"].match(oid), oid)
+            self.assertTrue(mod.OBJECT_VALIDATORS["object"].match(oid), oid)
+        for bad in ("a b", "a/b", "a;b"):
+            self.assertFalse(mod.OBJECT_VALIDATORS["object"].match(bad), bad)
+        self.assertTrue(mod.SYMBOL_VALIDATORS["object"].match(""))
+        self.assertFalse(mod.OBJECT_VALIDATORS["object"].match(""))
+
+
+class HelperTests(unittest.TestCase):
+    def test_zh_key(self):
+        self.assertEqual(X.zh_key("?getTeam@Object@@QAEPAVTeam@@XZ"), ("Object", "getTeam"))
+        self.assertEqual(X.zh_key("??0AsciiString@@QAE@XZ"), ("AsciiString", "AsciiString"))
+        self.assertEqual(X.zh_key("??1Region2D@@QAE@XZ"), ("Region2D", "~Region2D"))
+        self.assertEqual(X.zh_key("?m@C@NS@@QAEXXZ"), ("C", "m"))
+        for none in ("_GetACP@0", "?free@@YAXPAX@Z", "??4Foo@@QAEAAV0@ABV0@@Z",
+                     "?rva0043A09D@Rva0043A09D@@QAEPAXXZ", "?f@?$T@H@@QAEXXZ", ""):
+            self.assertIsNone(X.zh_key(none), none)
+
+    def test_zh_index_regex(self):
+        tmp = tempfile.mkdtemp(prefix="bfme2_zh_")
+        try:
+            root = os.path.join(tmp, *X.ZH_ROOT.split("/"))
+            os.makedirs(os.path.join(root, "GameEngine"))
+            os.makedirs(os.path.join(root, "Tools", "X"))
+            with open(os.path.join(root, "GameEngine", "Dict.cpp"), "w", newline="\n") as f:
+                f.write("// Dict::nope()\nvoid Dict::clear( void )\n{\n\tDict::helper();\n}\n"
+                        "Dict::Dict() : m_x(0)\n{}\nDict::~Dict()\n{}\nreturn Foo::bar();\n"
+                        "static Int Dict::count(int a);\nconst AsciiString& NS::Dict::name() const\n")
+            with open(os.path.join(root, "Tools", "X", "T.cpp"), "w") as f:
+                f.write("void Dict::clear()\n")
+            idx, n = X.build_zh_index(tmp)
+            self.assertEqual(n, 1)
+            self.assertEqual(idx[("Dict", "clear")], [("GameEngine/Dict.cpp", 2)])
+            self.assertEqual(idx[("Dict", "Dict")], [("GameEngine/Dict.cpp", 6)])
+            self.assertEqual(idx[("Dict", "~Dict")], [("GameEngine/Dict.cpp", 8)])
+            self.assertEqual(idx[("Dict", "name")], [("GameEngine/Dict.cpp", 12)])
+            for absent in (("Dict", "helper"), ("Foo", "bar"), ("Dict", "count"), ("Dict", "nope")):
+                self.assertNotIn(absent, idx)
+            self.assertEqual(X.build_zh_index(os.path.join(tmp, "nowhere")), ({}, 0))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_retail_shape_and_lib(self):
+        self.assertEqual(X.retail_shape("align=U;ehform=EH_prolog"), "/O1")
+        self.assertEqual(X.retail_shape("align=A;ehform=inline"), "/O2")
+        self.assertEqual(X.retail_shape("opt=/O2;align=A"), "/O2")
+        self.assertEqual(X.retail_shape("align=A"), "")
+        self.assertEqual(X.derive_lib({"path": "Code/Libraries/Source/WWVegas/WW3D2/x.cpp"}), "WWVegas")
+        self.assertEqual(X.derive_lib({"path": "Code/GameEngine/Source/Common/x.cpp"}), "GameEngine")
+        self.assertEqual(X.derive_lib({"path": "import/msvcr71.dll!malloc"}), "import")
+        self.assertEqual(X.derive_lib({"path": "invented/O1"}), "")
+        self.assertEqual(X.derive_lib({"path": "gamespy-sdk/x.c"}), "GameSpy")
+
+    def test_function_groups_share_stacked_annotations(self):
+        text = "\n".join(["// FUNCTION: BFME2 0x1", "// FUNCTION: BFME2 0x2", "void f()", "{", "}",
+                          "// FUNCTION: BFME2 0x3", "void g() {}"])
+        g = X.function_groups({"a.cpp": [(1, 1), (2, 2), (6, 3)]}, {"a.cpp": text})["a.cpp"]
+        self.assertEqual(g[2], {1: 2, 2: 2, 3: 3})
 
 
 # ===========================================================================
@@ -483,14 +741,19 @@ class _DB(object):
         self.dirs, self.entry_dir, self.blobs = {"/"}, {}, {}
         self.types, self.userti, self.protos, self.settype = {}, set(), {}, {}
         self.dwords, self.offsets, self.dword_values = set(), set(), {}
+        self.netnodes_created = set()
+        self.actions = {}
         self.sha = bytes.fromhex(RETAIL)
         self.batch = 1
         self.max_dirs = None
         self.seg = (BASE + 0x1000, BASE + 0x3000)
         self.ask_yn_answer = 0
         self.ask_str_answer = "tester"
+        self.form_ok, self.form_bits, self.form_defaults = 1, None, None
+        self.argv = ["bfme2_import_ida.py"]
         self.screen = BASE + 0x1000
         self.jumped = None
+        self.chooser_shown = False
         self.idb = None
 
     def name_of(self, ea):
@@ -511,6 +774,7 @@ class _DB(object):
         self.entry_dir.setdefault(ea, "/")
 
     def snapshot(self):
+        """Everything an IDB write could change (names, functions, comments, types, netnodes...)."""
         return json.dumps({
             "names": sorted(self.names.items()), "funcs": sorted((k, f.end_ea, f.color) for k, f in self.funcs.items()),
             "cmts": sorted((str(k), v) for k, v in self.cmts.items()),
@@ -518,6 +782,10 @@ class _DB(object):
             "extra": sorted((str(k), v) for k, v in self.extra.items()),
             "dirs": sorted(self.dirs), "entry_dir": sorted(self.entry_dir.items()),
             "types": sorted(self.types.items()), "settype": sorted(self.settype.items()),
+            "userti": sorted(self.userti), "protos": sorted(self.protos.items()),
+            "dwords": sorted(self.dwords), "offsets": sorted(self.offsets),
+            "blobs": sorted((str(k), v.hex()) for k, v in self.blobs.items()),
+            "netnodes": sorted(self.netnodes_created),
         }, sort_keys=True)
 
 
@@ -595,7 +863,7 @@ class _FakeIda(object):
         k.get_screen_ea = lambda: db.screen
         k.action_handler_t = type("action_handler_t", (object,), {"__init__": lambda self: None})
         k.action_desc_t = lambda *a: a
-        k.register_action = lambda desc: True
+        k.register_action = lambda desc: db.actions.__setitem__(desc[0], desc) or True
         k.unregister_action = lambda aid: True
         k.attach_action_to_menu = lambda *a: True
         k.create_menu = lambda *a: True
@@ -608,8 +876,36 @@ class _FakeIda(object):
                 self.title, self.cols = title, cols
 
             def Show(self):
+                db.chooser_shown = True
                 return 0
         k.Choose = Choose
+
+        class _Group(object):
+            def __init__(self, names):
+                self.names, self.value = names, 0
+
+        class Form(object):
+            ChkGroupControl = _Group
+
+            def __init__(self, text, controls):
+                self.text, self.controls = text, controls
+
+            def Compile(self):
+                for key, ctl in self.controls.items():
+                    setattr(self, key, ctl)
+                    for name in ctl.names:
+                        assert "{%s}" % name in self.text, name
+                    assert "{%s}>" % key in self.text, key
+
+            def Execute(self):
+                db.form_defaults = self.opts.value
+                if db.form_bits is not None:
+                    self.opts.value = db.form_bits
+                return db.form_ok
+
+            def Free(self):
+                pass
+        k.Form = Form
 
         ln = M["ida_lines"]
         ln.E_PREV, ln.E_NEXT = 1000, 2000
@@ -637,6 +933,9 @@ class _FakeIda(object):
                 if existing == name and other != ea:
                     return False
             db.names[ea] = name
+            if name.startswith("?") and ea in db.funcs:
+                db.userti.add(ea)                       # IDA derives a prototype from a mangled name
+                db.protos[ea] = "auto from " + name
             return True
         nm.set_name = set_name
         nm.get_name = db.name_of
@@ -645,6 +944,8 @@ class _FakeIda(object):
         class NetNode(object):
             def __init__(self, name, namelen=0, create=False):
                 self.name = name
+                if create:
+                    db.netnodes_created.add(name)
 
             def getblob(self, start, tag):
                 return db.blobs.get((self.name, tag))
@@ -660,7 +961,8 @@ class _FakeIda(object):
         M["ida_offset"].op_plain_offset = lambda ea, n, base: db.offsets.add(ea) or True
         seg = M["ida_segment"]
         seg.SEG_CODE = 2
-        seg.getseg = lambda ea: types.SimpleNamespace(type=2) if db.seg[0] <= ea < db.seg[1] else None
+        seg.getseg = lambda ea: types.SimpleNamespace(type=2, start_ea=db.seg[0], end_ea=db.seg[1]) \
+            if db.seg[0] <= ea < db.seg[1] else None
 
         ti = M["ida_typeinf"]
         ti.PRTYPE_1LINE, ti.PRTYPE_SEMI, ti.PDF_DEF_FWD, ti.PDF_DEF_BASE = 0, 8, 1, 2
@@ -675,6 +977,7 @@ class _FakeIda(object):
 
         c = M["idc"]
         c.PT_SILENT = 1
+        c.ARGV = db.argv
 
         def parse_decls(decl, flags=0):
             m = re.match(r"\s*struct\s+(\w+)", decl)
@@ -733,32 +1036,38 @@ class _BatchVar(object):
 # Synthetic kit + fake IDA runs
 # ===========================================================================
 def synthetic_inputs(variant=0):
+    def obj(oid, path, tu, ev, text, **kw):
+        return {"object_id": oid, "link_index": kw.get("link", ""), "path": path, "tu": tu, "path_evidence": ev,
+                "library": "", "confidence": kw.get("conf", "low"), "text_ranges": text,
+                "rdata_ranges": kw.get("rdata", ""), "data_ranges": "", "bss_ranges": "", "textx_ranges": "",
+                "xcu_slots": "", "extent_is_hypothesis": True, "left_edge": kw.get("left", ""),
+                "right_edge": kw.get("right", ""), "contradictions": kw.get("contra", ""), "vetoes": "",
+                "owned_functions": kw.get("fns", 0), "owned_bytes": kw.get("bytes", 0), "text_rows": "1",
+                "alt_names": kw.get("alt", ""), "flag_profile": kw.get("profile", "")}
+
     objects = [
-        {"object_id": "O00001000", "link_index": "1", "path": "Code/A/Alpha.cpp", "tu": "src/Code/A/Alpha.cpp",
-         "path_evidence": "F", "library": "", "confidence": "high", "text_ranges": "0x00001000-0x00001040",
-         "rdata_ranges": "0x00002000-0x00002010", "data_ranges": "", "bss_ranges": "", "textx_ranges": "",
-         "xcu_slots": "", "extent_is_hypothesis": True, "left_edge": "L", "right_edge": "R",
-         "contradictions": "", "vetoes": "", "owned_functions": 3, "owned_bytes": 64, "text_rows": "3"},
-        {"object_id": "O00001040", "link_index": "0", "path": "Code/B/Beta.cpp", "tu": "src/Code/B/Beta.cpp",
-         "path_evidence": "Z", "library": "", "confidence": "low", "text_ranges": "0x00001040-0x00001080",
-         "rdata_ranges": "", "data_ranges": "", "bss_ranges": "", "textx_ranges": "", "xcu_slots": "",
-         "extent_is_hypothesis": True, "left_edge": "", "right_edge": "", "contradictions": "c1",
-         "vetoes": "", "owned_functions": 2, "owned_bytes": 64, "text_rows": "2"},
-        {"object_id": "O00001080", "link_index": "2", "path": "import/kernel32.dll!GetACP", "tu": None,
-         "path_evidence": "L", "library": "", "confidence": "low", "text_ranges": "0x00001080-0x00001086",
-         "rdata_ranges": "", "data_ranges": "", "bss_ranges": "", "textx_ranges": "", "xcu_slots": "",
-         "extent_is_hypothesis": True, "left_edge": "", "right_edge": "", "contradictions": "",
-         "vetoes": "", "owned_functions": 0, "owned_bytes": 0, "text_rows": "1"},
+        obj("O00001000", "Code/GameEngine/A/Alpha.cpp", "src/Code/GameEngine/A/Alpha.cpp", "F",
+            "0x00001000-0x00001040", link="1", conf="high", rdata="0x00002000-0x00002010", left="L", right="R",
+            fns=3, bytes=64),
+        obj("O00001040", "Code/Libraries/Source/WWVegas/Beta.cpp", "src/Code/Libraries/Source/WWVegas/Beta.cpp",
+            "Z", "0x00001040-0x00001080", link="0", contra="c1", fns=2, bytes=64, alt="Code/B/BetaAlt.cpp",
+            profile="align=U;ehform=EH_prolog"),
+        obj("O00001080", "import/kernel32.dll!GetACP", None, "L", "0x00001080-0x00001086", link="2"),
+        obj("retained:O00001088", "Code/GameEngine/E/Eps.cpp", "src/Code/GameEngine/E/Eps.cpp", "Z",
+            "0x00001088-0x00001090", link="3", fns=1, bytes=8),
+        obj("O0000108A", "Code/GameEngine/E/EpsProposal.cpp", "src/Code/GameEngine/E/EpsProposal.cpp", "W",
+            "0x0000108A-0x00001090", link="4"),
     ]
 
-    def row(rva, size, role, name, ev, obj, raw=None, aka=None):
+    def row(rva, size, role, name, ev, obj, raw=None, aka=None, evidence=""):
         return {"rva": "0x%08X" % rva, "size": size, "section": ".text", "role": role, "name": name,
                 "name_evidence": ev, "confidence": "high", "object": obj, "object_id": raw or obj,
-                "accepted_names": aka or ([name] if name else [])}
+                "accepted_names": aka or ([name] if name else []), "evidence": evidence}
 
-    beta = "?beta2@@YAXXZ" if variant else "?beta@@YAXXZ"
+    beta = "?beta2@@YAXXZ" if variant else "?run@Beta@@QAEXXZ"
     rows = [
-        row(0x1000, 0x10, "owned", "?alpha@@YAXXZ", "N:ledger", "O00001000"),
+        row(0x1000, 0x10, "owned", "?alpha@@YAXXZ", "N:ledger", "O00001000",
+            aka=["?alpha@@YAXXZ", "?alphaAlias@@YAXXZ"]),
         row(0x1010, 0x10, "owned", "?delta@@YAXXZ" if variant else "?Rva00001010Thing@@YAXXZ",
             "N:ledger" if variant else "?:placeholder", "O00001000", raw="unknown"),
         row(0x1020, 0x20, "owned", "?gamma@Rva00001020Holder@@QAEXXZ", "N:ledger", "O00001000"),
@@ -766,6 +1075,8 @@ def synthetic_inputs(variant=0):
         row(0x1060, 0x20, "comdat", "?userfn@@YAXXZ", "N:ledger", "O00001040"),
         row(0x1080, 6, "import_thunk", "_GetACP@0", "N:ledger", "O00001080"),
         row(0x1086, 2, "padding", "", "", ""),
+        row(0x1088, 8, "initializer", "?eps@Eps@@QAEXXZ", "N:ledger", "retained:O00001088"),
+        row(0x1090, 8, "initializer", "_$E1", "N:ledger", "unknown", evidence="X:.CRT$XC slot 0x00002400;X:global"),
     ]
     m = {"snapshot": SNAP, "rows": rows, "objects": objects}
     s = {
@@ -774,18 +1085,26 @@ def synthetic_inputs(variant=0):
             "??_7Alpha@@6B@": [{"rva": "0x00002000", "slots": "2", "confidence": "high", "evidence": "X:vptr",
                                 "owner_class": "Alpha", "owner_ctor_rvas": "0x00001000"}],
             "??_7Rva00002000@@6B@": [{"rva": "0x00002000", "slots": "2", "confidence": "high", "evidence": "X"}],
+            "??_7Big@@6B@": [{"rva": "0x00002300", "slots": "8", "confidence": "high", "evidence": "X"}],
+            "??_7Next@@6B@": [{"rva": "0x00002310", "slots": "1", "confidence": "high", "evidence": "X"}],
         },
         "symbols": {
             "?TheAlpha@@3HA": {"candidates": [{"rva": "0x00002100", "kind": "named-data", "evidence_class": "X",
-                                               "proven": True, "why": "refs", "size": 4}]},
+                                               "proven": True, "why": "refs", "size": 4},
+                                              {"rva": "0x00002108", "kind": "named-data", "evidence_class": "H",
+                                               "proven": False, "why": "old", "size": 4}]},
             "?TheHint@@3HA": {"candidates": [{"rva": "0x00002104", "kind": "named-data", "evidence_class": "H",
                                               "proven": False, "why": "old data ledger name", "size": 4}]},
             "?g_00002000@@3PAXA": {"candidates": [{"rva": "0x00002000", "kind": "named-data", "evidence_class": "H",
                                                    "proven": False, "why": "old", "size": 4}]},
         },
         "data_items": [
-            {"rva": "0x00002100", "size": "4", "section": ".data", "owner_object": "code:0x00001004"},
-            {"rva": "0x00002200", "size": "32", "section": ".rdata", "owner_object": ""},
+            {"rva": "0x00002100", "size": "4", "section": ".data", "owner_object": "code:0x00001004",
+             "kind": "global", "referenced_by_rvas": "0x00001004"},
+            {"rva": "0x00002004", "size": "4", "section": ".rdata", "owner_object": "", "kind": "global",
+             "referenced_by_rvas": "0x00001044,0x00001048"},
+            {"rva": "0x00002200", "size": "32", "section": ".rdata", "owner_object": "", "kind": "unknown",
+             "referenced_by_rvas": ""},
         ],
         "typed_tables": {
             "0x00002200": [{"name": "Foo", "name_evidence": "N", "build_field_parse": "0x00001000"}],
@@ -794,35 +1113,44 @@ def synthetic_inputs(variant=0):
         },
     }
     v = {"sha": "1" * 40, "tus": {
-        "src/Code/A/Alpha.cpp": {"proven": ["0x1000"], "rows": {
+        "src/Code/GameEngine/A/Alpha.cpp": {"proven": ["0x1000"], "rows": {
             "0x1000": ["MATCH", 100], "0x1010": ["MISSING", 0], "0x1020": ["PARTIAL", 60]}},
-        "src/Code/B/Beta.cpp": {"proven": [], "rows": {"0x1040": ["MISSING", 0], "0x1060": ["MATCH", 100]}},
+        "src/Code/Libraries/Source/WWVegas/Beta.cpp": {"proven": [], "rows": {
+            "0x1040": ["MISSING", 0], "0x1060": ["MATCH", 100]}},
     }}
-    src = {0x1000: ("src/Code/A/Alpha.cpp", 10), 0x1010: ("src/Code/A/Alpha.cpp", 20),
-           0x1020: ("src/Code/A/Alpha.cpp", 30), 0x1040: ("src/Code/B/Beta.cpp", 5),
-           0x1060: ("src/Code/B/Beta.cpp", 9)}
-    return m, s, v, src
+    src = {0x1000: ("src/Code/GameEngine/A/Alpha.cpp", 10), 0x1010: ("src/Code/GameEngine/A/Alpha.cpp", 20),
+           0x1020: ("src/Code/GameEngine/A/Alpha.cpp", 30),
+           0x1040: ("src/Code/Libraries/Source/WWVegas/Beta.cpp", 5),
+           0x1060: ("src/Code/Libraries/Source/WWVegas/Beta.cpp", 9)}
+    extras = {
+        "look": {0x1060: X.Counter({"casts": 2, "m_unk": 1}), 0x1040: X.Counter({"void*": 1})},
+        "zh": {("Beta", "run"): [("GameEngine/Source/Gamma.cpp", 12)]},
+        "cl": {"src/Code/Libraries/Source/WWVegas/Beta.cpp": "/O2", "src/Code/GameEngine/A/Alpha.cpp": "/O1"},
+    }
+    return m, s, v, src, extras
 
 
 def write_synthetic_kit(out, variant=0):
-    m, s, v, src = synthetic_inputs(variant)
+    m, s, v, src, extras = synthetic_inputs(variant)
     ctx = {"main_sha": "2" * 40, "main_committed_utc": "2026-01-01T00:00:00Z", "verdict_ancestry": None}
-    kit, rows, groups, objects = X.assemble(m, s, v, src, ctx)
+    kit, rows, groups, objects = X.assemble(m, s, v, src, ctx, extras)
     os.makedirs(out, exist_ok=True)
     X.write_tsv(os.path.join(out, "bfme2_symbols.tsv"), X.SYMBOL_COLUMNS, rows)
     X.write_tsv(os.path.join(out, "bfme2_objects.tsv"), X.OBJECT_COLUMNS, objects)
-    meta = {"kit_version": "2", "map_snapshot": SNAP, "verdict_sha": v["sha"], "retail_sha256": RETAIL,
-            "main_sha": ctx["main_sha"], "repo_url": X.REPO_URL, "image_base": BASE,
-            "tsv_sha256": {n: X.sha256_file(os.path.join(out, n)) for n in ("bfme2_symbols.tsv", "bfme2_objects.tsv")}}
+    X.write_tsv(os.path.join(out, "bfme2_suspects.tsv"), X.SUSPECT_COLUMNS, kit.suspects)
+    meta = {"kit_version": X.KIT_VERSION, "map_snapshot": SNAP, "verdict_sha": v["sha"], "retail_sha256": RETAIL,
+            "main_sha": ctx["main_sha"], "repo_url": X.REPO_URL, "image_base": BASE, "zh_root": X.ZH_ROOT,
+            "tsv_sha256": {n: X.sha256_file(os.path.join(out, n)) for n in
+                           ("bfme2_symbols.tsv", "bfme2_objects.tsv", "bfme2_suspects.tsv")}}
     for n in ("bfme2_import_ida.py", "bfme2_export_findings_ida.py"):
         X.write_text(os.path.join(out, n), X.render_template(n, meta))
-    return rows, objects
+    return kit, rows, objects
 
 
 class SyntheticGeneratorTests(unittest.TestCase):
     def test_priorities_on_synthetic_ledger(self):
-        m, s, v, src = synthetic_inputs()
-        kit, rows, groups, objects = X.assemble(m, s, v, src, {"main_sha": "2" * 40})
+        m, s, v, src, extras = synthetic_inputs()
+        kit, rows, groups, objects = X.assemble(m, s, v, src, {"main_sha": "2" * 40}, extras)
         at = {}
         for r in rows:
             at.setdefault(r["rva"], []).append(r)
@@ -831,23 +1159,47 @@ class SyntheticGeneratorTests(unittest.TestCase):
         self.assertEqual([r["name"] for r in applied], ["??_7Alpha@@6B@"])
         self.assertTrue(all(r["apply"] == "0" for r in vt if r["kind"] == "hint"))
         self.assertEqual(vt[0]["fmt"], "2")
+        self.assertEqual((vt[0]["object"], vt[0]["owner"]), ("O00001000", "range"))
         alpha_data = at["0x00002100"][0]
-        self.assertEqual((alpha_data["object"], alpha_data["owner"]), ("O00001000", "via-code"))
+        # a code reference never fills the object column
+        self.assertEqual((alpha_data["object"], alpha_data["owner"], alpha_data["assignment"]),
+                         ("", "via-code", "unassigned"))
+        self.assertEqual((alpha_data["via_code_rva"], alpha_data["via_code_object"]), ("0x00001004", "O00001000"))
         self.assertEqual(at["0x00002104"][0]["apply"], "0")
+        self.assertEqual([r["kind"] for r in at["0x00002108"]], ["hint"])   # unproven twin of a proven name
         self.assertEqual([r["name"] for r in rows if r["kind"] == "table"],
                          ["g_fieldParse_Foo", "g_fieldParse_Foo_2", ""])
         self.assertEqual(at["0x00002200"][0]["fmt"], "2")
         code = at["0x00001010"][0]
-        self.assertEqual((code["object"], code["raw_object"], code["apply"]), ("O00001000", "unknown", "0"))
-        self.assertIn("ver=PARTIAL 60%", at["0x00001020"][0]["cmt"])
-        self.assertIn("ver=MATCH*", at["0x00001000"][0]["cmt"])
-        self.assertEqual([o["object"] for o in objects], ["O00001000", "O00001040", "O00001080"])
-        self.assertEqual(objects[1]["link_inversion"], "1")
+        self.assertEqual((code["object"], code["raw_object"], code["apply"], code["assignment"]),
+                         ("O00001000", "unknown", "0", "provisional"))
+        self.assertEqual(at["0x00001000"][0]["assignment"], "assigned_in_repo")
+        alias = [r for r in at["0x00001000"] if r["source"] == "map-alias"]
+        self.assertEqual([(r["name"], r["primary"], r["apply"]) for r in alias], [("?alphaAlias@@YAXXZ", "0", "0")])
+        self.assertIn("ver=PARTIAL 60%", "\n".join(X.compose_comment(at["0x00001020"][0], "F", v["sha"], True)))
+        self.assertIn("ver=MATCH*", "\n".join(X.compose_comment(at["0x00001000"][0], "F", v["sha"], True)))
+        self.assertEqual([o["object"] for o in objects], ["O00001000", "O00001040", "O00001080",
+                                                          "retained:O00001088"])
         self.assertEqual(objects[2]["folder"], "/BFME2/imports/kernel32.dll")
         self.assertEqual(objects[0]["PROVEN"], "1")
+        self.assertEqual((objects[1]["lib"], objects[1]["lib_from"]), ("WWVegas", "GameEngine"))
+        self.assertEqual(objects[3]["alt_names"], "held:O0000108A=Code/GameEngine/E/EpsProposal.cpp")
+        self.assertEqual(at["0x00001060"][0]["look"], "casts:2,m_unk:1")
+        self.assertEqual(at["0x00001040"][0]["look"], "")                   # MISSING: never a look tag
+        self.assertEqual(at["0x00001040"][0]["zh_ref"], "zh!=GameEngine/Source/Gamma.cpp:12")
+        self.assertEqual(objects[1]["match_dirty"], "1")
+        flags = {s["flag"]: s for s in kit.suspects}
+        self.assertEqual(set(flags), {"ZH!=", "HELD", "ALT", "OWN!=", "CL!=", "XCU?"})
+        self.assertEqual(flags["OWN!="]["object"], "O00001000")
+        self.assertIn("O00001040", flags["OWN!="]["detail"])
+        self.assertEqual(flags["XCU?"]["rva"], "0x00001090")
+        self.assertEqual(objects[1]["flags"], "ZH!=,ALT,CL!=")
+        self.assertEqual(objects[3]["flags"], "HELD")
 
 
 class FakeIdaTests(unittest.TestCase):
+    ALL = {"apply_" + k: True for k in ("names", "comments", "functions", "folders", "banners", "types", "colors")}
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="bfme2_fake_ida_")
         self.kit = os.path.join(self.tmp, "kit")
@@ -859,9 +1211,13 @@ class FakeIdaTests(unittest.TestCase):
         db.add_func(BASE + 0x1040, BASE + 0x1050)
         db.add_func(BASE + 0x1060, BASE + 0x1080)
         db.add_func(BASE + 0x1080, BASE + 0x1086, flags=4)
+        db.add_func(BASE + 0x1800, BASE + 0x1810)
         db.names[BASE + 0x1060] = "my_userfn"
         db.names[BASE + 0x1080] = "GetACP_flirt"
         db.names[BASE + 0x2500] = "pre_kit_global"
+        db.names[BASE + 0x1800] = "malloc_0"                  # IDA auto-name present before the kit
+        db.userti.add(BASE + 0x1800)
+        db.protos[BASE + 0x1800] = "void *__cdecl malloc_0(size_t);"
         db.fcmts[(BASE + 0x1000, False)] = "my note"
         db.fcmts[(BASE + 0x1040, True)] = "[BFME2] obj=old v1 line\nkeep me"
         db.extra[(BASE + 0x1000, 1000)] = "user anterior"
@@ -881,37 +1237,87 @@ class FakeIdaTests(unittest.TestCase):
     def exporter(self, tag="exp"):
         return self.fake.load(os.path.join(self.kit, "bfme2_export_findings_ida.py"), "bfme2_export_%s" % tag)
 
-    def run_import(self, tag="imp"):
-        mod = self.importer(tag)
+    def call(self, mod, fn, *a, **kw):
         sys.modules.update(self.fake.mods)
         try:
             with redirect_stdout(io.StringIO()):
-                return mod.main()
+                return getattr(mod, fn)(*a, **kw)
         finally:
             for n in _FakeIda.NAMES:
                 sys.modules.pop(n, None)
+
+    def run_import(self, tag="imp", **opts):
+        return self.call(self.importer(tag), "run_apply", **(opts or self.ALL))
+
+    def run_explorer(self, tag="exp_ui"):
+        mod = self.importer(tag)
+        return mod, self.call(mod, "main")
 
     def state(self):
         import zlib
         return json.loads(zlib.decompress(self.db.blobs[("$ bfme2.kit", "k")]).decode("utf-8"))
 
-    def export(self, tag="exp"):
+    def put_state(self, st):
+        import zlib
+        self.db.blobs[("$ bfme2.kit", "k")] = zlib.compress(json.dumps(st).encode("utf-8"))
+
+    def export(self, tag="exp", include_pre_existing=False):
         mod = self.exporter(tag)
         sys.modules.update(self.fake.mods)
         try:
-            return mod.build_document(mod.load_state(), BASE), mod
+            return mod.build_document(mod.load_state(), BASE, include_pre_existing), mod
         finally:
             for n in _FakeIda.NAMES:
                 sys.modules.pop(n, None)
 
     # ------------------------------------------------------------------
-    def test_refuses_wrong_or_missing_hash_in_batch(self):
-        self.db.sha = bytes(32)
-        self.assertIsNone(self.run_import("bad"))
+    def test_explorer_launch_writes_nothing(self):
+        mod = None
+        for batch in (1, 0):
+            self.db.batch = batch
+            before = self.db.snapshot()
+            mod, result = self.run_explorer("ro%d" % batch)
+            self.assertEqual(result["mode"], "explorer")
+            self.assertEqual(result["objects"], 4)
+            self.assertEqual(self.db.snapshot(), before)
+            self.assertEqual(self.db.blobs, {})
+            self.assertEqual(self.db.netnodes_created, set())
+        self.assertTrue(self.db.chooser_shown)
+        self.assertIn("bfme2:apply", self.db.actions)
+        self.assertEqual(self.db.actions["bfme2:where"][3], "Ctrl-Shift-B")
+        self.assertEqual(self.db.actions["bfme2:next"][3], "Ctrl-Shift-N")
+        sys.modules.update(self.fake.mods)
+        try:
+            before = self.db.snapshot()
+            self.db.screen = BASE + 0x1044
+            text, url = mod.describe(mod.current_rva())
+            self.assertIn("O00001040", text)
+            self.assertIn("zh       %s/blob/%s/%s/GameEngine/Source/Gamma.cpp#L12" % (X.REPO_URL, "2" * 40, X.ZH_ROOT),
+                          text)
+            self.assertIn("comparison pointer only", text)
+            self.assertIn("suspect  ZH!=", text)
+            self.assertIn("flags    ZH!=,ALT,CL!=", text)
+            self.assertEqual(url, "%s/blob/%s/src/Code/Libraries/Source/WWVegas/Beta.cpp#L5" % (X.REPO_URL, "1" * 40))
+            with redirect_stdout(io.StringIO()):
+                mod.where_am_i()
+                mod.next_todo()
+            self.assertEqual(self.db.jumped, BASE + 0x1040)
+            self.assertEqual(self.db.snapshot(), before)
+        finally:
+            for n in _FakeIda.NAMES:
+                sys.modules.pop(n, None)
+
+    def test_refuses_wrong_or_missing_hash(self):
+        for batch in (1, 0):
+            self.db.batch = batch
+            self.db.sha = bytes(32)
+            self.assertIsNone(self.run_import("bad%d" % batch))
+            self.assertIsNone(self.run_explorer("badui%d" % batch)[1])
+            self.db.sha = b""
+            self.assertIsNone(self.run_import("empty%d" % batch))
         self.assertNotIn(BASE + 0x1000, self.db.names)
-        self.db.sha = b""
-        self.assertIsNone(self.run_import("empty"))
         self.assertEqual(self.db.blobs, {})
+        self.assertEqual(self.db.netnodes_created, set())
 
     def test_first_import(self):
         counts = self.run_import()
@@ -921,9 +1327,11 @@ class FakeIdaTests(unittest.TestCase):
         self.assertEqual(db.names[BASE + 0x1020], "?gamma@Rva00001020Holder@@QAEXXZ")  # partial
         self.assertEqual(db.names[BASE + 0x1060], "my_userfn")
         self.assertEqual(db.names[BASE + 0x1080], "GetACP_flirt")
+        self.assertEqual(db.names[BASE + 0x1088], "?eps@Eps@@QAEXXZ")
         self.assertEqual(db.names[BASE + 0x2000], "??_7Alpha@@6B@")
         self.assertEqual(db.names[BASE + 0x2100], "?TheAlpha@@3HA")
         self.assertNotIn(BASE + 0x2104, db.names)
+        self.assertNotIn(BASE + 0x2108, db.names)
         self.assertEqual(db.names[BASE + 0x2240], "g_fieldParse_Foo_2")
         self.assertIn(BASE + 0x1010, db.funcs)
         self.assertEqual(db.funcs[BASE + 0x1010].end_ea, BASE + 0x1020)
@@ -931,6 +1339,8 @@ class FakeIdaTests(unittest.TestCase):
         cmt = db.fcmts[(BASE + 0x1000, False)].split("\n")
         self.assertEqual(cmt[0], "my note")
         self.assertTrue(cmt[1].startswith("[BFME2] code obj=O00001000 #0"))
+        self.assertIn("[BFME2] zh!=Gamma.cpp:12 (Zero Hour comparison pointer only", db.fcmts[(BASE + 0x1040, False)])
+        self.assertIn("look=casts:2,m_unk:1", db.fcmts[(BASE + 0x1060, False)])
         self.assertNotIn((BASE + 0x1000, True), db.fcmts)
         self.assertEqual(db.fcmts[(BASE + 0x1040, True)], "keep me")
         folder = "/BFME2/text/0000-0099/0000 O00001000 Alpha.cpp"
@@ -938,29 +1348,95 @@ class FakeIdaTests(unittest.TestCase):
         self.assertEqual(db.entry_dir[BASE + 0x1020], folder)
         self.assertEqual(db.entry_dir[BASE + 0x1060], "/mine")
         self.assertEqual(db.entry_dir[BASE + 0x1080], "/BFME2/imports/kernel32.dll")
-        anterior = [db.extra[(BASE + 0x1000, 1000 + i)] for i in range(6) if (BASE + 0x1000, 1000 + i) in db.extra]
+        self.assertEqual(db.entry_dir[BASE + 0x1088], "/BFME2/text/0000-0099/0003 retained:O00001088 Eps.cpp")
+        anterior = [db.extra[(BASE + 0x1000, 1000 + i)] for i in range(12) if (BASE + 0x1000, 1000 + i) in db.extra]
         self.assertEqual(anterior[0], "user anterior")
-        self.assertTrue(anterior[1].startswith(u"; ┌─[BFME2] OBJ 0/3  O00001000"))
-        self.assertTrue(any(v.startswith(u"; └─[BFME2] end O00001000") for v in db.extra.values()))
+        self.assertTrue(anterior[1].startswith(u"; ┌─[BFME2] OBJ 0/4  O00001000"))
+        beta_banner = [db.extra[(BASE + 0x1040, 1000 + i)] for i in range(12) if (BASE + 0x1040, 1000 + i) in db.extra]
+        self.assertIn(u"; │ == library boundary: GameEngine -> WWVegas ==", beta_banner)
+        self.assertTrue(any("flags=ZH!=,ALT,CL!=" in l for l in beta_banner))
+        self.assertFalse(any("[BFME2] end" in v for v in db.extra.values()))
+        self.assertFalse(any("O0000108A" in v and "OBJ" in v for v in db.extra.values()))  # folded twin: no banner
         self.assertEqual(db.funcs[BASE + 0x1000].color, 0x96E696)
         self.assertEqual(db.funcs[BASE + 0x1020].color, 0x82D7FF)
         self.assertEqual(db.funcs[BASE + 0x1040].color, 0x123456)
-        self.assertEqual({BASE + 0x2000, BASE + 0x2004} <= db.dwords, True)
+        self.assertTrue({BASE + 0x2000, BASE + 0x2004} <= db.dwords)
         self.assertIn("[BFME2] +0x04 slot 1", db.cmts[(BASE + 0x2004, False)])
+        # vtable span cap: ??_7Big claims 8 slots but ??_7Next starts 0x10 bytes later
+        self.assertEqual(counts["vtables_capped"], 1)
+        self.assertIn("[BFME2] +0x0C slot 3", db.cmts[(BASE + 0x230C, False)])
+        self.assertNotIn("slot 4", db.cmts.get((BASE + 0x2310, False), ""))
+        self.assertIn("[BFME2] +0x00 slot 0", db.cmts[(BASE + 0x2310, False)])
         self.assertEqual(db.settype[BASE + 0x2200], "FieldParse bfme2_table[2];")
         self.assertEqual(db.settype[BASE + 0x2240], "FieldParse bfme2_table[1];")
         self.assertIn("FieldParse", db.types)
         st = self.state()
         self.assertEqual(st["ea"]["0x00001060"].get("u"), "my_userfn")
-        self.assertEqual(st["pre_user"], {"0x00002500": "pre_kit_global"})
+        self.assertEqual(st["pre_names"]["0x00002500"], "pre_kit_global")
+        self.assertEqual(st["pre_names"]["0x00001800"], "malloc_0")
+        self.assertIn("0x00001800", st["pre_protos"])
+        self.assertEqual(st["pre_bounds"]["0x00001000"], [0x1000, 0x1010])
+        self.assertNotIn("0x00001010", st["pre_bounds"])
+        self.assertIn("pt", st["ea"]["0x00001000"])   # prototype IDA derived from the kit's name
         self.assertIn("FieldParse", st["types"])
+        self.assertEqual(st["meta"]["applied"], sorted(k[6:] for k in self.ALL))
+
+    def test_fieldparse_scan_never_crosses_next_symbol(self):
+        for i in range(8):
+            self.db.dword_values[BASE + 0x2280 + 16 * i] = 1   # no terminator before the segment end
+        self.db.seg = (BASE + 0x1000, BASE + 0x22C0)
+        counts = self.run_import()
+        self.assertNotIn(BASE + 0x2280, self.db.settype)
+        self.assertEqual(counts["tables_unsized"], 1)
+
+    def test_selected_kinds_only(self):
+        before_colors = {ea: f.color for ea, f in self.db.funcs.items()}
+        counts = self.run_import("names", apply_names=True, apply_comments=False)
+        db = self.db
+        self.assertEqual(db.names[BASE + 0x1000], "?alpha@@YAXXZ")
+        self.assertEqual(db.fcmts[(BASE + 0x1000, False)], "my note")
+        self.assertEqual({ea: f.color for ea, f in db.funcs.items()}, before_colors)
+        self.assertNotIn(BASE + 0x1010, db.funcs)          # functions not ticked
+        self.assertEqual(db.dwords, set())
+        self.assertEqual(db.settype, {})
+        self.assertEqual(sorted(db.extra), [(BASE + 0x1000, 1000)])
+        self.assertFalse(any(d.startswith("/BFME2") for d in db.dirs))
+        self.assertNotIn("comments_written", counts)
+
+    def test_apply_dialog_defaults_and_choice(self):
+        self.db.batch = 0
+        mod, _ = self.run_explorer("dlg")
+        self.db.form_bits = 0b0000011   # names + comments
+        self.call(mod, "apply_from_menu")
+        self.assertEqual(self.db.form_defaults, 0b0000011)
+        self.assertEqual(self.db.names[BASE + 0x1000], "?alpha@@YAXXZ")
+        self.assertIn("[BFME2]", self.db.fcmts[(BASE + 0x1000, False)])
+        self.assertFalse(any("[BFME2]" in v for v in self.db.extra.values()))
+        self.assertEqual(self.db.funcs[BASE + 0x1000].color, 0xFFFFFFFF)
+        self.db.form_ok = 0
+        snap = self.db.snapshot()
+        self.call(mod, "apply_from_menu")
+        self.assertEqual(self.db.snapshot(), snap)
+        self.db.form_ok, self.db.form_bits = 1, 0
+        self.call(mod, "apply_from_menu")
+        self.assertEqual(self.db.snapshot(), snap)
+
+    def test_batch_apply_argument(self):
+        self.db.argv[:] = ["bfme2_import_ida.py", "--apply=names"]
+        counts = self.call(self.importer("argv"), "main")
+        self.assertEqual(self.db.names[BASE + 0x1000], "?alpha@@YAXXZ")
+        self.assertNotIn("comments_written", counts)
+        self.db.argv[:] = ["bfme2_import_ida.py", "--apply=bogus"]
+        self.assertIsNone(self.call(self.importer("argv2"), "main"))
 
     def test_rerun_is_idempotent(self):
         self.run_import("one")
         snap = self.db.snapshot()
         blob = dict(self.db.blobs)
         counts = self.run_import("two")
-        self.assertEqual(self.db.snapshot(), snap)
+        a, b = json.loads(self.db.snapshot()), json.loads(snap)
+        for k in ("names", "funcs", "cmts", "fcmts", "extra", "dirs", "entry_dir", "types", "settype", "dwords"):
+            self.assertEqual(a[k], b[k], k)
         self.assertNotIn("names_applied", counts)
         self.assertNotIn("comments_written", counts)
         self.assertNotIn("banners_written", counts)
@@ -981,7 +1457,7 @@ class FakeIdaTests(unittest.TestCase):
         db.dirs.add(split)
         db.entry_dir[BASE + 0x1020] = split                       # user split
         db.funcs[BASE + 0x1000].color = 0x00FF00                  # user colour
-        write_synthetic_kit(self.kit, variant=1)                   # new ledger: beta -> beta2, 0x1010 real
+        write_synthetic_kit(self.kit, variant=1)                   # new ledger: run -> beta2, 0x1010 real
         counts = self.run_import("two")
         self.assertEqual(db.names[BASE + 0x1040], "?beta2@@YAXXZ")
         self.assertEqual(db.names[BASE + 0x1010], "?delta@@YAXXZ")
@@ -993,39 +1469,51 @@ class FakeIdaTests(unittest.TestCase):
         self.assertEqual(db.entry_dir[BASE + 0x1060], "/mine")
         self.assertEqual(db.funcs[BASE + 0x1000].color, 0x00FF00)
 
+    def test_v2_end_markers_are_removed(self):
+        self.run_import("one")
+        st = self.state()
+        st["ends"] = ["0x0000103F"]
+        self.put_state(st)
+        self.db.extra[(BASE + 0x103F, 2000)] = u"; └─[BFME2] end O00001000 .text 0x00401040 (end is a hypothesis)"
+        self.db.extra[(BASE + 0x103F, 2001)] = "user after"
+        counts = self.run_import("two")
+        self.assertEqual(counts["v2_end_markers_removed"], 1)
+        self.assertEqual(self.db.extra[(BASE + 0x103F, 2000)], "user after")
+        self.assertNotIn((BASE + 0x103F, 2001), self.db.extra)
+
     def test_findings_export(self):
         self.run_import("one")
         db = self.db
         db.names[BASE + 0x1000] = "?alphaReal@@YAXXZ"
         db.names[BASE + 0x2600] = "newGlobal"
+        db.names[BASE + 0x2700] = "j_pre_kit_global"             # IDA auto-variant created after the kit
+        db.names[BASE + 0x2704] = "newGlobal_1"                  # IDA de-dup of a current name
         db.entry_dir[BASE + 0x1040] = "/BFME2/text/0000-0099/0000 O00001000 Alpha.cpp"
         split = "/BFME2/text/0000-0099/0001a Beta2"
         db.dirs.add(split)
         db.entry_dir[BASE + 0x1020] = split
         db.funcs[BASE + 0x1000].end_ea = BASE + 0x1008
         db.types["MyThing"] = "struct MyThing { int a; };\nmov eax, dword ptr [ecx]"
-        db.userti.add(BASE + 0x1000)
-        db.protos[BASE + 0x1000] = "void __cdecl alphaReal();"
+        db.protos[BASE + 0x1000] = "void __cdecl alphaReal();"   # human edit of the kit-derived prototype
         db.extra[(BASE + 0x1040, 1000)] = "; [BFME2-MARK] obj_start int3 pad"
         st = self.state()
         st["marks"] = [{"rva": "0x00001040", "kind": "obj_start", "note": "int3 pad"},
                        {"rva": "0x00001060", "kind": "obj_end", "note": "deleted later"}]
-        import zlib
-        db.blobs[("$ bfme2.kit", "k")] = zlib.compress(json.dumps(st).encode("utf-8"))
+        self.put_state(st)
         doc, mod = self.export("one")
         doc2, _ = self.export("two")
         self.assertEqual(mod.dumps(doc), mod.dumps(doc2))
         self.assertEqual(doc["schema"], "bfme2-findings/1")
         self.assertEqual(doc["retail_sha256"], RETAIL)
         ren = {r["rva"]: r for r in doc["renames"]}
+        self.assertEqual(sorted(ren), ["0x00001000", "0x00002600"])
         self.assertEqual(ren["0x00001000"]["old"], "?alpha@@YAXXZ")
         self.assertEqual(ren["0x00001000"]["new"], "?alphaReal@@YAXXZ")
         self.assertFalse(ren["0x00001000"]["pre_kit"])
-        self.assertTrue(ren["0x00001060"]["pre_kit"])
         self.assertEqual(ren["0x00002600"]["new"], "newGlobal")
-        self.assertNotIn("0x00002500", ren)       # pre-kit, unchanged
-        self.assertNotIn("0x00001080", ren)       # FLIRT
-        self.assertNotIn("0x00002000", ren)       # kit-applied
+        self.assertEqual(doc["skipped"]["renames_pre_existing"], 3)   # my_userfn, pre_kit_global, malloc_0
+        self.assertEqual(doc["skipped"]["renames_ida_auto_variant"], 2)
+        self.assertEqual(doc["skipped"]["renames_flirt"], 1)
         self.assertEqual(doc["moves"], [{"rva": "0x00001040", "from": "O00001040", "to": "O00001000",
                                          "to_folder": "0000-0099/0000 O00001000 Alpha.cpp"}])
         self.assertEqual(doc["splits"], [{"folder": "0000-0099/0001a Beta2", "rvas": ["0x00001020"]}])
@@ -1035,10 +1523,16 @@ class FakeIdaTests(unittest.TestCase):
         self.assertNotIn("mov eax", doc["types"][0]["decl"])
         self.assertEqual(doc["scrubbed"], {"types": 1})
         self.assertEqual(doc["prototypes"], [{"rva": "0x00001000", "decl": "void __cdecl alphaReal();"}])
+        self.assertGreaterEqual(doc["skipped"]["prototypes_kit"], 3)       # derived from kit names
+        self.assertEqual(doc["skipped"]["prototypes_pre_existing"], 1)     # malloc_0
         self.assertEqual(doc["notes"], [])
-        text = mod.dumps(doc)
-        self.assertNotIn(self.tmp, text)
-        # write path, deterministic name
+        self.assertNotIn(self.tmp, mod.dumps(doc))
+        doc3, _ = self.export("three", include_pre_existing=True)
+        ren3 = {r["rva"]: r for r in doc3["renames"]}
+        self.assertTrue(ren3["0x00001060"]["pre_kit"])
+        self.assertTrue(ren3["0x00002500"]["pre_kit"])
+        self.assertIn({"rva": "0x00001800", "decl": "void *__cdecl malloc_0(size_t);"}, doc3["prototypes"])
+        self.assertTrue(doc3["include_pre_existing"])
         sys.modules.update(self.fake.mods)
         try:
             self.db.batch = 1
@@ -1048,6 +1542,12 @@ class FakeIdaTests(unittest.TestCase):
             for n in _FakeIda.NAMES:
                 sys.modules.pop(n, None)
         self.assertEqual(os.path.basename(path), "bfme2_findings_%s_19700101T0000Z.json" % SNAP[:8])
+
+    def test_untouched_idb_exports_nothing(self):
+        self.run_import("one")
+        doc, _ = self.export("clean")
+        for k in ("renames", "moves", "splits", "boundaries", "types", "prototypes", "notes"):
+            self.assertEqual(doc[k], [], k)
 
     def test_mkdir_cap_stops_cleanly(self):
         self.db.max_dirs = 2
@@ -1067,26 +1567,13 @@ class FakeIdaTests(unittest.TestCase):
         self.assertIn("; [BFME2-MARK] obj_start mine", lines)
         self.assertEqual(sum(1 for l in lines if l.startswith(u"; ┌─[BFME2]")), 1)
 
-    def test_ui_actions(self):
+    def test_ui_chooser(self):
         self.db.batch = 0
-        self.db.ask_yn_answer = 1
-        mod = self.importer("ui")
-        sys.modules.update(self.fake.mods)
-        try:
-            with redirect_stdout(io.StringIO()):
-                mod.main()
-            self.db.screen = BASE + 0x1004
-            text = mod.describe(mod.current_rva())
-            self.assertIn("O00001000", text)
-            self.assertIn("/blob/%s/src/Code/A/Alpha.cpp#L10" % ("1" * 40), text)
-            with redirect_stdout(io.StringIO()):
-                mod.next_todo()
-            self.assertEqual(self.db.jumped, BASE + 0x1010)
-            mod.show_objects()
-            self.assertEqual(len(mod._UI["chooser"].items), 3)
-        finally:
-            for n in _FakeIda.NAMES:
-                sys.modules.pop(n, None)
+        mod, _ = self.run_explorer("ui")
+        items = mod._UI["chooser"].items
+        self.assertEqual(len(items), 4)
+        self.assertEqual(items[1][8], "ZH!=,ALT,CL!=")
+        self.assertEqual(items[3][3], "retained:O00001088")
 
     def test_tampered_tsv_is_rejected(self):
         mod = self.importer("tamper")
@@ -1098,6 +1585,7 @@ class FakeIdaTests(unittest.TestCase):
         with self.assertRaises(mod.KitError):
             mod.read_tsv(path, mod.OBJECT_COLUMNS, mod.OBJECT_VALIDATORS)
         self.assertIsNone(self.run_import())
+        self.assertIsNone(self.run_explorer()[1])
         self.assertNotIn(BASE + 0x1000, self.db.names)
 
 

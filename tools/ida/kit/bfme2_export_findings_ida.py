@@ -6,15 +6,24 @@ this file. It writes bfme2_findings_<map8>_<UTC>.json next to the IDB; drop that
 file on a new "IDA/Ghidra findings" issue.
 
 The export is a diff against the baseline the importer stored in the netnode
-"$ bfme2.kit", so nothing the kit wrote shows up as yours:
+"$ bfme2.kit", so nothing the kit wrote, and nothing the database already held
+before the first Apply, shows up as yours:
 
-  renames     user names that differ from the ledger name (and names you added)
+  renames     user names that differ from the ledger name (and names you added);
+              names that existed before the kit ran, IDA's own j_/_N variants
+              of existing names and FLIRT names are skipped
   moves       functions dragged from one /BFME2/text/ .obj folder to another
   splits      functions in folders you created under /BFME2/text/
   boundaries  Mark object start/end lines, and function bounds you changed
+              since the kit's baseline
   types       local types that are new or changed since the import
-  prototypes  function prototypes you set
+  prototypes  function prototypes you set (pre-existing prototypes and the ones
+              IDA derived from a name the kit applied are skipped)
   notes       your function comments (only with EXPORT_NOTES = True)
+
+run(include_pre_existing=True) also exports names and prototypes you had typed
+before the first Apply (flagged "pre_kit": true). The "skipped" block counts
+everything left out and why.
 
 Zero binary bytes by construction: this module never calls an API that reads
 program bytes, disassembly or decompiler output (a self-check refuses to run
@@ -136,7 +145,7 @@ def scrub(text):
 # Baseline
 # --------------------------------------------------------------------------
 def load_state():
-    nn = ida_netnode.netnode(NETNODE, 0, True)
+    nn = ida_netnode.netnode(NETNODE, 0, False)
     blob = nn.getblob(0, STATE_TAG)
     if not blob:
         return None
@@ -200,40 +209,96 @@ def is_kit_line(line):
     return line == "[BFME2]" or line.startswith("[BFME2] ")
 
 
+def proto_hash(ea):
+    decl = ida_typeinf.print_type(ea, ida_typeinf.PRTYPE_1LINE) or ""
+    return hashlib.sha1(decl.encode("utf-8")).hexdigest()[:16]
+
+
+_AUTO_SUFFIX = re.compile(r"^(.+?)_\d+$")
+
+
+def auto_variant_base(name):
+    """`j_malloc`, `malloc_0`, `j_abs_0` -> the name IDA derived them from; None for anything else."""
+    base = name
+    while base.startswith("j_") and len(base) > 2:
+        base = base[2:]
+    m = _AUTO_SUFFIX.match(base)
+    if m:
+        base = m.group(1)
+    return base if base != name else None
+
+
 # --------------------------------------------------------------------------
 # Collection
 # --------------------------------------------------------------------------
-def collect(state, base):
+def collect(state, base, include_pre_existing=False):
     ea_map = state.get("ea", {})
-    pre_user = state.get("pre_user") or {}
-    if isinstance(pre_user, list):
-        pre_user = {k: None for k in pre_user}
+    pre_names = state.get("pre_names")
+    if pre_names is None:  # v2 baseline: only user names outside the ledger were recorded
+        legacy = state.get("pre_user") or {}
+        pre_names = {k: v for k, v in (legacy.items() if isinstance(legacy, dict) else ((k, None) for k in legacy))}
+    pre_protos = state.get("pre_protos") or {}
+    pre_bounds = state.get("pre_bounds") or {}
+    post_bounds = state.get("post_bounds") or {}
     folders = state.get("folders", {})
-    scrubbed = {}
+    scrubbed, skipped = {}, {}
 
     def note_scrub(kind, dropped):
         for _reason, n in dropped.items():
             scrubbed[kind] = scrubbed.get(kind, 0) + n
 
+    def skip(reason):
+        skipped[reason] = skipped.get(reason, 0) + 1
+
+    all_names = {}
+    for ea, name in idautils.Names():
+        all_names.setdefault(name, set()).add(ea)
+    known = set(v for v in pre_names.values() if v)
+
+    def ida_variant(name, ea):
+        b = auto_variant_base(name)
+        return b is not None and (b in known or any(e != ea for e in all_names.get(b, ())))
+
+    def human_name(key, ea, cur, rec):
+        """None if CUR is the user's own edit worth exporting, else the reason it is not."""
+        if not cur or not is_user_name(ea):
+            return "dummy"
+        if is_lib(ea):
+            return "flirt"
+        if rec is not None and (cur == rec.get("n") or cur == rec.get("l")):
+            return "kit"
+        pre = pre_names.get(key)
+        if key in pre_names and pre in (None, cur):
+            return None if include_pre_existing else "pre_existing"
+        if rec is not None and cur == rec.get("u"):
+            return None if include_pre_existing else "pre_existing"
+        if ida_variant(cur, ea):
+            return "ida_auto_variant"
+        return None
+
     renames = []
     for key, rec in ea_map.items():
         ea = base + int(key, 16)
         cur = ida_name.get_name(ea) or ""
-        if not cur or not is_user_name(ea) or is_lib(ea):
-            continue
-        if cur == rec.get("n") or cur == rec.get("l"):
+        why = human_name(key, ea, cur, rec)
+        if why:
+            if why != "dummy" and why != "kit":
+                skip("renames_" + why)
             continue
         renames.append({"rva": key, "kind": rec.get("k", "code"), "old": rec.get("l", ""), "new": cur,
-                        "demangled": demangle(cur), "pre_kit": cur == rec.get("u")})
+                        "demangled": demangle(cur), "pre_kit": cur == pre_names.get(key) or cur == rec.get("u")})
     for ea, name in idautils.Names():
         key = hx(ea - base)
-        if key in ea_map or not is_user_name(ea) or is_lib(ea):
+        if key in ea_map:
             continue
-        if key in pre_user and pre_user[key] in (None, name):
+        why = human_name(key, ea, name, None)
+        if why:
+            if why != "dummy":
+                skip("renames_" + why)
             continue
         fn = ida_funcs.get_func(ea)
         renames.append({"rva": key, "kind": "code" if fn and fn.start_ea == ea else "data", "old": "",
-                        "new": name, "demangled": demangle(name), "pre_kit": False})
+                        "new": name, "demangled": demangle(name), "pre_kit": pre_names.get(key) == name})
 
     moves, split_members, boundaries, prototypes, notes = [], {}, [], [], []
     dt = ida_dirtree.get_std_dirtree(ida_dirtree.DIRTREE_FUNCS)
@@ -248,20 +313,27 @@ def collect(state, base):
             else:
                 split_members.setdefault(parent, []).append(key)
         fn = ida_funcs.get_func(fea)
-        if "fb" in rec and fn is not None:
+        baseline = post_bounds.get(key) or rec.get("fb") or pre_bounds.get(key)
+        if baseline is not None and fn is not None:
             now = [fn.start_ea - base, fn.end_ea - base]
-            if now != rec["fb"]:
+            if now != list(baseline):
                 b = {"rva": key, "kind": "func_bounds", "ida_start": hx(now[0]), "ida_end": hx(now[1]),
                      "source": "human"}
                 if rec.get("s"):
                     b["ledger_end"] = hx(int(key, 16) + int(rec["s"]))
                 boundaries.append(b)
         if ida_nalt.is_userti(fea):
-            decl = ida_typeinf.print_type(fea, ida_typeinf.PRTYPE_1LINE | ida_typeinf.PRTYPE_SEMI) or ""
-            decl, dropped = scrub(decl)
-            note_scrub("prototypes", dropped)
-            if decl:
-                prototypes.append({"rva": key, "decl": decl})
+            h = proto_hash(fea)
+            if h == rec.get("pt") or rec.get("t"):
+                skip("prototypes_kit")
+            elif h == pre_protos.get(key) and not include_pre_existing:
+                skip("prototypes_pre_existing")
+            else:
+                decl = ida_typeinf.print_type(fea, ida_typeinf.PRTYPE_1LINE | ida_typeinf.PRTYPE_SEMI) or ""
+                decl, dropped = scrub(decl)
+                note_scrub("prototypes", dropped)
+                if decl:
+                    prototypes.append({"rva": key, "decl": decl})
         if EXPORT_NOTES and fn is not None:
             text = "\n".join(l for rep in (False, True) for l in (ida_funcs.get_func_cmt(fn, rep) or "").split("\n")
                              if l.strip() and not is_kit_line(l))
@@ -305,6 +377,7 @@ def collect(state, base):
         "prototypes": sorted(prototypes, key=lambda r: r["rva"]),
         "notes": sorted(notes, key=lambda r: r["rva"]),
         "scrubbed": dict(sorted(scrubbed.items())),
+        "skipped": dict(sorted(skipped.items())),
     }
 
 
@@ -317,7 +390,7 @@ def input_sha256():
     return (raw or "").strip().lower()
 
 
-def build_document(state, base):
+def build_document(state, base, include_pre_existing=False):
     meta = state.get("meta", {})
     doc = {
         "schema": SCHEMA,
@@ -329,7 +402,8 @@ def build_document(state, base):
         "ida": ida_kernwin.get_kernel_version(),
         "author": meta.get("author", ""),
     }
-    doc.update(collect(state, base))
+    doc["include_pre_existing"] = bool(include_pre_existing)
+    doc.update(collect(state, base, include_pre_existing))
     return doc
 
 
@@ -337,7 +411,7 @@ def dumps(doc):
     return json.dumps(doc, sort_keys=True, indent=1, ensure_ascii=False) + "\n"
 
 
-def run(interactive=None, out_dir=None, now=None):
+def run(interactive=None, out_dir=None, now=None, include_pre_existing=False):
     self_check()
     if interactive is None:
         interactive = not ida_kernwin.cvar.batch
@@ -351,7 +425,7 @@ def run(interactive=None, out_dir=None, now=None):
         meta["author"] = re.sub(r"[^A-Za-z0-9-]", "", handle or "")[:39]
         save_state(state)
     base = ida_nalt.get_imagebase()
-    doc = build_document(state, base)
+    doc = build_document(state, base, include_pre_existing)
     stamp = time.strftime("%Y%m%dT%H%MZ", time.gmtime(now))
     name = "bfme2_findings_%s_%s.json" % ((meta.get("map_snapshot") or "nomap")[:8], stamp)
     if out_dir is None:
@@ -364,6 +438,8 @@ def run(interactive=None, out_dir=None, now=None):
     log("findings: %s" % counts)
     if doc["scrubbed"]:
         log("scrubbed lines (dropped, not exported): %s" % doc["scrubbed"])
+    if doc["skipped"]:
+        log("not yours, so not exported: %s" % doc["skipped"])
     log("wrote %s" % path)
     log("attach it to %s/issues/new?template=ida-findings.yml" % (
         KIT_META.get("repo_url") or "https://github.com/Open-BFME/BFME2-Rebuild"))

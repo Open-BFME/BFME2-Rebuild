@@ -2,7 +2,8 @@ name: IDA kit
 
 # Publishes the data-only IDA Pro / Ghidra kit (tools/ida/export_ida.py) as assets of the
 # rolling `ida-kit` release. Reads origin/progress verdicts read-only; never writes the
-# progress branch, any bundle.sha256, PIN or checker input.
+# progress branch, any bundle.sha256, PIN or checker input. The default checkout already
+# holds reference/ (Zero Hour comparison index) and tools/gates/debt_inventory.py (look=).
 on:
   push:
     branches: [main]
@@ -10,6 +11,11 @@ on:
       - config/map.json
       - config/symbols.json
       - 'tools/ida/**'
+      - tools/gates/debt_inventory.py
+      - tools/gates/cpp.py
+      - tools/gates/ratchets.py
+      - tools/gates/config.json
+      - 'reference/CnC_Generals_Zero_Hour/GeneralsMD/Code/**'
       - .github/workflows/ida-export.yml
   workflow_run:
     workflows: ["Progress card and worklists"]
@@ -36,7 +42,7 @@ jobs:
       github.repository == 'Open-BFME/BFME2-Rebuild' &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: write
     env:
@@ -77,6 +83,7 @@ jobs:
           done
           diff -r "$RUNNER_TEMP/a" "$RUNNER_TEMP/b"
           cmp "$RUNNER_TEMP/zip-a/bfme2_ida_kit.zip" "$RUNNER_TEMP/zip-b/bfme2_ida_kit.zip"
+          python3 -B -c 'import json,sys;s=json.load(open(sys.argv[1]))["stats"];print({k:s[k] for k in ("name_union_pairs","name_union_missing","zh_index_files","look_index_functions","suspects")});sys.exit(1 if s["name_union_missing"] or not s["zh_index_files"] or not s["look_index_functions"] else 0)' "$RUNNER_TEMP/a/manifest.json"
 
       - name: Unit tests
         env:

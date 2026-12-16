@@ -1,26 +1,32 @@
 # -*- coding: utf-8 -*-
-"""BFME2-Rebuild IDA importer, kit v2 (IDA Pro 7.4 - 9.3+).
+"""BFME2-Rebuild IDA explorer and opt-in annotator, kit v2.1 (IDA Pro 7.4 - 9.3+).
 
-File -> Script file... -> this file, with bfme2_symbols.tsv and bfme2_objects.tsv
-beside it, on an IDB of the retail BFME II 1.06 game.dat.
+File -> Script file... -> this file, with bfme2_symbols.tsv, bfme2_objects.tsv
+and bfme2_suspects.tsv beside it, on an IDB of the retail BFME II 1.06 game.dat.
 
-What it does, every run (re-running is safe and upgrades only what it wrote):
+Launching it is READ-ONLY. It writes nothing to the database:
   * refuses any input file whose SHA-256 is not the retail 1.06 hash
-  * defines ledger functions with their ledger size and reports where IDA disagrees
-  * names dummy-named addresses from the ledger; names it applied earlier are
-    upgraded, names you typed (and FLIRT names) are never touched
-  * keeps one "[BFME2] ..." block in each non-repeatable comment; other lines stay
-  * files functions into /BFME2/text/<band>/NNNN <object> <file> in .text layout
-    order, moving only functions that sit in / or in a folder the kit made
-  * writes an anterior banner at every .obj start and an end marker when the
-    extent is a hypothesis
-  * formats confident vtables and FieldParse tables
-  * colours functions by verdict (only default-coloured or kit-coloured ones)
-  * adds Edit -> BFME2 (Objects chooser, Where am I Ctrl-Shift-B, Next to do
-    Ctrl-Shift-N, Mark object start/end, Export findings...)
+  * loads the three TSVs into memory
+  * opens the "BFME2 Objects" chooser and adds Edit -> BFME2:
+      Where am I (Ctrl-Shift-B)   object, neighbours, src and Zero Hour links, suspects
+      Next MISSING (Ctrl-Shift-N) next MISSING/PARTIAL function of this .obj
+      Apply Annotations to IDB... opt-in writes, one checkbox per kind
+      Mark object start / end, Export findings...
 
-Everything the kit wrote is recorded in the netnode "$ bfme2.kit", which is
-also the baseline bfme2_export_findings_ida.py diffs against.
+Apply (menu, run_apply() or `idat -S"bfme2_import_ida.py --apply=names,comments"`):
+  names      ledger names on dummy-named addresses; names it applied earlier are
+             upgraded, names you typed (and FLIRT names) are never touched
+  comments   one "[BFME2] ..." block in each non-repeatable comment
+  functions  add_func at ledger entry points that IDA has not defined
+  folders    /BFME2/text/<band>/NNNN <object> <file> in .text layout order
+  banners    anterior .obj banners (library boundaries included)
+  types      vtable dword offsets and FieldParse arrays, never past the next
+             known symbol or the segment end
+  colours    functions by verdict (only default-coloured or kit-coloured ones)
+
+The first Apply records what the database already held (names, prototypes,
+function bounds) in the netnode "$ bfme2.kit"; bfme2_export_findings_ida.py
+diffs against it so only your own later edits are exported.
 """
 from __future__ import print_function
 
@@ -62,43 +68,43 @@ KIT_META = {}  # @@KIT_META@@
 
 # ------------------------------- toggles -----------------------------------
 APPLY_PARTIAL_NAMES = True   # real method/data name on a placeholder class or type
-CREATE_FUNCTIONS = True      # add_func(ea, ea + ledger size) where IDA has none
-WRITE_COMMENTS = True        # one "[BFME2] ..." block per address
-BUILD_FOLDERS = True         # /BFME2/text/<band>/NNNN <object> <file>
-WRITE_BANNERS = True         # anterior .obj banners and end markers
 BANNER_ASCII = False         # ASCII box characters for old fonts
-COLOR_BY_VERDICT = True      # PROVEN/MATCH/PARTIAL/WRONG colours
-FORMAT_VTABLES = True        # dword offsets + "+0x0C slot 3" on confident vtables
-FORMAT_FIELDPARSE = True     # FieldParse[n] on typed tables
 LIVE_FETCH = False           # download the newest TSVs from the ida-kit release
 KIT_TAG = "ida-kit"          # or "ida-kit-<main12>" to pin a build
 MANIFEST_SHA256 = ""         # optional pin of the release manifest.json
-UI_ONLY = False              # only (re)register Edit -> BFME2
+# What the Apply dialog pre-ticks. Nothing is written on launch either way.
+APPLY_DEFAULTS = {"names": True, "comments": True, "functions": False, "folders": False,
+                  "banners": False, "types": False, "colors": False}
 # ---------------------------------------------------------------------------
 
+APPLY_KEYS = ("names", "comments", "functions", "folders", "banners", "types", "colors")
 NETNODE = "$ bfme2.kit"
 STATE_TAG = "k"
-STATE_VERSION = 2
+STATE_VERSION = 3
 DEFCOLOR = 0xFFFFFFFF
 FUNC_ROLES = ("owned", "comdat", "initializer", "thunk", "icf_fold", "import_thunk", "terminator")
 SYMBOL_COLUMNS = (
-    "va", "rva", "section", "size", "kind", "kind_rank", "primary", "apply", "name_class",
-    "role", "name", "object", "raw_object", "owner", "layout_idx", "verdict", "pct", "proven",
-    "src", "conf", "fmt", "cmt",
+    "va", "rva", "section", "size", "kind", "kind_rank", "primary", "apply", "name_class", "source",
+    "role", "name", "object", "assignment", "tu_or_path", "raw_object", "owner", "via_code_rva",
+    "via_code_object", "layout_idx", "verdict", "pct", "proven", "src", "zh_ref", "look", "fold_group",
+    "conf", "fmt", "evidence", "notes",
 )
 OBJECT_COLUMNS = (
-    "layout_idx", "object", "folder", "tu", "path", "library", "ev", "conf", "link_index",
-    "link_delta", "link_inversion", "extent_is_hypothesis", "left_edge", "right_edge",
-    "contradictions", "vetoes", "owned_functions", "owned_bytes", "text_rows", "n_verdicts",
-    "PROVEN", "MATCH", "PARTIAL", "MISSING", "WRONG", "prev_obj", "next_obj", "text_ranges",
+    "layout_idx", "object", "folder", "tu", "path", "lib", "lib_from", "library", "ev", "conf",
+    "link_index", "flags", "alt_names", "left_edge", "right_edge", "contradictions", "vetoes",
+    "owned_functions", "owned_bytes", "text_rows", "n_verdicts", "PROVEN", "MATCH", "PARTIAL", "MISSING",
+    "WRONG", "match_dirty", "retail_profile", "cl_opt", "zh_vote", "prev_obj", "next_obj", "text_ranges",
     "textx_ranges", "rdata_ranges", "data_ranges", "bss_ranges", "xcu_slots",
 )
-FETCH_FILES = ("bfme2_symbols.tsv", "bfme2_objects.tsv")
+SUSPECT_COLUMNS = ("flag", "object", "va", "rva", "tu_or_path", "detail")
+FETCH_FILES = ("bfme2_symbols.tsv", "bfme2_objects.tsv", "bfme2_suspects.tsv")
 RELEASE_BASE = "https://github.com/Open-BFME/BFME2-Rebuild/releases/download/"
 CAP_MANIFEST = 1 << 20
-CAP_TSV = 64 << 20
+CAP_TSV = 128 << 20
 MAX_NAME = 511
 MAX_EXTRA = 400
+MAX_VTABLE_SLOTS = 1024
+MAX_TABLE_ROWS = 512
 KIT_FOLDER_ROOTS = ("/BFME2/text/", "/BFME2/imports/", "/BFME2/unassigned")
 UNASSIGNED = "/BFME2/unassigned"
 FIELDPARSE_DECL = "struct FieldParse { const char *token; void *parse; const void *userData; int offset; };"
@@ -112,15 +118,18 @@ else:
     BOX_TOP, BOX_MID, BOX_BOT, DOT = u"┌─", u"│", u"└─", u"·"
 BANNER_TOPS = (u"; ┌─[BFME2]", "; +-[BFME2]")
 BANNER_CONT = (u"; │", u"; └─", "; |", "; \\-")
-END_TOPS = (u"; └─[BFME2] end ", "; \\-[BFME2] end ")
+END_TOPS = (u"; └─[BFME2] end ", "; \\-[BFME2] end ")  # v2 end markers, removed on the next banner apply
 MARK_PREFIX = "; [BFME2-MARK] "
 
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
 _HEX8 = re.compile(r"0x[0-9A-F]{8}\Z")
+_HEX8_OPT = re.compile(r"(?:0x[0-9A-F]{8})?\Z")
 _RANGES = re.compile(r"(?:0x[0-9A-Fa-f]+-0x[0-9A-Fa-f]+;?)*\Z")
 _NAME_OK = re.compile(r"[\x21-\x7e]{1,511}\Z")
+_OBJ_ID = re.compile(r"[A-Za-z0-9_:.\-]*\Z")
+_OBJ_ID_REQ = re.compile(r"[A-Za-z0-9_:.\-]+\Z")
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
-_SHA1 = re.compile(r"[0-9a-f]{40}\Z")
+_DIGITS = re.compile(r"\d+\Z")
 
 _UI = {}
 
@@ -169,7 +178,68 @@ def sha256_file(path):
 
 
 # --------------------------------------------------------------------------
-# Input verification (fail closed)
+# IDA comment text: byte-identical copy of export_ida.compose_comment
+# --------------------------------------------------------------------------
+# BEGIN compose_comment
+def _clip(text, limit):
+    return text if len(text) <= limit else text[:limit - 3] + "..."
+
+
+def compose_comment(r, ev, verdict_sha, have_verdicts):
+    """The [BFME2] comment lines for one bfme2_symbols.tsv row (TSV string fields only)."""
+    parts = ["[BFME2] %s obj=%s" % (r["kind"], r["object"] or "-")]
+    if r["layout_idx"]:
+        parts.append("#%s" % r["layout_idx"])
+    parts.append("tu=%s" % (r["tu_or_path"] or "-"))
+    parts.append("ev=%s" % (ev or "-"))
+    if r["assignment"] != "assigned_in_repo":
+        parts.append("assign=%s" % r["assignment"])
+    if r["raw_object"]:
+        parts.append("raw=%s" % r["raw_object"])
+    if r["owner"] and r["owner"] not in ("row", "direct"):
+        parts.append("owner=%s" % r["owner"])
+    if r["via_code_rva"]:
+        parts.append("via=%s@%s" % (r["via_code_object"] or "?", r["via_code_rva"]))
+    if r["kind"] == "code":
+        parts.append("role=%s" % r["role"])
+        v = r["verdict"]
+        if v:
+            if v == "MATCH" and r["proven"] == "1":
+                v = "MATCH*"
+            elif v == "PARTIAL" and r["pct"]:
+                v = "PARTIAL %s%%" % r["pct"]
+            elif v == "WRONG_REFERENCE":
+                v = "WRONG_REF"
+            parts.append("ver=%s" % v)
+        elif have_verdicts and r["role"] in FUNC_ROLES:
+            parts.append("ver=NO_SOURCE")
+    line2 = []
+    if r["src"]:
+        line2.append("src=%s%s" % (r["src"], ("@" + verdict_sha[:7]) if verdict_sha else ""))
+    if r["look"]:
+        line2.append("look=%s" % r["look"])
+    if r["apply"] != "1" and r["name"]:
+        line2.append("ledger=%s" % r["name"])
+    if r["name_class"] == "partial" and r["apply"] == "1":
+        line2.append("name=partial")
+    if r["notes"]:
+        line2.append(r["notes"])
+    if r["evidence"]:
+        line2.append("why=%s" % _clip(r["evidence"], 160))
+    lines = [" ".join(parts)]
+    if line2:
+        lines.append("[BFME2] " + " ".join(line2))
+    if r["zh_ref"]:
+        op, _, loc = r["zh_ref"].partition("=")
+        path, _, line = loc.rpartition(":")
+        lines.append("[BFME2] %s=%s:%s (Zero Hour comparison pointer only, not proof of identical code)"
+                     % (op, path.rsplit("/", 1)[-1], line))
+    return [_clip(l.replace("\\", "/"), 600) for l in lines]
+# END compose_comment
+
+
+# --------------------------------------------------------------------------
+# Input verification (fail closed, no override)
 # --------------------------------------------------------------------------
 def input_sha256():
     raw = ida_nalt.retrieve_input_file_sha256()
@@ -195,36 +265,52 @@ def verify_input(meta):
         why = "IDA does not know this database's input SHA-256"
     else:
         why = "input SHA-256 %s is not retail 1.06 %s" % (got, expected)
-    log("REFUSING: " + why)
-    if batch_mode():
-        return False
-    answer = ida_kernwin.ask_yn(ida_kernwin.ASKBTN_NO,
-                                "HIDECANCEL\nBFME2 kit: %s.\n\nAddresses will be wrong on any other build. "
-                                "Apply anyway?" % why)
-    return answer == ida_kernwin.ASKBTN_YES
+    log("REFUSING: %s. Addresses would be wrong on any other build; nothing was loaded or changed." % why)
+    return False
 
 
 # --------------------------------------------------------------------------
 # TSV loading (exact header, validated fields, control characters stripped)
 # --------------------------------------------------------------------------
+_CTRL_NOTAB = re.compile(r"[\x00-\x08\x0a-\x1f\x7f]")
+_ROW_RX = {}
+
+
+def row_regex(columns, validators):
+    """One anchored regex per TSV line: every validated field, the rest tab-free."""
+    key = (tuple(columns), tuple(sorted((c, rx.pattern) for c, rx in validators.items())))
+    rx = _ROW_RX.get(key)
+    if rx is None:
+        parts = ["(?:%s)" % validators[c].pattern[:-2] if c in validators else r"[^\t]*" for c in columns]
+        rx = _ROW_RX[key] = re.compile("\t".join(parts) + r"\Z")
+    return rx
+
+
 def read_tsv(path, columns, validators):
     rows = []
+    name = os.path.basename(path)
+    width = len(columns)
+    whole = row_regex(columns, validators).match
     with open(path, "r", encoding="utf-8", newline="") as f:
         header = tuple(f.readline().rstrip("\r\n").split("\t"))
         if header != tuple(columns):
-            raise KitError("%s: unexpected header" % os.path.basename(path))
+            raise KitError("%s: unexpected header" % name)
         for lineno, line in enumerate(f, 2):
             line = line.rstrip("\r\n")
             if not line:
                 continue
+            if _CTRL_NOTAB.search(line):
+                line = "\t".join(_CTRL.sub(" ", p) for p in line.split("\t"))
             parts = line.split("\t")
-            if len(parts) != len(columns):
-                raise KitError("%s:%d: %d fields, expected %d" % (os.path.basename(path), lineno, len(parts), len(columns)))
-            row = dict(zip(columns, (_CTRL.sub(" ", p) for p in parts)))
-            for col, rx in validators.items():
-                if not rx.match(row[col]):
-                    raise KitError("%s:%d: bad %s %r" % (os.path.basename(path), lineno, col, row[col][:40]))
-            rows.append(row)
+            if len(parts) != width:
+                raise KitError("%s:%d: %d fields, expected %d" % (name, lineno, len(parts), width))
+            if not whole(line):
+                for col, rx in validators.items():
+                    val = parts[columns.index(col)]
+                    if not rx.match(val):
+                        raise KitError("%s:%d: bad %s %r" % (name, lineno, col, val[:40]))
+                raise KitError("%s:%d: malformed row" % (name, lineno))
+            rows.append(dict(zip(columns, parts)))
     return rows
 
 
@@ -233,36 +319,48 @@ SYMBOL_VALIDATORS = {
     "kind": re.compile(r"(?:code|vtable|data|table|hint)\Z"), "primary": re.compile(r"[01]\Z"),
     "apply": re.compile(r"[01]\Z"), "name_class": re.compile(r"(?:real|partial|placeholder)\Z"),
     "layout_idx": re.compile(r"\d*\Z"), "proven": re.compile(r"[01]\Z"),
-    "fmt": re.compile(r"(?:\d*|scan)\Z"), "object": re.compile(r"[A-Za-z0-9_]*\Z"),
+    "fmt": re.compile(r"(?:\d*|scan)\Z"), "object": _OBJ_ID, "via_code_object": _OBJ_ID,
+    "via_code_rva": _HEX8_OPT, "assignment": re.compile(r"(?:unassigned|provisional|assigned_in_repo)\Z"),
+    "zh_ref": re.compile(r"(?:zh!?=[^\t]+:\d+)?\Z"),
 }
 OBJECT_VALIDATORS = {
-    "layout_idx": re.compile(r"\d+\Z"), "object": re.compile(r"[A-Za-z0-9_]+\Z"),
+    "layout_idx": _DIGITS, "object": _OBJ_ID_REQ,
     "folder": re.compile(r"/BFME2/[^\x00-\x1f]*\Z"), "text_ranges": _RANGES, "rdata_ranges": _RANGES,
-    "data_ranges": _RANGES, "bss_ranges": _RANGES, "extent_is_hypothesis": re.compile(r"[01]\Z"),
-    "n_verdicts": re.compile(r"\d+\Z"), "PROVEN": re.compile(r"\d+\Z"), "MATCH": re.compile(r"\d+\Z"),
-    "PARTIAL": re.compile(r"\d+\Z"), "MISSING": re.compile(r"\d+\Z"), "WRONG": re.compile(r"\d+\Z"),
+    "data_ranges": _RANGES, "bss_ranges": _RANGES, "prev_obj": _OBJ_ID, "next_obj": _OBJ_ID,
+    "n_verdicts": _DIGITS, "PROVEN": _DIGITS, "MATCH": _DIGITS, "PARTIAL": _DIGITS, "MISSING": _DIGITS,
+    "WRONG": _DIGITS, "match_dirty": _DIGITS, "owned_functions": _DIGITS, "owned_bytes": _DIGITS,
+}
+SUSPECT_VALIDATORS = {
+    "flag": re.compile(r"(?:ZH!=|ZHVOTE|HELD|ALT|OWN!=|CL!=|XCU\?)\Z"), "object": _OBJ_ID,
+    "va": _HEX8_OPT, "rva": _HEX8_OPT,
 }
 
 
 class KitData(object):
-    def __init__(self, rows, objects):
+    def __init__(self, rows, objects, suspects=()):
         self.rows = rows
         self.objects = objects
+        self.suspects = list(suspects)
         self.obj = {o["object"]: o for o in objects}
         self.folder_set = {o["folder"]: o["object"] for o in objects}
         self.groups = {}
+        self.names_at = {}
         for r in rows:
-            if len(r["name"]) > MAX_NAME or (r["name"] and not _NAME_OK.match(r["name"])) or "|" in r["name"]:
+            if r["apply"] == "1" and (len(r["name"]) > MAX_NAME or not _NAME_OK.match(r["name"]) or "|" in r["name"]):
                 r["apply"] = "0"
             rva = int(r["rva"], 16)
-            g = self.groups.setdefault(rva, [None, None])
+            g = self.groups.get(rva)
+            if g is None:
+                g = self.groups[rva] = [None, None]
             if r["primary"] == "1" and g[0] is None:
                 g[0] = r
             if r["apply"] == "1" and g[1] is None:
                 g[1] = r
-        for rva, g in list(self.groups.items()):
+            if r["name"]:
+                self.names_at.setdefault(rva, []).append(r)
+        for rva, g in self.groups.items():
             if g[0] is None:
-                g[0] = next(r for r in rows if int(r["rva"], 16) == rva)
+                g[0] = self.names_at.get(rva, [None])[0] or next(r for r in rows if int(r["rva"], 16) == rva)
         self.vas = sorted(self.groups)
         self.code = {}
         self.obj_funcs = {}
@@ -273,6 +371,8 @@ class KitData(object):
                 if prim["object"]:
                     self.obj_funcs.setdefault(prim["object"], []).append(rva)
         self.func_rvas = sorted(self.code)
+        # every address a formatted vtable / FieldParse array must stop in front of
+        self.known_data_eas = sorted({int(r["rva"], 16) for r in rows if r["kind"] != "code"})
         spans = []
         for o in objects:
             for f in ("text_ranges", "rdata_ranges", "data_ranges", "bss_ranges"):
@@ -282,12 +382,20 @@ class KitData(object):
         spans.sort()
         self.spans = spans
         self.span_starts = [a for a, _, _ in spans]
+        self.suspects_at, self.suspects_of = {}, {}
+        for s in self.suspects:
+            if s["rva"]:
+                self.suspects_at.setdefault(int(s["rva"], 16), []).append(s)
+            if s["object"]:
+                self.suspects_of.setdefault(s["object"], []).append(s)
 
     @classmethod
     def load(cls, paths):
         rows = read_tsv(paths["bfme2_symbols.tsv"], SYMBOL_COLUMNS, SYMBOL_VALIDATORS)
         objects = read_tsv(paths["bfme2_objects.tsv"], OBJECT_COLUMNS, OBJECT_VALIDATORS)
-        return cls(rows, objects)
+        suspects = read_tsv(paths["bfme2_suspects.tsv"], SUSPECT_COLUMNS, SUSPECT_VALIDATORS) \
+            if paths.get("bfme2_suspects.tsv") else []
+        return cls(rows, objects, suspects)
 
     def folder_for(self, row):
         o = self.obj.get(row["object"])
@@ -317,6 +425,11 @@ class KitData(object):
                 return r
         return None
 
+    def next_known(self, rva):
+        """First known data / vtable / table / hint address above RVA."""
+        i = bisect.bisect_right(self.known_data_eas, rva)
+        return self.known_data_eas[i] if i < len(self.known_data_eas) else None
+
 
 # --------------------------------------------------------------------------
 # Live fetch (off by default; data only, never code)
@@ -341,6 +454,9 @@ def live_fetch(meta):
     man = json.loads(raw.decode("utf-8"))
     if man.get("retail_sha256") != meta.get("retail_sha256"):
         raise KitError("release manifest is for another binary")
+    if man.get("kit_version") != meta.get("kit_version"):
+        raise KitError("release kit %s does not match this importer (%s)" % (man.get("kit_version"),
+                                                                             meta.get("kit_version")))
     files = man.get("files") or {}
     out_dir = tempfile.mkdtemp(prefix="bfme2_kit_")
     paths, shas = {}, {}
@@ -369,7 +485,7 @@ def live_fetch(meta):
 def local_paths(meta):
     d = kit_dir()
     paths = {n: os.path.join(d, n) for n in FETCH_FILES}
-    for n, p in paths.items():
+    for n, p in list(paths.items()):
         if not os.path.isfile(p):
             if batch_mode():
                 raise KitError("missing %s next to the importer" % n)
@@ -380,20 +496,29 @@ def local_paths(meta):
     want = meta.get("tsv_sha256") or {}
     for n, p in paths.items():
         if want.get(n) and sha256_file(p) != want[n]:
-            log("WARNING: %s is not the file this importer was built with" % n)
-            if batch_mode() or ida_kernwin.ask_yn(ida_kernwin.ASKBTN_NO,
-                                                   "HIDECANCEL\n%s does not belong to this importer. Continue?" % n) != ida_kernwin.ASKBTN_YES:
-                raise KitError("TSV/importer mismatch")
+            raise KitError("%s is not the file this importer was built with (TSV/importer mismatch)" % n)
     return paths
 
 
+def load_kit(meta):
+    paths = None
+    if LIVE_FETCH:
+        try:
+            paths, meta = live_fetch(meta)
+        except Exception as exc:
+            log("LIVE FETCH FAILED (%s); using the local kit files" % (exc,))
+    if paths is None:
+        paths = local_paths(meta)
+    return KitData.load(paths), meta
+
+
 # --------------------------------------------------------------------------
-# Provenance netnode
+# Provenance netnode (only Apply, marks and the findings export touch it)
 # --------------------------------------------------------------------------
 class State(object):
     def __init__(self, data=None):
         base = {"v": STATE_VERSION, "meta": {}, "ea": {}, "folders": {}, "types": {},
-                "pre_user": {}, "marks": [], "bounds": [], "banners": [], "ends": []}
+                "marks": [], "bounds": [], "banners": [], "ends": []}
         if data:
             base.update(data)
         if isinstance(base.get("pre_user"), list):
@@ -401,8 +526,8 @@ class State(object):
         self.data = base
 
     @classmethod
-    def load(cls):
-        nn = ida_netnode.netnode(NETNODE, 0, True)
+    def load(cls, create=False):
+        nn = ida_netnode.netnode(NETNODE, 0, bool(create))
         blob = nn.getblob(0, STATE_TAG)
         if blob:
             try:
@@ -412,6 +537,7 @@ class State(object):
         return cls()
 
     def save(self):
+        self.data["v"] = STATE_VERSION
         raw = zlib.compress(json.dumps(self.data, sort_keys=True, separators=(",", ":")).encode("utf-8"), 9)
         nn = ida_netnode.netnode(NETNODE, 0, True)
         nn.delblob(0, STATE_TAG)
@@ -462,6 +588,11 @@ def is_user_name(ea):
 def is_lib_func(ea):
     fn = ida_funcs.get_func(ea)
     return bool(fn and fn.start_ea == ea and (fn.flags & ida_funcs.FUNC_LIB))
+
+
+def proto_hash(ea):
+    decl = ida_typeinf.print_type(ea, ida_typeinf.PRTYPE_1LINE) or ""
+    return hashlib.sha1(decl.encode("utf-8")).hexdigest()[:16]
 
 
 def is_kit_line(line):
@@ -614,21 +745,60 @@ def verdict_color(row):
     return None
 
 
+def span_limit(kit, base, ea, rva):
+    """End EA a formatted item at EA may reach: the next known data address or the segment end."""
+    seg = ida_segment.getseg(ea)
+    limit = seg.end_ea if seg is not None else ea
+    nxt = kit.next_known(rva)
+    if nxt is not None:
+        limit = min(limit, base + nxt)
+    return limit
+
+
 # --------------------------------------------------------------------------
-# Phases
+# Apply phases
 # --------------------------------------------------------------------------
-def phase_pre_user(kit, st, base):
-    pre = {}
+def phase_snapshot(st, base):
+    """What the database held before the kit wrote anything (the findings export skips it)."""
+    names, protos, bounds = {}, {}, {}
     for ea, name in idautils.Names():
-        rva = ea - base
-        if rva in kit.groups:
-            continue
-        if is_user_name(ea):
-            pre[hx(rva)] = name
-    st.data["pre_user"] = pre
+        names[hx(ea - base)] = name
+    for fea in idautils.Functions():
+        key = hx(fea - base)
+        fn = ida_funcs.get_func(fea)
+        if fn is not None:
+            bounds[key] = [fn.start_ea - base, fn.end_ea - base]
+        if ida_nalt.is_userti(fea):
+            protos[key] = proto_hash(fea)
+    st.data["pre_names"], st.data["pre_protos"], st.data["pre_bounds"] = names, protos, bounds
 
 
-def phase_functions(kit, st, base, counts, prog):
+def phase_post_snapshot(kit, st, base, named, first):
+    """Prototypes IDA derived from names the kit set, bounds after the kit's own analysis."""
+    for rva in named:
+        ea = base + rva
+        fn = ida_funcs.get_func(ea)
+        if fn is not None and fn.start_ea == ea and ida_nalt.is_userti(ea):
+            st.rec(rva)["pt"] = proto_hash(ea)
+    for rva in kit.func_rvas:
+        ea = base + rva
+        fn = ida_funcs.get_func(ea)
+        rec = st.data["ea"].get(hx(rva))
+        if fn is not None and fn.start_ea == ea and rec is not None and "fb" not in rec:
+            rec["fb"] = [fn.start_ea - base, fn.end_ea - base]
+    if first:
+        pre = st.data.get("pre_bounds") or {}
+        post = {}
+        for fea in idautils.Functions():
+            fn = ida_funcs.get_func(fea)
+            key = hx(fea - base)
+            now = [fn.start_ea - base, fn.end_ea - base]
+            if pre.get(key) != now:
+                post[key] = now
+        st.data["post_bounds"] = post
+
+
+def phase_functions(kit, st, base, counts, prog, create):
     bounds = []
     for i, rva in enumerate(kit.func_rvas):
         if i % 2000 == 0 and prog.check():
@@ -641,18 +811,15 @@ def phase_functions(kit, st, base, counts, prog):
             counts.bump("out_of_segment")
             continue
         fn = ida_funcs.get_func(ea)
-        if fn is None and CREATE_FUNCTIONS and seg.type == ida_segment.SEG_CODE:
+        if fn is None and create and seg.type == ida_segment.SEG_CODE:
             ok = bool(size) and ida_funcs.add_func(ea, ea + size)
             if not ok:
                 ok = ida_funcs.add_func(ea)
             counts.bump("funcs_created" if ok else "funcs_create_failed")
             fn = ida_funcs.get_func(ea)
-        rec = st.rec(rva)
-        rec["s"] = size
         if fn is None:
             continue
-        if "fb" not in rec:
-            rec["fb"] = [fn.start_ea - base, fn.end_ea - base]
+        st.rec(rva)["s"] = size
         if fn.start_ea != ea:
             counts.bump("bounds_start_mismatch")
             bounds.append({"rva": hx(rva), "kind": "start", "ida_start": hx(fn.start_ea - base),
@@ -664,25 +831,25 @@ def phase_functions(kit, st, base, counts, prog):
     st.data["bounds"] = bounds
 
 
-def phase_names(kit, st, base, counts, prog, failures):
+def phase_names(kit, st, base, counts, prog, failures, named):
     flags = ida_name.SN_NOWARN | ida_name.SN_NOCHECK
     for i, rva in enumerate(kit.vas):
         if i % 5000 == 0 and prog.check():
             return
-        prim, named = kit.groups[rva]
+        prim, winner = kit.groups[rva]
         ea = base + rva
         if ida_segment.getseg(ea) is None:
             continue
+        want = ""
+        if winner and (winner["name_class"] != "partial" or APPLY_PARTIAL_NAMES):
+            want = winner["name"]
         rec = st.rec(rva)
-        rec["l"] = (named or prim)["name"]
+        prev = rec.get("n", "")
+        cur = ida_name.get_name(ea) or ""
+        rec["l"] = (winner or prim)["name"]
         rec["k"] = prim["kind"]
         if prim["object"]:
             rec["o"] = prim["object"]
-        want = ""
-        if named and (named["name_class"] != "partial" or APPLY_PARTIAL_NAMES):
-            want = named["name"]
-        cur = ida_name.get_name(ea) or ""
-        prev = rec.get("n", "")
         user = is_user_name(ea)
         if want and cur == want:
             rec["n"] = cur
@@ -708,20 +875,22 @@ def phase_names(kit, st, base, counts, prog, failures):
             continue
         if ida_name.set_name(ea, want, flags):
             rec["n"] = ida_name.get_name(ea) or want
+            named.append(rva)
             counts.bump(action)
-            counts.bump("named_" + named["kind"])
+            counts.bump("named_" + winner["kind"])
         else:
             counts.bump("names_failed")
             if len(failures) < 25:
                 failures.append("%s %s" % (hx(rva), want[:80]))
 
 
-def build_blocks(kit, base):
+def build_blocks(kit, meta):
     blocks = {}
+    vsha = meta.get("verdict_sha") or ""
     for rva in kit.vas:
         prim = kit.groups[rva][0]
-        if prim["cmt"]:
-            blocks.setdefault(rva, []).extend(prim["cmt"].split("\\n"))
+        ev = (kit.obj.get(prim["object"]) or {}).get("ev", "")
+        blocks[rva] = compose_comment(prim, ev, vsha, bool(vsha))
     return blocks
 
 
@@ -737,12 +906,18 @@ def phase_vtables(kit, st, base, counts, blocks):
         if ida_nalt.is_userti(ea) and not rec.get("t"):
             counts.bump("vtables_user_typed_kept")
             continue
-        slots = min(int(prim["fmt"]), 1024)
+        want = min(int(prim["fmt"]), MAX_VTABLE_SLOTS)
+        slots = min(want, max(0, (span_limit(kit, base, ea, rva) - ea) // 4))
+        if slots < want:
+            counts.bump("vtables_capped")
+        if slots <= 0:
+            continue
         for i in range(slots):
             a = ea + 4 * i
             ida_bytes.create_dword(a, 4, True)
             ida_offset.op_plain_offset(a, 0, 0)
-            blocks.setdefault(rva + 4 * i, []).append("[BFME2] +0x%02X slot %d" % (4 * i, i))
+            if blocks is not None:
+                blocks.setdefault(rva + 4 * i, []).append("[BFME2] +0x%02X slot %d" % (4 * i, i))
         rec["t"] = "vtable:%d" % slots
         counts.bump("vtables_formatted")
 
@@ -785,7 +960,7 @@ def phase_colors(kit, st, base, counts):
         if fn is None or fn.start_ea != ea:
             continue
         rec = st.rec(rva)
-        want = verdict_color(kit.code[rva]) if COLOR_BY_VERDICT else None
+        want = verdict_color(kit.code[rva])
         cur = fn.color
         prev = rec.get("col")
         if cur != DEFCOLOR and cur != prev:
@@ -852,27 +1027,29 @@ def phase_folders(kit, st, base, counts, prog):
                           if o["folder"].startswith("/BFME2/text/")}
 
 
-def banner_lines(o, section, a, b, base, n_objects, meta):
+def banner_lines(o, section, a, b, base, n_objects, meta, first):
     vsha = (meta.get("verdict_sha") or "")[:7]
     tu = o["tu"] or o["path"] or "-"
-    hyp = "yes" if o["extent_is_hypothesis"] == "1" else "no"
-    delta = o["link_delta"]
-    if delta and not delta.startswith("-"):
-        delta = "+" + delta
-    inv = " INVERSION" if o["link_inversion"] == "1" else ""
-    lines = [
-        u"; %s[BFME2] OBJ %s/%d  %s  %s  (%s)" % (BOX_TOP, o["layout_idx"], n_objects, o["object"], tu, section),
-        u"; %s link=%s%s%s ev=%s conf=%s hypothesis=%s  %s 0x%08X-0x%08X (%s fn, %s B)" % (
-            BOX_MID, o["link_index"] or "-", (" d=" + delta) if delta else "", inv, o["ev"] or "-",
-            o["conf"] or "-", hyp, section, base + a, base + b, o["owned_functions"], o["owned_bytes"]),
-        u"; %s verdicts%s: %s PROVEN %s %s MATCH %s %s PARTIAL %s %s MISSING %s %s WRONG" % (
+    lines = [u"; %s[BFME2] OBJ %s/%d  %s  %s  (%s)" % (BOX_TOP, o["layout_idx"], n_objects, o["object"], tu, section)]
+    if first and o["lib_from"]:
+        lines.append(u"; %s == library boundary: %s -> %s ==" % (BOX_MID, o["lib_from"], o["lib"]))
+    lines += [
+        u"; %s lib=%s ev=%s conf=%s link=%s  %s 0x%08X-0x%08X (%s fn, %s B)" % (
+            BOX_MID, o["lib"] or "-", o["ev"] or "-", o["conf"] or "-", o["link_index"] or "-", section,
+            base + a, base + b, o["owned_functions"], o["owned_bytes"]),
+        u"; %s verdicts%s: %s PROVEN %s %s MATCH %s %s PARTIAL %s %s MISSING %s %s WRONG %s %s dirty MATCH" % (
             BOX_MID, ("@" + vsha) if vsha else "", o["PROVEN"], DOT, o["MATCH"], DOT, o["PARTIAL"], DOT,
-            o["MISSING"], DOT, o["WRONG"]),
-        u"; %s left=%s  right=%s" % (BOX_MID, o["left_edge"] or "-", o["right_edge"] or "-"),
+            o["MISSING"], DOT, o["WRONG"], DOT, o["match_dirty"]),
     ]
+    if o["flags"]:
+        lines.append(u"; %s flags=%s%s" % (BOX_MID, o["flags"], ("  zh vote: " + o["zh_vote"]) if o["zh_vote"] else ""))
+    if o["alt_names"]:
+        lines.append(u"; %s alt=%s" % (BOX_MID, o["alt_names"]))
+    lines.append(u"; %s left=%s  right=%s" % (BOX_MID, o["left_edge"] or "-", o["right_edge"] or "-"))
     if o["contradictions"] or o["vetoes"]:
         lines.append(u"; %s contradictions=%s  vetoes=%s" % (BOX_MID, o["contradictions"] or "-", o["vetoes"] or "-"))
-    lines.append(u"; %s prev: %s   next: %s" % (BOX_BOT, o["prev_obj"] or "-", o["next_obj"] or "-"))
+    lines.append(u"; %s prev: %s   next: %s   (every extent is a hypothesis)" % (
+        BOX_BOT, o["prev_obj"] or "-", o["next_obj"] or "-"))
     return lines
 
 
@@ -881,19 +1058,17 @@ def phase_banners(kit, st, base, counts, meta, prog):
     if not extra_api_ok(probe):
         log("banners: ida_lines.get_extra_cmt does not return text in this IDA; skipped")
         return
-    starts, ends = {}, {}
+    starts = {}
     sections = ((".text", "text_ranges"), (".rdata", "rdata_ranges"), (".data", "data_ranges"), (".bss", "bss_ranges"))
     for o in kit.objects:
+        first = True
         for section, field in sections:
             for a, b in parse_ranges(o[field]):
                 ea = base + a
                 if ida_segment.getseg(ea) is None:
                     continue
-                starts.setdefault(ea, []).extend(banner_lines(o, section, a, b, base, len(kit.objects), meta))
-                if o["extent_is_hypothesis"] == "1" and b > a:
-                    end_ea = ida_bytes.get_item_head(base + b - 1)
-                    ends.setdefault(end_ea, []).append(
-                        u"; %s[BFME2] end %s %s 0x%08X (end is a hypothesis)" % (BOX_BOT, o["object"], section, base + b))
+                starts.setdefault(ea, []).extend(banner_lines(o, section, a, b, base, len(kit.objects), meta, first))
+                first = False
     old_starts = {int(k, 16) + base for k in st.data.get("banners", [])}
     old_ends = {int(k, 16) + base for k in st.data.get("ends", [])}
     for i, ea in enumerate(sorted(set(starts) | old_starts)):
@@ -903,13 +1078,13 @@ def phase_banners(kit, st, base, counts, meta, prog):
         user, pos = split_kit_lines(old, BANNER_TOPS, BANNER_CONT)
         new = user[:pos] + starts.get(ea, []) + user[pos:]
         counts.bump("banners_written" if write_extra(ea, ida_lines.E_PREV, old, new) else "banners_unchanged")
-    for ea in sorted(set(ends) | old_ends):
+    for ea in sorted(old_ends):
         old = read_extra(ea, ida_lines.E_NEXT)
-        user, pos = split_kit_lines(old, END_TOPS, ())
-        new = user[:pos] + ends.get(ea, []) + user[pos:]
-        counts.bump("end_markers_written" if write_extra(ea, ida_lines.E_NEXT, old, new) else "end_markers_unchanged")
+        user, _pos = split_kit_lines(old, END_TOPS, ())
+        if write_extra(ea, ida_lines.E_NEXT, old, user):
+            counts.bump("v2_end_markers_removed")
     st.data["banners"] = sorted(hx(ea - base) for ea in starts)
-    st.data["ends"] = sorted(hx(ea - base) for ea in ends)
+    st.data["ends"] = []
 
 
 def phase_fieldparse(kit, st, base, counts):
@@ -921,7 +1096,7 @@ def phase_fieldparse(kit, st, base, counts):
             log("FieldParse: could not create the local type; tables skipped")
             return
         counts.bump("fieldparse_type_created")
-    for r in tables:
+    for r in sorted(tables, key=lambda r: r["rva"]):
         rva = int(r["rva"], 16)
         ea = base + rva
         if ida_segment.getseg(ea) is None:
@@ -930,11 +1105,15 @@ def phase_fieldparse(kit, st, base, counts):
         if ida_nalt.is_userti(ea) and not rec.get("t"):
             counts.bump("tables_user_typed_kept")
             continue
+        cap = min(MAX_TABLE_ROWS, max(0, (span_limit(kit, base, ea, rva) - ea) // 16))
         if r["fmt"].isdigit():
             n = int(r["fmt"])
+            if n > cap:
+                counts.bump("tables_capped")
+                n = cap
         else:
             n = 0
-            for i in range(512):
+            for i in range(cap):
                 if ida_bytes.get_dword(ea + 16 * i) == 0:
                     n = i + 1
                     break
@@ -952,47 +1131,60 @@ def phase_fieldparse(kit, st, base, counts):
             counts.bump("tables_failed")
 
 
-def apply_all(kit, st, meta, base):
+def apply_annotations(apply_names=True, apply_comments=True, apply_functions=False, apply_folders=False,
+                      apply_banners=False, apply_types=False, apply_colors=False, kit=None, meta=None, base=None):
+    """Write the selected annotations to the IDB (each kind is opt-in). Returns the counts."""
+    kit = kit or _UI.get("kit")
+    meta = dict(meta or _UI.get("meta") or KIT_META)
+    if kit is None:
+        raise KitError("no kit loaded: run the explorer (main) or run_apply() first")
+    base = ida_nalt.get_imagebase() if base is None else base
+    opts = {"names": apply_names, "comments": apply_comments, "functions": apply_functions,
+            "folders": apply_folders, "banners": apply_banners, "types": apply_types, "colors": apply_colors}
+    st = State.load(create=True)
+    first = st.first_run
     counts = Counts()
-    failures = []
+    failures, named = [], []
     prog = Progress()
     try:
         prog.step("waiting for auto-analysis")
         ida_auto.auto_wait()
         if ida_undo is not None:
             try:
-                ida_undo.create_undo_point("bfme2_import", "BFME2 kit import")
+                ida_undo.create_undo_point("bfme2_import", "BFME2 kit apply")
             except TypeError:
                 ida_undo.create_undo_point(b"bfme2_import")
-        if st.first_run:
-            prog.step("recording names that predate the kit")
-            phase_pre_user(kit, st, base)
+        if first:
+            prog.step("recording names, prototypes and bounds that predate the kit")
+            phase_snapshot(st, base)
         prog.step("functions (%d ledger entry points)" % len(kit.func_rvas))
-        phase_functions(kit, st, base, counts, prog)
+        phase_functions(kit, st, base, counts, prog, bool(apply_functions))
         ida_auto.auto_wait()
-        if not prog.check():
+        if apply_names and not prog.check():
             prog.step("names (%d addresses)" % len(kit.vas))
-            phase_names(kit, st, base, counts, prog, failures)
-        blocks = build_blocks(kit, base) if WRITE_COMMENTS else {}
-        if FORMAT_VTABLES and not prog.check():
+            phase_names(kit, st, base, counts, prog, failures, named)
+        blocks = build_blocks(kit, meta) if apply_comments else None
+        if apply_types and not prog.check():
             prog.step("vtables")
             phase_vtables(kit, st, base, counts, blocks)
-        if WRITE_COMMENTS and not prog.check():
+        if apply_comments and not prog.check():
             prog.step("comments")
             phase_comments(kit, st, base, counts, blocks, prog)
-        if not prog.check():
+        if apply_colors and not prog.check():
             prog.step("colours")
             phase_colors(kit, st, base, counts)
-        if BUILD_FOLDERS and not prog.check():
+        if apply_folders and not prog.check():
             prog.step("folders")
             phase_folders(kit, st, base, counts, prog)
-        if WRITE_BANNERS and not prog.check():
+        if apply_banners and not prog.check():
             prog.step("banners")
             phase_banners(kit, st, base, counts, meta, prog)
-        if FORMAT_FIELDPARSE and not prog.check():
+        if apply_types and not prog.check():
             prog.step("FieldParse tables")
             phase_fieldparse(kit, st, base, counts)
-        if st.first_run:
+        ida_auto.auto_wait()
+        phase_post_snapshot(kit, st, base, named, first)
+        if first:
             st.data["types"] = local_type_hashes()
         else:
             cur = local_type_hashes()
@@ -1002,12 +1194,13 @@ def apply_all(kit, st, meta, base):
         m.update({k: meta.get(k, "") for k in ("kit_version", "map_snapshot", "verdict_sha", "retail_sha256", "main_sha")})
         m["tsv_sha256"] = meta.get("tsv_sha256") or {}
         m["runs"] = int(m.get("runs") or 0) + 1
+        m["applied"] = sorted(set(m.get("applied") or []) | {k for k, v in opts.items() if v})
         st.save()
     finally:
         prog.close()
     if prog.cancelled:
         log("cancelled; the work done so far is recorded and the next run continues it")
-    log("=== import summary ===")
+    log("=== apply summary (%s) ===" % ", ".join(k for k in APPLY_KEYS if opts[k]))
     for key in sorted(counts):
         log("  %-28s %d" % (key, counts[key]))
     if st.data["bounds"]:
@@ -1018,37 +1211,80 @@ def apply_all(kit, st, meta, base):
     return counts
 
 
+def run_apply(**opts):
+    """Verify, load and apply in one call (batch/headless). Keywords as apply_annotations()."""
+    meta = dict(KIT_META)
+    if not meta.get("retail_sha256") or not verify_input(meta):
+        return None
+    try:
+        kit, meta = load_kit(meta)
+    except KitError as exc:
+        log("ERROR: %s" % exc)
+        return None
+    base = ida_nalt.get_imagebase()
+    _UI.update(kit=kit, base=base, meta=meta)
+    return apply_annotations(kit=kit, meta=meta, base=base, **opts)
+
+
 # --------------------------------------------------------------------------
-# Interactive UI: chooser, hotkeys, marks, export
+# Read-only explorer: chooser, hotkeys, Where am I
 # --------------------------------------------------------------------------
+def github_blob(meta, ref_key, path, line):
+    ref = meta.get(ref_key) or meta.get("main_sha") or "main"
+    return "%s/blob/%s/%s#L%s" % (meta.get("repo_url") or "", ref, path, line)
+
+
 def describe(rva):
+    """Text for Where am I, plus the GitHub URL worth copying (read-only)."""
     kit, base, meta = _UI["kit"], _UI["base"], _UI["meta"]
     row = kit.row_for(rva)
-    o = kit.object_for(row and int(row["rva"], 16) or rva)
+    at = int(row["rva"], 16) if row else rva
+    o = kit.object_for(at)
     name = ida_name.get_name(base + rva) or ""
     lines = ["[BFME2] 0x%08X (rva 0x%08X) %s" % (base + rva, rva, name)]
+    url = ""
+    if row:
+        others = [r["name"] for r in kit.names_at.get(at, []) if r["name"] != row["name"]]
+        lines.append("  ledger   %s%s" % (row["name"] or "(unnamed)", ("  [+%d other names here]" % len(others))
+                                          if others else ""))
+        lines.append("  assign   %s%s" % (row["assignment"], ("  via code %s@%s" % (
+            row["via_code_object"] or "?", row["via_code_rva"])) if row["via_code_rva"] else ""))
     if o:
-        lines.append("  object  %s %s %s  ev=%s link=%s  %s PROVEN / %s MATCH / %s PARTIAL / %s MISSING" % (
-            o["layout_idx"], o["object"], o["tu"] or o["path"], o["ev"] or "-", o["link_index"] or "-",
-            o["PROVEN"], o["MATCH"], o["PARTIAL"], o["MISSING"]))
+        lines.append("  object   %s %s %s  lib=%s ev=%s link=%s  %s PROVEN / %s MATCH / %s PARTIAL / %s MISSING, "
+                     "%s dirty MATCH" % (o["layout_idx"], o["object"], o["tu"] or o["path"], o["lib"] or "-",
+                                         o["ev"] or "-", o["link_index"] or "-", o["PROVEN"], o["MATCH"],
+                                         o["PARTIAL"], o["MISSING"], o["match_dirty"]))
+        if o["flags"]:
+            lines.append("  flags    %s%s" % (o["flags"], ("  (zh vote: %s)" % o["zh_vote"]) if o["zh_vote"] else ""))
         for label, key in (("prev", "prev_obj"), ("next", "next_obj")):
             n = kit.obj.get(o[key])
             if n:
-                lines.append("  %s    %s %s %s" % (label, n["layout_idx"], n["object"], n["tu"] or n["path"]))
+                lines.append("  %s     %s %s %s" % (label, n["layout_idx"], n["object"], n["tu"] or n["path"]))
+        lines.append("  note     every object extent is a hypothesis")
     else:
-        lines.append("  object  (unassigned)")
+        lines.append("  object   (unassigned)")
     if row:
         v = row["verdict"] or "NO_SOURCE"
         if v == "MATCH" and row["proven"] == "1":
             v = "MATCH* (proven)"
         elif v == "PARTIAL" and row["pct"]:
             v = "PARTIAL %s%%" % row["pct"]
-        lines.append("  verdict %s" % v)
+        lines.append("  verdict  %s%s" % (v, ("  look=" + row["look"]) if row["look"] else ""))
         if row["src"] and ":" in row["src"]:
             path, line = row["src"].rsplit(":", 1)
-            ref = meta.get("verdict_sha") or meta.get("main_sha") or "main"
-            lines.append("  source  %s/blob/%s/src/%s#L%s" % (meta.get("repo_url") or "", ref, path, line))
-    return "\n".join(lines)
+            url = github_blob(meta, "verdict_sha", "src/" + path, line)
+            lines.append("  source   %s" % url)
+        if row["zh_ref"]:
+            op, _, loc = row["zh_ref"].partition("=")
+            path, _, line = loc.rpartition(":")
+            zurl = github_blob(meta, "main_sha", (meta.get("zh_root") or
+                                                  "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code") + "/" + path, line)
+            lines.append("  zh       %s (%s; comparison pointer only, not proof of identical code)" % (
+                zurl, "same file" if op == "zh" else "different file"))
+            url = url or zurl
+    for s in kit.suspects_at.get(at, []):
+        lines.append("  suspect  %s %s" % (s["flag"], s["detail"]))
+    return "\n".join(lines), url
 
 
 def copy_to_clipboard(text):
@@ -1073,10 +1309,10 @@ def current_rva():
 
 
 def where_am_i():
-    text = describe(current_rva())
+    text, url = describe(current_rva())
     print(text)
-    if copy_to_clipboard(text):
-        log("copied to the clipboard")
+    if url and copy_to_clipboard(url):
+        log("copied %s" % url)
 
 
 def next_todo():
@@ -1107,7 +1343,7 @@ def mark_boundary(kind):
     tag = MARK_PREFIX + kind
     new = [l for l in old if not l.startswith(tag)] + [("%s %s" % (tag, note)).rstrip()]
     write_extra(ea, idx, old, new)
-    st = State.load()
+    st = State.load(create=True)
     rva = hx(ea - base)
     st.data["marks"] = [m for m in st.data["marks"] if not (m["rva"] == rva and m["kind"] == kind)]
     st.data["marks"].append({"rva": rva, "kind": kind, "note": note})
@@ -1123,6 +1359,49 @@ def export_findings():
     bfme2_export_findings_ida.run(interactive=True)
 
 
+FORM_TEXT = r"""STARTITEM 0
+BUTTON YES* Apply
+BUTTON CANCEL Cancel
+BFME2: apply annotations to this IDB
+
+Nothing is written unless it is ticked here. Re-running upgrades only what the
+kit wrote; your own names, comments, colours and folders are kept.
+
+<##Write##Names (ledger names on dummy-named addresses):{names}>
+<Comments (one [BFME2] block per address):{comments}>
+<Functions (add_func at ledger entry points):{functions}>
+<Folders (one folder per object in .text order):{folders}>
+<Banners (anterior object banners in every section):{banners}>
+<Types (vtable offsets and FieldParse arrays):{types}>
+<Colours (functions by verdict):{colors}>{opts}>
+"""
+
+
+def apply_dialog():
+    """Checkbox dialog; returns {key: bool} or None when cancelled."""
+    F = ida_kernwin.Form
+    form = F(FORM_TEXT, {"opts": F.ChkGroupControl(APPLY_KEYS)})
+    form.Compile()
+    form.opts.value = sum(1 << i for i, k in enumerate(APPLY_KEYS) if APPLY_DEFAULTS.get(k))
+    ok = form.Execute()
+    bits = form.opts.value
+    form.Free()
+    if ok != 1:
+        return None
+    return {k: bool(bits & (1 << i)) for i, k in enumerate(APPLY_KEYS)}
+
+
+def apply_from_menu():
+    opts = apply_dialog()
+    if not opts:
+        log("apply cancelled; nothing written")
+        return None
+    if not any(opts.values()):
+        log("nothing ticked; nothing written")
+        return None
+    return apply_annotations(**{"apply_" + k: v for k, v in opts.items()})
+
+
 def show_objects():
     kit, base = _UI["kit"], _UI["base"]
     K = ida_kernwin.Choose
@@ -1130,9 +1409,9 @@ def show_objects():
     class ObjectsChooser(K):
         def __init__(self):
             cols = [["#", 5 | K.CHCOL_DEC], ["start", 10 | K.CHCOL_HEX], ["end", 10 | K.CHCOL_HEX],
-                    ["object", 10], ["tu/path", 40], ["ev", 6], ["conf", 6], ["hyp", 4],
+                    ["object", 12], ["tu/path", 40], ["lib", 10], ["ev", 6], ["conf", 6], ["flags", 16],
                     ["fns", 5 | K.CHCOL_DEC], ["bytes", 8 | K.CHCOL_DEC], ["P/M/Pa/Mi/W", 16],
-                    ["link", 6 | K.CHCOL_DEC], ["dlink", 6], ["inv", 3], ["contradictions", 30]]
+                    ["dirty", 5 | K.CHCOL_DEC], ["link", 6 | K.CHCOL_DEC], ["zh vote", 20], ["contradictions", 30]]
             K.__init__(self, "BFME2 Objects", cols)
             self.items, self.eas = [], []
             for o in kit.objects:
@@ -1140,12 +1419,10 @@ def show_objects():
                 a, b = rs[0][0], rs[-1][1]
                 self.eas.append(base + a)
                 self.items.append([o["layout_idx"], "%08X" % (base + a), "%08X" % (base + b), o["object"],
-                                   o["tu"] or o["path"], o["ev"], o["conf"],
-                                   "yes" if o["extent_is_hypothesis"] == "1" else "no",
+                                   o["tu"] or o["path"], o["lib"], o["ev"], o["conf"], o["flags"],
                                    o["owned_functions"], o["owned_bytes"],
                                    "/".join(o[k] for k in ("PROVEN", "MATCH", "PARTIAL", "MISSING", "WRONG")),
-                                   o["link_index"], o["link_delta"], "!" if o["link_inversion"] == "1" else "",
-                                   o["contradictions"]])
+                                   o["match_dirty"], o["link_index"], o["zh_vote"], o["contradictions"]])
 
         def OnGetSize(self):
             return len(self.items)
@@ -1165,6 +1442,7 @@ ACTIONS = (
     ("bfme2:objects", "BFME2 Objects...", show_objects, None),
     ("bfme2:where", "Where am I", where_am_i, "Ctrl-Shift-B"),
     ("bfme2:next", "Next MISSING/PARTIAL in this .obj", next_todo, "Ctrl-Shift-N"),
+    ("bfme2:apply", "Apply Annotations to IDB...", apply_from_menu, None),
     ("bfme2:mark_start", "Mark object start here", lambda: mark_boundary("obj_start"), None),
     ("bfme2:mark_end", "Mark object end here", lambda: mark_boundary("obj_end"), None),
     ("bfme2:export", "Export findings...", export_findings, None),
@@ -1195,42 +1473,57 @@ def register_ui():
         ida_kernwin.unregister_action(aid)
         ida_kernwin.register_action(ida_kernwin.action_desc_t(aid, label, Handler(fn), key, label, -1))
         ida_kernwin.attach_action_to_menu("Edit/BFME2/", aid, ida_kernwin.SETMENU_APP)
-    log("Edit -> BFME2 ready (Ctrl-Shift-B where am I, Ctrl-Shift-N next to do)")
+    log("Edit -> BFME2 ready (Ctrl-Shift-B where am I, Ctrl-Shift-N next to do, Apply Annotations to IDB...)")
+
+
+def script_apply_args():
+    """`--apply` or `--apply=names,comments,...` from idc.ARGV (batch); None when absent."""
+    try:
+        argv = list(idc.ARGV)[1:]
+    except Exception:
+        return None
+    for arg in argv:
+        if arg == "--apply":
+            return {"apply_" + k: True for k in APPLY_KEYS}
+        if arg.startswith("--apply="):
+            picked = {p.strip() for p in arg[len("--apply="):].split(",") if p.strip()}
+            bad = picked - set(APPLY_KEYS)
+            if bad:
+                raise KitError("unknown --apply kinds: %s" % ", ".join(sorted(bad)))
+            return {"apply_" + k: k in picked for k in APPLY_KEYS}
+    return None
 
 
 # --------------------------------------------------------------------------
 def main():
+    """Read-only explorer. Writes nothing to the IDB; Apply is a separate, opt-in action."""
     meta = dict(KIT_META)
     if not meta.get("retail_sha256"):
         log("KIT_META is empty: run the generated kit's bfme2_import_ida.py, not the template")
         return None
+    try:
+        batch_opts = script_apply_args()
+    except KitError as exc:
+        log("ERROR: %s" % exc)
+        return None
+    if batch_opts is not None:
+        return run_apply(**batch_opts)
     if not verify_input(meta):
         return None
     try:
-        paths = None
-        if LIVE_FETCH:
-            try:
-                paths, meta = live_fetch(meta)
-            except Exception as exc:
-                log("LIVE FETCH FAILED (%s); using the local kit files" % (exc,))
-        if paths is None:
-            paths = local_paths(meta)
-        kit = KitData.load(paths)
+        kit, meta = load_kit(meta)
     except KitError as exc:
         log("ERROR: %s" % exc)
         return None
     base = ida_nalt.get_imagebase()
     _UI.update(kit=kit, base=base, meta=meta)
-    st = State.load()
-    same = st.data["meta"].get("tsv_sha256") == (meta.get("tsv_sha256") or {}) and not st.first_run
-    if UI_ONLY or (same and not batch_mode() and ida_kernwin.ask_yn(
-            ida_kernwin.ASKBTN_YES, "HIDECANCEL\nThis kit is already applied.\n\nYes: only restore Edit -> BFME2\n"
-                                    "No: apply it again") == ida_kernwin.ASKBTN_YES):
-        register_ui()
-        return None
-    counts = apply_all(kit, st, meta, base)
     register_ui()
-    return counts
+    if not batch_mode():
+        show_objects()
+    log("explorer: %d symbol rows, %d objects, %d suspects loaded; nothing was written "
+        "(Edit -> BFME2 -> Apply Annotations to IDB... to annotate)" % (len(kit.rows), len(kit.objects),
+                                                                       len(kit.suspects)))
+    return {"mode": "explorer", "rows": len(kit.rows), "objects": len(kit.objects), "suspects": len(kit.suspects)}
 
 
 if __name__ == "__main__":
