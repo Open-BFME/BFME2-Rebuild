@@ -430,6 +430,27 @@ Bool OpenContain::isPassengerAllowedToFire() const
 // FUNCTION: BFME2 0x00462B93 size=108 name=?rva00462B93@SlaughterHordeContain@@UAE_NPBVRva00462B93Arg@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00462BFF size=115 name=?rva00462BFF@OpenContainActionIface@@UBEDPBVObject@@0@Z evidence=?:placeholder tier=A
+Bool OpenContain::containSlot48(const Object *rider, const Object *victim) const
+{
+	if (rider == NULL || victim == NULL)
+		return false;
+
+	const OpenContainModuleData *modData = getOpenContainModuleData();
+	if (modData->m_passengersTestCollisionHeight < 0.0f)
+		return false;
+
+	const Object *container = getObject();
+	if (rider->getPosition()->z - container->getPosition()->z > modData->m_passengersTestCollisionHeight)
+		return false;
+
+	Coord3D toVictim = *victim->getPosition();
+	toVictim.sub(rider->getPosition());
+	Coord3D toContainer = *container->getPosition();
+	toContainer.sub(rider->getPosition());
+	if (toVictim.y * toContainer.y + toVictim.x * toContainer.x < 0.0f)
+		return false;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00462C72 size=97 name=?monitorConditionChanges@OpenContain@@MAEXXZ evidence=N:ledger tier=A
 void OpenContain::monitorConditionChanges()
