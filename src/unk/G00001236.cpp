@@ -35,6 +35,8 @@ extern const ImageDimensionMethod ImageGetHeight = static_cast<ImageDimensionMet
 typedef Gdiplus::PixelFormat (Gdiplus::GdiplusBase::*ImageGetPixelFormatMethod)();
 extern const ImageGetPixelFormatMethod ImageGetPixelFormat = static_cast<ImageGetPixelFormatMethod>(&Gdiplus::Image::GetPixelFormat);
 // FUNCTION: BFME2 0x0000131A size=36 name=?GetPaletteSize@Image@Gdiplus@@QAEHXZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
+typedef INT (Gdiplus::GdiplusBase::*ImageGetPaletteSizeMethod)();
+extern const ImageGetPaletteSizeMethod ImageGetPaletteSize = static_cast<ImageGetPaletteSizeMethod>(&Gdiplus::Image::GetPaletteSize);
 // FUNCTION: BFME2 0x0000133E size=34 name=?GetPalette@Image@Gdiplus@@QAE?AW4Status@2@PAUColorPalette@2@H@Z evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00001360 size=8 name=?takeBits@Rva00001360Bits@@QAEIXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00001368 size=58 name=??0Bitmap@Gdiplus@@QAE@PBGH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
