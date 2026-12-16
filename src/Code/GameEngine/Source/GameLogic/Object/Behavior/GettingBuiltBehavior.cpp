@@ -9,6 +9,8 @@
 #include "GameLogic/Module/GettingBuiltBehaviorModuleData.h"
 #include "GameLogic/Module/GettingBuiltBehavior.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/Module/CastleBehavior.h"
+#include "GameLogic/Module/CastleMemberBehavior.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C402A0), read back
@@ -38,6 +40,14 @@ static const FieldParse s_gettingBuiltBehaviorModuleDataFieldParse[] =
 // FUNCTION: BFME2 0x0045310D size=4 name=?get@Rva0045310DByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0045311A size=10 name=?setBits@Rva0045311AByteView@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x00453124 size=42 name=?isValid@GettingBuiltBehavior@@QAE_NXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-held-object-encloses-unk-file
+Bool GettingBuiltBehavior::isValid()
+{
+	Module *module = CastleBehavior::rva000395708(getObject());
+	CastleMemberBehavior *member = static_cast<CastleMemberBehavior *>(module);
+	if (member && member->m_14 != INVALID_ID && !member->m_24 && member->checkValid())
+		return true;
+	return false;
+}
 // FUNCTION: BFME2 0x0045314E size=61 name=?rva0045314E@GettingBuiltBehavior@@UAE_NPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0045318B size=89 name=?rva0045318B@GettingBuiltBehavior@@QAEXXZ evidence=?:placeholder

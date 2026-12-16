@@ -16,6 +16,7 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 
 	virtual void setRebuildFromHole(Bool rebuilding);
+	Bool isValid();
 
 protected:
 	UnsignedByte m_unk0x24[0x12];
