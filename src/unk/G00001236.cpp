@@ -1,3 +1,4 @@
+// platformsdk
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00001236 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -17,9 +18,17 @@ void FXParticleSystem::ParticleSystemTemplate::setUV(const Region2D *uv)
 	if (uv)
 		m_uv = *uv;
 }
+
+// Retail keeps the out-of-line copies of these GDI+ inlines in this unit.
+// The common base keeps the member pointers one word wide and avoids dynamic initialization.
+#include <windows.h>
+#include <gdiplus.h>
+
 // FUNCTION: BFME2 0x00001291 size=18 name=?SetStatus@Graphics@Gdiplus@@IBE?AW4Status@2@W432@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000012A3 size=15 name=??1Image@Gdiplus@@UAE@XZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000012B2 size=36 name=?GetWidth@Image@Gdiplus@@QAEIXZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
+typedef UINT (Gdiplus::GdiplusBase::*ImageDimensionMethod)();
+extern const ImageDimensionMethod ImageGetWidth = static_cast<ImageDimensionMethod>(&Gdiplus::Image::GetWidth);
 // FUNCTION: BFME2 0x000012D6 size=36 name=?GetHeight@Image@Gdiplus@@QAEIXZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000012FA size=32 name=?GetPixelFormat@Image@Gdiplus@@QAEHXZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0000131A size=36 name=?GetPaletteSize@Image@Gdiplus@@QAEHXZ evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
