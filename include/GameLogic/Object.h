@@ -26,6 +26,7 @@
 
 #include <vector>
 #include <list>
+#include "Common/Coord2D.h"
 #include "Common/GameType.h"
 #include "Common/Thing.h"
 #include "Common/Snapshot.h"
@@ -591,7 +592,7 @@ public:
 	// 0x0028C1CC: true while the current weapon is not ready and, when it is, while
 	// the firing tracker's last frame (+0x240 -> +0x44) is recent.
 	Bool rva0028C1CC() const;
-	Int queryAISlot90() const;	// 0x0028B38D: the AI's slot 90 answer, 0 without an AI
+	Bool queryAISlot90() const;	// 0x0028B38D: the AI's slot 90 answer, 0 without an AI
 	void updateShroudNow();									// 0x0028C11A
 	Bool isLocallyControlled() const;						// 0x0028B07A
 	Drawable *getDrawable() const;							// 0x005508E2: reads +0x84 (an ICF fold; the map spells the shared body BuildListInfo::getDesiredGatherers); callers call it out of line
@@ -757,7 +758,7 @@ public:
 	AsciiString m_originalTeamName;					// 0x308 (setTeam 0x00298AE4 sets it to the prototype's owner/name)
 	int m_indicatorColor;							// 0x30C
 	Coord3D m_healthBoxOffset;						// 0x310
-	Real m_31c[2];									// 0x31C
+	Coord2D m_31c;									// 0x31C
 	Real m_paidBuildCost;	// 0x324. DozerAIUpdate records this cost on the phantom and refunds it on destruction. RebuildHoleBehavior saves it for rebuilding.
 	Object *m_prevTeamMember;						// 0x328 the TeamMemberList DLINK pair (0x0028A6E7 prependTo, 0x0028A704 removeFrom)
 	Object *m_nextTeamMember;						// 0x32C
