@@ -54,6 +54,10 @@ void LivingWorldBuildPlot::rva004FC21A()
 // FUNCTION: BFME2 0x004FC4D1 size=140 name=??1LivingWorldBuildPlot@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004FC55D size=6 name=?name@Rva004FC55DNamed@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *LivingWorldBuildPlot::GetSnapshotName() const
+{
+    return "LivingWorldBuildPlot";
+}
 
 // FUNCTION: BFME2 0x004FC57F size=648 name=?DoXfer@LivingWorldBuildPlot@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
