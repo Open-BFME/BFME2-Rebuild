@@ -60,7 +60,7 @@ CarryoverUnit::~CarryoverUnit()
 
 // FUNCTION: BFME2 0x0037DF2C size=97 name=??0CarryoverUnit@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 CarryoverUnit::CarryoverUnit() :
-	m_unitTemplateName(""),
+	m_unitTemplateName(AsciiString::TheEmptyString),
 	m_unk0x08(0.0f),
 	m_unk0x0C(0),
 	m_unk0x90(0)
