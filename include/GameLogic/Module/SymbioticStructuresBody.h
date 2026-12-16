@@ -53,6 +53,18 @@ protected:
 	virtual Real getGrabDamage() const;									// 30, 0x004C10F0
 	virtual Real getDodgePercent() const;									// 35, 0x004C10BC
 	virtual Bool rva004C2127(Object *) { return false; }
+	// The host owns the health, the armor flags and the crushed state, so the calls that would change them do nothing here.
+	virtual void setCorrectDamageState(Bool forceUpdate) {}				// primary table, 21
+	virtual void attemptDamage(DamageInfo *damageInfo) {}					// 0
+	virtual void reapplyDamageState() {}									// 3
+	virtual void onVeterancyLevelChanged(VeterancyLevel oldLevel, VeterancyLevel newLevel) {}	// 11
+	virtual void setArmorSetFlag(ArmorSetType type) {}						// 12
+	virtual void clearArmorSetFlag(ArmorSetType type) {}					// 13
+	virtual void setInitialHealth(Real initialHealth, Bool flag) {}			// 21
+	virtual void setMaxHealth(Real maxHealth, MaxHealthChangeType change) {}	// 22
+	virtual void setFrontCrushed(unsigned char value) {}					// 24
+	virtual void setBackCrushed(unsigned char value) {}						// 25
+	virtual void setIndestructible(Bool indestructible) {}					// 33
 	virtual void rvaSlot39(BodyDamageType state);						// 39, 0x004C121B (rva0028FCD9 on the owner, then refreshHostDrawables)
 	virtual void rvaSlot40(Real amount, Bool playHealingEffect);
 
