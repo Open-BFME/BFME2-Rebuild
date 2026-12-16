@@ -123,6 +123,11 @@ void W3DTerrainVisual::rva00091EDD(Int id)
 }
 
 // FUNCTION: BFME2 0x00091EEC size=62 name=?rva00091EEC@W3DTerrainVisual@@UAEXVVector3@@M@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091EEC(Vector3 location, Real radius)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeScorchesInRadius(location, radius);
+}
 
 // FUNCTION: BFME2 0x00091F2A size=17 name=?rva00091F2A@Rva00091F2ANullForwarder@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
