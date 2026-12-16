@@ -9,8 +9,8 @@
 // - The destructor 0x0026B03D frees the vector's buffer and releases the two strings (reverse order); the DamageInfo
 //   and the two pointers are not destroyed.
 // - doXfer 0x003533BF: Version (1, 2), XferAICommandType(command), XferCommandSourceType(source), the position, the
-//   two ObjectIDs, the two strings, the coordinate count and each coordinate, the area trigger as its ID (looked up
-//   through the terrain logic when loading), the waypoint as its name (looked up by name), the int, the real (version
+//   two ObjectIDs, the two strings, the coordinate count and each coordinate, the waypoint as its ID (looked up
+//   through the terrain logic when loading), the area trigger as its name (looked up by name), the int, the real (version
 //   2), the DamageInfo through its slot 0, the command button as its name (ControlBar::findCommandButton), and the
 //   path as a present flag followed by Path::DoXfer (a new 0x28-byte Path is built when loading).
 // Member names are roles read from those two functions.
@@ -46,11 +46,11 @@ public:
 	Coord3D m_position;													// +0x08
 	ObjectID m_object;													// +0x14
 	ObjectID m_otherObject;												// +0x18
-	AsciiString m_string1;												// +0x1C
-	AsciiString m_string2;												// +0x20
+	AsciiString m_teamOwnerName;										// +0x1C the team's owner's name
+	AsciiString m_teamName;											// +0x20 its team name; both empty for no team
 	_STL::vector<Coord3D> m_coords;										// +0x24
-	PolygonTrigger *m_area;												// +0x30 xfer'd as the trigger's ID (its +0x4)
-	Waypoint *m_waypoint;												// +0x34 xfer'd as the waypoint's name (its +0x40)
+	const Waypoint *m_waypoint;											// +0x30 xfer'd as the waypoint's ID (its +0x4)
+	const PolygonTrigger *m_area;										// +0x34 xfer'd as the trigger's name (its +0x40)
 	Int m_value;														// +0x38
 	Real m_facing;														// +0x3C transferred from version 2
 	DamageInfo m_damage;												// +0x40 built by DamageInfo's constructor 0x00263895, transferred through its slot 0
@@ -60,7 +60,7 @@ public:
 // SIZE 0xC4
 typedef char AIStoredCommand_size[(sizeof(AIStoredCommand) == 0xC4) ? 1 : -1];
 typedef char AIStoredCommand_off_m_coords[(offsetof(AIStoredCommand, m_coords) == 0x24) ? 1 : -1];
-typedef char AIStoredCommand_off_m_area[(offsetof(AIStoredCommand, m_area) == 0x30) ? 1 : -1];
+typedef char AIStoredCommand_off_m_waypoint[(offsetof(AIStoredCommand, m_waypoint) == 0x30) ? 1 : -1];
 typedef char AIStoredCommand_off_m_commandButton[(offsetof(AIStoredCommand, m_commandButton) == 0xBC) ? 1 : -1];
 typedef char AIStoredCommand_off_m_path[(offsetof(AIStoredCommand, m_path) == 0xC0) ? 1 : -1];
 
