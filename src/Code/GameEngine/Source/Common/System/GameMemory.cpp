@@ -5,8 +5,8 @@
 #include <memory>
 #include <windows.h>
 #include "Common/GameMemory.h"
-void Rva002253C2Init();
-static void IgnoreAssertionFailure(const char *, void *) {}
+void Rva0000179A();
+void IgnoreAllocatorAssertion(const char *expression, void *context);
 using namespace MemoryPool;
 
 // The front end's data, in retail address order: .data VA 0x00DB35A0 and 0x00DB35A4, then .bss VA 0x00E0E3E0..0x00E0E414.
@@ -51,7 +51,7 @@ void MemoryPool::_Init()
 		MessageBoxA(0, "Waiting...", "Paused", 0);
 
 	g_heaps.initialized = true;
-	Rva002253C2Init();
+	Rva0000179A();
 	g_heaps.initialized = false;
 	++g_heaps.refCount;
 
@@ -60,7 +60,7 @@ void MemoryPool::_Init()
 	EA::Allocator::GeneralAllocator *allocator = new (HeapAlloc(g_heaps.heap, 0, sizeof(EA::Allocator::GeneralAllocator)))
 		EA::Allocator::GeneralAllocator(0, g_defaultHeapSize, true, false, 0, 0);
 	g_heaps.heaps[0] = allocator;
-	allocator->SetAssertionFailureFunction(IgnoreAssertionFailure, 0);
+	allocator->SetAssertionFailureFunction(IgnoreAllocatorAssertion, 0);
 	g_heaps.defaultHeap = g_heaps.heaps[0];
 
 	for (int i = 0; i < g_heaps.lastHeap; ++i)
@@ -69,7 +69,7 @@ void MemoryPool::_Init()
 			EA::Allocator::GeneralAllocator(0, g_heaps.entries[i].size, true, false, 0, 0);
 		g_heaps.heaps[i + 1] = entryAllocator;
 		g_heaps.entries[i].allocator = entryAllocator;
-		entryAllocator->SetAssertionFailureFunction(IgnoreAssertionFailure, 0);
+		entryAllocator->SetAssertionFailureFunction(IgnoreAllocatorAssertion, 0);
 	}
 
 	g_heapTlsIndex = TlsAlloc();
