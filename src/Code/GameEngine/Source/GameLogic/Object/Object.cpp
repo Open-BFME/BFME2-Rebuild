@@ -3058,6 +3058,20 @@ Bool Object::hasCommandButton(const CommandButton *button)
 }
 
 // FUNCTION: BFME2 0x00292330 size=114 name=?rva00292330@Object@@QAEABVAsciiString@@ABV2@@Z evidence=?:placeholder tier=A
+const AsciiString &Object::rva00292330(const AsciiString &powerName)
+{
+	for (UnsignedInt i = 0; i < m_createAHeroSpecialPowerUpgradeKeys.size(); ++i)
+	{
+		if (powerName.compareNoCase(GetCreateAHeroSpecialPower(i)->getName()) == 0)
+		{
+			// The recorded tags belong to UnpauseSpecialPowerUpgrade modules, as in GetCreateAHeroSpecialPower.
+			BehaviorModule *module = rva0028F2C4(m_createAHeroSpecialPowerUpgradeKeys[i]);
+			if (module)
+				return static_cast<UnpauseSpecialPowerUpgrade *>(module)->getFirstTriggerUpgradeName();
+		}
+	}
+	return AsciiString::TheEmptyString;
+}
 
 // FUNCTION: BFME2 0x002927CB size=45 name=?Rva002927CBConstruct@@YAXPAUTreeKey00242F5E@@ABU1@@Z evidence=?:placeholder tier=A
 
