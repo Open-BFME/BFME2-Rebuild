@@ -10,6 +10,7 @@
 #include "Common/TerrainTypeCollection.h"
 #include "Common/ThingTemplate.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/Drawable.h"
 #include "GameClient/W3DTerrainVisual.h"
 #include "GameClient/W3DPropDrawModuleData.h"
 #include "GameClient/WorldHeightMap.h"
@@ -65,6 +66,11 @@ void W3DTerrainVisual::rva00091DB2()
 }
 
 // FUNCTION: BFME2 0x00091DC4 size=31 name=?rva00091DC4@Rva00091DC4@@QAEXPAVRva0055A88BDwordField@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeFactionBibDrawable(Drawable *drawable)
+{
+	if (m_logicHeightMap)
+		m_terrainRenderObject->removeTerrainBibDrawable(drawable->getID());
+}
 
 // FUNCTION: BFME2 0x00091DE3 size=24 name=?rva00091DE3@Rva00091DC4@@QAEXPAVRva00091DE3Arg@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
