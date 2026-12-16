@@ -757,6 +757,16 @@ TeamsInfoRec::TeamsInfoRec(const TeamsInfoRec &that)
 // FUNCTION: BFME2 0x0032DD66 size=27 name=?Rva0032DD66RangeForward@@YAPAURva0032DD66Output@@PAURva0032DD66Input@@0PAU1@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0032DD81 size=50 name=?Rva0032DD81Copy@@YAPAVSidesInfo@@PAV1@00@Z evidence=?:placeholder tier=A
+SidesInfo *Rva0032DD81Copy(SidesInfo *first, SidesInfo *last, SidesInfo *result)
+{
+	for (Int count = last - first; count > 0; --count)
+	{
+		*result = *first;
+		++first;
+		++result;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0032DDB3 size=43 name=??4TeamsInfoRec@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
 TeamsInfoRec &TeamsInfoRec::operator=(const TeamsInfoRec &that)
