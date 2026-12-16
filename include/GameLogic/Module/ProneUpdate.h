@@ -24,6 +24,7 @@ public:
 
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x0049FE94 (slot 2 of the ProneUpdate table; was a non-virtual name())
+	virtual void xfer(Xfer *xfer);
 	const ProneUpdateModuleData *getProneUpdateModuleData() const
 	{
 		return (const ProneUpdateModuleData *)getModuleData();
