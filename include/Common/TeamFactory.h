@@ -66,7 +66,7 @@ public:
 	TeamPrototype *initTeamForTacticalAI(const AsciiString &name, const AsciiString *owner, Int unknown, UnsignedInt id);	// 0x003A2FD4
 	Team *createTeamOnPrototype(TeamPrototype *prototype, Bool activate);	// 0x003A3DBE (TeamPrototype::xfer calls it)
 
-	Int m_unk0x10[40];												// +0x10, zeroed by the ctor and clear(); role not recovered
+	TeamPrototype *m_unk0x10[40];								// +0x10, the "DummyAITeam%u" prototypes initFromSides creates for the first player whose template has PlayableSide set, if any; zeroed by the ctor and clear()
 	TeamPrototypeMap m_prototypes;									// +0xB0
 	UnsignedInt m_uniqueTeamPrototypeID;							// +0xBC, zeroed by the ctor and reset()
 	UnsignedInt m_uniqueTeamID;										// +0xC0, zeroed by the ctor and reset()

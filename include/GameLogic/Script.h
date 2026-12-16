@@ -1,4 +1,5 @@
 // Script.h: one map script (a named condition/action rule). SIZE 0x54.
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Target facts (code RVAs):
 //  - Size 0x54: Script::duplicate 0x003B7550 allocates 0x54 before the copy constructor
 //    0x003B7448.
@@ -102,12 +103,18 @@ public:
 	Bool parse(DataChunkInput &file, unsigned short version);
 	AsciiString getUiText();
 	void GetAssetList(AssetList *assets, AssetLoadMode *mode);	// 0x003B3836 (the things the actions name: units, objects, the unit lines of a named team template)
+	// Zero Hour's accessors. isActive reads the byte that says the script is active now, not the map's setting at +0x28.
+	Bool isActive() const { return m_activeNow; }
+	Bool isOneShot() const { return m_isOneShot; }
+	ScriptAction *getAction() const { return m_actions[0]; }
+	Int getDelayEvalSeconds() const { return m_delayEvaluationSeconds; }
 	AsciiString getConditionTeamName() const;	// (Zero Hour's accessor; +0x44)
 	void setConditionTeamName(AsciiString teamName);	// 0x002041FC (Zero Hour's setter)
 	void setPhaseMaskWord(const Int *word);		// 0x003B2534 (the map's placeholder rva003B2534: stores the word at +0x24)
 
 	friend void WriteScriptDataChunk(DataChunkOutput &chunkWriter, ScriptList *list, Script *links);	// 0x003B5994
 	friend class TeamPrototype;			// ~TeamPrototype 0x003A33CD deletes the production condition script and the generic scripts
+	friend class Team;					// updateGenericScripts tests the record's first flag and reads its loop count
 	friend class ScriptAction;			// ParseActionDataChunk 0x003B65BF / ParseActionFalseDataChunk 0x003B65F9 link into m_actions
 	friend class OrCondition;			// ParseOrConditionDataChunk 0x003B7587 links into m_condition
 	friend class ScriptTracker;			// setCurScript 0x00262453 tests the record's first flag of the script it replaces

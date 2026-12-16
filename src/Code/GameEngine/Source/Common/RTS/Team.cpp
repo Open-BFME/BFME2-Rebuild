@@ -22,6 +22,10 @@
 #include "GameLogic/ObjectFilter.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/Module/HordeContainModuleData.h"
+#include "GameLogic/Module/HordeContainUnitSlot.h"
+#include "Common/ModuleInfo.h"
+#include "Common/ThingFactory.h"
 #include "Common/PlayerList.h"
 #include "Common/Player.h"
 #include "Common/Xfer.h"
@@ -32,6 +36,8 @@
 #include "Common/WellKnownKeys.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Waypoint.h"
+#include "GameLogic/SequentialScript.h"
+#include "GameLogic/SidesList.h"
 
 // The team factory singleton (retail VA 0x00E028BC).
 TeamFactory *TheTeamFactory = NULL;
@@ -252,6 +258,24 @@ Int TeamPrototype::countTeamInstances()
 }
 
 // FUNCTION: BFME2 0x0039D97E size=101 name=?setControllingPlayer@Team@@QAEXPAVPlayer@@@Z evidence=N:ledger tier=A
+void Team::setControllingPlayer(Player *newController)
+{
+	if (!m_proto)
+		return;
+	Player *oldController = m_proto->getControllingPlayer();
+	m_proto->setControllingPlayer(newController);
+
+	// Tell all members to redo their looking status, as their Player has changed, but they don't know.
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		Object *obj = iter.cur();
+		if (!obj)
+			continue;
+		obj->makeDirty();
+		if (!obj->isKindOf(KINDOF_HORDE) && oldController && oldController != newController)
+			obj->rva00290DBB(oldController, newController);
+	}
+}
 
 // FUNCTION: BFME2 0x0039D9E3 size=71 name=?getTargetableCount@Team@@QBEHXZ evidence=N:ledger tier=A
 int Team::getTargetableCount() const
@@ -331,6 +355,8 @@ void Team::rva0039DB31(const void *arg)
 	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
 	{
 		Object *obj = iter.cur();
+		if (!obj)
+			continue;
 		HordeContainInterface *horde = obj->getHordeContainInterface();
 		if (horde)
 			horde->rva0046E7E3(upgrade, false);
@@ -340,8 +366,41 @@ void Team::rva0039DB31(const void *arg)
 }
 
 // FUNCTION: BFME2 0x0039DB89 size=124 name=?countObjectsByThingTemplate@Team@@QBEXHPBQBVThingTemplate@@_NPAH1@Z evidence=N:ledger tier=A
+void Team::countObjectsByThingTemplate(Int numTmplates, const ThingTemplate *const *things, Bool ignoreDead, Int *counts, Bool ignoreUnderConstruction) const
+{
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		const ThingTemplate *objtmpl = iter.cur()->getTemplate();
+		for (Int i = 0; i < numTmplates; ++i)
+		{
+			if (!objtmpl->isEquivalentTo(things[i]))
+				continue;
+			if (ignoreDead && iter.cur()->isEffectivelyDead())
+				continue;
+			if (ignoreUnderConstruction && iter.cur()->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+				continue;
+			counts[i] += 1;
+			break;	// from 'next i', NOT 'next object'
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0039DC05 size=94 name=?rva0039DC05@Team@@QBEHH_N0@Z evidence=?:placeholder tier=A
+// Counts the members of one kind, leaving out the dead and the unfinished ones when asked to.
+Int Team::rva0039DC05(Int kind, Bool ignoreDead, Bool ignoreUnderConstruction) const
+{
+	Int count = 0;
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		if (ignoreDead && iter.cur()->isEffectivelyDead())
+			continue;
+		if (ignoreUnderConstruction && iter.cur()->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+			continue;
+		if (iter.cur()->isKindOf((KindOfType)kind))
+			count++;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x0039DC63 size=59 name=?countBuildings@Team@@QBEHXZ evidence=N:ledger tier=A
 int Team::countBuildings() const
@@ -577,8 +636,67 @@ bool Team::hasAnyObjects(bool flag)
 }
 
 // FUNCTION: BFME2 0x0039E0D0 size=141 name=?rva0039E0D0@Team@@QAE_NXZ evidence=?:placeholder tier=A
+// When the byte at +0x112 is set, false while a member is unfinished. A member with a horde interface also has to have riders or recorded
+// members, and none of the recorded ones that still exist may be busy (rva0046C65C).
+Bool Team::rva0039E0D0()
+{
+	if (m_unk0x110[2])
+	{
+		for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+		{
+			if (iter.cur()->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+				return false;
+			if (iter.cur()->isKindOf(KINDOF_HORDE) && iter.cur()->getContain())
+			{
+				HordeContainInterface *horde = iter.cur()->getContain()->getHordeContainInterface();
+				if (horde)
+				{
+					if (horde->rva0046D3FC(0) == 0)
+						return false;
+					if (horde->rva0046C6E7() && !horde->rva0046C65C())
+						return false;
+				}
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0039E15D size=176 name=?didAllEnter@Team@@QAE_NPAVPolygonTrigger@@I@Z evidence=N:ledger tier=A
+bool Team::didAllEnter(PolygonTrigger *trigger, unsigned int whichToConsider)
+{
+	// If any units entered or exited, they set this flag.
+	if (!m_unk0x5C[0])
+		return false;
+
+	Bool anyEntered = false;
+	Bool anyOutside = false;
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		Object *obj = iter.cur();
+		if (obj->getAI()) {
+			if (!(obj->getAI()->m_locomotorSet.m_validLocomotorSurfaces & (1 << whichToConsider)))
+				continue;
+		} else {
+			// things without ai should consider themselves ground units
+			if (!((UnsignedByte)(1 << whichToConsider) & 1))
+				continue;
+		}
+
+		if (obj->isEffectivelyDead())
+			continue;
+
+		if (obj->getTemplate()->isKindOf(KINDOF_INERT))
+			continue;
+
+		if (obj->didEnter(trigger)) {
+			anyEntered = true;
+		} else if (!obj->isInside(trigger)) {
+			anyOutside = true;
+		}
+	}
+	return anyEntered && !anyOutside;
+}
 
 // FUNCTION: BFME2 0x0039E20D size=123 name=?didPartialEnter@Team@@QAE_NPAVPolygonTrigger@@I@Z evidence=N:ledger tier=A
 bool Team::didPartialEnter(PolygonTrigger *trigger, unsigned int whichToConsider)
@@ -639,6 +757,45 @@ bool Team::didPartialExit(PolygonTrigger *trigger, unsigned int whichToConsider)
 }
 
 // FUNCTION: BFME2 0x0039E303 size=197 name=?didAllExit@Team@@QAE_NPAVPolygonTrigger@@I@Z evidence=N:ledger tier=A
+bool Team::didAllExit(PolygonTrigger *trigger, unsigned int whichToConsider)
+{
+	// If any units entered or exited, they set this flag.
+	if (!m_unk0x5C[0])
+		return false;
+
+	Bool anyConsidered = false;
+	Bool anyExited = false;
+	Bool anyInside = false;
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		AIUpdateInterface *ai = iter.cur()->getAI();
+		if (ai) {
+			if (!(ai->m_locomotorSet.m_validLocomotorSurfaces & (1 << whichToConsider)))
+				continue;
+		} else {
+			// things without ai should consider themselves ground units
+			if (!((UnsignedByte)(1 << whichToConsider) & 1))
+				continue;
+		}
+
+		if (iter.cur()->isEffectivelyDead())
+			continue;
+
+		if (iter.cur()->getTemplate()->isKindOf(KINDOF_INERT))
+			continue;
+
+		if (iter.cur()->getTemplate()->isKindOf(KINDOF_MOVE_ONLY))
+			continue;
+
+		if (iter.cur()->didExit(trigger)) {
+			anyExited = true;
+		} else if (iter.cur()->isInside(trigger)) {
+			anyInside = true;
+		}
+		anyConsidered = true;
+	}
+	return anyConsidered && anyExited && !anyInside;
+}
 
 // FUNCTION: BFME2 0x0039E3C8 size=172 name=?allInside@Team@@QAE_NPAVPolygonTrigger@@I@Z evidence=N:ledger tier=A
 bool Team::allInside(PolygonTrigger *trigger, unsigned int whichToConsider)
@@ -770,6 +927,30 @@ void Team::transferUnitsTo(Team *newTeam)
 }
 
 // FUNCTION: BFME2 0x0039E76C size=134 name=?damageTeamMembers@Team@@QAE_NM@Z evidence=N:ledger tier=A
+Bool Team::damageTeamMembers(Real amount)
+{
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		if (iter.cur()->isEffectivelyDead())
+			continue;
+		if (iter.cur()->isDestroyed())
+			continue;
+
+		// do max amount of damage to object
+		if (amount < 0.0)
+			iter.cur()->kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
+		else
+		{
+			DamageInfo damageInfo;
+			damageInfo.in.m_damageType = DAMAGE_UNRESISTABLE;
+			damageInfo.in.m_deathType = DEATH_NORMAL;
+			damageInfo.in.m_sourceID = INVALID_ID;
+			damageInfo.in.m_amount = amount;
+			iter.cur()->attemptDamage(&damageInfo);
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0039E7F2 size=35 name=?moveTeamTo@Team@@QAEXVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 void Team::moveTeamTo(Coord3D destination)
@@ -1116,6 +1297,67 @@ bool Team::rva0039F824()
 // FUNCTION: BFME2 0x0039F835 size=194 name=?notifyTeamOfObjectDeath@Team@@QAEXPAVObject@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0039F8F7 size=533 name=?updateGenericScripts@Team@@QAEXXZ evidence=N:ledger tier=A
+// Runs the generic scripts of the team's prototype. BFME 2 evaluates each in the scope it was found in and honours its evaluation delay.
+// When its conditions pass, a script whose record is flagged is queued as a sequential script if it is one-shot, and otherwise not run;
+// any other script runs at once.
+void Team::updateGenericScripts()
+{
+	if (!m_proto || !m_unk0x5C[3])
+		return;
+
+	for (Int i = 0; i < MAX_GENERIC_SCRIPTS; ++i)
+	{
+		if (m_unk0x70[i])
+		{
+			AsciiString scope;
+			Script *script = m_proto->getGenericScript(i, &scope);
+			if (script && script->isActive())
+			{
+				if (script->getDelayEvalSeconds() > 0 && m_unk0x90[i] > TheGameLogic->getFrame())
+					continue;
+
+				if (TheScriptEngine->evaluateConditionsInScope(scope, script, this, NULL))
+				{
+					if (script->isOneShot())
+						m_unk0x70[i] = false;
+
+					if (script->m_record.m_flag0)
+					{
+						if (script->isOneShot())
+						{
+							SequentialScript *sequential = new SequentialScript;
+							sequential->m_teamToExecOn = this;
+							sequential->m_scriptScope = scope;
+							sequential->m_scriptName = m_proto->m_teamTemplate.m_teamGenericScripts[i];
+							sequential->m_script = script;
+							sequential->m_timesToLoop = script->m_record.m_value;
+							TheScriptEngine->appendSequentialScript(sequential);
+						}
+					}
+					else
+					{
+						{
+							AsciiString name("some Generic Script");
+							TheScriptEngine->rva0020D451(scope, script->getAction(), script, &name, this);
+						}
+						AsciiString message("Generic script '");
+						message.concat(m_proto->m_teamTemplate.m_teamGenericScripts[i]);
+						message.concat("' run on team ");
+						message.concat(m_proto == NULL ? AsciiString::TheEmptyString : m_proto->m_name);
+						TheScriptEngine->AppendDebugMessage(message, false);
+					}
+				}
+				Int delaySeconds = script->getDelayEvalSeconds();
+				if (delaySeconds > 0)
+					m_unk0x90[i] = TheGameLogic->getFrame() + delaySeconds * BfmeLogicFramesPerSecond;
+			}
+			else
+			{
+				m_unk0x70[i] = false;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0039FB73 size=20 name=?rva0039FB73@Rva0039EA4E@@QAE?AURva0039F5C8Iterator@@ABURva0039D8FBKey@@@Z evidence=?:placeholder tier=A
 
@@ -1559,6 +1801,79 @@ Bool Team::recruitUnit(Object **recruit, Real *distSqr, Object *obj, const Thing
 
 
 // FUNCTION: BFME2 0x003A135B size=487 name=?tryToRecruit@Team@@QAEPAVObject@@PBVThingTemplate@@PBVCoord3D@@MHHH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// BFME 2 hordes can be recruited whole or put together from the two hordes they split into.
+Object *Team::tryToRecruit(const ThingTemplate *tTemplate, const Coord3D *teamHome, Real maxDist, Int, Int, Int)
+{
+	const ModuleInfo &behaviors = tTemplate->m_behaviorModuleInfo;
+	Int behaviorCount = behaviors.getCount();
+	Real distSqr = maxDist * maxDist;
+	Real firstDistSqr = distSqr;
+	Real secondDistSqr = distSqr;
+	Object *recruit = NULL;
+	const ThingTemplate *firstTemplate = NULL;
+	const ThingTemplate *secondTemplate = NULL;
+	Bool canCombine = false;
+	Object *firstHalf = NULL;
+	Object *secondHalf = NULL;
+	for (Int i = 0; i < behaviorCount; ++i)
+	{
+		const HordeContainModuleData *hordeData = NULL;
+		const ModuleData *data = behaviors.getNthData(i);
+		if (data)
+			hordeData = data->getHordeModuleData();
+		if (hordeData)
+		{
+			if (hordeData->SplitHordes.size() > 1)
+			{
+				const AsciiString &firstName = hordeData->SplitHordes[0]->m_splitResult;
+				firstTemplate = TheThingFactory->findTemplate(firstName);
+				const AsciiString &secondName = hordeData->SplitHordes[1]->m_splitResult;
+				secondTemplate = TheThingFactory->findTemplate(secondName);
+				canCombine = firstTemplate && secondTemplate;
+			}
+			break;
+		}
+	}
+
+	for (Object *obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
+	{
+		if (obj->m_status.test(OBJECT_STATUS_DESTROYED))
+			continue;
+		if (recruitUnit(&recruit, &distSqr, obj, tTemplate, teamHome))
+			continue;
+		if (canCombine)
+		{
+			if (recruitUnit(&firstHalf, &firstDistSqr, obj, firstTemplate, teamHome))
+				continue;
+			recruitUnit(&secondHalf, &secondDistSqr, obj, secondTemplate, teamHome);
+		}
+	}
+
+	if (canCombine && firstHalf && secondHalf)
+	{
+		if (recruit && (firstDistSqr > distSqr || secondDistSqr > distSqr))
+		{
+			recruit->rva00346C53(OBJECT_STATUS_STAND_GROUND, false);
+			return recruit;
+		}
+		if (secondDistSqr > firstDistSqr)
+		{
+			Object *tmp = firstHalf;
+			firstHalf = secondHalf;
+			secondHalf = tmp;
+		}
+		HordeContainInterface *horde = firstHalf->m_contain ? firstHalf->rva0028C197() : NULL;
+		if (horde && horde->rva0046EA94(secondHalf))
+		{
+			Object *combined = horde->rva00473212(secondHalf, firstHalf, false);
+			if (combined)
+				recruit = combined;
+		}
+	}
+	if (recruit)
+		recruit->rva00346C53(OBJECT_STATUS_STAND_GROUND, false);
+	return recruit;
+}
 
 // FUNCTION: BFME2 0x003A1542 size=228 name=?rva003A1542@Team@@QAE_NPBVThingTemplate@@H@Z evidence=?:placeholder tier=A
 
@@ -1837,6 +2152,76 @@ void TeamFactory::teamAboutToBeDeleted(Team *dying)
 }
 
 // FUNCTION: BFME2 0x003A308A size=527 name=?xfer@TeamFactory@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
+// Transfers every prototype in the map by ID; a light CRC skips everything. From version 2 a flag says whether the name, owner and
+// singleton flag of the forty "DummyAITeam" prototypes follow. Loading sets up again those that have an owner, and from version 3 those
+// are also transferred whole.
+void TeamFactory::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 3);
+	*xfer == version;
+	*xfer == m_uniqueTeamID;
+
+	UnsignedShort prototypeCount = m_prototypes.size();
+	*xfer == prototypeCount;
+	if (prototypeCount != m_prototypes.size())
+		throw XferException(5, NULL);
+
+	AsciiString prototypeName;	// never read; Zero Hour's TeamFactory::xfer declares it too
+	UnsignedInt prototypeID;
+	if (xfer->IsStoring())
+	{
+		for (TeamPrototypeMap::iterator it = m_prototypes.begin(); it != m_prototypes.end(); ++it)
+		{
+			TeamPrototype *prototype = it->second;
+			prototypeID = prototype->m_id;
+			*xfer == prototypeID;
+			*xfer == *prototype;
+		}
+	}
+	else
+	{
+		for (UnsignedShort i = 0; i < prototypeCount; ++i)
+		{
+			*xfer == prototypeID;
+			TeamPrototype *prototype = findTeamPrototypeByID(prototypeID);
+			if (prototype == NULL)
+				throw XferException(5, NULL);
+			*xfer == *prototype;
+		}
+	}
+
+	if (version.m_minimum >= 2)
+	{
+		Bool hasDummyTeams = m_unk0x10[0] != NULL;
+		*xfer == hasDummyTeams;
+		if (hasDummyTeams)
+		{
+			for (Int i = 0; i < 40; ++i)
+			{
+				TeamPrototype *prototype = m_unk0x10[i];
+				AsciiString name = prototype->m_name;
+				*xfer == name;
+				Int playerIndex = prototype->getControllingPlayer() ? prototype->getControllingPlayer()->getPlayerIndex() : -1;
+				*xfer == playerIndex;
+				Bool isSingleton = prototype->m_flags & 1;
+				*xfer == isSingleton;
+				if (playerIndex != -1)
+				{
+					if (xfer->IsLoading())
+					{
+						Player *owner = ThePlayerList->getNthPlayer(playerIndex);
+						prototype->rva003A2C0D(owner, name, isSingleton, NULL);
+					}
+					if (version.m_minimum >= 3)
+						*xfer == *prototype;
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003A3299 size=264 name=??0TeamPrototype@@QAE@PAVTeamFactory@@ABVAsciiString@@1PAVPlayer@@_NPAVDict@@H@Z evidence=N:ledger tier=A
 
@@ -2124,4 +2509,36 @@ void TeamFactory::initTeam(const AsciiString &name, const AsciiString &owner, Bo
 // FUNCTION: BFME2 0x003A40F5 size=141 name=?findTeam@TeamFactory@@QAEPAVTeam@@ABVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003A4182 size=416 name=?initFromSides@TeamFactory@@QAEXPAVSidesList@@@Z evidence=N:ledger tier=A
+// Creates the prototypes of the map's teams, and the team itself for singletons. BFME 2 also gives the first player whose template has
+// PlayableSide set forty "DummyAITeam" prototypes.
+void TeamFactory::initFromSides(SidesList *sides)
+{
+	clear();
+
+	for (Int i = sides->m_teamRec.m_teams[0].m_next; i; i = sides->m_teamRec.m_teams[i].m_next)
+	{
+		if (sides->m_teamRec.m_teams[i].m_overriddenByID == 0)
+		{
+			Dict *dict = &sides->m_teamRec.m_teams[i].m_dict;
+			AsciiString name = dict->getAsciiString(TheKey_teamName.key());
+			AsciiString owner = dict->getAsciiString(TheKey_teamOwner.key());
+			Bool isSingleton = dict->getBool(TheKey_teamIsSingleton.key());
+			initTeam(name, owner, isSingleton, dict);
+		}
+	}
+
+	Int mask = ThePlayerList->rva002A7D30();
+	Player *player = ThePlayerList->getEachPlayerFromMask(mask);
+	while (player && !player->rva002AA245())
+		player = ThePlayerList->getEachPlayerFromMask(mask);
+	if (player)
+	{
+		for (UnsignedInt i = 0; i < 40; ++i)
+		{
+			AsciiString name;
+			name.format("DummyAITeam%u", i);
+			m_unk0x10[i] = new TeamPrototype(this, player->m_playerName, name, player, false, NULL, ++m_uniqueTeamPrototypeID);
+		}
+	}
+}
 
