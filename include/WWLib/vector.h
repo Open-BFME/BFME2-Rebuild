@@ -217,6 +217,20 @@ public:
 		return true;
 	}
 
+	template <class U> bool Add_Assigned(const U &object)
+	{
+		if (ActiveCount >= this->VectorMax) {
+			if ((this->IsAllocated || this->VectorMax == 0) && GrowthStep > 0) {
+				if (!Resize(this->VectorMax + GrowthStep))
+					return false;
+			} else {
+				return false;
+			}
+		}
+		(*this)[ActiveCount++].Assign(object);
+		return true;
+	}
+
 	// Removes one element by shifting the tail down (retail's 0x00196520 for pointer elements).
 	bool Delete(int index)
 	{
