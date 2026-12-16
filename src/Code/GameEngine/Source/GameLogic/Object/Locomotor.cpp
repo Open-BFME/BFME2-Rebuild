@@ -414,9 +414,8 @@ Real Locomotor::getMaxLift(Object *obj, Int damageState)
 Real Rva001E3FADGet(const Coord3D *from, const Coord3D *to)
 {
 	Coord3D dir;
-	dir.x = to->x - from->x;
-	dir.y = to->y - from->y;
-	dir.z = to->z - from->z;
+	dir.set(to);
+	dir.sub(from);
 	dir.normalize();
 	return dir.x * 0.0f + dir.y * 0.0f + dir.z;
 }
