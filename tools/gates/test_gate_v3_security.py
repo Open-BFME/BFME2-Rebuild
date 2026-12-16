@@ -164,7 +164,8 @@ class LexerSeal(unittest.TestCase):
     def test_logical_directives_follow_translation_phase_three(self):
         joined = Source('#/*\n*/pragma optimize("", off)\nint x;\n', raw_strings=False)
         self.assertEqual(rules._logical_directives(joined), ((0, 8),))
-        self.assertNotEqual(tuple(joined.directives()), rules._logical_directives(joined))
+        self.assertEqual(tuple(joined.directives()), rules._logical_directives(joined))
+        self.assertNotEqual(rules._lexical_directives(joined), rules._logical_directives(joined))
         leading = Source('/*\n*/ #pragma once\nint x;\n', raw_strings=False)
         self.assertEqual(rules._logical_directives(leading), tuple(leading.directives()))
         self.assertEqual(leading.tokens[0].line, 2)

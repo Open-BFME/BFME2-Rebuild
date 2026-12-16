@@ -68,7 +68,7 @@ class Manifests(unittest.TestCase):
 
     def test_the_checker_pin_and_the_approved_runners_are_unchanged(self):
         text = (ROOT / "ci/managed-check/common.py").read_text()
-        self.assertIn('"checker": "8f7b515cf5cf137d5e2a2c998bc774e7d949e5a251df4958024202155fb34fbd"', text)
+        self.assertIn('"checker": "8adf605152d61e594e11df173a6ffae091a083217268dd549faefc58e1fed942"', text)
         for label in ("boat-small/from=bfme2-compiler-v1", "bfme2-srv1-compiler-v1", "bfme2-srv1-compiler-v2"):
             self.assertIn(f'"{label}": {{', text)
 

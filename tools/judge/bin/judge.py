@@ -10,7 +10,7 @@ usage: judge.py REV TU [TU ...] [--diff 0xRVA] [--json] [--obj-dir DIR]
 Statuses: MATCH (masked bytes equal, same length), PARTIAL n% (best compiled symbol), MISSING, COMPILE_ERROR.
 """
 import hashlib
-import collections, concurrent.futures, contextlib, csv, difflib, heapq, json, os, re, shutil, subprocess, sys, tarfile, io, tempfile, time, uuid, pickle
+import collections, concurrent.futures, contextlib, csv, difflib, heapq, json, os, re, shutil, subprocess, sys, tarfile, io, tempfile, time, uuid, pickle, struct
 from pathlib import Path
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
@@ -37,7 +37,7 @@ IMPORTED_FULL=checker_digest(CODE_ROOT)
 from result_cache import GitInputs,ResultCache,namespace,digest_file,forget_namespaces,remembered_namespace,precompute_control_deps,blob_id,resolve_git_treeish
 from binary_model import COFF,PE
 from relocation_proof import Resolver
-from emission_policy import folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections,select_any_key,extra_blocker,resolve_batch_extras,verify_demangler
+from emission_policy import folded_identity,classify_extras,compiler_local,GENERATED_DESCRIPTIONS,retained_sections,select_any_key,extra_blocker,resolve_batch_extras,verify_demangler,object_findings
 from identity_index import map_index,symbol_index,function_span
 import compiler_support
 from upstream_proof import pristine_c
@@ -65,14 +65,12 @@ build.wine_path=wine_path
 ENV = dict(build.compiler_environment(VC, None))
 ENV["WINEDEBUG"] = "-all"
 ANNOT = re.compile(r"//\s*FUNCTION:\s*BFME2\s+0x([0-9A-Fa-f]+)")
-CLASS_IN_CPP = re.compile(r"^\s*(class|struct)\s+[A-Za-z_]\w*\s*(:[^;{]*)?\{", re.M)
-BANNED = re.compile(r"__asm|__declspec\s*\(\s*naked|__emit|#\s*pragma\s+optimize|alternatename", re.I)
+# Source policy (banned keywords, pragmas, __declspec, class bodies in a .cpp) lives in source_constructs.py; every
+# gate string is `<reporting.GATES phrase>: <digest>#<ordinal>`, one per occurrence (source_constructs.gate_strings).
 # Source shapes that buy bytes instead of recovering source: raw this-offset member access, inlining
 # overrides, and per-TU macro switches that reshape shared headers.
 SHORTCUTS = [
     (re.compile(r"\(\s*(?:const\s+)?(?:unsigned\s+)?char\s*\*\s*\)\s*this\s*\)?\s*\+"), "raw (char*)this+offset member access"),
-    (re.compile(r"__declspec\s*\(\s*noinline\s*\)"), "__declspec(noinline)"),
-    (re.compile(r"\b__assume\s*\("), "__assume (compiler-shaping hint)"),
     (re.compile(r"^\s*#\s*define\s+BFME_\w+", re.M), "per-TU BFME_ macro switch"),
 ]
 PLACEHOLDER = re.compile(r"[Rr]va[0-9A-Fa-f]{6,8}|Bfme|^\$L\d+$|^uw_|Gen_t_|_0x[0-9A-Fa-f]{6}")
@@ -677,58 +675,27 @@ def generated_operands(body, rva, generated):
     return out
 
 
-VENDORED_TU = re.compile(r'^src/[A-Za-z][A-Za-z0-9_.+]*-[0-9][A-Za-z0-9_.]*/')
-_LOCAL_SCAN = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*|[{};]', re.S)
-def _code_depths(text):
-    """For each '{' / '}' in TEXT (strings, chars and comments skipped): the stack of opener kinds, 'ns' (namespace,
-    extern "C"), 'type' (class/struct/union/enum) or 'code' (anything else: a function body, an initializer).
-    Returns a list of (offset, inside_code) for every CLASS_IN_CPP match position check."""
-    events=[];stack=[];last=0
-    for m in _LOCAL_SCAN.finditer(text):
-        tok=m.group(0)
-        if tok=='{':
-            head=text[last:m.start()]
-            if re.search(r'\bnamespace\b[^;{}]*$|\bextern\s*"C"\s*$',head):kind='ns'
-            elif re.search(r'\b(class|struct|union|enum)\b[^;{}()]*$',head):kind='type'
-            else:kind='code'
-            stack.append(kind);events.append((m.start(),'code' in stack[:-1] or False));last=m.end()
-        elif tok=='}':
-            if stack:stack.pop()
-            last=m.end()
-        elif tok==';':last=m.end()
-    return events
-def class_in_cpp(text,tu):
-    """CLASS_IN_CPP over TEXT with // comments removed, except that in a vendored library unit a type whose body
-    opens inside a function body (or an initializer) is upstream's own local declaration and allowed."""
-    code=re.sub(r"//.*", "", text)
-    hits=list(CLASS_IN_CPP.finditer(code))
-    if not hits:return False
-    if not VENDORED_TU.match(tu):return True
-    opens=dict(_code_depths(code))
-    for h in hits:
-        brace=code.find('{',h.start(),h.end())
-        if not opens.get(brace,False):return True
-    return False
+def shortcut_occurrences(code, label):
+    """(phrase, key) per SHORTCUTS hit in comment/literal-masked CODE."""
+    return [(source_constructs.SHORTCUT, (label, 'shortcut', why, ' '.join(m.group(0).split())))
+            for pattern, why in SHORTCUTS for m in pattern.finditer(code)]
 
 
 def pilot_judge_tu(job, tu, led):
     t0 = time.time()
     obj, err, text = compile_tu(job, tu)
     rvas = active_rvas(tu)
-    gates = []
-    if class_in_cpp(text,tu) and not pristine_c(text,tu):
-        gates.append("class/struct with a body defined in a .cpp (move it to include/)")
+    occurrences = []
+    if not pristine_c(text,tu):
+        occurrences.extend((source_constructs.CLASS_IN_CPP, (tu, 'class', name)) for name in source_constructs.class_in_cpp(text, tu))
     # Inline assembly only through a named allowlist entry with its evidence comment (asm_policy.py).
     asm_policy.set_job(job)   # the revision's config/asm_allowlist.json entries apply too
-    asm_free, asm_problems = asm_policy.strip_allowed(text, tu)
-    if source_constructs.banned(asm_free, BANNED):
-        gates.append("banned construct (asm/naked/emit/pragma optimize/alternatename)")
-    gates.extend("inline assembly allowance: " + p for p in asm_problems)
-    code_only = source_constructs.code_only(text)
-    for pattern, why in SHORTCUTS:
-        if pattern.search(code_only):
-            gates.append("shortcut: " + why)
-    res = {"tu": tu, "functions": len(rvas), "gates": gates, "compile_s": None, "rows": []}
+    asm_free, asm_problems = asm_policy.strip_allowed(text, tu, tu=tu)
+    occurrences.extend(("inline assembly", ('allowance', p)) for p in asm_problems)
+    occurrences.extend(shortcut_occurrences(source_constructs.code_only(text), tu))
+    # The lexical scan of the unit waits for its headers' macro names (_judge_tu_pinned).
+    res = {"tu": tu, "functions": len(rvas), "gates": [], "compile_s": None, "rows": [],
+           "_occurrences": occurrences, "_asm_free": asm_free}
     if obj is None:
         if err == "__BFME_COMPILE_TIMEOUT__":
             res["compile_timed_out"] = True
@@ -1246,32 +1213,41 @@ def _judge_tu_pinned(job,tu,led):
     res=pilot_judge_tu(job,tu,led)
     hint=compiler_support.optimization_hint(source_raw,object_for(tu).get('flag_profile',''),BASE)
     if hint:res['optimization_hint']=hint
+    occurrences=res.pop('_occurrences');tu_asm_free=res.pop('_asm_free')
     capture=job/'obj'/(tu.replace('/','_')+'.obj.includes.json')
-    if capture.exists():res['gates'].extend('compiler include capture failed: '+x for x in json.loads(capture.read_text()) if x.startswith('!UNRESOLVED! '))
+    if capture.exists():occurrences.extend(('generator-owned',('include capture',x)) for x in json.loads(capture.read_text()) if x.startswith('!UNRESOLVED! '))
     side=job/'expected'/(tu[4:]+'.json')
     wanted=[r for r in rr if r['role'] in EMITTED]
     if not side.exists() or json.loads(side.read_text()).get('rows')!=wanted:
-        res['gates'].append('expected sidecar differs from map identity')
-    if annotated!=owned:res['gates'].append('annotations differ from complete ordered map-owned rows')
+        occurrences.append(('generator-owned',('expected sidecar',tu)))
+    if annotated!=owned:occurrences.append(('FUNCTION annotations changed',('annotations',tu)))
     # Retain pilot .cpp gates and apply lexical banned/shortcut scans to every shared header too.
     headers=included_headers(job,source)
     job_root=_canonical_disk_path(job) or job.resolve()
     trusted=_trusted_roots()
     header_texts={}
     resolved_headers=[]
+    scanned=[]
     for h in headers:
         hc=_canonical_disk_path(h) or h.resolve()
         resolved_headers.append((h,hc))
         if not hc.is_relative_to(job_root):
             if any(hc.is_relative_to(root) for root in trusted):continue
-            res['gates'].append('external project header is not carried in the revision: '+str(hc))
+            occurrences.append(('generator-owned',('external header',str(hc))))
         text=hc.read_text(errors='replace')
         header_texts[hc]=text
         label=hc.relative_to(job_root).as_posix() if hc.is_relative_to(job_root) else str(hc)
-        asm_free,_asm_problems=asm_policy.strip_allowed(text,label)
-        code_only=source_constructs.code_only(text)
-        if source_constructs.banned(asm_free, BANNED) or any(p.search(code_only) for p,_ in SHORTCUTS):
-            res['gates'].append('header shortcut/banned construct: '+label)
+        asm_free,_asm_problems=asm_policy.strip_allowed(text,label,tu=tu)
+        occurrences.extend(("inline assembly", ('allowance', p)) for p in _asm_problems)
+        scanned.append((label,text,asm_free))
+    # Macro names from the unit and every repository header it includes: a macro defined in one file never renames
+    # a pragma or __declspec specifier in another.
+    macros=source_constructs.defined_macros(tu_asm_free)
+    for _label,text,_free in scanned:macros|=source_constructs.defined_macros(text)
+    occurrences.extend(source_constructs.scan(tu_asm_free,tu,macros=macros))
+    for label,text,asm_free in scanned:
+        occurrences.extend(source_constructs.scan(asm_free,label,macros=macros))
+        occurrences.extend(shortcut_occurrences(source_constructs.code_only(text),label))
     meta={int(r['rva'],16):r for r in rr}
     paired={int(r['rva'],16):r['symbol'] for r in res['rows'] if r.get('symbol') and r['status']=='MATCH'}
     obj=job/'obj'/(tu.replace('/','_')+'.obj')
@@ -1304,7 +1280,13 @@ def _judge_tu_pinned(job,tu,led):
         if row['credited']:row['proof']='proven' if row.get('relocation_check',{}).get('status')=='MATCH' else 'unproven'
     res['rows']=owned_out;res['expected']=expected;res['functions']=len(owned)
     res['raw_owned_matches']=sum(r['status']=='MATCH' for r in owned_out)
-    if checker_hash()!=IMPORTED_CHECKER:res['gates'].append('CHECKER_CHANGED: re-run this judge')
+    if obj.exists():
+        # Unconditional object policy: every .drectve token and every data select-any COMDAT.
+        try:occurrences.extend(object_findings(coff(obj).data,retail_pe().exports))
+        except (ValueError,struct.error) as error:occurrences.append(('banned construct',('unreadable object',str(error))))
+    if checker_hash()!=IMPORTED_CHECKER:occurrences.append(('generator-owned',('CHECKER_CHANGED: re-run this judge',)))
+    res['gates']=source_constructs.gate_strings(occurrences)
+    res['gate_details']=[[g,phrase+': '+' '.join(map(str,key))] for g,(phrase,key) in zip(res['gates'],occurrences)]
     blockers=list(res['gates'])
     if obj.exists():blockers.extend(compiler_receipt_problems(job,tu,obj,pinned_data=coff(obj).data))
     blockers.extend(x['rva']+' owned references '+x['relocation_check']['status']+': '+x['relocation_check'].get('why','') for x in owned_out if x.get('relocation_check',{}).get('status','MATCH')!='MATCH')
@@ -1603,13 +1585,39 @@ def log_run(summary,results):
 
 
 def export_objects(destination,job,results):
-    """Copy the object behind each result: this run's, or the one the result cache verified for a hit."""
+    """Copy the object and repo-relative header listing behind each result."""
     destination.mkdir(parents=True,exist_ok=True)
+    job_root=Path(job).resolve() if job is not None else None
     for result in results:
         name=result['tu'].replace('/','_')+'.obj';target=destination/name
+        inc_target=target.with_suffix('.obj.includes.json')
         target.unlink(missing_ok=True)
-        source=Path(result['cache_artifact'])/'object.obj' if result.get('cache_hit') else job/'obj'/name
-        if not result.get('error') and source.is_file():shutil.copyfile(source,target)
+        inc_target.unlink(missing_ok=True)
+        if result.get('cache_hit'):source=Path(result['cache_artifact'])/'object.obj'
+        elif job is not None:source=job/'obj'/name
+        else:source=None
+        if not result.get('error') and source is not None and source.is_file():
+            shutil.copyfile(source,target)
+            repo_headers=None
+            if result.get('cache_hit'):
+                entry_path=Path(result['cache_artifact'])/'result.json'
+                if entry_path.is_file():
+                    try:
+                        entry=json.loads(entry_path.read_text(encoding='utf-8'))
+                        repo_headers=[d['path'] for d in entry.get('compiler_headers',()) if isinstance(d,dict) and d.get('kind')=='repo' and isinstance(d.get('path'),str)]
+                    except (OSError,ValueError):repo_headers=None
+            elif job_root is not None:
+                inc_src=source.with_suffix('.obj.includes.json')
+                if inc_src.is_file():
+                    try:
+                        raw_list=json.loads(inc_src.read_text(encoding='utf-8'))
+                        repo_headers=[]
+                        for raw in raw_list if isinstance(raw_list,list) else ():
+                            try:repo_headers.append(Path(raw).resolve().relative_to(job_root).as_posix())
+                            except (OSError,ValueError):pass
+                    except (OSError,ValueError):repo_headers=None
+            if repo_headers is not None:
+                inc_target.write_text(json.dumps(sorted(set(repo_headers))),encoding='utf-8')
 
 
 def _lookup_revision(view, tus, use_cache, cache, contexts, context_sources):

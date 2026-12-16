@@ -1,7 +1,7 @@
 """Named allowance for inline assembly (reviewed list: only maintainers
 change it; agents request entries in team_findings.md). Everything else that is banned stays banned.
 
-An entry allows `blocks` (default 1) `__asm` blocks in one file, inside one function, for one instruction the compiler has no form for.
+An entry allows `blocks` (default 1) `__asm` (or `_asm`) blocks in one file, inside one function, for one instruction the compiler has no form for.
 Two header-only kinds name a construct instead (no evidence comment; the entry itself carries the evidence):
   kind "macro":           the one `#define NAME(...) BODY` line in that file whose body is exactly the entry's body;
   kind "inline-function": the one inline function NAME in that file (inline, __inline, __forceinline or WWINLINE) that
@@ -28,6 +28,8 @@ has entries.
 import ast, re
 from pathlib import Path
 ALLOWLIST = Path(__file__).resolve().parent / 'asm_allowlist.py'
+# Both spellings VC7.1 accepts: _asm and __asm.
+ASM = re.compile(r'(?<![\w])_{1,2}asm\b')
 EVIDENCE = re.compile(r'//\s*asm-evidence:\s*(\S.*?)\s+(0x[0-9A-Fa-f]+)\s+([^:]+?)\s*:\s*(.+)$')   # function names with spaces
 
 REPO_ENTRIES = []
@@ -83,7 +85,7 @@ def checker_entries():
 def _blocks(text):
     """(start, end, instructions) for each __asm occurrence: a braced block or the rest of its line."""
     out = []
-    for m in re.finditer(r'__asm\b', text):
+    for m in ASM.finditer(text):
         rest = text[m.end():]
         brace = re.match(r'\s*\{', rest)
         if brace:
@@ -119,7 +121,7 @@ def _strip_named(text, entry):
             depth += {'{': 1, '}': -1}.get(text[i], 0); i += 1
         spans.append((start, i))
     # Only the definition holding __asm is the allowed one; a definition without it (an #else fallback) is ordinary code.
-    heads = [x for x in spans if '__asm' in text[x[0]:x[1] - 1]] if entry.get('form') == 'block' else spans
+    heads = [x for x in spans if ASM.search(text, x[0], x[1] - 1)] if entry.get('form') == 'block' else spans
     if entry.get('form') == 'block' and not heads:
         return text, None                                # not defined (yet) with its block: nothing to allow
     if len(heads) != 1:
@@ -128,14 +130,14 @@ def _strip_named(text, entry):
     body = text[start:i - 1]
     if entry.get('form') == 'block':
         blocks = _blocks(body)
-        braced = len(blocks) == 1 and re.match(r'__asm\s*\{', body[blocks[0][0]:])
+        braced = len(blocks) == 1 and re.match(r'_{1,2}asm\s*\{', body[blocks[0][0]:])
         if not braced or [_norm(x) for x in (blocks[0][2] or [])] != [_norm(a) for a in entry['asm']]:
             return text, '%s: inline function %s holds other assembly than its allowlisted block' % (entry['file'], entry['name'])
         a, b, _ = blocks[0]
         out = body[:a] + ' ' * (b - a) + body[b:]
         return text[:start] + out + text[i - 1:], None
-    statements = [m for m in re.finditer(r'^[ \t]*__asm[ \t]+([^\n{}]+?)[ \t]*;?[ \t]*$', body, re.M)]
-    if [_norm(m.group(1)) for m in statements] != [_norm(a) for a in entry['asm']] or len(re.findall(r'__asm\b', body)) != len(statements):
+    statements = [m for m in re.finditer(r'^[ \t]*_{1,2}asm[ \t]+([^\n{}]+?)[ \t]*;?[ \t]*$', body, re.M)]
+    if [_norm(m.group(1)) for m in statements] != [_norm(a) for a in entry['asm']] or len(ASM.findall(body)) != len(statements):
         return text, '%s: inline function %s holds other assembly than its allowlisted statements' % (entry['file'], entry['name'])
     out = body
     for m in reversed(statements):
@@ -162,17 +164,17 @@ def _code(line):
 
 def _strip_statement(text, entry):
     """TEXT with ENTRY's one statement blanked inside its one function, or (text, problem)."""
-    defs = [d for d in _definitions(text, entry['name']) if '__asm' in text[d[1]:d[2]]]
+    defs = [d for d in _definitions(text, entry['name']) if ASM.search(text, d[1], d[2])]
     if not defs:
         return text, None                                 # not written (yet): nothing to allow
     if len(defs) != 1:
         return text, '%s: %s must be defined exactly once with its statement (found %d)' % (entry['file'], entry['name'], len(defs))
     _h, start, end = defs[0]
-    hits = [m.start() + start for m in re.finditer(r'__asm\b', text[start:end])]
+    hits = [m.start() + start for m in ASM.finditer(text[start:end])]
     if len(hits) != 1:
         return text, '%s: %s holds %d __asm; its entry allows exactly one statement' % (entry['file'], entry['name'], len(hits))
     a = text.rfind('\n', 0, hits[0]) + 1; b = text.find('\n', hits[0]); b = len(text) if b < 0 else b
-    if _code(text[a:b]) != _norm(entry['statement']) or '//' in text[a:b] and '__asm' in text[a:b].split('//', 1)[1]:
+    if _code(text[a:b]) != _norm(entry['statement']) or '//' in text[a:b] and ASM.search(text[a:b].split('//', 1)[1]):
         return text, '%s: %s holds other assembly than its allowlisted statement %s' % (entry['file'], entry['name'], entry['statement'])
     return _blank(text, a, b), None
 
@@ -202,16 +204,24 @@ def _strip_pragma_pair(text, entry):
         return text, where + ' (a BFME-RETAIL %s comment must sit within the three lines above it)' % entry['rva']
     return _blank(_blank(text, closed.start(), closed.end()), opened.start(), opened.end()), None
 
-def strip_allowed(text, relpath):
-    """TEXT with the allowed asm blocks of RELPATH blanked, and the problems that kept others from being allowed."""
-    mine = [e for e in entries() if e.get('file') == relpath]
+def applies(entry, tu):
+    """Whether ENTRY applies when judging translation unit TU. An entry naming `allowed_tus` or `allowed_prefixes`
+    applies only to those units; with no TU given (an older caller) every entry applies."""
+    if tu is None or not (entry.get('allowed_tus') or entry.get('allowed_prefixes')):
+        return True
+    return tu in (entry.get('allowed_tus') or ()) or tu.startswith(tuple(entry.get('allowed_prefixes') or ()))
+
+def strip_allowed(text, relpath, tu=None):
+    """TEXT with the allowed asm blocks of RELPATH blanked, and the problems that kept others from being allowed.
+    TU is the translation unit being judged: an entry scoped to other units strips nothing there."""
+    mine = [e for e in entries() if e.get('file') == relpath and applies(e, tu)]
     problems = []
     for e in [e for e in mine if e.get('kind') == 'pragma-pair']:
         text, problem = _strip_pragma_pair(text, e)
         if problem:
             problems.append(problem)
     mine = [e for e in mine if e.get('kind') != 'pragma-pair']
-    if not mine or '__asm' not in text:
+    if not mine or not ASM.search(text):
         return text, problems
     named = [e for e in mine if e.get('kind') in ('macro', 'inline-function', 'function-statement')]
     if named:
@@ -220,7 +230,7 @@ def strip_allowed(text, relpath):
             if problem:
                 problems.append(problem)
         mine = [e for e in mine if e not in named]
-        if not mine or '__asm' not in text:
+        if not mine or not ASM.search(text):
             return text, problems
         rest, more = strip_allowed_blocks(text, relpath, mine)
         return rest, problems + more

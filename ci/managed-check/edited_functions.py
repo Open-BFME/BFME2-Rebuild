@@ -28,7 +28,7 @@ BODY = re.compile(
     r'(?<![\w:])(?P<name>(?:[A-Za-z_]\w*\s*::\s*)*~?[A-Za-z_]\w*)\s*'
     r'\([^;{}]*\)\s*(?:const\s*)?(?:volatile\s*)?(?:throw\s*\([^{}]*\)\s*)?'
     r'(?::[^;{}:]*)?$')
-CLASS = re.compile(r'\b(?:class|struct)\s+(?:__declspec\s*\([^)]*\)\s*)?([A-Za-z_]\w*)[^;{}()]*$')
+CLASS = re.compile(r'\b(?:class|struct)\s+(?:_{1,2}declspec\s*\((?:[^()]|\([^()]*\))*\)\s*)*([A-Za-z_]\w*)[^;{}()]*$')
 NAMESPACE = re.compile(r'\bnamespace(?:\s+([A-Za-z_]\w*))?\s*$')
 KEYWORDS = {"if", "while", "for", "switch", "catch", "sizeof", "return", "else"}
 RVA = re.compile(r"0x[0-9a-fA-F]{1,8}\Z")

@@ -681,3 +681,104 @@ def _classify_extras_once(checker,kept,extras):
   except (ValueError,KeyError,IndexError,struct.error) as exc:
    record.update(classification='extra_rejected',why=str(exc));rejected.append(record)
  return accepted,rejected
+
+
+# ---------------------------------------------------------------------------------------- linker directives & select-any
+# Every .drectve token of a compiled object is audited, whether or not the judge needs the linked image. Allowed:
+# library selection, a retail export, and the /INCLUDE: the compiler writes for a template static it initializes.
+from binary_model import parse_object, drectve_tokens, SCN_LNK_COMDAT, SCN_CODE, CLS_EXTERNAL, CLS_STATIC
+TEMPLATE_SCOPED = re.compile(r'^\?[A-Za-z_$][\w$]*@(?:[A-Za-z_$][\w$]*@)*\?\$')
+STORAGE_CODE = re.compile(r'@@[0-5]')
+LOCAL_STATIC = re.compile(r'@\?\d+\?\?')
+# Compiler metadata: vtables, vbtables, RTTI, string literals, FP constants, and the C++ EH throw descriptors
+# (__TI throw info, __CTA catchable-type arrays, __CT catchable types) every `throw` writes.
+METADATA_PREFIXES = ('??_7', '??_8', '??_R', '??_C@', '__real@', '__xmm@', '__TI', '__CTA', '__CT??_R0')
+LIBRARY_DIRECTIVES = ('defaultlib', 'nodefaultlib', 'failifmismatch')
+# An in-class initialized static const integral or enum member (`static const UnsignedInt N = 3;`): VC7.1 emits its
+# storage as a select-any data COMDAT in every unit that uses its address.
+STATIC_CONST_MEMBER = re.compile(r'^\?[A-Za-z_$][\w$]*@(?:[^@]+@)+@[0-2](?:[C-K]|_[JKN]|W4(?:[A-Za-z_$][\w$]*@)+@)B$')
+
+
+def template_scoped(name):
+    """A static data member whose scope qualifier is a class template (`?s@?$Foo@H@@2HA`), never a variable whose
+    type merely mentions a template (`?g_w@@3U?$W@H@@A`)."""
+    return bool(TEMPLATE_SCOPED.match(name)) and bool(STORAGE_CODE.search(name))
+
+
+def template_static(coff, name):
+    """NAME is a template-scoped static defined in COFF whose initializer is an associative (selection 5)
+    .CRT$XCU section of the static's own section: the /INCLUDE: the compiler writes for it."""
+    if not template_scoped(name):
+        return False
+    for idx in coff.order:
+        sym = coff.symbols[idx]
+        if sym.name == name and sym.section > 0 and sym.cls == CLS_EXTERNAL:
+            if any(s.name == '.CRT$XCU' and s.selection == 5 and s.associated == sym.section for s in coff.sections):
+                return True
+    return False
+
+
+def export_name(spec):
+    """The exported name of an /EXPORT: operand (`name[=internal][,@ordinal][,NONAME][,DATA|PRIVATE]`), or None
+    for an alias that exports one name under another."""
+    spec = spec.strip('"')
+    name = spec.split(',', 1)[0].strip('"')
+    if '=' in name:
+        public, _, internal = name.partition('=')
+        return public if public == internal else None
+    return name or None
+
+
+def drectve_findings(coff, retail_exports):
+    """Linker directive tokens outside policy, one per occurrence."""
+    out = []
+    for s in coff.sections:
+        if s.name != '.drectve':
+            continue
+        for token in drectve_tokens(s.raw):
+            if token[:1] not in '/-':
+                out.append(token)
+                continue
+            key, colon, value = token[1:].partition(':')
+            key = key.lower()
+            if key in LIBRARY_DIRECTIVES:
+                continue
+            if key == 'export' and colon and export_name(value) in retail_exports:
+                continue
+            if key == 'include' and colon and template_static(coff, value.strip('"')):
+                continue
+            out.append(token)
+    return out
+
+
+def select_any_data_allowed(sym):
+    name = sym.name
+    return (sym.cls == CLS_STATIC or bool(LOCAL_STATIC.search(name)) or name.startswith('??_B')
+            or template_scoped(name) or name.startswith(METADATA_PREFIXES) or bool(STATIC_CONST_MEMBER.match(name)))
+
+
+def select_any_data_findings(coff):
+    """Symbols defined in a data (non-code) IMAGE_COMDAT_SELECT_ANY section that VC7.1 writes only for
+    __declspec(selectany) source: everything but statics, function-local statics and their guards, template
+    statics and compiler metadata."""
+    out = []
+    for idx in coff.order:
+        sym = coff.symbols[idx]
+        if sym.section <= 0 or sym.section > len(coff.sections):
+            continue
+        s = coff.sections[sym.section - 1]
+        if not s.characteristics & SCN_LNK_COMDAT or s.characteristics & SCN_CODE or s.selection != 2:
+            continue
+        if sym.name == s.name and sym.aux_count:
+            continue
+        if not select_any_data_allowed(sym):
+            out.append(sym.name)
+    return out
+
+
+def object_findings(data, retail_exports):
+    """(gate phrase, semantic key) per object-policy occurrence in one compiled object's bytes."""
+    coff = parse_object(data)
+    found = [('banned construct', ('drectve', token)) for token in drectve_findings(coff, retail_exports)]
+    found += [('banned construct', ('select-any data', name)) for name in select_any_data_findings(coff)]
+    return found

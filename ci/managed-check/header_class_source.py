@@ -15,7 +15,7 @@ IDENT = r"[A-Za-z_]\w*"
 CLASS_KEY = re.compile(r"\b(?P<key>class|struct)\b")
 
 
-DECLSPEC = re.compile(r"__declspec\s*\(")
+DECLSPEC = re.compile(r"_{1,2}declspec\s*\(")
 
 
 NAMESPACE_HEAD = re.compile(r"\bnamespace\s*(?P<name>" + IDENT + r"(?:\s*::\s*" + IDENT + r")*)?\s*\{")

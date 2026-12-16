@@ -1261,20 +1261,19 @@ def _logical_directives(source):
 
     A newline inside a block comment does not end a logical line, so `#/*\\n*/pragma`
     is one directive and `/*\\n*/ #pragma` at the start of a line is one too. Physical
-    line numbers stay on the tokens.
+    line numbers stay on the tokens. cpp.Source.directives() applies phase 3 itself.
     """
+    return tuple(source.directives())
+
+
+def _lexical_directives(source):
+    """Directive token intervals split at every newline of the comment-masked code, block comments
+    included: the physical-line reading a line-oriented reader would use. Where it disagrees with
+    _logical_directives a directive is spelled across a multi-line comment."""
     tokens = source.tokens
     if not tokens:
         return ()
     code = source.code
-    multi = [c for c in source.comments if c.kind == 'block' and '\n' in c.value]
-    if multi:
-        pieces, at = [], 0
-        for comment in multi:
-            pieces.extend((code[at:comment.offset], code[comment.offset:comment.stop].replace('\n', ' ')))
-            at = comment.stop
-        pieces.append(code[at:])
-        code = ''.join(pieces)
     spans, start = [], 0
     for end in range(1, len(tokens)):
         if '\n' in code[tokens[end - 1].stop:tokens[end].offset]:
@@ -1396,7 +1395,7 @@ def forbidden(source, policy, path, c_names=frozenset(), *, macros=None, types=f
         if comment.kind == 'line' and comment.end_line > comment.line:
             yield physical(comment.line, 'line comment continued onto the next line', comment.value)
 
-    directives = tuple(source.directives())
+    directives = _lexical_directives(source)
     logical = _logical_directives(source)
     owner = directive_owner(source)
     has_paste = '##' in values
@@ -2111,7 +2110,7 @@ def c_object(entry):
 
 
 _MAX_NEEDLES = 16
-_RAW_SPLICE = re.compile(rb"\\[ \t]*\r?\n")
+_RAW_SPLICE = re.compile(rb"\\\r?\n")  # the splice cpp.SPLICE reads (VC++ 7.1)
 _CLEAN_ANGLE_INCLUDE = re.compile(
     rb"^[ \t]*(?:#|%:|(?:\?\?=))[ \t]*include[ \t]*<([A-Za-z0-9_./+-]+)>[ \t]*(?://[^\r\n]*)?\r?$"
 )

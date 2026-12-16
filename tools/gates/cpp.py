@@ -15,7 +15,9 @@ TOKEN = re.compile(
     r'|(?P<operator>::|->\*|->|\.\*|\.\.\.|<<=|>>=|<<|>>|<=|>=|==|!=|'
     r'\+=|-=|\*=|/=|%=|&=|\|=|\^=|\+\+|--|&&|\|\||##|%:%:|%:|<:|:>|<%|%>|[^\s])'
 )
-SPLICE = re.compile(r'\\[ \t]*\n')
+# VC++ 7.1 splices only a backslash immediately followed by a newline; a backslash
+# followed by blanks is not a splice (the compiler reads the next line on its own).
+SPLICE = re.compile(r'\\\n')
 BLANK = re.compile(r'[^\n]+')
 DIGRAPH = {'%:': '#', '%:%:': '##', '<:': '[', ':>': ']', '<%': '{', '%>': '}'}
 TRIGRAPH = {'=': '#', '/': '\\', "'": '^', '(': '[', ')': ']',
@@ -33,7 +35,7 @@ class Token:
 
 
 class Source:
-    def __init__(self, text, *, translate_trigraphs=True, raw_strings=True):
+    def __init__(self, text, *, translate_trigraphs=True, raw_strings=False):
         self.text = text
         self.lines = text.split('\n')
         # Translation phases 1 and 2. Keep a map to physical Git line numbers.
@@ -85,15 +87,29 @@ class Source:
 
     @cached_property
     def _directives(self):
+        # Translation phase 3: a comment is one space, so a newline inside a
+        # /* ... */ comment never ends a logical preprocessor directive.
         if '#' not in self.ordered:
             return ()
+        code = self.code
+        blocks = [(c.offset, c.stop) for c in self.comments if c.kind == 'block']
         spans = []
         start = 0
+        b = 0
         for end, token in enumerate(self.tokens):
-            if (
-                end and '\n' in self.code[
-                    self.tokens[end-1].stop:token.offset]
-            ):
+            if not end:
+                continue
+            lo, hi = self.tokens[end-1].stop, token.offset
+            pos = code.find('\n', lo, hi)
+            newline = False
+            while pos >= 0:
+                while b < len(blocks) and blocks[b][1] <= pos:
+                    b += 1
+                if b >= len(blocks) or pos < blocks[b][0]:
+                    newline = True
+                    break
+                pos = code.find('\n', blocks[b][1], hi)
+            if newline:
                 if self.tokens[start].value == '#':
                     spans.append((start, end))
                 start = end
