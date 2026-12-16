@@ -35,11 +35,13 @@ protected:
 	virtual Coord2D getGrabOffset();										// 31 (zero without a host)
 	virtual void attemptHealing(DamageInfo *damageInfo);					// 1, 0x004C0DD1
 	virtual BodyDamageType getDamageState() const;						// 8, 0x004C0E68 (BODY_RUBBLE without a host)
+	virtual BitFlags<21> getArmorSetFlags();								// 14 (its own flags without a host)
 	virtual const DamageInfo *getLastDamageInfo() const;				// 15, 0x004C0E46
 	virtual unsigned int getLastDamageTimestamp() const;				// 16, 0x004C0F6F (-1 without a host)
 	virtual unsigned int getLastHealingTimestamp() const;				// 17, 0x004C0F92 (-1 without a host)
 	virtual ObjectID getAndClearLastAttacker();										// 18, 0x004C1006
 	virtual unsigned char getFrontCrushed() const;							// 19, 0x004C1121 (retail's slot 20 holds the same body)
+	virtual Bool getBackCrushed() const;									// 20 (asks the host for getFrontCrushed, as slot 19 does)
 	virtual const FXList *getGrabFX() const;									// 29, 0x004C0E24
 	virtual unsigned char isIndestructible() const;							// 34, 0x004C1147
 	virtual Real estimateDamage(DamageInfoInput &input) const;			// 2, 0x004C1028
