@@ -14,6 +14,8 @@ before the first Apply, shows up as yours:
               of existing names and FLIRT names are skipped
   moves       functions dragged from one /BFME2/text/ .obj folder to another
   splits      functions in folders you created under /BFME2/text/
+  assignments explicit .obj or source file (.cpp / .h) assignments recorded via
+              Edit -> BFME2 -> Assign to .obj... / Assign to source file...
   boundaries  Mark object start/end lines, and function bounds you changed
               since the kit's baseline
   types       local types that are new or changed since the import
@@ -246,6 +248,74 @@ def _has_baseline(state):
     return bool(meta.get("runs") or state.get("ea") or state.get("pre_names") is not None or state.get("pre_user") is not None)
 
 
+HEADER_EXTS = (".h", ".hh", ".hpp", ".hxx", ".inl", ".inc")
+SOURCE_EXTS = (".cpp", ".c", ".cc", ".cxx", ".m", ".mm", ".asm", ".s")
+_RVA_RX = re.compile(r"^0x[0-9A-Fa-f]{1,8}\Z")
+
+
+def classify_source_kind(path, explicit=None):
+    if explicit in ("header", "source"):
+        return explicit
+    p = (path or "").replace("\\", "/").strip().lower()
+    if not p:
+        return ""
+    for ext in HEADER_EXTS:
+        if p.endswith(ext):
+            return "header"
+    for ext in SOURCE_EXTS:
+        if p.endswith(ext):
+            return "source"
+    if p.startswith("include/") or "/include/" in p:
+        return "header"
+    if p.startswith("src/") or "/src/" in p:
+        return "source"
+    return "other"
+
+
+def _collect_assignments(state, ea_map, note_scrub):
+    out = []
+    raw = state.get("assignments") or {}
+    if not isinstance(raw, dict):
+        return out
+    for key in sorted(raw):
+        entry = raw.get(key)
+        if not isinstance(entry, dict) or not _RVA_RX.match(str(key)):
+            continue
+        rva = hx(int(str(key), 16))
+        obj_raw = _CTRL.sub(" ", str(entry.get("object") or "")).strip()[:160]
+        src_raw = _CTRL.sub(" ", str(entry.get("source_file") or "")).strip().replace("\\", "/")[:260]
+        obj_val, dropped = scrub(obj_raw)
+        note_scrub("assignments", dropped)
+        src_val, dropped = scrub(src_raw)
+        note_scrub("assignments", dropped)
+        if not obj_val and not src_val:
+            continue
+        rec_base = ea_map.get(rva) or {}
+        kind = entry.get("kind")
+        if kind not in ("code", "data"):
+            kind = "code" if rec_base.get("k") == "code" else "data"
+        item = {
+            "rva": rva,
+            "kind": kind,
+            "prev_object": _CTRL.sub(" ", str(entry.get("prev_object") if "prev_object" in entry else rec_base.get("o", ""))).strip()[:160],
+            "prev_source_file": _CTRL.sub(" ", str(entry.get("prev_source_file") or "")).strip().replace("\\", "/")[:260],
+            "source": "human",
+        }
+        if obj_val:
+            item["object"] = obj_val
+        if src_val:
+            item["source_file"] = src_val
+            item["source_kind"] = classify_source_kind(src_val, entry.get("source_kind"))
+        note_raw = _CTRL.sub(" ", str(entry.get("note") or "")).strip()[:NOTE_CAP]
+        if note_raw:
+            note_val, dropped = scrub(note_raw)
+            note_scrub("assignments", dropped)
+            if note_val:
+                item["note"] = note_val
+        out.append(item)
+    return sorted(out, key=lambda r: r["rva"])
+
+
 def collect(state, base, include_pre_existing=False):
     state = state or {}
     has_base = _has_baseline(state)
@@ -267,7 +337,9 @@ def collect(state, base, include_pre_existing=False):
     def skip(reason):
         skipped[reason] = skipped.get(reason, 0) + 1
 
-    # Marks-only explorer mode (boundary marked before any Apply, and not include_pre_existing):
+    assignments = _collect_assignments(state, ea_map, note_scrub)
+
+    # Marks/assignments-only explorer mode (marked/assigned before any Apply, and not include_pre_existing):
     # never dump pre-existing IDB names, prototypes or types without a snapshot baseline (P0).
     if not has_base and not include_pre_existing:
         boundaries = []
@@ -277,10 +349,10 @@ def collect(state, base, include_pre_existing=False):
             if any(l.startswith(MARK_PREFIX + m["kind"]) for l in read_extra(ea, idx)):
                 boundaries.append({"rva": m["rva"], "kind": m["kind"], "note": m.get("note", ""), "source": "human"})
         return {
-            "renames": [], "moves": [], "splits": [],
+            "renames": [], "moves": [], "splits": [], "assignments": assignments,
             "boundaries": sorted(boundaries, key=lambda r: (r["rva"], r["kind"])),
             "types": [], "prototypes": [], "notes": [],
-            "scrubbed": {}, "skipped": {"no_apply_baseline": 1},
+            "scrubbed": dict(sorted(scrubbed.items())), "skipped": {"no_apply_baseline": 1},
         }
 
     # Only compare IDA auto-variants (j_* / *_N) against pre-existing & kit names, NOT newly typed user names!
@@ -414,6 +486,7 @@ def collect(state, base, include_pre_existing=False):
         "renames": sorted(renames, key=lambda r: (r["rva"], r["new"])),
         "moves": sorted(moves, key=lambda r: r["rva"]),
         "splits": splits,
+        "assignments": assignments,
         "boundaries": sorted(boundaries, key=lambda r: (r["rva"], r["kind"])),
         "types": sorted(types, key=lambda r: r["name"]),
         "prototypes": sorted(prototypes, key=lambda r: r["rva"]),
@@ -460,7 +533,8 @@ def run(interactive=None, out_dir=None, now=None, include_pre_existing=False):
     state = load_state()
     if not state:
         if include_pre_existing:
-            state = {"meta": dict(KIT_META), "ea": {}, "marks": [], "folders": {}, "bounds": [], "types": {}}
+            state = {"meta": dict(KIT_META), "ea": {}, "marks": [], "assignments": {}, "folders": {},
+                     "bounds": [], "types": {}}
         else:
             log("no kit baseline in this IDB; run Edit -> BFME2 -> Apply Annotations first, "
                 "or use 'Export findings (incl. my pre-existing names)...' to export your existing IDB names")
@@ -470,7 +544,7 @@ def run(interactive=None, out_dir=None, now=None, include_pre_existing=False):
         handle = ida_kernwin.ask_str("", 0, "GitHub handle for credit (optional, asked once)")
         if handle is not None:
             meta["author"] = re.sub(r"[^A-Za-z0-9-]", "", handle)[:39]
-            if _has_baseline(state) or state.get("marks"):
+            if _has_baseline(state) or state.get("marks") or state.get("assignments"):
                 save_state(state)
     base = ida_nalt.get_imagebase()
     doc = build_document(state, base, include_pre_existing)
@@ -482,7 +556,7 @@ def run(interactive=None, out_dir=None, now=None, include_pre_existing=False):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(dumps(doc))
     counts = ", ".join("%d %s" % (len(doc[k]), k) for k in
-                       ("renames", "moves", "splits", "boundaries", "types", "prototypes", "notes"))
+                       ("renames", "moves", "splits", "assignments", "boundaries", "types", "prototypes", "notes"))
     log("findings: %s" % counts)
     if doc["scrubbed"]:
         log("scrubbed lines (dropped, not exported): %s" % doc["scrubbed"])

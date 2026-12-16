@@ -9,7 +9,11 @@ Launching it is READ-ONLY. It writes nothing to the database:
   * loads the three TSVs into memory
   * opens the "BFME2 Objects" chooser and adds Edit -> BFME2:
       Where am I (Ctrl-Shift-B)   object, neighbours, src and Zero Hour links, suspects
-      Next MISSING (Ctrl-Shift-N) next MISSING/PARTIAL function of this .obj
+      Next MISSING (Ctrl-Shift-J) next MISSING/PARTIAL function of this .obj
+      Assign to .obj... (Ctrl-Shift-O)
+                                  assign current item (or range) to an existing or new .obj
+      Assign to source file (.cpp / .h)... (Ctrl-Shift-S)
+                                  assign current item (or range) to a .cpp or .h path
       Apply Annotations to IDB... opt-in writes, one checkbox per kind
       Mark object start / end, Export findings...
 
@@ -128,6 +132,14 @@ BANNER_TOPS = (u"; ┌─[BFME2]", "; +-[BFME2]")
 BANNER_CONT = (u"; │", u"; └─", "; |", "; \\-")
 END_TOPS = (u"; └─[BFME2] end ", "; \\-[BFME2] end ")  # v2 end markers, removed on the next banner apply
 MARK_PREFIX = "; [BFME2-MARK] "
+ASSIGN_PREFIX = "; [BFME2-ASSIGN] "
+HEADER_EXTS = (".h", ".hh", ".hpp", ".hxx", ".inl", ".inc")
+SOURCE_EXTS = (".cpp", ".c", ".cc", ".cxx", ".m", ".mm", ".asm", ".s")
+SOURCE_KIND_CHOICES = (
+    ("auto", "Auto (from extension)"),
+    ("source", "Translation unit (.cpp / .c)"),
+    ("header", "Header inline/template (.h / .hpp)"),
+)
 
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
 _HEX8 = re.compile(r"0x[0-9A-F]{8}\Z")
@@ -583,9 +595,11 @@ def load_kit(meta):
 class State(object):
     def __init__(self, data=None):
         base = {"v": STATE_VERSION, "meta": {}, "ea": {}, "folders": {}, "types": {},
-                "marks": [], "bounds": [], "banners": [], "ends": []}
+                "marks": [], "assignments": {}, "bounds": [], "banners": [], "ends": []}
         if data:
             base.update(data)
+        if not isinstance(base.get("assignments"), dict):
+            base["assignments"] = {}
         if isinstance(base.get("pre_user"), list):
             base["pre_user"] = {k: "" for k in base["pre_user"]}
         self.data = base
@@ -1174,7 +1188,11 @@ def phase_folders(kit, st, base, counts, prog):
         if fn is None or fn.start_ea != ea:
             continue
         row = kit.code[rva]
-        dest = kit.folder_for(row)
+        user_assign = (st.data.get("assignments") or {}).get(hx(rva)) or {}
+        if user_assign.get("object") and user_assign["object"] in kit.obj:
+            dest = kit.obj[user_assign["object"]]["folder"]
+        else:
+            dest = kit.folder_for(row)
         rec = st.rec(rva)
         parent = dt_parent(dt, ea)
         if parent is None:
@@ -1183,6 +1201,9 @@ def phase_folders(kit, st, base, counts, prog):
         if parent == dest:
             rec["f"] = dest
             counts.bump("folders_already")
+            continue
+        if user_assign.get("object") and user_assign["object"] not in kit.obj:
+            counts.bump("folders_user_kept")
             continue
         prev = rec.get("f")
         legacy = parent.startswith("/BFME2") and not parent.startswith(KIT_FOLDER_ROOTS)
@@ -1493,6 +1514,18 @@ def describe(rva):
             url = url or zurl
     for s in kit.suspects_at.get(at, []):
         lines.append("  suspect  %s %s" % (s["flag"], s["detail"]))
+    assigned = _load_assignment_readonly(at) or (at != rva and _load_assignment_readonly(rva))
+    if assigned:
+        aparts = []
+        if assigned.get("object"):
+            aparts.append("obj=%s" % assigned["object"])
+        if assigned.get("source_file"):
+            sk = assigned.get("source_kind") or classify_source_kind(assigned["source_file"])
+            aparts.append("src=%s (%s)" % (assigned["source_file"], sk))
+        if assigned.get("note"):
+            aparts.append("note=%s" % assigned["note"])
+        if aparts:
+            lines.append("  assigned %s" % "  ".join(aparts))
     return "\n".join(lines), url
 
 
@@ -1589,6 +1622,602 @@ def mark_boundary(kind):
     st.data["marks"].append({"rva": rva, "kind": kind, "note": note})
     st.save()
     log("marked %s at %s" % (kind, rva))
+
+
+def _clean_assign_str(text, limit):
+    return _CTRL.sub(" ", text or "").strip()[:limit]
+
+
+def _safe_form_text(text, limit=110):
+    s = re.sub(r"[<>{}%]", " ", _CTRL.sub(" ", text or "")).strip()
+    return _clip(s, limit)
+
+
+def classify_source_kind(path, explicit=None):
+    """Distinguish header-defined inlines/templates (.h/.hpp/.inl) from .cpp/.c translation units."""
+    if explicit in ("header", "source"):
+        return explicit
+    p = (path or "").replace("\\", "/").strip().lower()
+    if not p:
+        return ""
+    for ext in HEADER_EXTS:
+        if p.endswith(ext):
+            return "header"
+    for ext in SOURCE_EXTS:
+        if p.endswith(ext):
+            return "source"
+    if p.startswith("include/") or "/include/" in p:
+        return "header"
+    if p.startswith("src/") or "/src/" in p:
+        return "source"
+    return "other"
+
+
+def _load_assignment_readonly(rva):
+    """Read a user assignment from the netnode without creating the netnode or writing anything."""
+    if rva is None or rva < 0:
+        return None
+    try:
+        st = State.load(create=False)
+    except Exception:
+        return None
+    return (st.data.get("assignments") or {}).get(hx(rva))
+
+
+def _resolve_single_target(kit, base, ea):
+    if ea == BADADDR or ida_segment.getseg(ea) is None:
+        return None
+    fn = ida_funcs.get_func(ea)
+    if fn is not None and fn.start_ea >= base:
+        return (fn.start_ea, fn.start_ea - base, "code")
+    head = ida_bytes.get_item_head(ea)
+    if head != BADADDR and ida_segment.getseg(head) is not None:
+        ea = head
+    if ea < base:
+        return None
+    rva = ea - base
+    prim = kit.groups.get(rva, [None])[0]
+    kind = "code" if (prim and prim["kind"] == "code") else "data"
+    return (ea, rva, kind)
+
+
+def _target_items(kit, base, eas=None):
+    """Resolve explicit EAs, active IDA range selection, or the single item at the cursor."""
+    if eas is not None:
+        items, seen = [], set()
+        for ea in eas:
+            t = _resolve_single_target(kit, base, ea)
+            if t and t[0] not in seen:
+                seen.add(t[0])
+                items.append(t)
+        return items, ""
+    read_range = getattr(ida_kernwin, "read_range_selection", None)
+    if read_range is not None:
+        try:
+            sel = read_range(None)
+        except TypeError:
+            try:
+                sel = read_range()
+            except Exception:
+                sel = None
+        except Exception:
+            sel = None
+        if isinstance(sel, (tuple, list)) and len(sel) == 3 and sel[0]:
+            start_ea, end_ea = sel[1], sel[2]
+            if start_ea != BADADDR and end_ea != BADADDR and end_ea > start_ea:
+                items, seen, func_spans = [], set(), []
+                try:
+                    fiter = list(idautils.Functions(start_ea, end_ea))
+                except TypeError:
+                    fiter = [fea for fea in idautils.Functions() if start_ea <= fea < end_ea]
+                for fea in fiter:
+                    if fea < base or fea in seen:
+                        continue
+                    fn = ida_funcs.get_func(fea)
+                    if fn is not None:
+                        func_spans.append((fn.start_ea, fn.end_ea))
+                    seen.add(fea)
+                    items.append((fea, fea - base, "code"))
+                lo = bisect.bisect_left(kit.vas, max(0, start_ea - base))
+                for i in range(lo, len(kit.vas)):
+                    rva = kit.vas[i]
+                    ea = base + rva
+                    if ea >= end_ea:
+                        break
+                    if ea in seen or any(a <= ea < b for a, b in func_spans):
+                        continue
+                    prim = kit.groups[rva][0]
+                    kind = "code" if prim["kind"] == "code" else "data"
+                    seen.add(ea)
+                    items.append((ea, rva, kind))
+                if items:
+                    items.sort(key=lambda x: x[0])
+                    label = "0x%08X-0x%08X (%d items)" % (start_ea, end_ea, len(items))
+                    return items, label
+                single = _resolve_single_target(kit, base, start_ea)
+                return ([single] if single else []), ""
+    single = _resolve_single_target(kit, base, ida_kernwin.get_screen_ea())
+    return ([single] if single else []), ""
+
+
+def _update_assign_marker(ea, entry):
+    """Show (or remove) one compact anterior line for the user's .obj / source assignment."""
+    if not extra_api_ok(ea):
+        return
+    old = read_extra(ea, ida_lines.E_PREV)
+    kept = [l for l in old if not l.startswith(ASSIGN_PREFIX)]
+    if entry and (entry.get("object") or entry.get("source_file")):
+        parts = []
+        if entry.get("object"):
+            parts.append("obj=%s" % entry["object"])
+        if entry.get("source_file"):
+            sk = entry.get("source_kind") or classify_source_kind(entry["source_file"])
+            parts.append("src=%s (%s)" % (entry["source_file"], sk))
+        if entry.get("note"):
+            parts.append("note=%s" % entry["note"])
+        new = kept + [ASSIGN_PREFIX + "  ".join(parts)]
+    else:
+        new = kept
+    write_extra(ea, ida_lines.E_PREV, old, new)
+
+
+def _sync_assign_folder(kit, st, base, ea, rva, obj_name):
+    """If Folders were applied and obj_name matches a /BFME2/text/ folder, keep placement in sync."""
+    applied = (st.data.get("meta") or {}).get("applied") or []
+    if "folders" not in applied or ida_dirtree is None or not obj_name:
+        return False
+    o = kit.obj.get(obj_name)
+    if not o or not o["folder"].startswith("/BFME2/text/"):
+        return False
+    fn = ida_funcs.get_func(ea)
+    if fn is None or fn.start_ea != ea:
+        return False
+    dt = ida_dirtree.get_std_dirtree(ida_dirtree.DIRTREE_FUNCS)
+    if dt is None:
+        return False
+    dest = o["folder"]
+    if dt_mkdirs(dt, dest, set()) != ida_dirtree.DTE_OK:
+        return False
+    moved = dt_move(dt, [ea], dest)
+    if ea in moved:
+        st.rec(rva)["f"] = dest
+        return True
+    return False
+
+
+def _ensure_state_meta(st):
+    meta = _UI.get("meta") or KIT_META
+    for k in ("kit_version", "map_snapshot", "verdict_sha", "retail_sha256", "main_sha"):
+        if not st.data["meta"].get(k) and meta.get(k):
+            st.data["meta"][k] = meta[k]
+
+
+def _remember_recent(bucket, value):
+    if not value:
+        return
+    lst = _UI.setdefault(bucket, [])
+    if value in lst:
+        lst.remove(value)
+    lst.insert(0, value)
+    del lst[20:]
+
+
+def _write_assignment(kit, base, items, obj_name=None, source_file=None, source_kind=None,
+                      note=None, clear_obj=False, clear_src=False):
+    st = State.load(create=True)
+    _ensure_state_meta(st)
+    assigns = st.data.setdefault("assignments", {})
+    changed = []
+    synced = 0
+    for ea, rva, kind in items:
+        key = hx(rva)
+        row = kit.groups.get(rva, [None])[0]
+        cur = dict(assigns.get(key) or {})
+        if not cur:
+            cur["prev_object"] = row["object"] if row else ""
+            cur["prev_source_file"] = row["tu_or_path"] if row else ""
+        cur["kind"] = kind
+        if clear_obj:
+            cur.pop("object", None)
+        elif obj_name is not None:
+            if obj_name:
+                cur["object"] = obj_name
+            else:
+                cur.pop("object", None)
+        if clear_src:
+            cur.pop("source_file", None)
+            cur.pop("source_kind", None)
+        elif source_file is not None:
+            if source_file:
+                cur["source_file"] = source_file
+                cur["source_kind"] = classify_source_kind(source_file, source_kind)
+            else:
+                cur.pop("source_file", None)
+                cur.pop("source_kind", None)
+        if note is not None:
+            if note:
+                cur["note"] = note
+            else:
+                cur.pop("note", None)
+        if not cur.get("object") and not cur.get("source_file"):
+            existed = key in assigns
+            assigns.pop(key, None)
+            _update_assign_marker(ea, None)
+            if existed:
+                changed.append(key)
+        else:
+            assigns[key] = cur
+            _update_assign_marker(ea, cur)
+            if obj_name and not clear_obj and _sync_assign_folder(kit, st, base, ea, rva, obj_name):
+                synced += 1
+            changed.append(key)
+    st.save()
+    return changed, synced
+
+
+def assign_object(obj_name="", note=None, eas=None, clear=False):
+    """Assign the current function/item (or selected range / explicit eas) to a .obj."""
+    base = _guard_open_db()
+    if base is None:
+        return None
+    kit = _UI["kit"]
+    items, _label = _target_items(kit, base, eas=eas)
+    if not items:
+        log("cannot assign .obj: cursor is not at a mapped address")
+        return None
+    val = _clean_assign_str(obj_name, 160)
+    note_val = None if note is None else _clean_assign_str(note, 200)
+    if not clear and not val:
+        st_ro = State.load(create=False)
+        existing = st_ro.data.get("assignments") or {}
+        if any((existing.get(hx(rva)) or {}).get("object") for _, rva, _ in items):
+            clear = True
+        else:
+            log("assign .obj: empty value; nothing changed")
+            return []
+    changed, synced = _write_assignment(kit, base, items, obj_name=("" if clear else val),
+                                        note=note_val, clear_obj=bool(clear))
+    if not clear and val:
+        _remember_recent("recent_objects", val)
+    if clear:
+        log("cleared .obj assignment on %d item(s)%s" % (
+            len(changed), (" (%s)" % changed[0]) if len(changed) == 1 else ""))
+    else:
+        extra = (" (moved %d in Folders)" % synced) if synced else ""
+        log("assigned %d item(s) -> obj=%s%s" % (len(changed), val, extra))
+    return changed
+
+
+def assign_source_file(source_file="", source_kind=None, note=None, eas=None, clear=False):
+    """Assign the current function/item (or selected range / explicit eas) to a .cpp or .h file."""
+    base = _guard_open_db()
+    if base is None:
+        return None
+    kit = _UI["kit"]
+    items, _label = _target_items(kit, base, eas=eas)
+    if not items:
+        log("cannot assign source file: cursor is not at a mapped address")
+        return None
+    val = _clean_assign_str(source_file, 260).replace("\\", "/")
+    note_val = None if note is None else _clean_assign_str(note, 200)
+    kind_val = source_kind if source_kind in ("header", "source") else None
+    if not clear and not val:
+        st_ro = State.load(create=False)
+        existing = st_ro.data.get("assignments") or {}
+        if any((existing.get(hx(rva)) or {}).get("source_file") for _, rva, _ in items):
+            clear = True
+        else:
+            log("assign source file: empty value; nothing changed")
+            return []
+    changed, _synced = _write_assignment(kit, base, items, source_file=("" if clear else val),
+                                         source_kind=kind_val, note=note_val, clear_src=bool(clear))
+    if not clear and val:
+        _remember_recent("recent_sources", val)
+    if clear:
+        log("cleared source file assignment on %d item(s)%s" % (
+            len(changed), (" (%s)" % changed[0]) if len(changed) == 1 else ""))
+    else:
+        sk = classify_source_kind(val, kind_val)
+        log("assigned %d item(s) -> src=%s (%s)" % (len(changed), val, sk))
+    return changed
+
+
+def _nearby_objects(kit, st_data, rva, window=12):
+    """Build quick-pick choices: recent user .obj values + current and nearby objects in .text order."""
+    out = [("(use typed value above)", "")]
+    seen = set()
+
+    def add(label, val):
+        if val and val not in seen:
+            seen.add(val)
+            out.append((_clip(label, 78), val))
+
+    for val in _UI.get("recent_objects") or []:
+        o = kit.obj.get(val)
+        tail = os.path.basename(o["tu"] or o["path"]) if o else "(custom)"
+        add("[recent] %s  %s" % (val, tail), val)
+    for rec in (st_data.get("assignments") or {}).values():
+        val = rec.get("object") or ""
+        if val:
+            o = kit.obj.get(val)
+            tail = os.path.basename(o["tu"] or o["path"]) if o else "(custom)"
+            add("[used] %s  %s" % (val, tail), val)
+    cur = kit.object_for(rva)
+    if cur is not None:
+        idx = int(cur["layout_idx"])
+        lo = max(0, idx - window)
+        hi = min(len(kit.objects), idx + window + 1)
+        for o in kit.objects[lo:hi]:
+            if o["path"].startswith("import/"):
+                continue
+            tag = "*" if o["object"] == cur["object"] else " "
+            add("%s #%s %s  %s" % (tag, o["layout_idx"], o["object"], os.path.basename(o["tu"] or o["path"])),
+                o["object"])
+    return out
+
+
+def _nearby_sources(kit, st_data, rva, window=12):
+    """Build quick-pick choices: recent user paths, ZH reference, and nearby object source files."""
+    out = [("(use typed value above)", "")]
+    seen = set()
+
+    def add(label, val):
+        val = (val or "").replace("\\", "/")
+        if val and val not in seen:
+            seen.add(val)
+            out.append((_clip(label, 78), val))
+
+    for val in _UI.get("recent_sources") or []:
+        add("[recent] %s" % val, val)
+    for rec in (st_data.get("assignments") or {}).values():
+        val = rec.get("source_file") or ""
+        if val:
+            add("[used] %s" % val, val)
+    row = kit.row_for(rva)
+    if row and row["zh_ref"]:
+        _op, _, loc = row["zh_ref"].partition("=")
+        zpath, _, _line = loc.rpartition(":")
+        if zpath:
+            add("[ZH ref] %s" % zpath, zpath)
+    cur = kit.object_for(rva)
+    if cur is not None:
+        idx = int(cur["layout_idx"])
+        lo = max(0, idx - window)
+        hi = min(len(kit.objects), idx + window + 1)
+        for o in kit.objects[lo:hi]:
+            if o["path"].startswith("import/"):
+                continue
+            p = o["tu"] or o["path"]
+            if p:
+                tag = "*" if o["object"] == cur["object"] else " "
+                add("%s #%s %s" % (tag, o["layout_idx"], p), p)
+    return out
+
+
+def _browse_objects_modal(kit, base, pick_field="object"):
+    """Modal searchable chooser over all objects in bfme2_objects.tsv (Ctrl-F to filter)."""
+    K = ida_kernwin.Choose
+
+    class PickObjectChooser(K):
+        def __init__(self):
+            cols = [["#", 5 | K.CHCOL_DEC], ["start", 10 | K.CHCOL_HEX], ["object", 18],
+                    ["tu/path", 44], ["lib", 10], ["flags", 14]]
+            flags = getattr(K, "CH_MODAL", 0)
+            title = "Pick BFME2 .obj" if pick_field == "object" else "Pick BFME2 source file"
+            K.__init__(self, title, cols, flags=flags)
+            self.items, self.values = [], []
+            for o in kit.objects:
+                if o["path"].startswith("import/"):
+                    continue
+                val = o["object"] if pick_field == "object" else (o["tu"] or o["path"])
+                if not val:
+                    continue
+                rs = parse_ranges(o["text_ranges"]) or parse_ranges(o["rdata_ranges"]) or [(0, 0)]
+                self.values.append(val)
+                self.items.append([o["layout_idx"], "%08X" % (base + rs[0][0]), o["object"],
+                                   o["tu"] or o["path"], o["lib"], o["flags"]])
+
+        def OnGetSize(self):
+            return len(self.items)
+
+        def OnGetLine(self, n):
+            return self.items[n]
+
+    ch = PickObjectChooser()
+    idx = ch.Show(modal=True)
+    if isinstance(idx, int) and 0 <= idx < len(ch.values):
+        return ch.values[idx]
+    return None
+
+
+def _assign_summary_line(kit, base, items, range_label):
+    if range_label:
+        return "Target: %s" % range_label
+    ea, rva, kind = items[0]
+    name = ida_name.get_name(ea) or ""
+    row = kit.groups.get(rva, [None])[0]
+    cur_obj = (row["object"] if row else "") or (kit.object_for(rva) or {}).get("object", "") or "(unassigned)"
+    cur_src = (row["tu_or_path"] if row else "") or "-"
+    return "Target: 0x%08X %s (%s)  ledger obj=%s  src=%s" % (ea, name or hx(rva), kind, cur_obj, cur_src)
+
+
+def assign_obj_from_menu():
+    base = _guard_open_db()
+    if base is None:
+        return None
+    kit = _UI["kit"]
+    items, range_label = _target_items(kit, base)
+    if not items:
+        log("cannot assign .obj: cursor is not at a mapped address")
+        return None
+    st_ro = State.load(create=False)
+    first_rva = items[0][1]
+    existing = (st_ro.data.get("assignments") or {}).get(hx(first_rva)) or {}
+    row = kit.groups.get(first_rva, [None])[0]
+    default_obj = existing.get("object") or (row["object"] if row else "") or ""
+    multi = len(items) > 1
+    default_note = "" if multi else (existing.get("note") or "")
+    F = ida_kernwin.Form
+    if not (hasattr(F, "StringInput") and hasattr(F, "DropdownListControl")):
+        ans = ida_kernwin.ask_str(default_obj, 0, "BFME2 assign to .obj (empty to clear)")
+        if ans is None:
+            return None
+        return assign_object(ans, eas=[ea for ea, _, _ in items], clear=(not ans.strip()))
+    picks = _nearby_objects(kit, st_ro.data, first_rva)
+    pick_labels = [p[0] for p in picks]
+    pick_vals = [p[1] for p in picks]
+    summary = _safe_form_text(_assign_summary_line(kit, base, items, range_label), 115)
+    form_text = (
+        "STARTITEM 0\n"
+        "BUTTON YES* Assign\n"
+        "BUTTON CANCEL Cancel\n"
+        "BFME2: assign to .obj\n\n"
+        "{FormChangeCb}\n"
+        + summary + "\n"
+        "Type an existing or new .obj name, pick a nearby .obj, or browse all objects.\n\n"
+        "<~O~bject (.obj):{target}>\n"
+        "<~Q~uick pick:{pick}>\n"
+        "<~B~rowse all objects...:{browse}>\n"
+        "<~N~ote (optional):{note}>\n"
+        "<~C~lear .obj assignment:{clear}>{opts}>\n"
+    )
+    form_ref = [None]
+
+    def on_change(fid):
+        fm = form_ref[0]
+        if fm is not None and fid == fm.pick.id:
+            sel = fm.GetControlValue(fm.pick)
+            if isinstance(sel, int) and 0 < sel < len(pick_vals):
+                fm.SetControlValue(fm.target, pick_vals[sel])
+        return 1
+
+    def on_browse(code=0):
+        picked = _browse_objects_modal(kit, base, pick_field="object")
+        fm = form_ref[0]
+        if picked and fm is not None:
+            fm.SetControlValue(fm.target, picked)
+        return 1
+
+    controls = {
+        "FormChangeCb": F.FormChangeCb(on_change),
+        "target": F.StringInput(swidth=55, value=default_obj),
+        "pick": F.DropdownListControl(items=pick_labels, readonly=True, selval=0, swidth=55),
+        "browse": F.ButtonInput(on_browse),
+        "note": F.StringInput(swidth=55, value=default_note),
+        "opts": F.ChkGroupControl(("clear",)),
+    }
+    form = F(form_text, controls)
+    form_ref[0] = form
+    try:
+        form.Compile()
+        form.opts.value = 0
+        ok = form.Execute()
+        val = form.target.value
+        note_val = form.note.value
+        clear = bool(form.opts.value & 1)
+    finally:
+        form.Free()
+    if ok != 1:
+        return None
+    note_arg = (note_val if note_val.strip() else None) if multi else note_val
+    return assign_object(val, note=note_arg, eas=[ea for ea, _, _ in items], clear=clear)
+
+
+def assign_src_from_menu():
+    base = _guard_open_db()
+    if base is None:
+        return None
+    kit = _UI["kit"]
+    items, range_label = _target_items(kit, base)
+    if not items:
+        log("cannot assign source file: cursor is not at a mapped address")
+        return None
+    st_ro = State.load(create=False)
+    first_rva = items[0][1]
+    existing = (st_ro.data.get("assignments") or {}).get(hx(first_rva)) or {}
+    row = kit.groups.get(first_rva, [None])[0]
+    default_src = existing.get("source_file") or (row["tu_or_path"] if row else "") or ""
+    multi = len(items) > 1
+    default_note = "" if multi else (existing.get("note") or "")
+    cur_sk = existing.get("source_kind") or ""
+    inferred_sk = classify_source_kind(default_src)
+    default_sk_idx = 0
+    if cur_sk and cur_sk != inferred_sk:
+        if cur_sk == "source":
+            default_sk_idx = 1
+        elif cur_sk == "header":
+            default_sk_idx = 2
+    F = ida_kernwin.Form
+    if not (hasattr(F, "StringInput") and hasattr(F, "DropdownListControl")):
+        ans = ida_kernwin.ask_str(default_src, 0, "BFME2 assign to source file (.cpp or .h; empty to clear)")
+        if ans is None:
+            return None
+        return assign_source_file(ans, eas=[ea for ea, _, _ in items], clear=(not ans.strip()))
+    picks = _nearby_sources(kit, st_ro.data, first_rva)
+    pick_labels = [p[0] for p in picks]
+    pick_vals = [p[1] for p in picks]
+    kind_labels = [label for _, label in SOURCE_KIND_CHOICES]
+    kind_keys = [k for k, _ in SOURCE_KIND_CHOICES]
+    summary = _safe_form_text(_assign_summary_line(kit, base, items, range_label), 115)
+    form_text = (
+        "STARTITEM 0\n"
+        "BUTTON YES* Assign\n"
+        "BUTTON CANCEL Cancel\n"
+        "BFME2: assign to source file (.cpp / .h)\n\n"
+        "{FormChangeCb}\n"
+        + summary + "\n"
+        "Type a .cpp or .h path (e.g. src/.../Foo.cpp or include/.../Foo.h), or pick below.\n\n"
+        "<~S~ource file (.cpp / .h):{target}>\n"
+        "<~Q~uick pick:{pick}>\n"
+        "<~B~rowse all files...:{browse}>\n"
+        "<File ~k~ind:{fkind}>\n"
+        "<~N~ote (optional):{note}>\n"
+        "<~C~lear source assignment:{clear}>{opts}>\n"
+    )
+    form_ref = [None]
+
+    def on_change(fid):
+        fm = form_ref[0]
+        if fm is not None and fid == fm.pick.id:
+            sel = fm.GetControlValue(fm.pick)
+            if isinstance(sel, int) and 0 < sel < len(pick_vals):
+                fm.SetControlValue(fm.target, pick_vals[sel])
+        return 1
+
+    def on_browse(code=0):
+        picked = _browse_objects_modal(kit, base, pick_field="source")
+        fm = form_ref[0]
+        if picked and fm is not None:
+            fm.SetControlValue(fm.target, picked)
+        return 1
+
+    controls = {
+        "FormChangeCb": F.FormChangeCb(on_change),
+        "target": F.StringInput(swidth=55, value=default_src),
+        "pick": F.DropdownListControl(items=pick_labels, readonly=True, selval=0, swidth=55),
+        "browse": F.ButtonInput(on_browse),
+        "fkind": F.DropdownListControl(items=kind_labels, readonly=True, selval=default_sk_idx, swidth=40),
+        "note": F.StringInput(swidth=55, value=default_note),
+        "opts": F.ChkGroupControl(("clear",)),
+    }
+    form = F(form_text, controls)
+    form_ref[0] = form
+    try:
+        form.Compile()
+        form.opts.value = 0
+        ok = form.Execute()
+        val = form.target.value
+        sk_idx = form.fkind.value
+        note_val = form.note.value
+        clear = bool(form.opts.value & 1)
+    finally:
+        form.Free()
+    if ok != 1:
+        return None
+    explicit_kind = kind_keys[sk_idx] if isinstance(sk_idx, int) and 0 <= sk_idx < len(kind_keys) else "auto"
+    note_arg = (note_val if note_val.strip() else None) if multi else note_val
+    return assign_source_file(val, source_kind=(None if explicit_kind == "auto" else explicit_kind),
+                              note=note_arg, eas=[ea for ea, _, _ in items], clear=clear)
 
 
 def export_findings(include_pre_existing=False):
@@ -1694,6 +2323,8 @@ ACTIONS = (
     ("bfme2:objects", "BFME2 Objects...", show_objects, None),
     ("bfme2:where", "Where am I", where_am_i, "Ctrl-Shift-B"),
     ("bfme2:next", "Next MISSING/PARTIAL in this .obj", next_todo, "Ctrl-Shift-J"),
+    ("bfme2:assign_obj", "Assign to .obj...", assign_obj_from_menu, "Ctrl-Shift-O"),
+    ("bfme2:assign_src", "Assign to source file (.cpp / .h)...", assign_src_from_menu, "Ctrl-Shift-S"),
     ("bfme2:apply", "Apply Annotations to IDB...", apply_from_menu, None),
     ("bfme2:mark_start", "Mark object start here", lambda: mark_boundary("obj_start"), None),
     ("bfme2:mark_end", "Mark object end here", lambda: mark_boundary("obj_end"), None),
@@ -1734,8 +2365,8 @@ def register_ui():
             attach_ok += 1
         elif att is False:
             log("warning: could not attach menu action %s" % aid)
-    log("Edit -> BFME2 ready (%d/%d actions; Ctrl-Shift-B where am I, Ctrl-Shift-J next to do)" % (
-        attach_ok, len(ACTIONS)))
+    log("Edit -> BFME2 ready (%d/%d actions; Ctrl-Shift-B where am I, Ctrl-Shift-J next to do, "
+        "Ctrl-Shift-O assign .obj, Ctrl-Shift-S assign source)" % (attach_ok, len(ACTIONS)))
 
 
 def script_apply_args():

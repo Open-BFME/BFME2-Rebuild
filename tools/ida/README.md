@@ -17,9 +17,13 @@ python3 -B -m unittest discover -s tools/ida
 the tests and uploads the files to the rolling `ida-kit` release. Researchers download
 the zip and run `bfme2_import_ida.py` in IDA. Launching it is read-only: it checks the
 input hash, loads the TSVs and opens the BFME2 Objects chooser and Edit -> BFME2. Writes
-happen only through Edit -> BFME2 -> Apply Annotations to IDB... (one checkbox per kind),
-`run_apply()` or `--apply=...` in batch. Findings come back as `bfme2_findings_*.json`
-through the "IDA/Ghidra findings" issue form.
+happen only through explicit user actions: Edit -> BFME2 -> Apply Annotations to IDB...
+(one checkbox per kind), `Assign to .obj...` (`Ctrl-Shift-O`), `Assign to source file (.cpp / .h)...`
+(`Ctrl-Shift-S`), `Mark object start / end`, `run_apply()`, or `--apply=...` in batch.
+Assignments persist in `$ bfme2.kit` (works with or without Apply Folders, and syncs
+`/BFME2/text/...` folder placement when Folders were applied), appear in `Where am I`
+(`Ctrl-Shift-B`), and export under `"assignments"` in `bfme2_findings_*.json` through the
+"IDA/Ghidra findings" issue form.
 
 | File | Role |
 |---|---|

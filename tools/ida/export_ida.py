@@ -1496,8 +1496,15 @@ IDA Pro 7.4 - 9.3+
 3. Edit -> BFME2:
      BFME2 Objects...            every .obj with flags, verdicts and dirty MATCHes
      Where am I    Ctrl-Shift-B  object, neighbours, src link, ZH pointer,
-                                 suspects; copies the GitHub URL
+                                 suspects, and your assigned .obj/source;
+                                 copies the GitHub URL
      Next MISSING  Ctrl-Shift-J  next MISSING/PARTIAL function in this .obj
+     Assign to .obj...           assign the current function/item (or selected
+                   Ctrl-Shift-O  range) to an existing or new .obj
+     Assign to source file (.cpp / .h)...
+                   Ctrl-Shift-S  assign the current function/item (or selected
+                                 range) to a .cpp or .h path (distinguishing
+                                 header inlines/templates from .cpp files)
      Apply Annotations to IDB... opt-in writes, each a checkbox: names,
                                  comments, functions, folders, banners, types,
                                  colours. Only names and comments are pre-ticked.
@@ -1506,7 +1513,8 @@ IDA Pro 7.4 - 9.3+
                                  undo buffer.
      Mark object start / end     records a boundary finding
      Export findings...          writes bfme2_findings_*.json (post-Apply edits,
-                                 or boundary marks only if Apply has not run)
+                                 or boundary marks & assignments only if Apply
+                                 has not run)
      Export findings (incl. my pre-existing names)...
                                  also exports user names/prototypes you already
                                  had in the IDB before the kit ran
@@ -1565,14 +1573,15 @@ paths/ranges stay listed in alt_names).
 
 Sharing what you found
 ----------------------
-Rename functions, drag them between .obj folders (requires "Folders" ticked in
-Apply), create new folders under /BFME2/text/<band>/ for objects that should be
-split, mark boundaries and edit local types. Then Edit -> BFME2 -> Export
-findings... (or "Export findings (incl. my pre-existing names)..." to share
-names you already had in your IDB) and attach the JSON to a new
-"IDA/Ghidra findings" issue: {repo}/issues/new?template=ida-findings.yml
-The export holds names, RVAs, folder moves, types and prototypes; never bytes or
-disassembly.
+Rename functions, assign them directly to an existing/new .obj (Ctrl-Shift-O) or
+.cpp/.h source file (Ctrl-Shift-S), drag them between .obj folders (requires
+"Folders" ticked in Apply), create new folders under /BFME2/text/<band>/ for
+objects that should be split, mark boundaries and edit local types. Then
+Edit -> BFME2 -> Export findings... (or "Export findings (incl. my pre-existing
+names)..." to share names you already had in your IDB) and attach the JSON to a
+new "IDA/Ghidra findings" issue: {repo}/issues/new?template=ida-findings.yml
+The export holds names, RVAs, assignments, folder moves, types and prototypes;
+never bytes or disassembly.
 
 Other files
 -----------

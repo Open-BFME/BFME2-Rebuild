@@ -797,6 +797,11 @@ class _DB(object):
         self.ask_yn_answer = 0
         self.ask_str_answer = "tester"
         self.form_ok, self.form_bits, self.form_defaults = 1, None, None
+        self.form_values = {}
+        self.form_pick_sel = None
+        self.form_click_browse = False
+        self.modal_choice = -1
+        self.range_sel = None
         self.argv = ["bfme2_import_ida.py"]
         self.screen = BASE + 0x1000
         self.jumped = None
@@ -914,6 +919,12 @@ class _FakeIda(object):
         k.get_kernel_version = lambda: "9.3"
         k.jumpto = lambda ea: setattr(db, "jumped", ea) or True
         k.get_screen_ea = lambda: db.screen
+
+        def read_range_selection(v=None):
+            if db.range_sel is None:
+                return (False, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF)
+            return (True, db.range_sel[0], db.range_sel[1])
+        k.read_range_selection = read_range_selection
         k.action_handler_t = type("action_handler_t", (object,), {"__init__": lambda self: None})
         k.action_desc_t = lambda *a: a
         k.register_action = lambda desc: db.actions.__setitem__(desc[0], desc) or True
@@ -924,21 +935,46 @@ class _FakeIda(object):
 
         class Choose(object):
             CHCOL_DEC, CHCOL_HEX, CHCOL_PLAIN, NOTHING_CHANGED = 0x30000, 0x20000, 0, 0
+            CH_MODAL = 1
 
             def __init__(self, title, cols, flags=0):
-                self.title, self.cols = title, cols
+                self.title, self.cols, self.flags = title, cols, flags
 
-            def Show(self):
+            def Show(self, modal=False):
+                if modal:
+                    return db.modal_choice
                 db.chooser_shown = True
                 return 0
         k.Choose = Choose
 
         class _Group(object):
             def __init__(self, names):
-                self.names, self.value = names, 0
+                self.names, self.value, self.id = names, 0, id(self)
+
+        class _StrInput(object):
+            def __init__(self, tp=None, width=256, swidth=40, hlp=None, value=None, size=None):
+                self.value = "" if value is None else value
+                self.id = id(self)
+
+        class _Dropdown(object):
+            def __init__(self, items=(), readonly=True, selval=0, width=50, swidth=50, hlp=None):
+                self.items, self.readonly, self.value = list(items), readonly, selval
+                self.id = id(self)
+
+        class _Button(object):
+            def __init__(self, handler, code="", swidth="", hlp=None):
+                self.handler, self.code, self.id = handler, code, id(self)
+
+        class _FormChangeCb(object):
+            def __init__(self, handler):
+                self.handler, self.id = handler, id(self)
 
         class Form(object):
             ChkGroupControl = _Group
+            StringInput = _StrInput
+            DropdownListControl = _Dropdown
+            ButtonInput = _Button
+            FormChangeCb = _FormChangeCb
 
             def __init__(self, text, controls):
                 self.text, self.controls = text, controls
@@ -946,14 +982,34 @@ class _FakeIda(object):
             def Compile(self):
                 for key, ctl in self.controls.items():
                     setattr(self, key, ctl)
-                    for name in ctl.names:
-                        assert "{%s}" % name in self.text, name
-                    assert "{%s}>" % key in self.text, key
+                    if isinstance(ctl, _Group):
+                        for name in ctl.names:
+                            assert "{%s}" % name in self.text, name
+                        assert "{%s}>" % key in self.text, key
+                    else:
+                        assert "{%s}" % key in self.text, key
+
+            def GetControlValue(self, ctl):
+                return ctl.value
+
+            def SetControlValue(self, ctl, value):
+                ctl.value = value
+                return True
 
             def Execute(self):
-                db.form_defaults = self.opts.value
-                if db.form_bits is not None:
-                    self.opts.value = db.form_bits
+                if hasattr(self, "opts"):
+                    db.form_defaults = self.opts.value
+                    if db.form_bits is not None:
+                        self.opts.value = db.form_bits
+                if db.form_click_browse and hasattr(self, "browse"):
+                    self.browse.handler(0)
+                if db.form_pick_sel is not None and hasattr(self, "pick"):
+                    self.pick.value = db.form_pick_sel
+                    if hasattr(self, "FormChangeCb"):
+                        self.FormChangeCb.handler(self.pick.id)
+                for key, val in db.form_values.items():
+                    if hasattr(self, key):
+                        getattr(self, key).value = val
                 return db.form_ok
 
             def Free(self):
@@ -1350,9 +1406,13 @@ class FakeIdaTests(unittest.TestCase):
         self.assertTrue(self.db.chooser_shown)
         self.assertIn(("bfme2:menu", "BFME2", "Edit/"), self.db.menus_created)
         self.assertIn("bfme2:apply", self.db.actions)
+        self.assertIn("bfme2:assign_obj", self.db.actions)
+        self.assertIn("bfme2:assign_src", self.db.actions)
         self.assertIn("bfme2:export_all", self.db.actions)
         self.assertEqual(self.db.actions["bfme2:where"][3], "Ctrl-Shift-B")
         self.assertEqual(self.db.actions["bfme2:next"][3], "Ctrl-Shift-J")
+        self.assertEqual(self.db.actions["bfme2:assign_obj"][3], "Ctrl-Shift-O")
+        self.assertEqual(self.db.actions["bfme2:assign_src"][3], "Ctrl-Shift-S")
         sys.modules.update(self.fake.mods)
         try:
             before = self.db.snapshot()
@@ -1615,7 +1675,7 @@ class FakeIdaTests(unittest.TestCase):
     def test_untouched_idb_exports_nothing(self):
         self.run_import("one")
         doc, _ = self.export("clean")
-        for k in ("renames", "moves", "splits", "boundaries", "types", "prototypes", "notes"):
+        for k in ("renames", "moves", "splits", "assignments", "boundaries", "types", "prototypes", "notes"):
             self.assertEqual(doc[k], [], k)
 
     def test_mkdir_cap_stops_cleanly(self):
@@ -1744,6 +1804,158 @@ class FakeIdaTests(unittest.TestCase):
         self.assertTrue(self.call(mod, "verify_input", meta))
         self.db.md5 = b"\x11" * 16
         self.assertFalse(self.call(mod, "verify_input", meta))
+
+    def test_assign_obj_and_source_single_and_where_am_i(self):
+        self.db.batch = 0
+        mod, _ = self.run_explorer("assign1")
+        # Assign .obj on a function inside Beta (cursor inside function snaps to func start 0x1040)
+        self.db.screen = BASE + 0x1044
+        res = self.call(mod, "assign_object", "O00001000", note="belongs to Alpha")
+        self.assertEqual(res, ["0x00001040"])
+        # Also assign a .h header file on the same RVA — must preserve .obj and classify as header
+        res2 = self.call(mod, "assign_source_file", r"include\Common\Thing.h")
+        self.assertEqual(res2, ["0x00001040"])
+        # Assign a .cpp source file on a data item (0x2100) — kind=data, source_kind=source
+        self.db.screen = BASE + 0x2100
+        res3 = self.call(mod, "assign_source_file", "src/Code/GameEngine/A/Alpha.cpp", note="global flag")
+        self.assertEqual(res3, ["0x00002100"])
+        # Anterior visual markers exist
+        prev_fn = [self.db.extra[(BASE + 0x1040, 1000 + i)] for i in range(5) if (BASE + 0x1040, 1000 + i) in self.db.extra]
+        self.assertTrue(any(l.startswith("; [BFME2-ASSIGN] obj=O00001000  src=include/Common/Thing.h (header)") for l in prev_fn))
+        # Where am I surfaces the user assignment without writing anything
+        before = self.db.snapshot()
+        text, _url = self.call(mod, "describe", 0x1040)
+        self.assertIn("assigned obj=O00001000  src=include/Common/Thing.h (header)  note=belongs to Alpha", text)
+        self.assertEqual(self.db.snapshot(), before)
+        # Export works even though Apply was NEVER run, and never leaks pre-existing IDB names
+        doc, _ = self.export("assign1_exp")
+        self.assertEqual(doc["renames"], [])
+        self.assertEqual(doc["prototypes"], [])
+        self.assertEqual(doc["types"], [])
+        self.assertEqual(doc["assignments"], [
+            {"kind": "code", "note": "belongs to Alpha", "object": "O00001000",
+             "prev_object": "O00001040", "prev_source_file": "Code/Libraries/Source/WWVegas/Beta.cpp",
+             "rva": "0x00001040", "source": "human", "source_file": "include/Common/Thing.h",
+             "source_kind": "header"},
+            {"kind": "data", "note": "global flag", "prev_object": "", "prev_source_file": "",
+             "rva": "0x00002100", "source": "human", "source_file": "src/Code/GameEngine/A/Alpha.cpp",
+             "source_kind": "source"},
+        ])
+
+    def test_assign_range_selection(self):
+        self.db.batch = 0
+        mod, _ = self.run_explorer("assign_rng")
+        # Range covering 0x1000 (func), 0x1010 (ledger code), 0x1020 (ledger code), 0x1040 (func)
+        self.db.range_sel = (BASE + 0x1000, BASE + 0x1041)
+        res = self.call(mod, "assign_object", "CombinedUnit.obj", note="contiguous block")
+        self.assertEqual(res, ["0x00001000", "0x00001010", "0x00001020", "0x00001040"])
+        self.db.range_sel = None
+        doc, _ = self.export("assign_rng_exp")
+        self.assertEqual([a["rva"] for a in doc["assignments"]],
+                         ["0x00001000", "0x00001010", "0x00001020", "0x00001040"])
+        self.assertTrue(all(a["object"] == "CombinedUnit.obj" for a in doc["assignments"]))
+
+    def test_assign_overwrite_clear_and_scrub(self):
+        self.db.batch = 0
+        mod, _ = self.run_explorer("assign_clr")
+        self.db.screen = BASE + 0x1040
+        self.call(mod, "assign_object", "O00001000")
+        self.call(mod, "assign_source_file", "include/Common/InlineHelper.inl",
+                  note="00 11 22 33 44 55 66 77 88 99")
+        # Overwrite .obj with a brand-new name
+        self.call(mod, "assign_object", "BrandNew.obj")
+        doc1, _ = self.export("clr_1")
+        self.assertEqual(doc1["assignments"][0]["object"], "BrandNew.obj")
+        self.assertEqual(doc1["assignments"][0]["source_kind"], "header")
+        # Hex-dump line in note was scrubbed completely by export_findings
+        self.assertNotIn("note", doc1["assignments"][0])
+        self.assertEqual(doc1["scrubbed"], {"assignments": 1})
+        # Multi-line note in state keeps clean lines and drops disassembly lines
+        st = self.state()
+        st["assignments"]["0x00001040"]["note"] = "clean note\nmov eax, dword ptr [ecx+4]"
+        self.put_state(st)
+        doc1b, _ = self.export("clr_1b")
+        self.assertEqual(doc1b["assignments"][0]["note"], "clean note")
+        self.assertEqual(doc1b["scrubbed"], {"assignments": 1})
+        # Clear .obj with empty string — source_file must remain
+        self.call(mod, "assign_object", "")
+        doc2, _ = self.export("clr_2")
+        self.assertNotIn("object", doc2["assignments"][0])
+        self.assertEqual(doc2["assignments"][0]["source_file"], "include/Common/InlineHelper.inl")
+        # Clear source_file explicitly — entire entry and anterior marker are removed
+        self.call(mod, "assign_source_file", "", clear=True)
+        doc3, _ = self.export("clr_3")
+        self.assertEqual(doc3["assignments"], [])
+        self.assertFalse(any(v.startswith("; [BFME2-ASSIGN]") for v in self.db.extra.values()))
+
+    def test_assign_syncs_folder_and_survives_reapply(self):
+        self.run_import("sync1")
+        self.db.batch = 0
+        mod, _ = self.run_explorer("sync_ui")
+        # 0x1040 starts in Beta's folder; assigning to O00001000 moves it to Alpha's folder
+        self.db.screen = BASE + 0x1040
+        self.call(mod, "assign_object", "O00001000")
+        alpha_folder = "/BFME2/text/0000-0099/0000 O00001000 Alpha.cpp"
+        self.assertEqual(self.db.entry_dir[BASE + 0x1040], alpha_folder)
+        # Export records it in assignments without duplicating it in moves
+        doc, _ = self.export("sync_exp1")
+        self.assertEqual(doc["moves"], [])
+        self.assertEqual(len(doc["assignments"]), 1)
+        self.assertEqual(doc["assignments"][0]["object"], "O00001000")
+        # Also assign 0x1000 to a brand-new .obj not in kit.obj
+        self.db.screen = BASE + 0x1000
+        self.call(mod, "assign_object", "CustomSplit.obj")
+        # Re-running Apply (including Folders and Banners) must preserve BOTH folder and anterior marker
+        self.run_import("sync2")
+        self.assertEqual(self.db.entry_dir[BASE + 0x1040], alpha_folder)
+        prev_1040 = [self.db.extra[(BASE + 0x1040, 1000 + i)] for i in range(20)
+                     if (BASE + 0x1040, 1000 + i) in self.db.extra]
+        self.assertTrue(any(l.startswith("; [BFME2-ASSIGN] obj=O00001000") for l in prev_1040))
+
+    def test_assign_dialogs_and_hash_guard(self):
+        self.db.batch = 0
+        mod, _ = self.run_explorer("dlg_assign")
+        self.db.screen = BASE + 0x1040
+        # 1) Assign .obj via quick-pick dropdown (index 1 = nearby object)
+        self.db.form_ok = 1
+        self.db.form_bits = 0
+        self.db.form_pick_sel = 1
+        self.db.form_values = {"note": "picked from dropdown"}
+        res = self.call(mod, "assign_obj_from_menu")
+        self.assertEqual(res, ["0x00001040"])
+        # 2) Assign .obj via Browse modal chooser (index 0 -> O00001000)
+        self.db.form_pick_sel = None
+        self.db.form_click_browse = True
+        self.db.modal_choice = 0
+        self.db.form_values = {}
+        res2 = self.call(mod, "assign_obj_from_menu")
+        self.assertEqual(res2, ["0x00001040"])
+        self.assertEqual(self.state()["assignments"]["0x00001040"]["object"], "O00001000")
+        # 3) Assign source file with explicit header override (fkind=2)
+        self.db.form_click_browse = False
+        self.db.form_values = {"target": "include/Common/CustomHeader", "fkind": 2, "note": "inline"}
+        res3 = self.call(mod, "assign_src_from_menu")
+        self.assertEqual(res3, ["0x00001040"])
+        a = self.state()["assignments"]["0x00001040"]
+        self.assertEqual((a["source_file"], a["source_kind"]), ("include/Common/CustomHeader", "header"))
+        # 4) Cancel leaves state untouched
+        snap = self.db.snapshot()
+        self.db.form_ok = 0
+        self.assertIsNone(self.call(mod, "assign_obj_from_menu"))
+        self.assertIsNone(self.call(mod, "assign_src_from_menu"))
+        self.assertEqual(self.db.snapshot(), snap)
+        # 5) Clear via checkbox
+        self.db.form_ok = 1
+        self.db.form_bits = 1
+        self.db.form_values = {}
+        self.call(mod, "assign_obj_from_menu")
+        self.assertNotIn("object", self.state()["assignments"]["0x00001040"])
+        # 6) Switching DB hash mid-session refuses writes
+        self.db.sha = b"\x00" * 32
+        snap2 = self.db.snapshot()
+        self.assertIsNone(self.call(mod, "assign_object", "Nope.obj"))
+        self.assertIsNone(self.call(mod, "assign_source_file", "src/Nope.cpp"))
+        self.assertEqual(self.db.snapshot(), snap2)
 
 
 if __name__ == "__main__":
