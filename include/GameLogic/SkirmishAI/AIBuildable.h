@@ -72,7 +72,7 @@ protected:
 	UnsignedByte m_unk0x1C[4];			// +0x1C STLport container (ctor 0x004EC36C)
 	Bool m_unk0x20;					// +0x20 1 at construction
 	Bool m_unk0x21;					// +0x21
-	Int m_unk0x24;					// +0x24
+	ObjectID m_unk0x24;					// +0x24
 	Bool m_unk0x28;					// +0x28 1 at construction
 };
 // SIZE 0x2C
