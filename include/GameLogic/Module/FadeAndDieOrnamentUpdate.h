@@ -35,6 +35,7 @@ public:
 
 protected:
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();
 
 public:
 	ObjectID m_unk0x20;                            // +0x20; xfer ObjectID
