@@ -1182,8 +1182,26 @@ void Object::leaveGroup()
 }
 
 // FUNCTION: BFME2 0x0028C037 size=86 name=?rva0028C037@Object@@UAE?AVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Coord3D Object::CollisionGetBoundsMin()
+{
+	const GeometryInfo *geom = getGeometryInfo();
+	Coord3D pos = *getPosition();
+	pos.z -= geom->getMaxHeightBelowPosition();
+	pos.x -= geom->getMajorRadius();
+	pos.y -= geom->getMajorRadius();
+	return pos;
+}
 
 // FUNCTION: BFME2 0x0028C08D size=86 name=?rva0028C08D@Object@@UAE?AVCoord3D@@XZ evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Coord3D Object::CollisionGetBoundsMax()
+{
+	const GeometryInfo *geom = getGeometryInfo();
+	Coord3D pos = *getPosition();
+	pos.z += geom->getMaxHeightAbovePosition();
+	pos.x += geom->getMajorRadius();
+	pos.y += geom->getMajorRadius();
+	return pos;
+}
 
 // FUNCTION: BFME2 0x0028C0E3 size=15 name=?geometryTest@Rva0028C0E3Receiver@@QBE_NPBVObject@@II@Z evidence=?:placeholder tier=A
 Bool Object::CollisionShouldCollide(const Object *other, UnsignedInt a, UnsignedInt b) const
