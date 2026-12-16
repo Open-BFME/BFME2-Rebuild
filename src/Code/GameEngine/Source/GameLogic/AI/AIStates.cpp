@@ -4783,7 +4783,104 @@ StateReturnType AIMoveAndDeleteState::onEnter()
 	return AIInternalMoveToState::onEnter();
 }
 
+// The math library's lengths are written with this template; a plain x * x product is computed in other registers.
+template <class T> T sqr(T v) { return v * v; }
+static inline Real planarLength(const Coord2D &v) { return sqrt(sqr(v.x) + sqr(v.y)); }
+
 // FUNCTION: BFME2 0x0034ED7B size=649 name=?onEnter@AIFollowWaypointPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIFollowWaypointPathState::onEnter()
+{
+	m_appendGoalPosition = false; // not moving off the map at this point.
+	m_priorWaypoint = NULL;
+	StateMachine *machine = getMachine();
+	m_currentWaypoint = static_cast<AIStateMachine *>(machine)->getGoalWaypoint();
+	AIUpdateInterface *ai = getMachineOwner()->getAI();
+
+	if (m_currentWaypoint == NULL && !m_moveAsGroup)
+		return STATE_FAILURE;
+
+	getMachine()->setGoalPosition(&m_currentWaypoint->m_location);
+
+	m_framesSleeping = 0;
+	m_groupOffset.x = m_groupOffset.y = 0;
+
+	Object *obj = getMachineOwner();
+	Real speed = 999999.0f;
+	if (m_moveAsGroup && m_currentWaypoint)
+	{
+		obj->getTeam()->m_currentWaypoint = m_currentWaypoint;
+		if (obj->m_formationID != 0)
+		{
+			Coord2D offset;
+			offset = obj->m_414;
+			m_groupOffset.x = offset.x;
+			m_groupOffset.y = offset.y;
+		}
+		else
+		{
+			AIGroup *group = ai->getGroup();
+			if (group)
+			{
+				speed = group->getSpeed();
+				Coord3D center;
+				group->getCenter(&center);
+				m_groupOffset.x = obj->getPosition()->x - center.x;
+				m_groupOffset.y = obj->getPosition()->y - center.y;
+				// a straggler keeps its direction from the center, but is pulled in to 150 units
+				Real distance = planarLength(m_groupOffset);
+				if (distance > 150.0f)
+				{
+					Real scale = 150.0f / distance;
+					m_groupOffset.x *= scale;
+					m_groupOffset.y *= scale;
+				}
+			}
+		}
+	}
+	if (m_currentWaypoint == NULL && m_moveAsGroup)
+		m_currentWaypoint = obj->getTeam()->m_currentWaypoint;
+
+	// set initial movement goal
+	computeGoal(m_moveAsGroup);
+	StateReturnType ret = AIInternalMoveToState::onEnter();
+
+	ai->setDesiredSpeed(speed);
+
+	// AIInternalMoveToState::onEnter resets the extra path distance
+	ai->setPathExtraDistance(calcExtraPathDistance());
+	if (m_currentWaypoint->m_numLinks > 0)
+	{
+		// in the middle of a path, so the final goal is not set yet
+		if (g_bfmeCritterDesyncLog)
+		{
+			Rva002CEC0A *log = theLogicRandomLogFile;
+			if (log)
+				log->addLine("CritterDesync: setAdjustDestination(FALSE) 54");
+		}
+		m_adjustDestinations = false;
+	}
+	else
+	{
+		if (g_bfmeCritterDesyncLog && theLogicRandomLogFile)
+			theLogicRandomLogFile->addLine("CritterDesync: setAdjustDestination(ai->isDoingGroundMovement()=%s) 55",
+				ai->isDoingGroundMovement() ? "TRUE" : "FALSE");
+		m_adjustDestinations = ai->isDoingGroundMovement();
+		if (getAdjustsDestination())
+		{
+			if (!TheAI->pathfinder()->AdjustDestination(getMachineOwner(), ai->m_locomotorSet, &m_goalPosition, NULL))
+				return STATE_FAILURE;
+			getMachineOwner()->rva0028ACEE((Int)&m_goalPosition, m_goalLayer);
+		}
+		// a projectile on the last segment turns on precise z positioning
+		if (obj->isKindOf(KINDOF_PROJECTILE))
+		{
+			Locomotor *locomotor = ai->m_curLocomotor;
+			if (locomotor)
+				locomotor->m_flags |= 8;
+		}
+	}
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0034F004 size=23 name=?onEnter@AIFollowWaypointPathStateAndEvacuate@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIFollowWaypointPathStateAndEvacuate::onEnter()
