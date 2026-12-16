@@ -42,7 +42,8 @@ int (SegLineRendererClass::*SegLineIsFreezeRandom)() const = &SegLineRendererCla
 int (SegLineRendererClass::*SegLineIsSortingDisabled)() const = &SegLineRendererClass::Is_Sorting_Disabled;
 int (SegLineRendererClass::*SegLineAreEndCapsEnabled)() const = &SegLineRendererClass::Are_End_Caps_Enabled;
 
-// The float setters and the mapping-mode/UV accessors are header inlines too; retail keeps their copies here.
+// The setters and the mapping-mode/UV accessors are header inlines too; retail keeps their copies here.
+void (SegLineRendererClass::*SegLineSetColor)(const Vector3 &) = &SegLineRendererClass::Set_Color;
 void (SegLineRendererClass::*SegLineSetNoiseAmplitude)(float) = &SegLineRendererClass::Set_Noise_Amplitude;
 void (SegLineRendererClass::*SegLineSetMergeAbortFactor)(float) = &SegLineRendererClass::Set_Merge_Abort_Factor;
 SegLineRendererClass::TextureMapMode (SegLineRendererClass::*SegLineGetTextureMappingMode)() const = &SegLineRendererClass::Get_Texture_Mapping_Mode;
