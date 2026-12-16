@@ -22,6 +22,7 @@ public:
 	Matrix4D &Multiply(const Matrix4D &a, const Matrix4D &b);
 
 	Coord3D &GetXVector(Coord3D &result) const;
+	Coord3D &GetYVector(Coord3D &result) const;
 
 	float m[4][4];	// 0x00
 };
