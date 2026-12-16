@@ -14,6 +14,7 @@
 #include "GameClient/W3DTerrainVisual.h"
 #include "GameClient/W3DPropDrawModuleData.h"
 #include "GameClient/WorldHeightMap.h"
+#include "GameLogic/Object.h"
 
 extern TerrainTypeCollection *TheTerrainTypes;
 
@@ -73,6 +74,11 @@ void W3DTerrainVisual::removeFactionBibDrawable(Drawable *drawable)
 }
 
 // FUNCTION: BFME2 0x00091DE3 size=24 name=?rva00091DE3@Rva00091DC4@@QAEXPAVRva00091DE3Arg@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeFactionBib(Object *object)
+{
+	if (m_logicHeightMap)
+		m_terrainRenderObject->removeTerrainBib(object->getID());
+}
 
 // FUNCTION: BFME2 0x00091DFB size=15 name=?removeAllBibs@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTerrainVisual::removeAllBibs()
