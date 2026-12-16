@@ -978,8 +978,16 @@ void AIUpdateInterface::setPathExtraDistance(Real dist)
 // FUNCTION: BFME2 0x00263404 size=220 name=?rva00263404@AIUpdateInterface@@UAEXPAVRva00263404Source@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x002634E0 size=24 name=?Rva002634E0Equal@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:name:invented
+bool Rva002634E0Equal(const void *left, const void *right)
+{
+	return memcmp(left, right, 16) == 0;
+}
 
 // FUNCTION: BFME2 0x002634F8 size=21 name=?Rva002634F8NotEqual@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:name:invented
+bool Rva002634F8NotEqual(const void *left, const void *right)
+{
+	return !Rva002634E0Equal(left, right);
+}
 
 // FUNCTION: BFME2 0x00263546 size=35 name=?rva00263546@Rva00263546@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
