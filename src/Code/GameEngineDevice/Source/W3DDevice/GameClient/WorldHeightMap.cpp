@@ -710,6 +710,16 @@ void WriteGlobalLighting_Rva000AD112(DataChunkOutput &chunkWriter)
 // FUNCTION: BFME2 0x000AD770 size=11 name=?invoke@Rva000AD770Binding@@QAEEPAX0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000AD8EB size=41 name=?Rva000AD8EBCopy@@YAPAHPAF0PAH@Z evidence=?:placeholder tier=A
+int *Rva000AD8EBCopy(short *first, short *last, int *result)
+{
+	for (int count = last - first; count > 0; --count)
+	{
+		*result = *first;
+		++result;
+		++first;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x000AD958 size=83 name=?setBit@Rva007497A0@@QAEXHH_N@Z evidence=?:placeholder tier=A
 void WorldHeightMap::setFlipState(Int xIndex, Int yIndex, Bool value)

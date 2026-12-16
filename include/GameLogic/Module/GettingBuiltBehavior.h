@@ -1,16 +1,25 @@
 // GettingBuiltBehavior.h: the behavior of a structure while it is being built or rebuilt.
-// It derives from UpdateModule; only the module name key is declared so far.
+// It derives from UpdateModule (size 0x20) plus GettingBuiltBehaviorInterface at +0x20, so
+// the members start at +0x24. Overrides that only the interface declares are compiled with the
+// interface's `this`. Only the members the written functions use are named so far.
 #pragma once
 #ifndef BFME2_GETTING_BUILT_BEHAVIOR_H
 #define BFME2_GETTING_BUILT_BEHAVIOR_H
 
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
+#include "GameLogic/Module/GettingBuiltBehaviorInterface.h"
 
-class GettingBuiltBehavior : public UpdateModule
+class GettingBuiltBehavior : public UpdateModule, public GettingBuiltBehaviorInterface
 {
 public:
 	virtual NameKeyType getModuleNameKey() const;
+
+	virtual void setRebuildFromHole(Bool rebuilding);
+
+protected:
+	UnsignedByte m_unk0x24[0x12];
+	Bool m_rebuildingFromHole;	// 0x36
 };
 
 #endif

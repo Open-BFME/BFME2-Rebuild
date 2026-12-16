@@ -12,12 +12,22 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
 #include "Common/AsciiString.h"
-#include "Common/CellGrid.h"
 #include <vector>
 class AsciiString;
 class CellGrid;
 class Xfer;
 
+// One cell of a victory grid, 0xA8 bytes: two runs of twenty reals followed by two words.
+struct CellGridCell
+{
+    void clear();
+    void decay(Real scale, Real subtract);
+    void xfer(Xfer *xfer);
+	Real m_first[20];	// 0x00
+	Real m_second[20];	// 0x50
+	UnsignedInt m_firstCount;	// 0xA0
+	UnsignedInt m_secondCount;	// 0xA4
+};
 // One faction's victory tuning: its name and five reals (the INI block's fields).
 class FactionVictoryParameters
 {
