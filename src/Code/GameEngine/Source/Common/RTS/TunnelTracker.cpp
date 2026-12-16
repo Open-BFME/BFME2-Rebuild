@@ -89,8 +89,8 @@ Bool TunnelTracker::isValidContainerFor(Object *obj, Bool checkCapacity)
 		{
 			if (!checkCapacity || obj->testStatus((ObjectStatusTypes)0x26))
 				return true;
-			int limit = TheWritableGlobalData->m_maxTunnelCapacity;
-			int count = m_containListSize;
+			Int limit = getContainMax();
+			Int count = getContainCount(NULL);
 			return count < limit;
 		}
 	}
