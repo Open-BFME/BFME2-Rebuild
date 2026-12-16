@@ -2,6 +2,7 @@
 // object=G0004CAA7 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "WW3D2/WW3D.h"
+#include "GameClient/ParticleSys.h"
 
 // FUNCTION: BFME2 0x0004CAA7 size=10 name=?rva0004CAA7@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004CAB1 size=6 name=?Rva0004CAB1GetByte@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -12,6 +13,13 @@ unsigned char Rva0004CAB7GetByte()
 }
 
 // FUNCTION: BFME2 0x0004CABD size=20 name=?get@ParticleSystem@@QBEHXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
+Int ParticleSystem::get() const
+{
+	if (m_particleType == 7 || m_particleType == 8)
+		return 1;
+	return 0;
+}
+
 // FUNCTION: BFME2 0x0004CAD1 size=19 name=?Fabs@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004CAE4 size=24 name=?Set@Vector2@@QAEXMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0004CAFC size=10 name=?get@Rva004CAFCCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

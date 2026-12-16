@@ -131,6 +131,7 @@ public:
 	Real getWindStrength();
 	Real getWindAngleChangeMin();
 	Real getEmissionVolumeSize();
+	Int get() const;
 
 public:
 	Bool m_isOneShot;
