@@ -87,7 +87,7 @@ private:
 	DynamicVectorClass<VertexMaterialClass *> VertexMaterials;		// +0x0C4
 	DynamicVectorClass<unsigned long> VertexMaterialCrcs;			// +0x0DC
 	DynamicVectorClass<TextureClass *> Textures;				// +0x0F4
-	DynamicVectorClass<TextureAsset> TextureHandles;			// +0x10C
+	DynamicVectorClass<TextureBaseClass> TextureHandles;			// +0x10C
 	MeshMatDescClass AlternateMatDesc;					// +0x124
 	SimpleVecClass<Vector2> TempUVArray;					// +0x23C
 	bool LoadedDIG;								// +0x248
