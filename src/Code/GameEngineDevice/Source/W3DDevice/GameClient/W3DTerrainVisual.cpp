@@ -31,6 +31,10 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 }
 
 // FUNCTION: BFME2 0x00091AAC size=6 name=?name@Rva00091AACNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *W3DTerrainVisual::GetSnapshotName() const
+{
+	return "W3DTerrainVisual";
+}
 
 // FUNCTION: BFME2 0x00091AEA size=445 name=?init@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 
