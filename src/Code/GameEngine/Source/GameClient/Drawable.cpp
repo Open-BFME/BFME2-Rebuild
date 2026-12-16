@@ -23,6 +23,7 @@
 #include "GameClient/DisplayString.h"
 #include "GameClient/DisplayStringManager.h"
 #include "GameClient/GameClient.h"
+#include "GameClient/GameText.h"
 #include "GameClient/InGameUI.h"
 #include "Common/GlobalData.h"
 #include "Common/NameKeyGenerator.h"
@@ -2355,6 +2356,14 @@ UnicodeString Drawable::getCaptionText()
 // FUNCTION: BFME2 0x0027656F size=101 name=?rva0027656F@Drawable@@QAEXHVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002765D4 size=109 name=?rva002765D4@Drawable@@QAE_NPAVUnicodeString@@@Z evidence=?:placeholder tier=A
+Bool Drawable::rva002765D4(UnicodeString *out)
+{
+	AsciiString label;
+	if (!rva00274C62(&label))
+		return false;
+	*out = TheGameText->fetch(label);
+	return true;
+}
 
 // FUNCTION: BFME2 0x00276641 size=109 name=?rva00276641@Drawable@@QAE_NPAVUnicodeString@@@Z evidence=?:placeholder tier=A
 
