@@ -189,6 +189,7 @@ public:
 	void enable();				// Zero Hour's timeOutGameStart
 	void rva0023CF8B();			// Zero Hour's initTimeOutValues
 	void rva0023D0C2(Object *obj, Int value);	// 0x0023D0C2, +0x184 forwarder
+	Int rva0023D0B7();	// the first walk-on army, 0 without one
 	void rva0023D30F(Int request, Int kind, UnicodeString *fileName);	// (the save/load screen's save and load requests)
 	void rva0023D007(Int value);		// 0x0023D007, +0x184 forwarder
 	void rva0023D68E(Bool on);		// every object's drawable: Drawable::rva00270FAC(on), then Object::rva0028D680 (base sites only when on)

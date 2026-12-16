@@ -100,6 +100,9 @@ extern const char *TheObjectFlagsNames[];	// 0x009C10FC: Enabled, Powered, Indes
 #include "Common/KindOf.h"
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/AICommandParms.h"
+#include "GameLogic/Module/AutoAbilityBehavior.h"
+#include "GameLogic/Module/Rva003ECDB7Object.h"
+#include "GameLogic/AIPathfind.h"
 // _strcmpi and ceil are msvcr71's imports (VA 0x00BBA518 / 0x00BBA578); /D_CRTIMP= makes the unit's other CRT calls direct, as in retail.
 namespace ActionsCRT
 {
@@ -2312,10 +2315,97 @@ void ScriptActions::doDamageTeamMembers(const AsciiString &team, Real amount)
 }
 
 // FUNCTION: BFME2 0x003BEA10 size=241 name=?Rva003BEA10Do@ScriptActions@@QAEXPBVAsciiString@@PAX@Z evidence=?:placeholder tier=A
+// The team moves to a waypoint: in formation when it has more than one member.
+void ScriptActions::Rva003BEA10Do(const AsciiString *teamName, const AsciiString *waypointName)
+{
+	Team *team = TheScriptEngine->getTeamNamed(*teamName, false);
+	if (!team)
+		return;
+	AIGroup *group = TheAI->createGroup();
+	if (!group)
+		return;
+	team->getTeamAsAIGroup(group);
+
+	Int count = team->countObjects(KINDOFMASK_NONE, KINDOFMASK_NONE);
+	Waypoint *way = TheTerrainLogic->getWaypointByName(*waypointName);
+	if (!way)
+		return;
+	Coord3D pos = way->m_location;
+	if (count > 1)
+	{
+		group->groupGatherAndMoveInFormationToPosition(&pos, CMD_FROM_SCRIPT, NULL, true);
+	}
+	else
+	{
+		Rva00372571Params params;
+		params.m_unk0x14 = -1;
+		params.m_position = &pos;
+		params.m_unk0x04 = false;
+		params.m_unk0x08 = 0;
+		params.m_unk0x0C = 0;
+		params.m_unk0x10 = 0;
+		params.m_unk0x18 = 0;
+		params.m_unk0x1C = false;
+		group->groupMoveToPosition(&params, CMD_FROM_SCRIPT);
+	}
+}
 
 // FUNCTION: BFME2 0x003BEB01 size=213 name=?Rva003BEB01Do@ScriptActions@@QAEXPBVAsciiString@@PAX@Z evidence=?:placeholder tier=A
+// The team attack-moves to a waypoint: in formation when it has more than one member.
+void ScriptActions::Rva003BEB01Do(const AsciiString *teamName, const AsciiString *waypointName)
+{
+	Team *team = TheScriptEngine->getTeamNamed(*teamName, false);
+	if (!team)
+		return;
+	AIGroup *group = TheAI->createGroup();
+	if (!group)
+		return;
+	team->getTeamAsAIGroup(group);
+
+	Int count = team->countObjects(KINDOFMASK_NONE, KINDOFMASK_NONE);
+	Waypoint *way = TheTerrainLogic->getWaypointByName(*waypointName);
+	if (!way)
+		return;
+	Coord3D pos = way->m_location;
+	if (count > 1)
+		group->groupGatherAndAttackInFormationToPosition(&pos, CMD_FROM_SCRIPT, NULL, true);
+	else
+		group->groupAttackMoveToPosition(&pos, NO_MAX_SHOTS_LIMIT, CMD_FROM_SCRIPT);
+}
 
 // FUNCTION: BFME2 0x003BEBD6 size=197 name=?Rva003BEBD6Do@ScriptActions@@QAEXPBVAsciiString@@@Z evidence=?:placeholder tier=A
+// The team moves to its home location, or to its own center when none is set. With more than one member it goes in formation.
+void ScriptActions::Rva003BEBD6Do(const AsciiString *teamName)
+{
+	Team *team = TheScriptEngine->getTeamNamed(*teamName, false);
+	if (!team)
+		return;
+	AIGroup *group = TheAI->createGroup();
+	if (!group)
+		return;
+	team->getTeamAsAIGroup(group);
+
+	Int count = team->countObjects(KINDOFMASK_NONE, KINDOFMASK_NONE);
+	Coord3D pos;
+	team->rva0039E9A1(&pos);
+	if (count > 1)
+	{
+		group->groupGatherAndMoveInFormationToPosition(&pos, CMD_FROM_SCRIPT, NULL, true);
+	}
+	else
+	{
+		Rva00372571Params params;
+		params.m_unk0x14 = -1;
+		params.m_position = &pos;
+		params.m_unk0x04 = false;
+		params.m_unk0x08 = 0;
+		params.m_unk0x0C = 0;
+		params.m_unk0x10 = 0;
+		params.m_unk0x18 = 0;
+		params.m_unk0x1C = false;
+		group->groupMoveToPosition(&params, CMD_FROM_SCRIPT);
+	}
+}
 
 // FUNCTION: BFME2 0x003BEC9B size=50 name=?doSetTeamState@ScriptActions@@IAEXABVAsciiString@@0@Z evidence=N:ledger tier=A
 void ScriptActions::doSetTeamState(const AsciiString &teamName, const AsciiString &state)
@@ -3932,6 +4022,20 @@ void ScriptActions::doTeamRecruitUnitsOfType(const AsciiString &teamName, Int co
 }
 
 // FUNCTION: BFME2 0x003C21E5 size=123 name=?Rva003C21E5Do@ScriptActions@@QAEXPBVAsciiString@@H00@Z evidence=?:placeholder tier=A
+// The team recruits a number of units of a type, or of a type list, from another team.
+void ScriptActions::Rva003C21E5Do(const AsciiString *teamName, Int count, const AsciiString *objectType, const AsciiString *sourceTeamName)
+{
+	Team *team = TheScriptEngine->getTeamNamed(*teamName, true);
+	if (!team)
+		return;
+	Team *sourceTeam = TheScriptEngine->getTeamNamed(*sourceTeamName, false);
+	if (!sourceTeam)
+		return;
+
+	const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(*objectType);
+	ObjectTypes *objectTypes = TheScriptEngine->getObjectTypes(*objectType);
+	team->rva003A1626(thingTemplate, objectTypes, count, sourceTeam);
+}
 
 // FUNCTION: BFME2 0x003C2260 size=319 name=?Rva003C2260Do@ScriptActions@@QAEXABVAsciiString@@H@Z evidence=?:placeholder tier=A
 
@@ -4221,6 +4325,33 @@ void ScriptActions::doNamedSetDualWeaponFlag(const AsciiString &unitName, Bool f
 }
 
 // FUNCTION: BFME2 0x003C31F3 size=217 name=?Rva003C31F3Do@ScriptActions@@QAEXABVAsciiString@@0_N@Z evidence=?:placeholder tier=A
+// Selects a command button's auto-ability, if the unit's command set holds the button. The one already selected is cleared
+// instead, unless forceOn is set.
+void ScriptActions::Rva003C31F3Do(const AsciiString &unitName, const AsciiString &commandButtonName, Bool forceOn)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(unitName);
+	if (!obj)
+		return;
+
+	static NameKeyType autoAbilityKey = TheNameKeyGenerator->nameToKey("AutoAbilityBehavior");
+	UpdateModule *module = obj->findUpdateModule(autoAbilityKey);
+	AutoAbilityBehavior *autoAbility = static_cast<AutoAbilityBehavior *>(module);
+	if (!autoAbility)
+		return;
+
+	const CommandButton *commandButton = TheControlBar->findCommandButton(commandButtonName);
+	if (!commandButton || !commandButton->m_autoAbility)
+		return;
+
+	const CommandSet *commandSet = TheControlBar->findCommandSet(*obj->rva00290E67());
+	if (!commandSet)
+		return;
+	for (Int i = 0; i < 32; ++i)
+	{
+		if (commandButton == commandSet->getCommandButton(i))
+			autoAbility->rva0045A748(commandButton, forceOn);
+	}
+}
 
 // FUNCTION: BFME2 0x003C32CC size=253 name=?rva003C32CC@ScriptActions@@IAEXABVAsciiString@@0_N@Z evidence=?:placeholder tier=A
 
@@ -4246,12 +4377,43 @@ void ScriptActions::doTeamTeleportToWaypoint(Parameter *teamParm, const AsciiStr
 }
 
 // FUNCTION: BFME2 0x003C35AA size=77 name=?Rva003C35AADo@ScriptActions@@QAEXPBVAsciiString@@_N1@Z evidence=?:placeholder tier=A
+// Sets or clears bit 18 of the pathfinding cells in a trigger area, and records it for the area unless told not to.
+void ScriptActions::Rva003C35AADo(const AsciiString *areaName, Bool enable, Bool skipRecording)
+{
+	PolygonTrigger *area = TheScriptEngine->getQualifiedTriggerAreaByName(*areaName);
+	if (!area)
+		return;
+	TheAI->m_pathfinder->setTriggerAreaFlag18(area, enable);
+	if (!skipRecording)
+		TheScriptEngine->rva00209811(*areaName, enable);
+}
 
 // FUNCTION: BFME2 0x003C35F7 size=18 name=?rva003C35F7@Rva003C35F7@@QAEXHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C3609 size=110 name=?rva003C3609@ScriptActions@@IAEXPAVParameter@@@Z evidence=?:placeholder tier=A
+// Every member of the team that has a drawable joins the first walk-on army and takes its color.
+void ScriptActions::rva003C3609(Parameter *teamParameter)
+{
+	Team *team = TheScriptEngine->getTeamNamed(teamParameter->getString(), false);
+	if (!team)
+		return;
+	Int army = TheGameLogic->rva0023D0B7();
+	if (!army)
+		return;
+	for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+		TheGameLogic->rva0023D0C2(iter.cur(), army);
+}
 
 // FUNCTION: BFME2 0x003C3677 size=73 name=?doUnitAssimilateWithFirstWalkOnArmy@ScriptActions@@IAEXPAVParameter@@@Z evidence=N:ledger tier=A
+void ScriptActions::doUnitAssimilateWithFirstWalkOnArmy(Parameter *unitParameter)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(unitParameter->getString());
+	if (!obj)
+		return;
+	Int army = TheGameLogic->rva0023D0B7();
+	if (army)
+		TheGameLogic->rva0023D0C2(obj, army);
+}
 
 // FUNCTION: BFME2 0x003C36C0 size=62 name=?Rva003C36C0Do@ScriptActions@@QAEXPAVParameter@@_N@Z evidence=?:placeholder tier=A
 void ScriptActions::doNamedSetDrawableState(Parameter *unit, Bool state)
@@ -4992,6 +5154,32 @@ void ScriptActions::doNamedUseCommandButtonAbilityAtWaypoint(Parameter *unit, co
 // FUNCTION: BFME2 0x003C596A size=150 name=?rva003C596A@ScriptActions@@IAEXABVAsciiString@@0MM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003C5A00 size=184 name=?Rva003C5A00Do@ScriptActions@@QAEXABVAsciiString@@0MM@Z evidence=?:placeholder tier=A
+// Sets a model condition, given by name, on every member of the team for a number of seconds. The fraction is not used.
+void ScriptActions::Rva003C5A00Do(const AsciiString &teamName, const AsciiString &conditionName, Real seconds, Real fraction)
+{
+	Team *team = TheScriptEngine->getTeamNamed(teamName, false);
+	if (!team)
+		return;
+
+	for (Int i = 0; i < 591; ++i)
+	{
+		UnsignedInt frames;
+		{
+			AsciiString name(BitFlags<591>::s_bitNameList[i]);
+			if (conditionName.compare(name) != 0)
+				continue;
+			frames = BfmeLogicFramesPerSecond * seconds;
+		}
+		for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+		{
+			Object *obj = iter.cur();
+			if (!obj)
+				continue;
+			obj->setSpecialModelConditionState((ModelConditionFlagType)i, frames);
+		}
+		return;
+	}
+}
 
 // FUNCTION: BFME2 0x003C5AB8 size=433 name=?doForceObjectSelection@ScriptActions@@IAEXABVAsciiString@@0_N0@Z evidence=N:ledger tier=A
 void ScriptActions::doForceObjectSelection(const AsciiString &teamName, const AsciiString &objectType, Bool centerInView, const AsciiString &audioToPlay)
