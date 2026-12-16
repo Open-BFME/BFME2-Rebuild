@@ -132,6 +132,73 @@ class StateCarryAndOriginTest(unittest.TestCase):
             state_origin.after_seed(FakeApi(sha2), sha1)
             disp.assert_called_once()
 
+    def test_prehashed_carry_matches_measured_gate_digests_for_every_phrase(self):
+        import state_evidence
+        import state_snapshot
+        from reporting import GATES
+
+        def gates(phrase, count):
+            # The producer's ordinalized occurrence strings (tools/judge/source_constructs.gate_strings).
+            return [f"{phrase}: 0123456789abcdef#{n}" for n in range(1, count + 1)]
+
+        def measured(raw):
+            return state_snapshot.compact({"binding": {}, "results": [
+                {"tu": "src/a.cpp", "rows": [], "gates": raw, "object_verified": True}]}, {"src/a.cpp"})
+
+        def carried(raw):
+            native = state_evidence.native_record({"rows": [], "gates": raw, "object_verified": True})
+            return state_snapshot.compact({"binding": {}, "results": [native | {"tu": "src/a.cpp"}]},
+                                          {"src/a.cpp"}, prehashed=True)
+
+        self.assertEqual(len(GATES), 17)
+        for phrase in GATES:
+            with self.subTest(phrase=phrase):
+                one, two = gates(phrase, 1), gates(phrase, 2)
+                self.assertEqual(measured(one), carried(one))
+                self.assertEqual(measured(two), carried(two))
+                before = measured(one)["src/a.cpp"]["gate_sha256"]
+                after = measured(two)["src/a.cpp"]["gate_sha256"]
+                self.assertEqual(len(after), len(before) + 1)
+                self.assertTrue(set(before) < set(after))
+                self.assertEqual(measured(two), measured(list(two)))
+                fingerprint = state_evidence.native_record({"rows": [], "gates": one, "object_verified": True})[
+                    "gates"][0]
+                self.assertIn(phrase, fingerprint)
+
+    def test_state_routes_refuse_more_than_512_gate_occurrences(self):
+        import state_evidence
+        import state_snapshot
+        for count in (512, 513):
+            raw = [f"shortcut: {i:016x}#1" for i in range(count)]
+            outcome = {"rows": [], "gates": raw, "object_verified": True}
+            calls = (lambda: state_evidence.native_record(outcome),
+                     lambda: state_snapshot.compact({"binding": {}, "results": [outcome | {"tu": "src/a.cpp"}]},
+                                                    {"src/a.cpp"}))
+            for call in calls:
+                with self.subTest(count=count):
+                    if count == 512:
+                        call()
+                    else:
+                        with self.assertRaisesRegex(ValueError, "512"):
+                            call()
+
+    def test_carried_rows_keep_partial_symbols_hashed(self):
+        import hashlib
+        import state_evidence
+        import state_snapshot
+        rows = [{"rva": "0x1000", "status": "PARTIAL", "pct": 87.2, "symbol": "?f@@YAXXZ", "size": 9},
+                {"rva": "0x1010", "status": "MATCH", "symbol": "?g@@YAXXZ", "credited": True, "proof": "proven"}]
+        native = state_evidence.native_record({"rows": rows, "gates": [], "object_verified": False})
+        self.assertEqual(native["rows"][0], {"rva": "0x1000", "status": "PARTIAL", "pct": 87.2,
+                                             "symbol_sha256": hashlib.sha256(b"?f@@YAXXZ").hexdigest()})
+        self.assertNotIn("symbol_sha256", native["rows"][1])
+        self.assertNotIn("?f@@YAXXZ", str(native))
+        state_evidence.validate_native(native, {"status": "compiled"})
+        status = state_snapshot.compact({"binding": {}, "results": [native | {"tu": "src/a.cpp"}]},
+                                        {"src/a.cpp"}, prehashed=True)["src/a.cpp"]
+        self.assertEqual(status["rows"], {"0x00001000": ["PARTIAL", 87.2], "0x00001010": ["MATCH", 100]})
+        self.assertEqual(status["proven"], ["0x00001010"])
+
     def test_state_yml_not_report_only_and_workflow_invariants(self):
         sha1, sha2 = "a" * 40, "b" * 40
         event = {"ref": "refs/heads/main", "before": sha1, "after": sha2}

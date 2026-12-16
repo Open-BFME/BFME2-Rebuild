@@ -8,7 +8,8 @@ from subprocess import TimeoutExpired
 import sys
 import tempfile
 
-from common import HEX40, PIN, REPO, REPO_ID, digest, encoded, policy, read, write
+from common import HEX40, PIN, REPO, REPO_ID, digest, drift_rollout, encoded, policy, read, write
+from compact_extras import run_binding, write_witnesses
 from gitrepo import Git, GitFailure, Refusal, safe_path
 from intake import MAX_AFFECTED, affected_revisions, blob, expected_path, missing_inputs, missing_paths, tu
 from pool_protocol import compiler_source_problem, encode
@@ -84,7 +85,7 @@ def _write_outputs(env, shards, has_shards):
         stream.write(f"has_shards={'yes' if has_shards else 'no'}\n")
 
 
-def _refuse(out_dir, env, base, head, tree, reason, *, total_tus=0):
+def _refuse(out_dir, env, base, head, tree, reason, *, total_tus=0, stamp=None):
     manifest = {
         "status": "refused",
         "reason": reason,
@@ -93,7 +94,7 @@ def _refuse(out_dir, env, base, head, tree, reason, *, total_tus=0):
         "head": head,
         "tree": tree,
         "total_tus": total_tus,
-    }
+    } | (stamp or {})
     write(out_dir / "manifest.json", manifest)
     _write_outputs(env, [], False)
     return manifest
@@ -151,6 +152,13 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
     env = os.environ if env is None else env
     out_dir = Path(out_dir)
     out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Every manifest names this exact run attempt and the repository rollout; a missing value is a hard error.
+    rollout = drift_rollout(env)
+    stamp = {"run": run_binding(env)} | rollout
+
+    def refuse(base, head, tree, reason, *, total_tus=0):
+        return _refuse(out_dir, env, base, head, tree, reason, total_tus=total_tus, stamp=stamp)
+
     base_sha, head_sha, head_ref = parse_event(env)
     repo_root = Path.cwd() if repo_dir is None else Path(repo_dir)
     fetch_remote = f"https://github.com/{REPO}.git" if remote is None else remote
@@ -159,18 +167,18 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
         git = _prepare_git(Path(tmp), repo_root, base_sha, head_sha, head_ref, fetch_remote)
         ancestry = git.run("merge-base", "--is-ancestor", base_sha, head_sha, check=False)
         if ancestry.returncode != 0:
-            return _refuse(out_dir, env, base_sha, head_sha, "", "base_sha is not an ancestor of head_sha")
+            return refuse(base_sha, head_sha, "", "base_sha is not an ancestor of head_sha")
         head_tree = git.value("rev-parse", f"{head_sha}^{{tree}}")
 
         try:
             changes = git.changes(base_sha, head_sha, validate=False)
         except Refusal as exc:
-            return _refuse(out_dir, env, base_sha, head_sha, head_tree, str(exc))
+            return refuse(base_sha, head_sha, head_tree, str(exc))
 
         if not changes:
-            return _refuse(out_dir, env, base_sha, head_sha, head_tree, "Merge group contains no changed files")
+            return refuse(base_sha, head_sha, head_tree, "Merge group contains no changed files")
         if len(changes) > MAX_CHANGED:
-            return _refuse(out_dir, env, base_sha, head_sha, head_tree,
+            return refuse(base_sha, head_sha, head_tree,
                            f"Merge group exceeds {MAX_CHANGED} changed files ({len(changes)})")
 
         changes_payload = []
@@ -180,33 +188,33 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
         for change in changes:
             path, mode, oid = change.path, change.mode, change.oid
             if not _allowed_path(path):
-                return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Disallowed path: {path}")
+                return refuse(base_sha, head_sha, head_tree, f"Disallowed path: {path}")
             if mode not in {"000000", "100644"}:
-                return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Unsupported file mode for {path}: {mode}")
+                return refuse(base_sha, head_sha, head_tree, f"Unsupported file mode for {path}: {mode}")
             if tu(path):
                 expected = expected_path(path)
                 if (base_sha, expected) in missing:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Missing expected ledger {expected}")
+                    return refuse(base_sha, head_sha, head_tree, f"Missing expected ledger {expected}")
                 if mode == "000000":
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Affected TU missing on head: {path}")
+                    return refuse(base_sha, head_sha, head_tree, f"Affected TU missing on head: {path}")
             data = None
             if mode != "000000":
                 data = blob(git, head_sha, path)
                 if len(data) > MAX_FILE_BYTES:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"File exceeds 1 MiB: {path}")
+                    return refuse(base_sha, head_sha, head_tree, f"File exceeds 1 MiB: {path}")
                 total_bytes += len(data)
                 if total_bytes > MAX_TOTAL_BYTES:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, "Combined changed source exceeds 8 MiB")
+                    return refuse(base_sha, head_sha, head_tree, "Combined changed source exceeds 8 MiB")
                 if b"\0" in data:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Binary or NUL byte in {path}")
+                    return refuse(base_sha, head_sha, head_tree, f"Binary or NUL byte in {path}")
                 try:
                     data.decode("utf-8")
                 except UnicodeDecodeError:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, f"Non-UTF-8 source file: {path}")
+                    return refuse(base_sha, head_sha, head_tree, f"Non-UTF-8 source file: {path}")
                 issue = compiler_source_problem(data)
                 if issue:
                     rule, line = issue
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree,
+                    return refuse(base_sha, head_sha, head_tree,
                                    f"Compiler source policy refused {path}:{line} ({rule})")
             changes_payload.append({
                 "path": path,
@@ -218,10 +226,10 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
         try:
             git.case_check(head_tree, changes)
         except Refusal as exc:
-            return _refuse(out_dir, env, base_sha, head_sha, head_tree, str(exc))
+            return refuse(base_sha, head_sha, head_tree, str(exc))
 
         if git.tree_with(base_sha, changes) != head_tree:
-            return _refuse(out_dir, env, base_sha, head_sha, head_tree,
+            return refuse(base_sha, head_sha, head_tree,
                            "Reconstructed source tree does not match merge group tree")
 
         changed_paths = sorted(row["path"] for row in changes_payload)
@@ -237,14 +245,14 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 "tree": head_tree,
                 "total_tus": 0,
                 "changed_count": len(changed_paths),
-            }
+            } | stamp
             write(out_dir / "manifest.json", manifest)
             _write_outputs(env, [], False)
             return manifest
 
         if len(affected_tus) > MAX_AFFECTED_TUS:
-            return _refuse(
-                out_dir, env, base_sha, head_sha, head_tree,
+            return refuse(
+                base_sha, head_sha, head_tree,
                 f"Too many affected translation units in one merge group (>{MAX_AFFECTED_TUS})",
                 total_tus=len(affected_tus),
             )
@@ -258,10 +266,14 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 (head_sha, path, f"Affected TU missing on head: {path}"),
             ):
                 if (rev, name) in missing:
-                    return _refuse(out_dir, env, base_sha, head_sha, head_tree, label, total_tus=len(affected_tus))
+                    return refuse(base_sha, head_sha, head_tree, label, total_tus=len(affected_tus))
 
-        from provider_state import for_plan
+        from provider_state import for_plan, pre_resolve_witnesses
         providers = for_plan(git, base_sha, affected_tus, changed_paths)
+        # Saved providers, expanded once against the pinned ledger, go to one artifact beside the manifest (an
+        # empty set is written too). Every shard plan and the manifest bind it before their hashes.
+        witnesses = write_witnesses(out_dir, base_sha,
+                                    pre_resolve_witnesses(git, base_sha, providers.get("select_any")))
         cur_policy = policy()
         chunks = shard_chunks(git, base_sha, affected_tus, env.get("BFME_MQ_SHARD_SIZE"))
         shard_ids = list(range(len(chunks)))
@@ -280,7 +292,11 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 "policy": cur_policy,
                 "changed_paths": changed_paths,
                 "request_paths": shard_tus,
-                **providers,
+                "select_any_witnesses": witnesses,
+                # A shard is never the complete group: compare.py skips chunk-local resolution and the report
+                # resolves select-any extras over every shard's receipt.
+                "sharded": True,
+                **rollout,
                 "changes": changes_payload,
             }
             # Hash the canonical bytes without rereading the full source delta
@@ -298,6 +314,7 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
                 "tree": head_tree,
                 "kind": "compile",
                 "plan": plan_hash,
+                **rollout,
             }
             write(shard_dir / "decision.json", decision)
 
@@ -310,7 +327,8 @@ def plan_merge_group(out_dir, *, env=None, repo_dir=None, remote=None):
             "total_tus": len(affected_tus),
             "changed_count": len(changed_paths),
             "shard_plans": shard_plans,
-        }
+            "select_any_witnesses": witnesses,
+        } | stamp
         write(out_dir / "manifest.json", manifest)
         _write_outputs(env, shard_ids, True)
         return manifest

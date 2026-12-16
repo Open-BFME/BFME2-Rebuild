@@ -22,6 +22,7 @@ VERDICTS = {"MATCH", "PARTIAL", "MISSING", "MISNAMED", "WRONG_REFERENCE",
 MAX_PLAN_BYTES = 2 * 1024**2
 MAX_SHARD_BYTES = 8 * 1024**2
 MAX_TUS, MAX_SHARDS = 12000, 128
+MAX_GATES = 512
 
 
 def safe_tu(path):
@@ -190,9 +191,15 @@ def compact(raw, units, *, prehashed=False):
             if row.get("credited") is True and row.get("proof") == "proven":
                 proof.append(key)
         raw_gates = result["gates"]
-        if (not isinstance(raw_gates, list) or len(raw_gates) > 512
-                or not all(isinstance(g, str) and g and len(g) <= 2048 for g in raw_gates)):
+        if not isinstance(raw_gates, list):
             raise ValueError("The native checker returned invalid gate diagnostics.")
+        # Refuse an oversized occurrence list before the set below collapses anything.
+        if len(raw_gates) > MAX_GATES:
+            raise ValueError("The native checker reported more than 512 gate occurrences.")
+        if not all(isinstance(g, str) and g and len(g) <= 2048 for g in raw_gates):
+            raise ValueError("The native checker returned invalid gate diagnostics.")
+        # prehashed: managed_matrix.gate_fingerprint strings `<label> <sha256(occurrence)>`, so either form keeps
+        # the SHA-256 of the producer's ordinalized occurrence.
         gates = sorted({g.rsplit(" ", 1)[-1] if prehashed else hashlib.sha256(g.encode("utf-8")).hexdigest()
                         for g in raw_gates})
         checks[name] = unit_status({"rows": rows, "proven": proof, "gate_sha256": gates,

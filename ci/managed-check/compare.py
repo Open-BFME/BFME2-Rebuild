@@ -18,8 +18,13 @@ import tarfile
 import tempfile
 from types import SimpleNamespace
 
-from common import HEX40, PIN, digest, encoded, read, validate_binding, write
+from common import DRIFT_MODES, HEX40, HEX64, PIN, check_rollout, digest, drift_rollout, encoded, read
+from common import validate_binding, write
 from common import shard_repository
+from compact_extras import (LOSS_STATUSES, MAX_RECEIPT, RECEIPT_SCHEMA, RESOLVED_RULES, STATUS, VALID_STATUSES,
+                            check_group_receipt, check_select_any_facts, check_side_record, load_witnesses,
+                            receipt_record, run_binding)
+from managed_matrix import canonical_gate, check_gate_budget, check_pct
 from intake import reconstruct
 from gitrepo import Git, git_environment, safe_path
 from pool_compare import TrustedPaths
@@ -523,6 +528,111 @@ def native_blockers(outcome, *, judge=None, obj=None):
     return [list(fact) for fact in sorted(facts)]
 
 
+def extra_blocker_text(records, judge=None):
+    """The judge's single blocker line for a TU's rejected extras (emission_policy.extra_blocker)."""
+    render = getattr(judge, "extra_blocker", None)
+    if callable(render):
+        return render(records)
+    return "unexpected compiled code symbols: " + ", ".join(r["symbol"] + " (" + r["why"] + ")" for r in records)
+
+
+def select_any_facts(outcome, *, judge=None, obj=None):
+    """Bounded pre-resolution facts for emission_policy.resolve_batch_extras over a complete side.
+
+    Read before any resolution: a provider counts only while its TU is verified before the pass, each candidate
+    carries the exact unexpected-code blocker hash its resolution removes, and every other verification blocker
+    (compile errors, gates, receipts, owned rows) is counted, not projected, so the recomputed VERIFIED is exact."""
+    rejected = list(outcome.get("rejected_extras") or ())
+    providers = sorted({(key["owner"], key["rva"], key["symbol"], key["link_index"])
+                        for key in outcome.get("select_any_providers") or ()})
+    known = ({fact_hash for _kind, fact_hash in unexpected_extra_facts(outcome, judge=judge, obj=obj)[0]}
+             if any(extra.get("select_any_candidate") for extra in rejected) else set())
+    candidates = set()
+    for extra in rejected:
+        key = extra.get("select_any_candidate")
+        fact_hash = digest(encoded(extra["symbol"])) if key else None
+        # A candidate whose blocker is not identified exactly stays an ordinary blocker.
+        if key and fact_hash in known:
+            candidates.add((key["owner"], key["rva"], key["symbol"], key["link_index"], fact_hash))
+    blockers = set(outcome.get("verification_blockers") or ())
+    if rejected:
+        blockers.discard(extra_blocker_text(rejected, judge))
+    independent = sorted(blockers)
+    return check_select_any_facts({
+        "verified": bool(outcome.get("object_verified")),
+        "providers": [list(item) for item in providers],
+        "candidates": [list(item) for item in sorted(candidates)],
+        "rejected_extras": len(rejected),
+        "independent_blockers": {"count": len(independent), "sha256": digest(encoded(independent))},
+        "has_non_extra_blockers": bool(independent),
+    })
+
+
+def object_file(job, path):
+    obj = Path(job) / "obj" / (path.replace("/", "_") + ".obj")
+    return obj if obj.is_file() else None
+
+
+def tu_ledger_names(judge, path):
+    """Accepted ledger names of the TU's one object; section 3.2 identity keeps those static guards by name."""
+    ledger = judge.map_index(judge.MAP)
+    units = ledger["objects"].get(path, ())
+    if len(units) != 1:
+        raise ValueError("A compared translation unit must map to exactly one ledger object.")
+    owner = units[0]["object_id"]
+    rows = ledger["by_object"].get(owner, []) + ledger["by_object"].get("retained:" + owner, [])
+    return frozenset(name for row in rows for name in row.get("accepted_names") or ())
+
+
+def objects_identical(base_obj, head_obj, ledger_names=frozenset()):
+    """Section 3.2 whole-object identity of one compiled pair; None (never True) when either side has no object."""
+    if base_obj is None or head_obj is None or not Path(base_obj).is_file() or not Path(head_obj).is_file():
+        return None
+    import binary_model  # tools/judge, sealed and on sys.path once protected_judge() has loaded the judge
+    identical, _reasons = binary_model.compare_objects_identical(Path(base_obj).read_bytes(),
+                                                                 Path(head_obj).read_bytes(), ledger_names)
+    return bool(identical)
+
+
+def emitted_complete_rows(outcome):
+    """Every compiler-emitted (non-owned) expected row of one side as [RVA, status], uncapped and sorted."""
+    rows = {}
+    for row in outcome.get("expected") or ():
+        address, status = int(row["rva"], 16), row["status"]
+        key = f"0x{address:08X}"
+        if key in rows or not isinstance(status, str) or not STATUS.fullmatch(status):
+            raise ValueError("The native comparison has a malformed emitted row.")
+        rows[key] = status
+    return [[key, rows[key]] for key in sorted(rows)]
+
+
+def trusted_tus(plan):
+    tus = plan.get("trusted_attested_tus", [])
+    if not isinstance(tus, list) or not all(isinstance(path, str) for path in tus):
+        raise ValueError("The protected plan has malformed attested translation units.")
+    return frozenset(tus)
+
+
+def paired_fields(judge, path, base_raw, head_raw, base_obj, head_obj, *, trusted_attested_tus=frozenset()):
+    """Mandatory per-TU paired facts, computed while both compiled objects of the pair exist.
+
+    The drift unit lists and conditional rows stay None (not evaluated) unless the objects are identical; the
+    unit-anchored comparator fills them."""
+    before, base_issues = row_facts(base_raw)
+    after, head_issues = row_facts(head_raw)
+    if base_issues or head_issues:
+        raise ValueError(f"Incomplete paired evidence in {path}: {(base_issues + head_issues)[0]}.")
+    found, _allowed = tu_partial_findings(path, before, after, trusted=path in trusted_attested_tus, strict=True)
+    identical = (objects_identical(base_obj, head_obj, tu_ledger_names(judge, path))
+                 if base_obj is not None and head_obj is not None else None)
+    return {"objects_identical": identical,
+            "unexplained_drift_units_ordinary": [] if identical else None,
+            "unexplained_drift_units_strict": [] if identical else None,
+            "partial_conditional_rows": None,
+            "partial_regressed": found,
+            "emitted_complete_rows": emitted_complete_rows(head_raw)}
+
+
 def unexpected_symbol_pairs(outcome, *, judge=None, obj=None, baseline=None):
     """Return bounded, allowlisted [digest, symbol] pairs for rejected extra code symbols.
 
@@ -582,21 +692,180 @@ def attach_blockers(judge, side_dir, table, *, baseline=None, include_symbols=Tr
                 outcome["emitted_rows"] = epairs
 
 
+PARTIAL_TOLERANCE_TENTHS = 1
+JUNK_PARTIAL_TENTHS = 250
+
+
+def row_facts(item):
+    """{numeric RVA: (status, PARTIAL integer tenths, paired-symbol SHA-256)} plus any incomplete or invalid
+    evidence. A sanitized row carries symbol_sha256; a native row's symbol is hashed here."""
+    facts, issues = {}, []
+    for row in item["rows"]:
+        status = row.get("status")
+        try:
+            address = int(row.get("rva"), 16)
+        except (TypeError, ValueError):
+            issues.append("a row has a malformed address")
+            continue
+        if address in facts:
+            issues.append(f"row 0x{address:08X} repeats")
+        if status not in VALID_STATUSES:
+            issues.append(f"row 0x{address:08X} has the unknown status {status!r}")
+        elif status == "UNKNOWN_RVA":
+            issues.append(f"row 0x{address:08X} is UNKNOWN_RVA")
+        tenths = None
+        if "pct" in row and not check_pct(row["pct"]):
+            issues.append(f"row 0x{address:08X} has an invalid percentage")
+        elif status == "PARTIAL":
+            if "pct" in row:
+                tenths = round(row["pct"] * 10)
+            else:
+                issues.append(f"PARTIAL row 0x{address:08X} has no percentage")
+        if "symbol_sha256" in row:
+            symbol = row["symbol_sha256"]
+            if symbol is not None and not (isinstance(symbol, str) and HEX64.fullmatch(symbol)):
+                issues.append(f"row 0x{address:08X} has a malformed symbol digest")
+                symbol = None
+        elif status in ("PARTIAL", "MATCH") and isinstance(row.get("symbol"), str):
+            symbol = digest(row["symbol"].encode("utf-8"))
+        else:
+            symbol = None
+        facts[address] = (status, tenths, symbol)
+    return facts, issues
+
+
 def index(table):
-    return {path: {"verified": item.get("object_verified", False),
-                   "error": bool(item.get("error")),
-                   "gates": set(item["gates"]),
-                   "blockers": {tuple(fact) for fact in native_blockers(item)},
-                   "unexpected_symbols": {pair[0]: pair[1] for pair in unexpected_symbol_pairs(item)},
-                   "emitted_rows": {pair[0]: (pair[1], pair[2], pair[3]) for pair in emitted_row_pairs(item)},
-                   "proven": {row["rva"] for row in item["rows"]
-                              if row.get("credited", row["status"] == "MATCH") and row.get("proof") == "proven"},
-                   "rows": {row["rva"]: (row["status"], row.get("pct", 100.0 if row["status"] == "MATCH" else 0.0))
-                            for row in item["rows"]}}
-            for path, item in table.items()}
+    result = {}
+    for path, item in table.items():
+        facts, issues = row_facts(item)
+        result[path] = {
+            "verified": item.get("object_verified", False),
+            "error": bool(item.get("error")),
+            # Raw occurrences and transported fingerprints compare in one form (managed_matrix.gate_fingerprint).
+            "gates": {canonical_gate(gate) for gate in item["gates"]},
+            "blockers": {tuple(fact) for fact in native_blockers(item)},
+            "unexpected_symbols": {pair[0]: pair[1] for pair in unexpected_symbol_pairs(item)},
+            "emitted_rows": {pair[0]: (pair[1], pair[2], pair[3]) for pair in emitted_row_pairs(item)},
+            "proven": {row["rva"] for row in item["rows"]
+                       if row.get("credited", row["status"] == "MATCH") and row.get("proof") == "proven"},
+            "rows": {row["rva"]: (row["status"], row.get("pct", 100.0 if row["status"] == "MATCH" else 0.0))
+                     for row in item["rows"]},
+            "row_facts": facts,
+            "issues": issues,
+        }
+    return result
 
 
-def reduction(old, new):
+def _sibling(address, before, after, old_symbol, new_symbol):
+    """Positive 1-to-1 evidence that a re-paired PARTIAL row only exchanged its symbol inside the TU: exactly one
+    other row now pairs the old symbol, and that row either held the new symbol as a PARTIAL (a clean swap) or
+    gained MATCH. Only symbols every route transports are read (PARTIAL rows and newly matched head rows)."""
+    found = 0
+    for other, current in after.items():
+        prior = before.get(other)
+        if other == address or current is None:
+            continue
+        gained = current[0] == "MATCH" and (prior is None or prior[0] != "MATCH")
+        if current[0] != "PARTIAL" and not gained:
+            continue
+        if current[2] is None or current[2] != old_symbol:
+            continue
+        swapped = prior is not None and prior[0] == "PARTIAL" and prior[2] == new_symbol
+        found += bool(swapped or gained)
+    return found == 1
+
+
+def tu_partial_findings(path, before, after, *, trusted=False, strict=True):
+    """(findings, allowed) for one TU's complete owned-row union, in integer tenths.
+
+    A finding is [rva, "loss", before, status, None] for PARTIAL -> MISSING/MISNAMED/WRONG_REFERENCE/COMPILE_ERROR
+    (allowed only below 25.0% on an attested TU) or [rva, "drop", before, "PARTIAL", after] for a drop of more
+    than one tenth (a changed paired symbol is allowed only with positive sibling evidence). strict refuses a row on
+    one side only and UNKNOWN_RVA as incomplete evidence; the precheck's single-revision path passes strict=False."""
+    findings, allowed = [], []
+    for address in sorted(set(before) | set(after)):
+        prior, current = before.get(address), after.get(address)
+        if strict and (prior is None or current is None or prior[0] == "UNKNOWN_RVA" or current[0] == "UNKNOWN_RVA"):
+            raise ValueError(f"Incomplete paired evidence in {path} at 0x{address:08X}.")
+        if prior is None or prior[0] != "PARTIAL" or prior[1] is None:
+            continue
+        status, key = (current or ("MISSING", None, None))[0], f"0x{address:08X}"
+        if status in LOSS_STATUSES or status == "UNKNOWN_RVA":
+            if trusted and prior[1] < JUNK_PARTIAL_TENTHS:
+                allowed.append([key, "attested-junk", prior[1], status, None])
+            else:
+                findings.append([key, "loss", prior[1], status, None])
+        elif (status == "PARTIAL" and current[1] is not None
+              and prior[1] - current[1] > PARTIAL_TOLERANCE_TENTHS):
+            if (prior[2] is not None and current[2] is not None and prior[2] != current[2]
+                    and _sibling(address, before, after, prior[2], current[2])):
+                allowed.append([key, "sibling-re-pair", prior[1], status, current[1]])
+            else:
+                findings.append([key, "drop", prior[1], status, current[1]])
+    return findings, allowed
+
+
+def partial_regressions(old, new, *, edited_scope=None, trusted_attested_tus=frozenset()):
+    """PARTIAL regression facts over every owned row of every TU, edited and collateral alike."""
+    strict = edited_scope is not None
+    trusted = frozenset(trusted_attested_tus)
+    findings, allowed = [], []
+    for path in sorted(set(old) | set(new)):
+        before = (old.get(path) or {}).get("row_facts", {})
+        after = (new.get(path) or {}).get("row_facts", {})
+        found, excused = tu_partial_findings(path, before, after, trusted=path in trusted, strict=strict)
+        for target, rows in ((findings, found), (allowed, excused)):
+            for rva, reason, before_tenths, status, after_tenths in rows:
+                target.append({"path": path, "role": "owned", "rva": rva, "reason": reason,
+                               "before_tenths": before_tenths, "after_status": status, "after_tenths": after_tenths,
+                               "edited": (path, int(rva, 16)) in edited_scope if strict else None})
+    return findings, allowed
+
+
+def partial_hint(fact):
+    before = f"PARTIAL {fact['before_tenths'] / 10:.1f}%"
+    after = f"PARTIAL {fact['after_tenths'] / 10:.1f}%" if fact["reason"] == "drop" else fact["after_status"]
+    scope = "an edited" if fact["edited"] else "a collateral"
+    return f"{fact['path']} at {fact['rva']}: {before} became {after} on {scope} row."
+
+
+def _require_complete(old, new):
+    if set(old) != set(new):
+        raise ValueError("Incomplete paired evidence: base and head measured different translation units.")
+    for path in sorted(old):
+        problems = old[path]["issues"] + new[path]["issues"]
+        if problems:
+            raise ValueError(f"Incomplete paired evidence in {path}: {problems[0]}.")
+        if old[path]["row_facts"].keys() != new[path]["row_facts"].keys():
+            raise ValueError(f"Incomplete paired evidence in {path}: an owned row exists on one side only.")
+
+
+def craft_counts(old, new):
+    """Display-only Craft counts over every row, before any display cap (gained_proven + gained_unproven ==
+    counts["gained"])."""
+    gained_proven = gained_unproven = upgrades = 0
+    for path in old:
+        prior, current = old[path], new[path]
+        before = {address for address, row in prior["rows"].items() if row[0] == "MATCH"}
+        after = {address for address, row in current["rows"].items() if row[0] == "MATCH"}
+        for address in after - before:
+            if address in current["proven"]:
+                gained_proven += 1
+            else:
+                gained_unproven += 1
+        upgrades += len((current["proven"] - prior["proven"]) & before & after)
+    return {"gained_proven": gained_proven, "gained_unproven": gained_unproven, "proof_upgrades": upgrades}
+
+
+def reduction(old, new, *, edited_scope=None, object_drift_mode="report", trusted_attested_tus=frozenset()):
+    """Refusal counts, rules and hints. edited_scope=None keeps the single-revision precheck semantics
+    (local precheck). A set of (tu, numeric_rva) selects paired hosted evidence, which must be
+    complete: a TU or owned row on one side only, an UNKNOWN_RVA row, an unknown status or an invalid percentage
+    stops the comparison. PARTIAL regressions are always counted; only "enforce" refuses them."""
+    if object_drift_mode not in DRIFT_MODES:
+        raise ValueError("Unknown object-drift mode.")
+    if edited_scope is not None:
+        _require_complete(old, new)
     counts = dict.fromkeys(("gained", "lost_credit", "lost_proof", "lost_verified",
                             "new_compiler_errors", "new_source_gates"), 0)
     rules, hint = set(), []
@@ -656,21 +925,31 @@ def reduction(old, new):
             rules.add("regression")
         for problem in sorted(added):
             reason = next((phrase for phrase in GATES if phrase in problem), None)
-            if "annotations" in problem:
-                rules.add("annotation")
-            elif "banned construct" in problem:
-                rules.add("source-construct")
-            elif "assembly" in problem or " asm " in problem:
-                rules.add("assembly")
-            else:
-                rules.add("native-source")
+            rules.add(gate_rule(problem))
             if reason:
                 hint.append(GATES[reason])
+    findings, _allowed = partial_regressions(old, new, edited_scope=edited_scope,
+                                             trusted_attested_tus=trusted_attested_tus)
+    counts["partial_regressed"] = len(findings)
+    if findings and object_drift_mode == "enforce":
+        rules.add("partial-regression")
+        hint.extend(partial_hint(fact) for fact in findings[:8])
     for key, rule in (("lost_credit", "regression"), ("lost_proof", "reference-proof"),
                       ("lost_verified", "verified"), ("new_compiler_errors", "compile")):
         if counts[key]:
             rules.add(rule)
     return counts, rules, hint
+
+
+def gate_rule(problem):
+    """The refusal a new gate occurrence or fingerprint raises; a fingerprint label keeps these words."""
+    if "annotations" in problem:
+        return "annotation"
+    if "banned construct" in problem:
+        return "source-construct"
+    if "assembly" in problem or " asm " in problem:
+        return "assembly"
+    return "native-source"
 
 
 def nearby(judge, body, first):
@@ -876,15 +1155,37 @@ class _LazyRealHeaders:
                                     for header in self.closure(owner)) == 1
 
 
-def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None, archives=None):
+def verify_transported_partials(table, findings):
+    """Each TU's transported PARTIAL facts equal the complete paired reduction's facts for that TU."""
+    expected = {}
+    for fact in findings:
+        expected.setdefault(fact["path"], set()).add(
+            (fact["rva"], fact["reason"], fact["before_tenths"], fact["after_status"], fact["after_tenths"]))
+    for path, item in table.items():
+        if "partial_regressed" in item and {tuple(row) for row in item["partial_regressed"]} != expected.get(path, set()):
+            raise ValueError("A transported PARTIAL regression fact differs from the complete paired reduction.")
+
+
+def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_difference=None, archives=None,
+                details=None):
     from header_definitions import global_class_defs
 
     base = plan["base"]
-    indexed_old, indexed_new = index(old), index(new)
-    counts, rules, hints = reduction(indexed_old, indexed_new)
+    rollout = check_rollout(plan)
     owners = _owners_for(git, judge, base)
     adapter = SimpleNamespace(ANNOT=judge.ANNOT, land_gate9=SimpleNamespace(diff_lines=diff_lines))
+    # The edited scope comes first: PARTIAL facts name edited and collateral rows, and a paired reduction (any
+    # edited_scope, even empty) refuses incomplete evidence.
     scope = edited(git, adapter, base, tip, owners)
+    edited_scope = frozenset((item["owner"], item["address"]) for item in scope if item["address"] is not None)
+    trusted = trusted_tus(plan)
+    indexed_old, indexed_new = index(old), index(new)
+    counts, rules, hints = reduction(indexed_old, indexed_new, edited_scope=edited_scope,
+                                     object_drift_mode=rollout["object_drift_mode"], trusted_attested_tus=trusted)
+    findings, _allowed = partial_regressions(indexed_old, indexed_new, edited_scope=edited_scope,
+                                             trusted_attested_tus=trusted)
+    verify_transported_partials(new, findings)
+    craft = craft_counts(indexed_old, indexed_new)
     state = {"new": indexed_new, "gains": counts["gained"], "jt": plan["request_paths"],
              "kind": "regression" if rules else "ok"}
     changed = set(plan["changed_paths"])
@@ -918,7 +1219,15 @@ def make_report(git, judge, plan, tip, old, new, find_object, *, lookup_differen
     functions = [{"path": row["path"], "line": row["line"], "function": row["function"],
                   "rva": row["rva"], "before": row["old"], "after": row["new"]}
                  for row in clean["edited"]]
+    clean["craft"] = craft
+    if details is not None:
+        details.update(rules=set(rules), partial_regressed=findings, edited_scope=edited_scope)
     return clean, counts, functions
+
+
+def bounded_partials(findings, limit=64):
+    """The first PARTIAL regression facts for the verdict artifact (source-free; edited and collateral)."""
+    return [dict(fact) for fact in findings[:limit]]
 
 
 @contextmanager
@@ -1007,8 +1316,9 @@ def _measure_fast(git, judge, side, plan, tools, job, *, timing=None):
     )
 
 
-def measure_batch(git, judge, side, plan, tools, job, *, timing=None):
-    """Preserve the optional assembly allowances from the protected base."""
+def measure_batch(git, judge, side, plan, tools, job, *, timing=None, resolve_local=True, providers=None):
+    """Preserve the optional assembly allowances from the protected base. A sharded route passes
+    resolve_local=False: a chunk is never a complete side, so only the join resolves select-any extras."""
     with _with_asm_allowance(git, plan["historical_base"]):
         cache_dir = os.environ.get("BFME_BASE_CACHE") if side == "base" else None
         if cache_dir:
@@ -1019,27 +1329,51 @@ def measure_batch(git, judge, side, plan, tools, job, *, timing=None):
             )
         else:
             results = _measure_fast(git, judge, side, plan, tools, job, timing=timing)
-        resolve_extras(judge, plan, results, git=git)
+        if resolve_local:
+            resolve_extras(judge, plan, results, git=git, providers=providers)
         return results
 
 
-def measure_pair(git, judge, plan, tools, base_job, head_job, **options):
+def measure_pair(git, judge, plan, tools, base_job, head_job, *, resolve_local=True, providers=None,
+                 capture_facts=False, **options):
+    """capture_facts records each TU's pre-resolution select-any facts before any resolution; a sharded route
+    passes resolve_local=False and resolves the complete sides at its join."""
     old, new = _measure_pair(git, judge, plan, tools, base_job, head_job, **options)
-    for results in (old, new):
-        resolve_extras(judge, plan, results, git=git)
+    if capture_facts:
+        for results, job in ((old, base_job), (new, head_job)):
+            for path, result in results.items():
+                result["select_any_facts"] = select_any_facts(result, judge=judge, obj=object_file(job, path))
+    if resolve_local:
+        for results in (old, new):
+            resolve_extras(judge, plan, results, git=git, providers=providers)
     return old, new
 
 
-def resolve_extras(judge, plan, results, *, git=None):
+def resolve_extras(judge, plan, results, *, git=None, providers=None):
+    """providers: pre-resolved [tu, owner, rva, symbol, link_index] witness rows bound in the plan; None reads the
+    legacy inline plan["select_any"] through the judge's ledger."""
     if any(extra.get("select_any_candidate") for result in results.values()
            for extra in result.get("rejected_extras", ())):
-        if (plan.get("select_any") and getattr(judge, "MAP", None) is None
-                and git is not None and plan.get("historical_base")):
-            judge.MAP = judge.json.loads(
-                git.run("cat-file", "blob", f"{plan['historical_base']}:config/map.json").stdout
-            )
-        providers = witnesses(plan["select_any"], judge) if plan.get("select_any") else ()
+        if providers is not None:
+            providers = [(tu, {"owner": owner, "object": owner, "rva": rva, "symbol": symbol,
+                               "link_index": link_index}) for tu, owner, rva, symbol, link_index in providers]
+        else:
+            if (plan.get("select_any") and getattr(judge, "MAP", None) is None
+                    and git is not None and plan.get("historical_base")):
+                judge.MAP = judge.json.loads(
+                    git.run("cat-file", "blob", f"{plan['historical_base']}:config/map.json").stdout
+                )
+            providers = witnesses(plan["select_any"], judge) if plan.get("select_any") else ()
         judge.resolve_batch_extras(results, providers)
+
+
+def saved_witnesses(directory, plan):
+    """The plan's bound select-any witness artifact (an explicitly empty set is valid; a missing or changed file is
+    an error). None selects a legacy plan's inline select_any field."""
+    binding = plan.get("select_any_witnesses")
+    if binding is None:
+        return None
+    return load_witnesses(directory, binding, base=plan["base"])
 
 
 def _measure_pair(git, judge, plan, tools, base_job, head_job, *,
@@ -1173,10 +1507,20 @@ def main(admission, out):
         plan_hash = hashlib.file_digest(raw_plan, "sha256").hexdigest()
     if decision.get("plan") != plan_hash or any(decision.get(key) != plan[key] for key in ("repo", "base", "head", "tree", "number")):
         raise ValueError("The protected intake receipt and its plan differ.")
+    # The rollout bound before the plan hash is this run's repository rollout: no mixed mode, no stale generation.
+    rollout = check_rollout(plan, drift_rollout(os.environ))
+    check_rollout(decision, rollout)
+    run = run_binding(os.environ)
     if plan["base"] != os.environ["GITHUB_SHA"] or len(plan["request_paths"]) > 8:
         raise ValueError("This workflow requires the admitted protected revision and at most eight translation units.")
     if not plan["request_paths"] or sorted(set(plan["request_paths"])) != plan["request_paths"]:
         raise ValueError("The admitted translation-unit list is invalid.")
+    # A merge-queue shard is never the complete group: its report resolves select-any extras over every shard.
+    sharded = plan.get("sharded", False)
+    if type(sharded) is not bool:
+        raise ValueError("The protected plan has a malformed shard marker.")
+    witnesses = None if sharded else saved_witnesses(admission, plan)
+    trusted = trusted_tus(plan)
     baseline = (Path.cwd() / "baseline/game.dat").resolve(strict=True)
     pin(baseline, PIN["baseline_sha256"])
     roots = audit(PIN)
@@ -1196,15 +1540,27 @@ def main(admission, out):
             native = dict(plan, historical_base=plan["base"], historical_head=tip,
                           compile={side: native_commands(git, judge, rev, plan["request_paths"], roots)
                                    for side, rev in (("base", plan["base"]), ("head", tip))})
-            old, new = measure_pair(git, judge, native, roots, work / "base", work / "head")
+            old, new = measure_pair(git, judge, native, roots, work / "base", work / "head",
+                                    resolve_local=not sharded, providers=witnesses, capture_facts=True)
         git.release_ledgers()
         attach_blockers(judge, work / "base", old, include_symbols=False)
         attach_blockers(judge, work / "head", new, baseline=old, include_symbols=True)
         objects = [(path, *(work / side / "obj" / (path.replace("/", "_") + ".obj")
                             for side in ("base", "head"))) for path in plan["request_paths"]]
         record_pairs(judge, work / "head", objects, new)
+        # Mandatory paired facts and their validation run here, unconditionally and before the report: never behind
+        # an optional export and never inside its exception handler.
+        for path in plan["request_paths"]:
+            check_gate_budget(old[path]["gates"])
+            check_gate_budget(new[path]["gates"])
+            new[path].update(paired_fields(judge, path, old[path], new[path], object_file(work / "base", path),
+                                           object_file(work / "head", path), trusted_attested_tus=trusted))
+            check_side_record(old[path], "parent")
+            check_side_record(new[path], "candidate")
+        details = {}
         report, counts, functions = make_report(git, judge, plan, tip, old, new,
-            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"), archives=archives)
+            lambda path: work / "head/obj" / (path.replace("/", "_") + ".obj"), archives=archives, details=details)
+        receipt = group_receipt(plan, plan_hash, rollout, run, old, new, details["rules"]) if sharded else None
         if advisory_root := os.environ.get("BFME_INLINE_EXPORT"):
             try:
                 from inline_payload import narrow
@@ -1225,7 +1581,26 @@ def main(admission, out):
                 print("Header layout evidence is unavailable for this run.", file=sys.stderr)
     out.mkdir(mode=0o700)
     write(out / "verdict.json", {key: plan[key] for key in ("version", "repo", "number", "base", "head", "tree")}
-          | {"plan": plan_hash, "report": report, "counts": counts, "functions": functions})
+          | {"plan": plan_hash, "report": report, "counts": counts, "functions": functions, "run": run,
+             "partial_regressed": bounded_partials(details["partial_regressed"])} | rollout)
+    if receipt is not None:
+        write(out / "receipt.json", receipt)
+        if (out / "receipt.json").stat().st_size > MAX_RECEIPT:
+            raise ValueError("The mandatory merge-queue receipt exceeded its size allowance.")
+
+
+def group_receipt(plan, plan_hash, rollout, run, old, new, rules):
+    """A merge-queue shard's mandatory, source-free receipt: pre-resolution tables of both sides (with the head's
+    paired facts) and the refusals decided without select-any resolution. The report rebuilds the rest."""
+    binding = {key: plan[key] for key in ("repo", "number", "base", "head", "tree")} | {"plan": plan_hash}
+    receipt = {"schema": RECEIPT_SCHEMA, "run": run, "binding": binding, **rollout,
+               "tables": {"base": {path: receipt_record(old[path], "parent") for path in plan["request_paths"]},
+                          "head": {path: receipt_record(new[path], "candidate") for path in plan["request_paths"]}},
+               "independent_rules": sorted(set(rules) - RESOLVED_RULES)}
+    check_group_receipt(receipt, run=run, binding=binding, rollout=rollout)
+    if len(encoded(receipt)) > MAX_RECEIPT:
+        raise ValueError("The mandatory merge-queue receipt exceeded its size allowance.")
+    return receipt
 
 
 if __name__ == "__main__":

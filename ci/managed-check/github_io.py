@@ -3,12 +3,22 @@ import os
 from pathlib import Path
 import sys
 
-from common import REPO, REPO_ID, read, write
+from common import REPO, REPO_ID, ROLLOUT_KEYS, check_rollout, drift_rollout, read, write
 from github_status import GitHub, Superseded, event
 from fork_admission import authority, bot_dispatch, enabled, reservation_kind, wide_enabled
 from gitrepo import Git, GitFailure
 
 _STATUS_EVENT = event
+# Both the step summary and bfme-report-<attempt>/summary.md, final newline included, in UTF-8 bytes.
+SUMMARY_LIMIT = 7900
+
+
+def bounded_summary(text, limit=SUMMARY_LIMIT):
+    """The published report plus its final newline, at most LIMIT UTF-8 bytes (cut at a line boundary)."""
+    lines = text.split("\n")
+    while lines and len(("\n".join(lines) + "\n").encode("utf-8")) > limit:
+        lines.pop()
+    return "\n".join(lines) + "\n"
 
 
 def _event_for_publish(api, *, allow_moved_main=False):
@@ -134,6 +144,11 @@ def publish(phase, admission=None, result=None):
             identity |= {k: decision[k] for k in ("tree", "plan")}
             if any(verdict.get(key) != value for key, value in identity.items()):
                 raise ValueError("The compiler receipt did not match the admission.")
+            if any(key in decision for key in ROLLOUT_KEYS):
+                expected_rollout = check_rollout(decision)
+                if "BFME_OBJECT_DRIFT_MODE" in os.environ or "BFME_OBJECT_DRIFT_GENERATION" in os.environ:
+                    check_rollout(decision, drift_rollout(os.environ))
+                check_rollout(verdict, expected_rollout)
             record = verdict["report"]
             metadata = {"counts": verdict["counts"], "functions": verdict["functions"], "kind": record["kind"]}
             if "emitted_data" in record:
@@ -149,9 +164,9 @@ def publish(phase, admission=None, result=None):
     out.mkdir(mode=0o700, exist_ok=True)
     if verdict_payload is not None:
         write(out / "verdict.json", verdict_payload)
-    report = quality_report(binding["base"], binding["head"], record) + "\n"
-    (out / "summary.md").write_text(report)
-    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as stream:
+    report = bounded_summary(quality_report(binding["base"], binding["head"], record))
+    (out / "summary.md").write_text(report, encoding="utf-8", newline="\n")
+    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8", newline="\n") as stream:
         stream.write(report)
     states = {"ok": "success", "pending": "pending", "gate": "failure", "regression": "failure",
               "infrastructure": "error"}

@@ -10,20 +10,23 @@ from time import monotonic
 from types import SimpleNamespace
 
 import base_cache
-from common import HEX64, PIN, digest, encoded, read, validate_binding, write
+from common import HEX64, PIN, check_rollout, digest, drift_rollout, encoded, read, validate_binding, write
 from compare import difference, make_report, native_commands, protected_judge, native_blockers, emitted_row_pairs, unexpected_symbol_pairs, measure_batch, measure_pair, memoized_projection
+from compare import bounded_partials, craft_counts, object_file, paired_fields, trusted_tus
+from compare import index as indexed_table
+from compact_extras import PAIRED_FIELDS, load_witnesses, resolve_compact_extras
 from emitted_data import record_pairs
-from compact_matrix import make_compact, join_compact
+from compact_matrix import craft_total, make_compact, join_compact
 from common import shard_repository
 from edited_functions import diff_lines
 from edited_functions import edited
 from finished_index import Owners
 from gitrepo import Git
 from intake import reconstruct
-from managed_matrix import SIDES, assignment, check_native, compiler_receipt, make
+from managed_matrix import SIDES, assignment, check_native, compiler_receipt, gate_fingerprints, make
 from measure import audit, pin
 from pool_protocol import safe_diagnostics
-from reporting import GATES, STATES, numeric, safe_listing
+from reporting import STATES, numeric, safe_listing
 from wide_plan import identity
 
 RUNNERS = 24
@@ -43,6 +46,13 @@ def admission(path, *, kinds=("wide",)):
             or plan["base"] != os.environ["GITHUB_SHA"]):
         raise ValueError("The wide input differs from protected admission.")
     return plan, plan_hash
+
+
+def verify_rollout(path, plan):
+    """The plan's and decision's rollout must be this run's repository rollout (no mixed or stale generation)."""
+    rollout = check_rollout(plan, drift_rollout(os.environ))
+    check_rollout(read(Path(path) / "decision.json", 4096), rollout)
+    return rollout
 
 
 @contextmanager
@@ -131,6 +141,7 @@ def base_cache_keys(document):
 
 def plan_matrix(source, out):
     plan, _ = admission(source)
+    verify_rollout(source, plan)
     with comparison_inputs(plan) as (_, git, tip, judge, tools):
         commands = {side: native_commands(git, judge, rev, plan["request_paths"], tools)
                     for side, rev in (("base", plan["base"]), ("head", tip))}
@@ -159,21 +170,28 @@ def load_matrix(path, expected, plan):
     return doc
 
 
-def sanitize_outcome(raw, path, changed, *, judge=None, obj=None, baseline=None, include_symbols=True):
-    def gate_key(value):
-        if "annotation" in value:
-            label = "annotations"
-        elif "assembly" in value or " asm " in value:
-            label = "assembly"
-        else:
-            label = next((phrase for phrase in GATES if phrase in value), "native")
-        return label + " " + digest(value.encode())
+def sanitize_row(row, base_status):
+    """A public row. A PARTIAL row, or a head row that newly matched, keeps its paired symbol as a SHA-256 only."""
+    kept = {key: row[key] for key in ("rva", "status", "credited", "proof", "pct") if key in row}
+    symbol = row.get("symbol")
+    gained = (base_status is not None and row["status"] == "MATCH"
+              and base_status.get(int(row["rva"], 16)) != "MATCH")
+    if isinstance(symbol, str) and (row["status"] == "PARTIAL" or gained):
+        kept["symbol_sha256"] = digest(symbol.encode("utf-8"))
+    return kept
 
-    verdict = {"rows": [{key: row[key] for key in ("rva", "status", "credited", "proof", "pct") if key in row}
-                        for row in raw["rows"]],
+
+def sanitize_outcome(raw, path, changed, *, judge=None, obj=None, baseline=None, include_symbols=True):
+    base_status = ({int(row["rva"], 16): row["status"] for row in baseline["rows"]}
+                   if baseline is not None else None)
+    verdict = {"rows": [sanitize_row(row, base_status) for row in raw["rows"]],
                "object_verified": bool(raw.get("object_verified")),
-               "gates": sorted({gate_key(value) for value in raw["gates"]}),
+               # One shared fingerprint rule; more than 512 occurrences is refused before the set collapses them.
+               "gates": gate_fingerprints(raw["gates"]),
                "blockers": native_blockers(raw, judge=judge, obj=obj)}
+    for name in ("select_any_facts", *PAIRED_FIELDS):
+        if name in raw:
+            verdict[name] = raw[name]
     if include_symbols:
         pairs = unexpected_symbol_pairs(raw, judge=judge, obj=obj, baseline=baseline)
         if pairs:
@@ -215,11 +233,26 @@ def resolve_base_cache(cache_dir=None):
 
 def compile_shard(source, matrix, expected, index, out, *, cache_dir=None):
     plan, _ = admission(source)
+    rollout = verify_rollout(source, plan)
     doc = load_matrix(matrix, expected, plan)
-    compile_assigned(plan, doc, expected, index, out, label=str(index), cache_dir=cache_dir)
+    compile_assigned(plan, doc, expected, index, out, label=str(index), cache_dir=cache_dir, rollout=rollout)
 
 
-def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
+def fit_receipt(receipt, limit=MAX_RECEIPT):
+    """Drop display-only Craft counts, then advisory inline evidence, until the encoded receipt fits. Mandatory
+    paired and select-any facts are never dropped: a receipt that still does not fit is refused."""
+    for name, note in (("craft", "Craft summary counts"), ("inline", "Inline virtual advisory evidence")):
+        if len(encoded(receipt)) <= limit:
+            break
+        if receipt.get(name) is not None:
+            receipt[name] = None
+            print(f"{note} exceeded the shard budget.", file=sys.stderr)
+    if len(encoded(receipt)) > limit:
+        raise ValueError("The mandatory shard facts exceed the 4 MiB receipt allowance.")
+    return receipt
+
+
+def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None, rollout):
     @cache
     def dependency_name(job, raw):
         path = Path(raw)
@@ -236,6 +269,7 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
     cache_stats = {"hits": 0, "judged_hits": 0, "misses": 0, "stored": 0} if active_cache is not None else None
     print(f"Wide shard {label}: {units} translation units / {2 * units} paired sides planned.", flush=True)
     records, reports, details, inline_objects = [], {side: {} for side in SIDES}, {}, {}
+    trusted = trusted_tus(plan)
     with comparison_inputs(plan) as (work, git, tip, judge, tools):
         owners = Owners(git, plan["base"])
 
@@ -277,8 +311,10 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
                 h_job = work / f"head-{begin}"
                 b_spans, h_spans = {}, {}
                 try:
+                    # A chunk is never a complete side: the join resolves select-any extras once, over every TU.
                     b_results, h_results = measure_pair(
                         git, judge, native, tools, b_job, h_job,
+                        resolve_local=False, capture_facts=True,
                         cache_dir=cache_arg,
                         base_timing=b_spans, head_timing=h_spans,
                         base_cache_stats=cache_stats,
@@ -302,6 +338,10 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
                         obj = side_job / "obj" / (path.replace("/", "_") + ".obj")
                         value = {key: command[key] for key in ("tu", "source", "contract")} | {"side": SIDES[side]}
                         base_outcome = reports["base"].get(path) if side == "head" else None
+                        if side == "head":
+                            # Both objects of the pair are on this runner: the mandatory paired facts come now.
+                            raw.update(paired_fields(judge, path, b_results[path], raw, object_file(b_job, path),
+                                                     object_file(h_job, path), trusted_attested_tus=trusted))
                         reports[side][path] = sanitize_outcome(
                             raw, path, changed, judge=judge, obj=obj if obj.is_file() else None,
                             baseline=base_outcome, include_symbols=(side == "head"),
@@ -347,12 +387,12 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
               f"({cache_stats['stored']} stored).", flush=True)
     print(f"Wide shard {label}: {units} paired files, compiler RPC {total['compile']:.2f} s, "
           f"native comparison {total['compare']:.2f} s, elapsed {monotonic() - started:.2f} s.", flush=True)
+    # Display-only, counted over every row before any display cap.
+    craft = craft_counts(indexed_table(reports["base"]), indexed_table(reports["head"]))
     receipt = make_compact(doc, expected=expected, run=os.environ["GITHUB_RUN_ID"],
-                           attempt=os.environ["GITHUB_RUN_ATTEMPT"],
-                           compiler=compiler, native=reports, details=details, inline=inline)
-    if inline is not None and len(encoded(receipt)) > MAX_RECEIPT:
-        receipt["inline"] = None
-        print("Inline virtual advisory evidence exceeded its shard budget.", file=sys.stderr)
+                           attempt=os.environ["GITHUB_RUN_ATTEMPT"], rollout=rollout,
+                           compiler=compiler, native=reports, details=details, inline=inline, craft=craft)
+    fit_receipt(receipt)
     out.mkdir(mode=0o700)
     target = out / "shard.json"
     write(target, receipt)
@@ -360,17 +400,18 @@ def compile_assigned(plan, doc, expected, index, out, *, label, cache_dir=None):
         raise ValueError("The protected shard verdict exceeded its size allowance.")
 
 
-def join_receipts(doc, artifacts, expected, run, attempt):
+def join_receipts(doc, artifacts, expected, run, attempt, *, rollout=None):
     expected_dirs = {f"shard-{index}" for index in range(len(doc["partition"]["shards"]))}
     if {item.name for item in artifacts.iterdir()} != expected_dirs:
         raise ValueError("The wide comparison is missing a shard or has an unexpected one.")
     receipts = [read(artifacts / folder / "shard.json", MAX_RECEIPT) for folder in sorted(expected_dirs)]
-    tables, details, _inline = join_compact(doc, receipts, expected=expected, run=run, attempt=attempt)
+    tables, details, _inline = join_compact(doc, receipts, expected=expected, run=run, attempt=attempt,
+                                            rollout=rollout)
     partial = {path + "@" + row["rva"] for path, outcome in tables["head"].items()
                for row in outcome["rows"] if row["status"] == "PARTIAL"}
     if details.keys() - partial:
         raise ValueError("A shard supplied near-miss details outside its partial results.")
-    return tables, details
+    return tables, details, craft_total(receipts)
 
 
 def combine(source, matrix, expected, staging, out):
@@ -390,21 +431,32 @@ def combine(source, matrix, expected, staging, out):
 
 def combine_selected(source, matrix, expected, staging, out):
     plan, plan_sha = admission(source)
+    rollout = verify_rollout(source, plan)
     doc = load_matrix(matrix, expected, plan)
-    tables, offsets = join_receipts(doc, staging, expected, os.environ["GITHUB_RUN_ID"],
-                                    os.environ["GITHUB_RUN_ATTEMPT"])
+    run = {"id": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}
+    tables, offsets, craft = join_receipts(doc, staging, expected, run["id"], run["attempt"], rollout=rollout)
+    if "select_any_witnesses" not in plan:
+        raise ValueError("The wide plan has no bound select-any witness artifact.")
+    witnesses = load_witnesses(source, plan["select_any_witnesses"], base=plan["base"])
+    # One exact pass over each complete side, before the report: no shard saw the whole affected set.
+    tables = {side: resolve_compact_extras(tables[side], witnesses) for side in ("base", "head")}
 
     def lookup(path, row, own):
         result = offsets.get(path + "@" + row["rva"])
         return clean_difference(result, own) if result else None
+    details = {}
     with comparison_inputs(plan) as (_, git, tip, judge, _tools):
         report, counts, functions = make_report(git, judge, plan, tip, tables["base"], tables["head"],
-            lambda _path: None, lookup_difference=lookup)
+            lambda _path: None, lookup_difference=lookup, details=details)
+    # The display-only Craft footer stays only when every shard kept its counts and they agree with the join.
+    if craft is None or craft != report.get("craft"):
+        report.pop("craft", None)
     stats = {"runners": len(doc["partition"]["shards"]), "paired_results": 2 * len(tables["base"])}
     out.mkdir(mode=0o700)
     write(out / "verdict.json", {key: plan[key] for key in ("version", "repo", "number", "base", "head", "tree")}
           | {"plan": plan_sha, "report": report, "counts": counts, "functions": functions,
-             "matrix": stats})
+             "matrix": stats, "run": run, "partial_regressed": bounded_partials(details["partial_regressed"])}
+          | rollout)
 
 
 def main(mode, *args):

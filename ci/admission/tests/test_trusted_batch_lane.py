@@ -153,7 +153,7 @@ class TrustedBatchAdmissionTests(unittest.TestCase):
         decision = {
             "version": 1, "repo": admit.REPO_ID, "number": 412, "base": MAIN, "head": HEAD,
             "tree": TREE, "kind": "wide", "plan": "5" * 64, "automatic_author": 424242,
-            "automatic_kind": "trusted-batch",
+            "automatic_kind": "trusted-batch", "object_drift_mode": "report", "object_drift_generation": 1,
         }
 
         # authority() grants automatic_batch_allowed ONLY to eligible PR when switch is enabled.

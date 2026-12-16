@@ -7,7 +7,8 @@ import re
 import sys
 import tempfile
 
-from common import PIN, REPO_ID, digest, policy, read, validate_binding, write
+from common import PIN, REPO_ID, digest, drift_rollout, policy, read, validate_binding, write
+from compact_extras import write_witnesses
 from gitrepo import Change, Git, GitFailure, Refusal, safe_path
 from fork_admission import TRUSTED_BATCH_KIND, narrow, trusted_batch_eligible, wide_eligible
 from pool_compare import projection
@@ -659,6 +660,8 @@ def reconstruct(git, plan):
 def main(work, out):
     work, out = Path(work), Path(out)
     out.mkdir(mode=0o700, exist_ok=True)
+    # A missing, unknown or malformed rollout variable is a hard error at this boundary, never a default.
+    rollout = drift_rollout(os.environ)
     event = read(work / "event.json", 4096)
     git = Git(work / "source.git")
     try:
@@ -666,7 +669,7 @@ def main(work, out):
     except Refused as rejected:
         write(out / "decision.json", {key: event[key] for key in ("number", "head", "base")}
               | {"version": 1, "repo": REPO_ID, "kind": "gate", "rules": [rejected.rule]}
-              | ({"location": rejected.location} if rejected.location else {}))
+              | ({"location": rejected.location} if rejected.location else {}) | rollout)
         return
     is_batch_auto = bool(event.get("automatic_batch_allowed")) and trusted_batch_eligible(plan)
     is_narrow = (not is_batch_auto) and narrow(plan)
@@ -676,11 +679,16 @@ def main(work, out):
     if not event["approved"] and automatic is None:
         kind = "awaiting-automatic" if auto_eligible and event.get("automatic_pending") else "awaiting-approval"
         write(out / "decision.json", {key: event[key] for key in ("number", "head", "base")}
-              | {"version": 1, "repo": REPO_ID, "kind": kind})
+              | {"version": 1, "repo": REPO_ID, "kind": kind} | rollout)
         return
     route = "compile" if len(plan["request_paths"]) <= 8 else "wide"
-    from provider_state import for_plan
-    plan.update(for_plan(git, plan["base"], plan["request_paths"], plan["changed_paths"]))
+    from provider_state import for_plan, pre_resolve_witnesses
+    providers = for_plan(git, plan["base"], plan["request_paths"], plan["changed_paths"])
+    # Saved providers are expanded once into a bound artifact (an empty set is written too); the plan carries its
+    # digest, size and count, and the rollout, before plan_hash.
+    rows = pre_resolve_witnesses(git, plan["base"], providers.get("select_any"))
+    plan["select_any_witnesses"] = write_witnesses(out, plan["base"], rows)
+    plan.update(rollout)
     write(out / "plan.json", plan)
     extra_auto = {}
     if automatic is not None:
@@ -691,7 +699,7 @@ def main(work, out):
             extra_auto["automatic_kind"] = "wide"
     write(out / "decision.json", {key: plan[key] for key in ("number", "head", "base", "tree")}
           | {"version": 1, "repo": REPO_ID, "kind": route, "plan": digest((out / "plan.json").read_bytes())}
-          | extra_auto)
+          | rollout | extra_auto)
     out_route = route
     if automatic is not None:
         out_route = "automatic-wide" if route == "wide" else "automatic"

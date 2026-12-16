@@ -50,6 +50,35 @@ APPROVED_IMAGE_PROFILES = frozenset(
 )
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+DRIFT_MODES = ("report", "enforce")
+GENERATION = re.compile(r"[1-9][0-9]{0,9}\Z")
+ROLLOUT_KEYS = ("object_drift_mode", "object_drift_generation")
+
+
+def drift_rollout(env=None):
+    """The repository's object-drift rollout. A missing, unknown or malformed value is a hard error, never a default."""
+    env = os.environ if env is None else env
+    mode = env.get("BFME_OBJECT_DRIFT_MODE")
+    generation = env.get("BFME_OBJECT_DRIFT_GENERATION")
+    if mode not in DRIFT_MODES:
+        raise ValueError("BFME_OBJECT_DRIFT_MODE must be report or enforce.")
+    if not isinstance(generation, str) or not GENERATION.fullmatch(generation):
+        raise ValueError("BFME_OBJECT_DRIFT_GENERATION must be a positive decimal integer.")
+    return {"object_drift_mode": mode, "object_drift_generation": int(generation)}
+
+
+def check_rollout(item, expected=None):
+    """Return the rollout a protected record binds; refuse a missing, unknown, mixed or stale one."""
+    if not isinstance(item, dict):
+        raise ValueError("A protected record has no object-drift rollout.")
+    mode, generation = item.get("object_drift_mode"), item.get("object_drift_generation")
+    if (mode not in DRIFT_MODES or type(generation) is not int
+            or not 1 <= generation < 10**10):
+        raise ValueError("A protected record has a missing or unknown object-drift rollout.")
+    rollout = {"object_drift_mode": mode, "object_drift_generation": generation}
+    if expected is not None and rollout != expected:
+        raise ValueError("A protected record has a mixed or stale object-drift rollout.")
+    return rollout
 
 
 def encoded(data):

@@ -21,6 +21,9 @@ jobs:
       actions: read
     env:
       BFME_PR_RUNNER: "${{ vars.BFME_PR_RUNNER || '' }}"
+      # Object-drift rollout: report or enforce, and a positive generation. Missing or unknown values are hard errors.
+      BFME_OBJECT_DRIFT_MODE: '${{ vars.BFME_OBJECT_DRIFT_MODE }}'
+      BFME_OBJECT_DRIFT_GENERATION: '${{ vars.BFME_OBJECT_DRIFT_GENERATION }}'
     outputs:
       shards: '${{ steps.plan.outputs.shards }}'
       has_shards: '${{ steps.plan.outputs.has_shards }}'
@@ -56,6 +59,7 @@ jobs:
           set -Eeuo pipefail
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
       - name: Fetch provider evidence for the protected checkout
         shell: bash
         env:
@@ -77,12 +81,12 @@ jobs:
           BFME_MQ_SHARD_SIZE: "${{ vars.BFME_MQ_SHARD_SIZE || '8' }}"
         run: |
           set -Eeuo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" BFME_MQ_MAIN_SHA="$BFME_MQ_MAIN_SHA" BFME_MQ_SHARD_SIZE="${BFME_MQ_SHARD_SIZE:-}" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" python3 -B ci/managed-check/merge_queue_plan.py "$RUNNER_TEMP/bfme-mq-plans"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_SHA="$GITHUB_SHA" BFME_MQ_MAIN_SHA="$BFME_MQ_MAIN_SHA" BFME_MQ_SHARD_SIZE="${BFME_MQ_SHARD_SIZE:-}" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/merge_queue_plan.py "$RUNNER_TEMP/bfme-mq-plans"
       - name: Upload merge group plans
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: bfme-mq-plans
+          name: bfme-mq-plans-${{ github.run_id }}-${{ github.run_attempt }}
           path: '${{ runner.temp }}/bfme-mq-plans'
           if-no-files-found: ignore
           retention-days: 1
@@ -95,6 +99,8 @@ jobs:
     timeout-minutes: 20
     env:
       BFME_PR_RUNNER: "${{ vars.BFME_PR_RUNNER || '' }}"
+      BFME_OBJECT_DRIFT_MODE: '${{ vars.BFME_OBJECT_DRIFT_MODE }}'
+      BFME_OBJECT_DRIFT_GENERATION: '${{ vars.BFME_OBJECT_DRIFT_GENERATION }}'
     strategy:
       fail-fast: false
       max-parallel: 16
@@ -130,7 +136,8 @@ jobs:
       - name: Download merge group plans
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: bfme-mq-plans
+          # Only this attempt's plans: a partial rerun finds none and fails, so a group always reruns whole.
+          name: bfme-mq-plans-${{ github.run_id }}-${{ github.run_attempt }}
           path: '${{ runner.temp }}/bfme-mq-plans'
       - name: Verify image and comparison inputs
         shell: bash
@@ -158,12 +165,19 @@ jobs:
         run: |
           set -Eeuo pipefail
           test -z "${BFME_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="${{ needs.plan.outputs.main_sha }}" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-mq-plans/shard-${{ matrix.shard }}" "$RUNNER_TEMP/bfme-mq-verdict"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="${{ needs.plan.outputs.main_sha }}" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-mq-plans/shard-${{ matrix.shard }}" "$RUNNER_TEMP/bfme-mq-verdict"
       - name: Upload shard verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: bfme-mq-verdict-${{ matrix.shard }}
+          name: bfme-mq-verdict-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           path: '${{ runner.temp }}/bfme-mq-verdict/verdict.json'
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload mandatory shard receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfme-mq-receipt-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: '${{ runner.temp }}/bfme-mq-verdict/receipt.json'
           if-no-files-found: error
           retention-days: 1
 
@@ -180,6 +194,8 @@ jobs:
     timeout-minutes: 5
     env:
       BFME_PR_RUNNER: "${{ vars.BFME_PR_RUNNER || '' }}"
+      BFME_OBJECT_DRIFT_MODE: '${{ vars.BFME_OBJECT_DRIFT_MODE }}'
+      BFME_OBJECT_DRIFT_GENERATION: '${{ vars.BFME_OBJECT_DRIFT_GENERATION }}'
     permissions:
       contents: read
       statuses: write
@@ -200,19 +216,27 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: bfme-mq-plans
+          name: bfme-mq-plans-${{ github.run_id }}-${{ github.run_attempt }}
           path: '${{ runner.temp }}/bfme-mq-plans'
       - name: Download shard verdicts
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: bfme-mq-verdict-*
+          pattern: bfme-mq-verdict-${{ github.run_id }}-${{ github.run_attempt }}-*
           path: '${{ runner.temp }}/bfme-mq-verdicts'
+      - name: Download mandatory shard receipts
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: bfme-mq-receipt-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: '${{ runner.temp }}/bfme-mq-receipts'
       - name: Publish aggregate BFME II / Boat status
         shell: bash
         env:
           BFME_STATUS_TOKEN: '${{ github.token }}'
           BFME_MQ_MAIN_SHA: '${{ needs.plan.outputs.main_sha }}'
+          BFME_OBJECT_DRIFT_MODE: '${{ vars.BFME_OBJECT_DRIFT_MODE }}'
+          BFME_OBJECT_DRIFT_GENERATION: '${{ vars.BFME_OBJECT_DRIFT_GENERATION }}'
         run: |
           set -Eeuo pipefail
-          python3 -B ci/managed-check/merge_queue_report.py "$RUNNER_TEMP/bfme-mq-plans" "$RUNNER_TEMP/bfme-mq-verdicts"
+          python3 -B ci/managed-check/merge_queue_report.py "$RUNNER_TEMP/bfme-mq-plans" "$RUNNER_TEMP/bfme-mq-verdicts" "$RUNNER_TEMP/bfme-mq-receipts"

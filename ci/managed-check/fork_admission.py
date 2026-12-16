@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sys
 
-from common import HEX40, HEX64, REPO, REPO_ID, read
+from common import HEX40, HEX64, REPO, REPO_ID, ROLLOUT_KEYS, check_rollout, read
 from github_status import admitted
 
 OWNER_ID = 1760627
@@ -156,13 +156,19 @@ def verified_issuer(api, reservation, binding, author, tree, kind):
 
 def decision_matches(decision, binding):
     author = decision.get("automatic_author")
-    base_keys = {"version", "repo", "number", "base", "head", "tree", "kind", "plan", "automatic_author"}
+    # The object-drift rollout is bound into every compile/wide decision before its plan hash.
+    base_keys = {"version", "repo", "number", "base", "head", "tree", "kind", "plan", "automatic_author",
+                 *ROLLOUT_KEYS}
     keys = set(decision)
     if keys == base_keys:
         kind_ok = decision["kind"] == "compile"
     elif keys == base_keys | {"automatic_kind"}:
         kind_ok = decision["automatic_kind"] in {"wide", TRUSTED_BATCH_KIND} and decision["kind"] in {"compile", "wide"}
     else:
+        return False
+    try:
+        check_rollout(decision)
+    except ValueError:
         return False
     return (kind_ok and decision["version"] == 1 and decision["repo"] == REPO_ID
             and type(author) is int and author > 0 and type(decision["number"]) is int

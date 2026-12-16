@@ -5,25 +5,14 @@ from pathlib import Path
 
 from common import HEX64, PIN, digest, policy, read
 from emitted_data import compare_public_data, known_reference_names, public_data
-from managed_matrix import SIDES, check_native
-from reporting import GATES
+# gate_fingerprint is the one rule every route shares (managed_matrix); state keeps its digest (prehashed carry).
+from managed_matrix import SIDES, check_gate_budget, check_native, gate_fingerprint, gate_fingerprints  # noqa: F401
 from virtual_atoms import collect
 
 SCHEMA = 2
 LIMIT = 128 * 1024**2
-ROW_KEYS = {"rva", "status", "credited", "proof", "pct"}
+ROW_KEYS = {"rva", "status", "credited", "proof", "pct", "symbol_sha256"}
 PARENT = SIDES["base"]
-
-
-def gate_fingerprint(value):
-    reason = next((phrase for phrase in GATES if phrase in value), "native")
-    category = next((label for label in ("annotations", "banned construct", "assembly", " asm ")
-                     if label in value), "")
-    if category == " asm ":
-        category = "assembly"
-    # Keep the reduction's category and its existing owner-facing remedy.
-    label = category.strip() + " " + reason if category and category not in reason else reason
-    return label + " " + digest(value.encode())
 
 
 def hashed_name(name):
@@ -64,10 +53,19 @@ def make_entry(judge, command, outcome, job):
             "data": sorted({hashed_name(name) for name in names})}
 
 
+def state_row(row):
+    """A source-free state row. A PARTIAL row keeps its paired symbol only as a SHA-256."""
+    kept = {key: value for key, value in row.items() if key in ROW_KEYS}
+    if row.get("status") == "PARTIAL" and isinstance(row.get("symbol"), str) and "symbol_sha256" not in kept:
+        kept["symbol_sha256"] = digest(row["symbol"].encode("utf-8"))
+    return kept
+
+
 def native_record(outcome):
+    # Refuse an oversized gate list before the set below collapses repeated fingerprints.
     record = {
-        "rows": [{key: value for key, value in row.items() if key in ROW_KEYS} for row in outcome["rows"]],
-        "gates": sorted({gate_fingerprint(value) for value in outcome["gates"]}),
+        "rows": [state_row(row) for row in outcome["rows"]],
+        "gates": gate_fingerprints(check_gate_budget(outcome["gates"])),
         "object_verified": bool(outcome["object_verified"]),
     }
     # Persist the COFF and relocation witness; a MATCH alone does not prove selection 2.
@@ -92,7 +90,11 @@ def validate_native(native, compiler):
         raise ValueError("Invalid select-any provider matches.")
     if any(set(item) - ROW_KEYS or ("pct" in item and
            (type(item["pct"]) not in {float, int} or not math.isfinite(item["pct"])
-            or not 0 <= item["pct"] <= 100)) for item in native["rows"]):
+            or not 0 <= item["pct"] <= 100))
+           or ("symbol_sha256" in item and item["symbol_sha256"] is not None
+               and (item.get("status") != "PARTIAL" or not isinstance(item["symbol_sha256"], str)
+                    or not HEX64.fullmatch(item["symbol_sha256"])))
+           for item in native["rows"]):
         raise ValueError("Cached comparison contains an unsupported row.")
 
 

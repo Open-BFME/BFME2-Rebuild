@@ -1,16 +1,64 @@
 """Bind a protected PR scope, portable compiler plans and matrix result receipts."""
 
 import json
+import math
 import re
 from pathlib import Path
 
-from reporting import SYMBOL
+from common import digest
+from compact_extras import (PAIRED_FIELDS, VALID_STATUSES, check_blockers, check_paired_fields,
+                            check_select_any_facts)
+from reporting import GATES, SYMBOL
 from wide_plan import encoded, identity, plan
 
 SIDES = {"base": "parent", "head": "candidate"}
 SHA = re.compile(r"[a-f0-9]{64}\Z")
 STATUS = re.compile(r"[A-Z][A-Z_]{0,31}\Z")
 RVA = re.compile(r"0x[0-9a-fA-F]{1,8}\Z")
+MAX_GATES = 512
+GATE_CATEGORIES = ("annotations", "banned construct", "assembly", " asm ")
+FINGERPRINT = re.compile(r"(?P<label>.+) (?P<digest>[0-9a-f]{64})\Z")
+
+
+def gate_label(value):
+    """The reduction category and owner-facing reporting.GATES phrase of one producer-origin gate occurrence."""
+    reason = next((phrase for phrase in GATES if phrase in value), "native")
+    category = next((label for label in GATE_CATEGORIES if label in value), "")
+    if category == " asm ":
+        category = "assembly"
+    return category + " " + reason if category and category not in reason else reason
+
+
+def gate_fingerprint(value):
+    """`<label> <sha256(value)>` for one ordinalized occurrence (`phrase: digest#n`). Its label keeps the category and
+    remedy; its digest keeps each occurrence distinct, so a second identical construct adds exactly one fingerprint
+    and a construct that only moves keeps its fingerprint. The same rule serves the narrow, cached, wide, group and
+    state routes, and state_snapshot.compact(prehashed=True) reads the digest back."""
+    if not isinstance(value, str) or not value:
+        raise ValueError("A native gate occurrence is malformed.")
+    return gate_label(value) + " " + digest(value.encode("utf-8"))
+
+
+def canonical_gate(value):
+    """A gate fingerprint, unchanged, or the fingerprint of a raw producer-origin occurrence."""
+    found = FINGERPRINT.fullmatch(value) if isinstance(value, str) else None
+    if found and gate_label(found["label"]) == found["label"]:
+        return value
+    return gate_fingerprint(value)
+
+
+def check_gate_budget(values):
+    """At most 512 occurrences, refused before any set, truncation or boolean collapse."""
+    if not isinstance(values, list):
+        raise ValueError("The native comparison has malformed gate occurrences.")
+    if len(values) > MAX_GATES:
+        raise ValueError("The native comparison reported more than 512 gate occurrences.")
+    return values
+
+
+def gate_fingerprints(values):
+    check_gate_budget(values)
+    return sorted({gate_fingerprint(value) for value in values})
 
 
 def digest_pins(scope):
@@ -76,28 +124,38 @@ def compiler_receipt(document, index, rows):
             "image_sha256": document["pins"]["image_sha256"], "shard": index, "results": rows}
 
 
+def check_pct(value):
+    """A finite, non-boolean percentage in [0.0, 100.0]."""
+    return type(value) in (int, float) and math.isfinite(value) and 0.0 <= value <= 100.0
+
+
 def check_row(row):
-    return (isinstance(row, dict) and RVA.fullmatch(row.get("rva", ""))
-            and STATUS.fullmatch(row.get("status", "")) and type(row.get("credited", False)) is bool
+    if not isinstance(row, dict):
+        return False
+    rva, status, symbol = row.get("rva"), row.get("status"), row.get("symbol_sha256")
+    return (isinstance(rva, str) and RVA.fullmatch(rva) is not None
+            and status in VALID_STATUSES and type(row.get("credited", False)) is bool
             and row.get("proof") in (None, "proven", "unproven")
-            and (not row.get("credited") or row["status"] == "MATCH"))
+            and (not row.get("credited") or status == "MATCH")
+            and ("pct" not in row or check_pct(row["pct"]))
+            and ("symbol_sha256" not in row or symbol is None
+                 or (status in ("PARTIAL", "MATCH") and isinstance(symbol, str) and SHA.fullmatch(symbol) is not None)))
 
 
 def check_native(outcome):
+    if isinstance(outcome, dict) and isinstance(outcome.get("gates"), list):
+        check_gate_budget(outcome["gates"])
     if (not isinstance(outcome, dict) or type(outcome.get("object_verified", False)) is not bool
             or not isinstance(outcome.get("rows"), list) or not all(map(check_row, outcome["rows"]))
             or not isinstance(outcome.get("gates"), list)
             or any(not isinstance(gate, str) for gate in outcome["gates"])):
         raise ValueError("The native comparison has a malformed verdict.")
     if "blockers" in outcome:
-        facts = outcome["blockers"]
-        kinds = {"emitted-row", "unexpected-code", "owned-order", "placeholder-virtual", "native-object"}
-        if (not isinstance(facts, list) or len(facts) > 8192
-                or not all(isinstance(fact, list) and len(fact) == 2 and isinstance(fact[0], str)
-                           and fact[0] in kinds and isinstance(fact[1], str)
-                           and re.fullmatch(r"[0-9a-f]{64}", fact[1]) for fact in facts)
-                or sorted({tuple(fact) for fact in facts}) != list(map(tuple, facts))):
-            raise ValueError("The native comparison has invalid verification facts.")
+        check_blockers(outcome["blockers"])
+    if "select_any_facts" in outcome:
+        check_select_any_facts(outcome["select_any_facts"])
+    if any(name in outcome for name in PAIRED_FIELDS):
+        check_paired_fields(outcome)
     if "unexpected_symbols" in outcome:
         pairs = outcome["unexpected_symbols"]
         if (not isinstance(pairs, list) or len(pairs) > 32

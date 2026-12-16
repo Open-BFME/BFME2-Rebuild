@@ -22,6 +22,9 @@ env:
   BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR: '${{ vars.BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR }}'
   BFME_TRIGGERING_ACTOR: '${{ github.triggering_actor }}'
   BFME_INLINE_OWNER_SCOPE: '${{ vars.BFME_INLINE_OWNER_SCOPE }}'
+  # Object-drift rollout: report or enforce, and a positive generation. Missing or unknown values are hard errors.
+  BFME_OBJECT_DRIFT_MODE: '${{ vars.BFME_OBJECT_DRIFT_MODE }}'
+  BFME_OBJECT_DRIFT_GENERATION: '${{ vars.BFME_OBJECT_DRIFT_GENERATION }}'
 
 concurrency:
   group: >-
@@ -71,6 +74,7 @@ jobs:
           set -Eeuo pipefail
           (cd ci/managed-check && sha256sum -c --quiet bundle.sha256)
           (cd ci/managed-nt2 && sha256sum -c --quiet bundle.sha256)
+          (cd tools/judge && sha256sum -c --quiet bundle.sha256)
       - name: Start exact-head status
         shell: bash
         env:
@@ -107,7 +111,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C GITHUB_OUTPUT="$GITHUB_OUTPUT" TMPDIR="$RUNNER_TEMP" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" python3 -B ci/managed-check/intake.py "$RUNNER_TEMP/bfme-receive" "$RUNNER_TEMP/bfme-plan"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C GITHUB_OUTPUT="$GITHUB_OUTPUT" TMPDIR="$RUNNER_TEMP" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_PROVIDER_STATE="$BFME_PROVIDER_STATE" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/intake.py "$RUNNER_TEMP/bfme-receive" "$RUNNER_TEMP/bfme-plan"
       - name: Save protected source decision
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -290,7 +294,7 @@ jobs:
           if [ "$H5_ON" = true ]; then
             h5_export="$RUNNER_TEMP/bfme-h5"
           fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_INLINE_EXPORT="$RUNNER_TEMP/bfme-inline-narrow" BFME_H5_EXPORT="$h5_export" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-verdict"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_INLINE_EXPORT="$RUNNER_TEMP/bfme-inline-narrow" BFME_H5_EXPORT="$h5_export" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/compare.py "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-verdict"
       - name: Save capped structured verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -471,7 +475,7 @@ jobs:
           MANAGED_WIDE_TUS_PER_SHARD: "${{ vars.BFME_WIDE_TUS_PER_SHARD || '32' }}"
         run: |
           set -Eeuo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" MANAGED_WIDE_SHARDS="$MANAGED_WIDE_SHARDS" MANAGED_WIDE_TUS_PER_SHARD="$MANAGED_WIDE_TUS_PER_SHARD" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/wide.py plan "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_OUTPUT="$GITHUB_OUTPUT" MANAGED_WIDE_SHARDS="$MANAGED_WIDE_SHARDS" MANAGED_WIDE_TUS_PER_SHARD="$MANAGED_WIDE_TUS_PER_SHARD" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/wide.py plan "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix"
       - name: Save the protected paired plan
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -561,7 +565,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           test -z "${BFME_RECOVERY_READ_TOKEN:-}${BFME_STATUS_TOKEN:-}${GITHUB_TOKEN:-}"
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/wide.py compile "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix"   "$PLAN_SHA" "$SHARD" "$RUNNER_TEMP/bfme-shard"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_BASE_CACHE="$RUNNER_TEMP/bfme-base-cache" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/wide.py compile "$RUNNER_TEMP/bfme-plan" "$RUNNER_TEMP/bfme-matrix"   "$PLAN_SHA" "$SHARD" "$RUNNER_TEMP/bfme-shard"
       - name: Check whether trusted base cache updated
         id: wide_cache_check
         if: always() && !cancelled()
@@ -663,7 +667,7 @@ jobs:
           PLAN_SHA: '${{ needs.wide-plan.outputs.matrix_sha }}'
         run: |
           set -Eeuo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/managed-check/wide.py join "$RUNNER_TEMP/bfme-plan"   "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-wide-shards" "$RUNNER_TEMP/bfme-verdict"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_OBJECT_DRIFT_MODE="${BFME_OBJECT_DRIFT_MODE:-}" BFME_OBJECT_DRIFT_GENERATION="${BFME_OBJECT_DRIFT_GENERATION:-}" python3 -B ci/managed-check/wide.py join "$RUNNER_TEMP/bfme-plan"   "$RUNNER_TEMP/bfme-matrix" "$PLAN_SHA" "$RUNNER_TEMP/bfme-wide-shards" "$RUNNER_TEMP/bfme-verdict"
       - name: Save complete capped comparison
         id: verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

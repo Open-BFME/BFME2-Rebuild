@@ -94,7 +94,36 @@ def mq_env(tmp, base_sha, head_sha, *, head_ref=QUEUE_REF, event_name="merge_gro
         "GITHUB_OUTPUT": str(tmp / "outputs.txt"),
         "GITHUB_STEP_SUMMARY": str(tmp / "summary.md"),
         "GITHUB_RUN_ID": "123456",
+        "GITHUB_RUN_ATTEMPT": "1",
+        "BFME_OBJECT_DRIFT_MODE": "report",
+        "BFME_OBJECT_DRIFT_GENERATION": "1",
     }
+
+
+RUN = {"id": "123456", "attempt": "1"}
+ROLLOUT = {"object_drift_mode": "report", "object_drift_generation": 1}
+
+
+def select_any_facts(verified=True):
+    return {"verified": verified, "providers": [], "candidates": [], "rejected_extras": 0,
+            "independent_blockers": {"count": 0 if verified else 1, "sha256": common.digest(b"[]")},
+            "has_non_extra_blockers": not verified}
+
+
+def group_receipt(binding, tus, rules=()):
+    """A minimal valid mandatory shard receipt for TUS (no select-any extras, nothing refused unless RULES)."""
+    base = {tu: {"object_verified": True, "blockers": [], "select_any_facts": select_any_facts()} for tu in tus}
+    head = {tu: dict(base[tu], objects_identical=False, unexplained_drift_units_ordinary=None,
+                     unexplained_drift_units_strict=None, partial_conditional_rows=None, partial_regressed=[],
+                     emitted_complete_rows=[]) for tu in tus}
+    return {"schema": 1, "run": RUN, "binding": binding, **ROLLOUT, "tables": {"base": base, "head": head},
+            "independent_rules": sorted(rules)}
+
+
+def write_artifact(root, kind, shard, name, value):
+    folder = Path(root) / f"bfme-mq-{kind}-{RUN['id']}-{RUN['attempt']}-{shard}"
+    folder.mkdir(parents=True, exist_ok=True)
+    common.write(folder / name, value)
 
 
 def read_outputs(path):
@@ -379,8 +408,7 @@ class MergeQueuePlanTests(unittest.TestCase):
 
             # Verify merge_queue_report accepts manifest.base == BFME_MQ_MAIN_SHA != group.base_sha.
             verdicts = root / "verdicts"
-            (verdicts / "bfme-mq-verdict-0").mkdir(parents=True)
-            common.write(verdicts / "bfme-mq-verdict-0/verdict.json", {
+            write_artifact(verdicts, "verdict", 0, "verdict.json", {
                 "version": 1,
                 "repo": common.REPO_ID,
                 "number": 1,
@@ -391,7 +419,11 @@ class MergeQueuePlanTests(unittest.TestCase):
                 "report": {"kind": "ok", "judged": 2, "messages": []},
                 "counts": {"gained": 2, "lost_credit": 0},
                 "functions": [],
+                "run": RUN, **ROLLOUT,
             })
+            binding = {"repo": common.REPO_ID, "number": 1, "base": main_sha, "head": head_sha,
+                       "tree": manifest["tree"], "plan": manifest["shard_plans"]["0"]}
+            write_artifact(verdicts, "receipt", 0, "receipt.json", group_receipt(binding, plan["request_paths"]))
             api = FakeGitHub()
             rc = mq_report.report_merge_group(out, verdicts, env=env, api=api)
             self.assertEqual(rc, 0)
@@ -419,7 +451,24 @@ class MergeQueueReportTests(unittest.TestCase):
             "report": {"kind": kind, "judged": 4, "messages": list(messages)},
             "counts": {"gained": 2, "lost_credit": 0},
             "functions": [],
+            "run": RUN, **ROLLOUT,
         }
+
+    def _receipt(self, plan_hash, shard, rules=()):
+        binding = {"repo": common.REPO_ID, "number": 1, "base": self.BASE, "head": self.HEAD, "tree": self.TREE,
+                   "plan": plan_hash}
+        return group_receipt(binding, [f"src/S{shard}U{i}.cpp" for i in range(4)], rules)
+
+    def _planned(self, plans):
+        import compact_extras
+        plans.mkdir(exist_ok=True)
+        witnesses = compact_extras.write_witnesses(plans, self.BASE, [])
+        common.write(plans / "manifest.json", {
+            "status": "planned", "shards": [0, 1], "base": self.BASE, "head": self.HEAD,
+            "tree": self.TREE, "total_tus": 8, "changed_count": 2,
+            "shard_plans": {"0": self.PLAN0, "1": self.PLAN1}, "select_any_witnesses": witnesses,
+            "run": RUN, **ROLLOUT,
+        })
 
     def test_missing_manifest_reports_planner_failure(self):
         with tempfile.TemporaryDirectory() as td:
@@ -438,7 +487,7 @@ class MergeQueueReportTests(unittest.TestCase):
             plans.mkdir()
             common.write(plans / "manifest.json", {
                 "status": "noop", "shards": [], "base": self.BASE, "head": self.HEAD,
-                "tree": self.TREE, "total_tus": 0,
+                "tree": self.TREE, "total_tus": 0, "run": RUN, **ROLLOUT,
             })
             api = FakeGitHub()
             env = mq_env(tmp, self.BASE, self.HEAD)
@@ -455,6 +504,7 @@ class MergeQueueReportTests(unittest.TestCase):
             common.write(plans / "manifest.json", {
                 "status": "refused", "reason": "Disallowed path: README.md",
                 "shards": [], "base": self.BASE, "head": self.HEAD, "tree": self.TREE, "total_tus": 0,
+                "run": RUN, **ROLLOUT,
             })
             api = FakeGitHub()
             env = mq_env(tmp, self.BASE, self.HEAD)
@@ -463,20 +513,14 @@ class MergeQueueReportTests(unittest.TestCase):
             self.assertEqual(api.calls[0][1], "failure")
             self.assertIn("Disallowed path: README.md", api.calls[0][2])
 
-    def test_planned_all_pass_supports_both_artifact_layouts(self):
+    def test_planned_all_pass_uses_attempt_qualified_artifacts(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             plans, verdicts = tmp / "plans", tmp / "verdicts"
-            plans.mkdir()
-            common.write(plans / "manifest.json", {
-                "status": "planned", "shards": [0, 1], "base": self.BASE, "head": self.HEAD,
-                "tree": self.TREE, "total_tus": 8, "changed_count": 2,
-                "shard_plans": {"0": self.PLAN0, "1": self.PLAN1},
-            })
-            (verdicts / "verdict-0").mkdir(parents=True)
-            (verdicts / "bfme-mq-verdict-1").mkdir(parents=True)
-            common.write(verdicts / "verdict-0/verdict.json", self._verdict(self.PLAN0, "ok"))
-            common.write(verdicts / "bfme-mq-verdict-1/verdict.json", self._verdict(self.PLAN1, "ok"))
+            self._planned(plans)
+            for shard, plan in ((0, self.PLAN0), (1, self.PLAN1)):
+                write_artifact(verdicts, "verdict", shard, "verdict.json", self._verdict(plan, "ok"))
+                write_artifact(verdicts, "receipt", shard, "receipt.json", self._receipt(plan, shard))
 
             api = FakeGitHub()
             env = mq_env(tmp, self.BASE, self.HEAD)
@@ -487,6 +531,14 @@ class MergeQueueReportTests(unittest.TestCase):
             summary = Path(env["GITHUB_STEP_SUMMARY"]).read_text(encoding="utf-8")
             self.assertIn("| 0 | Pass |", summary)
             self.assertIn("| 1 | Pass |", summary)
+            # Unqualified (attemptless) artifact folders are never read.
+            for shard in (0, 1):
+                for kind in ("verdict", "receipt"):
+                    qualified = verdicts / f"bfme-mq-{kind}-123456-1-{shard}"
+                    qualified.rename(verdicts / f"bfme-mq-{kind}-{shard}")
+            api = FakeGitHub()
+            self.assertEqual(mq_report.report_merge_group(plans, verdicts, env=env, api=api), 1)
+            self.assertIn("missing verdict", api.calls[0][2])
 
     def test_planned_regression_missing_or_mismatch_fails(self):
         for case, shard1_verdict, expected_text in (
@@ -498,17 +550,13 @@ class MergeQueueReportTests(unittest.TestCase):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as td:
                 tmp = Path(td)
                 plans, verdicts = tmp / "plans", tmp / "verdicts"
-                plans.mkdir()
-                common.write(plans / "manifest.json", {
-                    "status": "planned", "shards": [0, 1], "base": self.BASE, "head": self.HEAD,
-                    "tree": self.TREE, "total_tus": 8, "changed_count": 2,
-                    "shard_plans": {"0": self.PLAN0, "1": self.PLAN1},
-                })
-                (verdicts / "bfme-mq-verdict-0").mkdir(parents=True)
-                common.write(verdicts / "bfme-mq-verdict-0/verdict.json", self._verdict(self.PLAN0, "ok"))
+                self._planned(plans)
+                write_artifact(verdicts, "verdict", 0, "verdict.json", self._verdict(self.PLAN0, "ok"))
+                write_artifact(verdicts, "receipt", 0, "receipt.json", self._receipt(self.PLAN0, 0))
                 if shard1_verdict is not None:
-                    (verdicts / "bfme-mq-verdict-1").mkdir(parents=True)
-                    common.write(verdicts / "bfme-mq-verdict-1/verdict.json", shard1_verdict)
+                    write_artifact(verdicts, "verdict", 1, "verdict.json", shard1_verdict)
+                    rules = ("compile",) if case == "regression" else ()
+                    write_artifact(verdicts, "receipt", 1, "receipt.json", self._receipt(self.PLAN1, 1, rules))
                 api = FakeGitHub()
                 env = mq_env(tmp, self.BASE, self.HEAD)
                 rc = mq_report.report_merge_group(plans, verdicts, env=env, api=api)
