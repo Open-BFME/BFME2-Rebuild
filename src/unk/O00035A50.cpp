@@ -24,7 +24,7 @@ extern "C" __declspec(dllimport) unsigned int __cdecl wcslen(const unsigned shor
 }
 #include <stdlib.h>
 #include <string.h>
-#include <memory>
+#include "Common/GameMemory.h"
 #include "Common/StringBase.h"
 #include "sys_util/Synchronization.h"
 #include "Common/CharSource.h"
@@ -285,7 +285,7 @@ void StringBase<CharT>::toLower()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)allocateBlock(aligned, 'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / (unsigned int)sizeof(CharT));
 		if (m_data)
@@ -326,7 +326,7 @@ void StringBase<CharT>::toUpper()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)allocateBlock(aligned, 'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / (unsigned int)sizeof(CharT));
 		if (m_data)
@@ -396,7 +396,7 @@ void StringBase<CharT>::ensureUniqueBufferOfSize(int numCharsNeeded, bool preser
 		throw 1;
 	int actualBytes = (minBytes + 3) / 4 * 4;
 
-	Header *newData = (Header *)_STL::allocator<char>().allocate(actualBytes, (const void *)'str');
+	Header *newData = (Header *)allocateBlock(actualBytes, 'str');
 	newData->refCount = 1;
 	newData->capacity = (unsigned short)((actualBytes - 8) / sizeof(CharT));
 	if (m_data && preserveData)
@@ -580,7 +580,7 @@ void StringBase<CharT>::removeLastChar()
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)allocateBlock(aligned, 'str');
 		fresh->refCount = 1;
 		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / (unsigned int)sizeof(CharT));
 		if (m_data)

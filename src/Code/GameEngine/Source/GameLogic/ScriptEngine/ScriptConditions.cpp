@@ -1541,6 +1541,102 @@ Bool ScriptConditions::rva003E63CD(Condition *pCondition, Parameter *pComparison
 }
 
 // FUNCTION: BFME2 0x003E64A6 size=559 name=?evaluatePlayerHasUnitKindInArea@ScriptConditions@@IAE_NPAVCondition@@PAVParameter@@1111@Z evidence=N:ledger
+Bool ScriptConditions::evaluatePlayerHasUnitKindInArea(Condition *pCondition, Parameter *pPlayerParm, Parameter *pComparisonParm, Parameter *pCountParm, Parameter *pKindParm, Parameter *pTriggerParm)
+{
+	PolygonTrigger *trigger = TheScriptEngine->getQualifiedTriggerAreaByName(pTriggerParm->getString());
+	if (!trigger)
+		return false;
+	Int kind = pKindParm->getInt();
+	Int playerMask = TheScriptEngine->rva00357B82(pPlayerParm);
+	Int count = 0;
+	PlayerTeamList::iterator it;
+	while (playerMask)
+	{
+		Player *player = ThePlayerList->getEachPlayerFromMask(playerMask);
+		// Zero Hour's cached answer: when no object count changed since the last evaluation and no
+		// team of this player entered or left an area, the stored result stands.
+		Bool anyChanges = false;
+		if (pCondition->getCustomData() != 0)
+		{
+			if (TheScriptEngine->m_frameObjectCountChanged <= pCondition->getCustomFrame())
+			{
+				for (it = player->m_playerTeamPrototypes.begin(); it != player->m_playerTeamPrototypes.end(); ++it)
+				{
+					if (anyChanges)
+						break;
+					for (DLINK_ITERATOR<Team> teamIter = (*it)->iterate_TeamInstanceList(); !teamIter.done(); teamIter.advance())
+					{
+						if (anyChanges)
+							break;
+						Team *team = teamIter.cur();
+						if (!team)
+							continue;
+						if (team->m_unk0x5C[0])
+							anyChanges = true;
+					}
+				}
+				if (!anyChanges)
+				{
+					if (pCondition->getCustomData() == -1)
+						continue;
+					if (pCondition->getCustomData() == 1)
+						return true;
+				}
+			}
+		}
+		for (it = player->m_playerTeamPrototypes.begin(); it != player->m_playerTeamPrototypes.end(); ++it)
+		{
+			for (DLINK_ITERATOR<Team> teamIter = (*it)->iterate_TeamInstanceList(); !teamIter.done(); teamIter.advance())
+			{
+				Team *team = teamIter.cur();
+				if (!team)
+					continue;
+				for (DLINK_ITERATOR<Object> iter = team->iterate_TeamMemberList(); !iter.done(); iter.advance())
+				{
+					// The kind tests read the member straight off the iterator; the object pointer is
+					// only taken for the area test.
+					if (!iter.cur())
+						continue;
+					if (!iter.cur()->isKindOf((KindOfType)kind))
+						continue;
+					if (iter.cur()->isKindOf(KINDOF_INERT))
+						continue;
+					Object *obj = iter.cur();
+					if (!obj->isInside(trigger))
+						continue;
+					if (obj->isEffectivelyDead())
+						continue;
+					count++;
+				}
+			}
+		}
+	}
+	Bool comparison = false;
+	switch (pComparisonParm->getInt())
+	{
+	case Parameter::LESS_THAN:
+		comparison = count < pCountParm->getInt();
+		break;
+	case Parameter::LESS_EQUAL:
+		comparison = count <= pCountParm->getInt();
+		break;
+	case Parameter::EQUAL:
+		comparison = count == pCountParm->getInt();
+		break;
+	case Parameter::GREATER_EQUAL:
+		comparison = count >= pCountParm->getInt();
+		break;
+	case Parameter::GREATER:
+		comparison = count > pCountParm->getInt();
+		break;
+	case Parameter::NOT_EQUAL:
+		comparison = count != pCountParm->getInt();
+		break;
+	}
+	// Retail stores the frame in the custom data, not the custom frame its siblings write.
+	pCondition->setCustomData(TheScriptEngine->m_frameObjectCountChanged);
+	return comparison;
+}
 
 // FUNCTION: BFME2 0x003E66D5 size=21 name=?evaluateNamedOutsideArea@ScriptConditions@@IAE_NPAVParameter@@0@Z evidence=N:ledger
 Bool ScriptConditions::evaluateNamedOutsideArea(Parameter *pUnitParm, Parameter *pTriggerParm)
