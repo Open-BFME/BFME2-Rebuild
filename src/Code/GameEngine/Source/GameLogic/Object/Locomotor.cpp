@@ -411,6 +411,15 @@ Real Locomotor::getMaxLift(Object *obj, Int damageState)
 }
 
 // FUNCTION: BFME2 0x001E3FAD size=80 name=?Rva001E3FADGet@@YAMPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Real Rva001E3FADGet(const Coord3D *from, const Coord3D *to)
+{
+	Coord3D dir;
+	dir.x = to->x - from->x;
+	dir.y = to->y - from->y;
+	dir.z = to->z - from->z;
+	dir.normalize();
+	return dir.x * 0.0f + dir.y * 0.0f + dir.z;
+}
 
 // FUNCTION: BFME2 0x001E3FFD size=24 name=?Rva001E3FFDGet@@YAPAXPAURva001E3FFDOuter@@@Z evidence=?:placeholder tier=A
 Path *getObjectPath(Object *obj)
