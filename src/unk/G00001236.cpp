@@ -47,6 +47,8 @@ extern const ImageGetPaletteMethod ImageGetPalette = static_cast<ImageGetPalette
 typedef Gdiplus::Status (Gdiplus::GdiplusBase::*BitmapLockBitsMethod)(const Gdiplus::Rect *, UINT, Gdiplus::PixelFormat, Gdiplus::BitmapData *);
 extern const BitmapLockBitsMethod BitmapLockBits = static_cast<BitmapLockBitsMethod>(&Gdiplus::Bitmap::LockBits);
 // FUNCTION: BFME2 0x00001405 size=30 name=?UnlockBits@Bitmap@Gdiplus@@QAE?AW4Status@2@PAVBitmapData@2@@Z evidence=L:vendored=gdiplus-1.0 tier=B hypothesis:mm1-gap-unit
+typedef Gdiplus::Status (Gdiplus::GdiplusBase::*BitmapUnlockBitsMethod)(Gdiplus::BitmapData *);
+extern const BitmapUnlockBitsMethod BitmapUnlockBits = static_cast<BitmapUnlockBitsMethod>(&Gdiplus::Bitmap::UnlockBits);
 // FUNCTION: BFME2 0x00001423 size=34 name=??_H@YGXPAXIHP6EPAX0@Z@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00001445 size=22 name=?roundedProductStride@@YAJJJ@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 long roundedProductStride(long width, long bitsPerPixel)
