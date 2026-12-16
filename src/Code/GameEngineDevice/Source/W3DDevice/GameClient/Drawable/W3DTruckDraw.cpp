@@ -573,7 +573,7 @@ void W3DTruckDraw::doDrawModule(const Matrix3D *transformMtx)
 void W3DTruckDraw::loadPostProcess()
 {
 	W3DScriptedModelDraw::loadPostProcess();
-	createEmitters();
+	tossEmitters();
 }
 
 // FUNCTION: BFME2 0x000CDF0A size=42 name=?setFullyObscuredByShroud@W3DTankTruckDraw@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
