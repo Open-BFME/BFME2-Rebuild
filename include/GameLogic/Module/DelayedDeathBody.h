@@ -24,6 +24,7 @@ public:
 	virtual void internalChangeHealth(Real, DamageInfo *);	// override: internalChangeHealth slot 32 at +0x10 (0x004C167E)
 
 protected:
+	virtual void loadPostProcess() {}		// slot 1: skips the check RespawnBody inherits from ActiveBody
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
