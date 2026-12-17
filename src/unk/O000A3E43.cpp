@@ -12,12 +12,23 @@
 #include "GameClient/W3DDisplay.h"
 #include "GameClient/DisplayString.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetRadioButtonWindow.h"
 
 enum { WIN_STATUS_ENABLED = 0x00000008 };
 enum { WIN_STATE_HILITED = 0x00000002, WIN_STATE_SELECTED = 0x00000004 };
 
 // FUNCTION: BFME2 0x000A3DFB size=24 name=?input@Rva000A4328Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+WindowMsgHandledType GadgetRadioButtonWindow::input(unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	return GadgetRadioButtonInput(this, msg, mData1, mData2);
+}
+
 // FUNCTION: BFME2 0x000A3E13 size=24 name=?system@Rva000A4328Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+WindowMsgHandledType GadgetRadioButtonWindow::system(unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	return GadgetRadioButtonSystem(this, msg, mData1, mData2);
+}
+
 // FUNCTION: BFME2 0x000A3E43 size=6 name=?Rva000A3E43Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
 int Rva000A3E43Get()
 {
@@ -256,6 +267,16 @@ void W3DGadgetRadioButtonImageDraw(GameWindow *window, WinInstanceData *instData
 }
 
 // FUNCTION: BFME2 0x000A4328 size=18 name=?draw@Rva000A4328Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetRadioButtonWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetRadioButtonDraw(this, instData);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A433A size=18 name=?draw@Rva000A433AWindow@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetImageRadioButtonWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetRadioButtonImageDraw(this, instData);
+	return 1;
+}
 
