@@ -291,6 +291,11 @@ void Object::reloadAllAmmo(Bool immediately)
 	m_weaponSet.reloadAllAmmo(this, immediately);
 }
 
+Bool Object::isOutOfAmmo() const
+{
+	return m_weaponSet.isOutOfAmmo();
+}
+
 // FUNCTION: BFME2 0x0028ADE0 size=12 name=?hasAnyWeapon@Object@@QBE_NXZ evidence=N:ledger tier=A
 Bool Object::hasAnyWeapon() const
 {
@@ -343,6 +348,20 @@ void Object::rva0028AE9B(Int value)
 void Object::setSpecialModelConditionState(ModelConditionFlagType flag, UnsignedInt frames)
 {
 	m_smcHelper->setModelConditionState(flag, frames);
+}
+
+const Weapon *Object::getCurrentWeapon(WeaponSlotType *slot) const
+{
+	if (!m_weaponSet.hasAnyWeapon())
+		return NULL;
+	if (slot)
+		*slot = m_weaponSet.getCurWeaponSlot();
+	return m_weaponSet.m_weapons[m_weaponSet.getCurWeaponSlot()];
+}
+
+Weapon *Object::findWaypointFollowingCapableWeapon()
+{
+	return m_weaponSet.findWaypointFollowingCapableWeapon();
 }
 
 // FUNCTION: BFME2 0x0028AEF5 size=54 name=?getAmmoPipShowingInfo@Object@@QBE_NPAPAXPAI@Z evidence=N:ledger tier=A

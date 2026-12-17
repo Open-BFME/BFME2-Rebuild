@@ -266,6 +266,11 @@ void TunnelContain::onDelete()
 	rva0047DF81();
 }
 
+void TunnelContain::onSelling()
+{
+	rva0047DF81();
+}
+
 // FUNCTION: BFME2 0x0047E017 size=183 name=?update@TunnelContain@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=A
 UpdateSleepTime TunnelContain::update()
 {
