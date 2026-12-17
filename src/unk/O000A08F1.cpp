@@ -11,13 +11,22 @@
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetStaticTextWindow.h"
 
 enum { WIN_STATUS_ENABLED = 0x00000008, WIN_STATUS_WRAP_CENTERED = 0x00040000, WIN_STATUS_HOTKEY_TEXT = 0x00100000 };
 enum { WIN_COLOR_UNDEFINED = 0x00FFFFFF };
 
 // FUNCTION: BFME2 0x000A08F1 size=6 name=?Rva000A08F1Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+GameWindowFactory GadgetStaticTextWindow::getWindowFactory()
+{
+	return &GadgetStaticTextWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A08F7 size=6 name=?Rva000A08F7Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory GadgetImageStaticTextWindow::getWindowFactory()
+{
+	return &GadgetImageStaticTextWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A08FD size=341 name=?drawStaticTextText@@YAXPAVGameWindow@@PAVWinInstanceData@@HH@Z evidence=N:ledger tier=B hypothesis:cohesion
 static void drawStaticTextText(GameWindow *window, WinInstanceData *instData, int textColor, int textDropColor)
@@ -153,6 +162,16 @@ void W3DGadgetStaticTextImageDraw(GameWindow *window, WinInstanceData *instData)
 }
 
 // FUNCTION: BFME2 0x000A0C42 size=18 name=?draw@Rva000A0C42Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetStaticTextWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetStaticTextDraw(this, instData);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A0C54 size=18 name=?draw@Rva000A0C54Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetImageStaticTextWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetStaticTextImageDraw(this, instData);
+	return 1;
+}
 
