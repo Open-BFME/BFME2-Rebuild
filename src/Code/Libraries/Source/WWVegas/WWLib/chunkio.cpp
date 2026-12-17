@@ -55,6 +55,18 @@ bool ChunkSaveClass::End_Micro_Chunk(void)
 	return true;
 }
 
+ChunkLoadClass::ChunkLoadClass(FileClass *file) :
+	File(file),
+	Input(NULL),
+	Depth(0),
+	InMicroChunk(false),
+	MicroChunkPos(0)
+{
+	memset(ChunkStart, 0, sizeof(ChunkStart));
+	memset(Headers, 0, sizeof(Headers));
+	memset(&MicroHeader, 0, sizeof(MicroHeader));
+}
+
 // FUNCTION: BFME2 0x00614EF0 size=93 name=??0ChunkLoadClass@@QAE@PAVBFMEChunkInput@@@Z evidence=N:ledger
 ChunkLoadClass::ChunkLoadClass(BFMEChunkInput *input) :
 	File(NULL),
