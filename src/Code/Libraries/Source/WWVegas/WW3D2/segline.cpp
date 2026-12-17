@@ -83,6 +83,11 @@ int SegmentedLineClass::Are_End_Caps_Enabled()
 	return LineRenderer.Bits & SegLineRendererClass::END_CAPS;
 }
 
+void SegmentedLineClass::Set_Texture(TextureClass *texture)
+{
+	LineRenderer.Set_Texture(texture);
+}
+
 // FUNCTION: BFME2 0x0015E260 size=13 name=?Set_Shader@SegmentedLineClass@@QAEXVShaderClass@@@Z evidence=N:ledger
 void SegmentedLineClass::Set_Shader(ShaderClass shader)
 {
@@ -175,6 +180,11 @@ void SegmentedLineClass::Set_Texture_Mapping_Mode(SegLineRendererClass::TextureM
 	LineRenderer.Set_Texture_Mapping_Mode(mode);
 }
 
+void SegmentedLineClass::Set_Texture_Tile_Factor(float factor)
+{
+	LineRenderer.Set_Texture_Tile_Factor(factor);
+}
+
 // FUNCTION: BFME2 0x0015E3F0 size=27 name=?Set_Merge_Intersections@SegmentedLineClass@@QAEXH@Z evidence=N:ledger
 void SegmentedLineClass::Set_Merge_Intersections(int enable)
 {
@@ -224,6 +234,11 @@ void SegmentedLineClass::Decrement_LOD()
 		LineRenderer.Set_Current_Subdivision_Level(level - 1);
 }
 
+float SegmentedLineClass::Get_Cost() const
+{
+	return Get_Num_Polys();
+}
+
 // FUNCTION: BFME2 0x0015E510 size=82 name=?Get_Value@SegmentedLineClass@@UBEMXZ evidence=N:ledger
 float SegmentedLineClass::Get_Value() const
 {
@@ -255,6 +270,16 @@ void SegmentedLineClass::Set_LOD_Level(int level)
 		LineRenderer.Set_Current_Subdivision_Level(MaxSubdivisionLevels);
 	else
 		LineRenderer.Set_Current_Subdivision_Level(level);
+}
+
+int SegmentedLineClass::Get_LOD_Level() const
+{
+	return LineRenderer.Get_Current_Subdivision_Level();
+}
+
+int SegmentedLineClass::Get_LOD_Count() const
+{
+	return MaxSubdivisionLevels;
 }
 
 // FUNCTION: BFME2 0x0015E610 size=42 name=?Set_UV_Offset_Rate@SegLineRendererClass@@QAEXABVVector2@@@Z evidence=N:ledger
