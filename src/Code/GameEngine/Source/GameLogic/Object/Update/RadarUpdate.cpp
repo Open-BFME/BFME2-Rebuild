@@ -10,6 +10,11 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "Common/NameKeyGenerator.h"
+
+RadarUpdate::~RadarUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x004A0C27 size=6 name=?name@Rva004A0C27Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
 const char *RadarUpdate::GetSnapshotName() const
 {

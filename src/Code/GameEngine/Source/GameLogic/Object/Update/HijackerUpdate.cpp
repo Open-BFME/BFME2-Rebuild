@@ -24,6 +24,10 @@ void HijackerUpdate::setIsInVehicle(Bool inVehicle)
 	m_isInVehicle = inVehicle;
 }
 
+HijackerUpdate::~HijackerUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x004A3FA4 size=6 name=?name@Rva004A3FA4Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
 const char *HijackerUpdate::GetSnapshotName() const
 {
