@@ -5,6 +5,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/Upgrade.h"
+#include "Common/GameMemory.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameClient/Image.h"
 #include "Common/Veterancy.h"
@@ -29,14 +30,13 @@ bool g_upgradesReloaded = false;
 
 // Retail releases the retired template list's buffer through the game's own
 // deallocator, an out-of-line function, so the vector teardown frees inline.
-void __cdecl GameAllocatorFree(UpgradeTemplate **);
 
 namespace _STL
 {
 template <> _Vector_base<UpgradeTemplate *, allocator<UpgradeTemplate *> >::~_Vector_base()
 {
 	if (_M_start)
-		GameAllocatorFree(_M_start);
+		freeBlock(_M_start);
 }
 }
 // FUNCTION: BFME2 0x0026EDC4 size=24 name=?Rva0026EDC4Xfer@@YAXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path

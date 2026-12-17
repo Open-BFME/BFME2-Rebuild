@@ -6,6 +6,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include <vector>
+#include "Common/GameMemory.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/LivingWorldRegion.h"
@@ -37,14 +38,13 @@ extern const FieldParse Rva003F3F03Table[];
 // Retail releases the detour-point buffer through the game's own deallocator, an
 // out-of-line function the compiler cannot see through, so the destructor keeps
 // one unwind state per member and frees inline.
-void __cdecl GameFreeBlock(Coord2D *block);
 
 namespace _STL
 {
 template <> _Vector_base<Coord2D, allocator<Coord2D> >::~_Vector_base()
 {
 	if (_M_start)
-		GameFreeBlock(_M_start);
+		freeBlock(_M_start);
 }
 }
 
