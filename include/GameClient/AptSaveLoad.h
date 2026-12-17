@@ -49,13 +49,15 @@ public:
 	AptSaveLoad(void *);				// 0x00436259
 	virtual ~AptSaveLoad();
 
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);
+	virtual WindowMsgHandledType system(unsigned int message, unsigned int data1, unsigned int data2);	// List picks and the file name entry
+
 	static AptSaveLoad *s_instance;					// VA 0x00E032E0: the open screen
 	static void OpenScreen(int, int, bool);	// Pushes SaveLoad.apt (kind 2 Load, 3 Save)
 	void rva00433D71(int);
 	static GameSpyGameSlot *GetOpponentSlotData();	// The first human opponent's slot of the current game
 	static bool PromptAddFriend();
 	static void AddFriendConfirmationHandler(int button);	// The add-friend prompt's answer (2 = yes)
-	int rva00434132(int, unsigned char, unsigned char);	// The key handler (primary slot 1; the map spells its owner Rva00434132)
 	void Externs(int, char *, bool);
 	void SetDefaultFileName();
 	void InitGadgets(const char *, void *, GameWindow *);
@@ -80,7 +82,6 @@ public:
 	void rva00435224();
 	void rva00435819();					// Starts saving: replays are copied, games go through GameState
 	void OnButtonSave(const char *);
-	int rva00435BB3(int message, GameWindow *window, int data);	// The screen's message handler: list picks and the file name entry
 
 	int m_state;						// +0x27C
 	AptSaveLoadPending *m_pending;		// +0x280
