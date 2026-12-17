@@ -2,19 +2,19 @@
 // stlport46
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameLogic/CaveSystem.h"
+#include "Common/GameMemory.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
 
 // Retail releases the tracker vector's buffer through the game's own deallocator,
 // an out-of-line function the compiler cannot see through, so ~CaveSystem frees inline.
-void __cdecl Rva00030830GameFree(TunnelTracker **);
 
 namespace _STL
 {
 template <> _Vector_base<TunnelTracker *, allocator<TunnelTracker *> >::~_Vector_base()
 {
 	if (_M_start)
-		Rva00030830GameFree(_M_start);
+		freeBlock(_M_start);
 }
 }
 
