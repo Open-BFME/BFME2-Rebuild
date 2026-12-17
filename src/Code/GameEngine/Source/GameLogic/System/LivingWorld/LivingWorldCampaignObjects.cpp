@@ -5,11 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:padding
+#include <stddef.h>
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
 #include "GameLogic/LivingWorldManager.h"
 #include "GameLogic/SpawnArmy.h"
+#include "GameLogic/LivingWorldCampaignAct.h"
+#include "Common/INIException.h"
 
 void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID);
 extern LivingWorldManager *TheLivingWorldManager;
@@ -93,7 +96,21 @@ void rva004E1342(INI *ini, void *, void *store, const void *)
 
 // FUNCTION: BFME2 0x004E14E8 size=117 name=?ParseFlashRegionsEvent@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
+static const FieldParse s_enableRegionFields[] =
+{
+	{ "Region", INI::parseAsciiString, 0, offsetof(EnableRegionRecord, m_region) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x004E1579 size=129 name=?ParseEnableRegion@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void ParseEnableRegion(INI *ini, void *instance, void *, const void *)
+{
+	if (ini == NULL || instance == NULL)
+		throw INIException(3, "ParseEnableRegion::Invalid data passed in.");
+	EnableRegionRecord record;
+	ini->initFromINI(&record, s_enableRegionFields);
+	static_cast<LivingWorldCampaignAct *>(instance)->addEnableRegion(record);
+}
 
 // FUNCTION: BFME2 0x004E16D9 size=123 name=?ParseForceBattle@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
