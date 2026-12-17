@@ -22,9 +22,13 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	ScaleWallSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual UpdateSleepTime update();
+	virtual bool continuePreparation();
 	virtual void triggerAbilityEffect();
+	virtual void startUnpacking();
 
 protected:
+	virtual void onExit(bool a, bool b);
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
