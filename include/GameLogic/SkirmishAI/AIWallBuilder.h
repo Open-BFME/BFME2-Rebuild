@@ -5,6 +5,7 @@
 
 #include "Common/GameType.h"
 
+class AIWall;
 class Player;
 
 class AIWallBuilder
@@ -12,6 +13,7 @@ class AIWallBuilder
 public:
 	// Whether the player's skirmish brain has reached a build phase past the first.
 	UnsignedByte canBuildAnyWall();
+	Real rva004E98B4(AIWall *wall);
 
 private:
 	UnsignedByte m_unk0x00[8];
