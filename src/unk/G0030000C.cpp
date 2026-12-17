@@ -24,6 +24,13 @@ bool ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo *info, void *us
 
 // FUNCTION: BFME2 0x003000B5 size=65 name=?getExtent@@YAXPAURegion3D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003000F6 size=23 name=?Rva003000F6Get@@YAH_N0@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Int Rva003000F6Get(Bool first, Bool second)
+{
+	Int flags = first ? 1 : 2;
+	if (second)
+		return flags | 8;
+	return flags | 4;
+}
 // FUNCTION: BFME2 0x0030010D size=192 name=?findDrawPositions@@YAXHHHHURegion3D@@PAUICoord2D@@1@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 
 void findDrawPositions(Int startX, Int startY, Int width, Int height, Region3D extent, ICoord2D *ul, ICoord2D *lr)

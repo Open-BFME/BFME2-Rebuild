@@ -84,7 +84,7 @@ Int ShroudManagerImpl::bfmeCellY(Real y) const
 // FUNCTION: BFME2 0x007398A0 size=41 name=?bfmeCellExtent8F74E0@Gen_008F7CD0@@QBEHM@Z evidence=N:ledger tier=B hypothesis:K
 Int ShroudManagerImpl::bfmeCellExtent(Real extent) const
 {
-	const Real cells = floor(static_cast<double>(extent * m_inverseCellSize));
+	const Real cells = ceil(static_cast<double>(extent * m_inverseCellSize));
 	return Float_To_Long(cells);
 }
 

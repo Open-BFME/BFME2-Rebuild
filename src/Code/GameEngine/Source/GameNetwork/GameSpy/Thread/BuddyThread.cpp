@@ -20,6 +20,16 @@ static inline void copyBuddyText(char *destination, const char *source)
 }
 // .bss 0x00A05FBC, after PingThread.cpp's ThePinger (Zero Hour's BuddyThread.cpp global).
 GameSpyBuddyMessageQueueInterface *TheGameSpyBuddyMessageQueue = 0;
+// Set by the account listener while the buddy thread waits for its EA Online login.
+static Bool s_accountLoginReady = false;
+static Bool s_accountLoginFailed = false;
+
+enum
+{
+	FESL_EVENT_ERROR = 0,			// carries an error code
+	FESL_EVENT_LOGIN_READY = 4,		// lets the buddy thread go on with its login
+	FESL_ERROR_FORCED_DISCONNECT = -204	// the error code reported as GP_FORCED_DISCONNECT
+};
 
 // FUNCTION: BFME2 0x005505E3 size=29 name=?rva005505E3@Rva005505E3@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void BuddyThreadClass::waitForThreadReady()
@@ -104,6 +114,28 @@ const char *GameSpyBuddyMessageQueue::get() const
 }
 
 // FUNCTION: BFME2 0x00550921 size=116 name=?rva00550921@Rva00550918@@UAEXHIPBH@Z evidence=?:placeholder tier=A
+void BuddyFeslListener::onEvent(Int type, UnsignedInt arg, const Int *data)
+{
+	switch (type)
+	{
+	case FESL_EVENT_ERROR:
+		if (data && *data == FESL_ERROR_FORCED_DISCONNECT)
+		{
+			BuddyResponse response;
+			response.buddyResponseType = BuddyResponse::BUDDYRESPONSE_ACCOUNT_DISCONNECT;
+			response.result = GP_SERVER_ERROR;
+			response.arg.error.errorCode = GP_FORCED_DISCONNECT;
+			response.arg.error.fatal = GP_FATAL;
+			s_accountLoginReady = false;
+			s_accountLoginFailed = true;
+			TheGameSpyBuddyMessageQueue->addResponse(response);
+		}
+		break;
+	case FESL_EVENT_LOGIN_READY:
+		s_accountLoginReady = true;
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x00550995 size=26 name=?clearLock@Rva00550995Owner@@QAEXXZ evidence=?:placeholder tier=A
 template <>

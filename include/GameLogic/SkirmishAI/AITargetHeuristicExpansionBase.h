@@ -1,22 +1,23 @@
 #pragma once
 
 #include <stddef.h>
+#include "GameLogic/SkirmishAI/AITargetHeuristic.h"
 
 class AITarget;
 class Player;
 
 // The target chooser allocates twelve bytes. The final virtual clears the
-// expansion counter; the leading base payload is not yet named.
-class AITargetHeuristicExpansionBase
+// expansion counter.
+class AITargetHeuristicExpansionBase : public AITargetHeuristic
 {
 public:
+    AITargetHeuristicExpansionBase();
     virtual ~AITargetHeuristicExpansionBase();
-    virtual void findBestTarget(AITarget *target, Player *player, int context);
+    virtual void findBestTarget(AITarget *target, Player *player, Player *targetPlayer);
     virtual void clear();
 
     bool wantsToExpand(Player *player);
 
-    unsigned char m_baseData[4];
     unsigned int m_expansionChecks;
 };
 

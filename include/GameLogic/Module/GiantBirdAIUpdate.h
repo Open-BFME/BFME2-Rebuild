@@ -99,6 +99,8 @@ public:
 	virtual UpdateSleepTime update();
 	virtual void onCollide(Object *other, const Coord3D *loc, const Coord3D *normal);
 	virtual Bool isIdle() const;								// slot 110, 0x003681DC: busy while flag bit 0 of +0x4B8 is set
+	virtual void aiDoCommand(const AICommandParms *parms);
+	virtual void privateFollowPathAppend(const Coord3D *, CommandSourceType);
 	Bool isUnk0x558Clear() const;								// 0x00368594, returns !m_unk0x558 (role name)
 	void clearUnk0x558();										// 0x0036859F (role name)
 	Bool getUnk0x4B8Bit3() const { return (static_cast<UnsignedInt>(m_unk0x4B8) >> 3) & 1; }	// flag bit 3 of +0x4B8, expanded at its callers (role name)
@@ -117,6 +119,7 @@ protected:
 	virtual AIStateMachine *makeStateMachine();
 	virtual void privateFaceObject(Object *obj, CommandSourceType cmdSource);	// slot 69, 0x003698A5
 	virtual void privateFacePosition(const Coord3D *pos, CommandSourceType cmdSource);	// slot 70, 0x003698BB
+	virtual const char *GetSnapshotName() const;
 	void faceTowards(const Coord3D *pos, CommandSourceType cmdSource, Bool isObject);	// 0x00368E95 (role name)
 	Bool isFlyingTooHigh();									// 0x00368271 (role name): above twice the locomotor's preferred height, or above it and higher than 0.3 of it over the terrain
 
@@ -156,6 +159,7 @@ public:
 
 protected:
 	virtual void xfer(Xfer *xfer);				// slot 3, 0x00367FDD
+	virtual const char *GetSnapshotName() const;
 };
 
 class AIAttackSwoopThenIdleStateMachine : public StateMachine
@@ -359,6 +363,8 @@ public:
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00367EDB
 	virtual void xfer(Xfer *xfer);
+
+	AIGuardMachine *getGuardMachine() const { return static_cast<AIGuardMachine *>(m_machine); }
 
 	GiantBirdExitConditions m_exitConditions;	// +0x20
 	AIAttackState *m_attackState;				// +0x3C

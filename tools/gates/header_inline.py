@@ -36,7 +36,7 @@ class BehaviorEvidence:
 
 
 def body_values(record):
-    source = Source(record.body)
+    source = Source(record.body, raw_strings=False)
     values = source.ordered
     return source, values
 
@@ -82,7 +82,7 @@ def shape(record):
 def fingerprint(record):
     source, values = body_values(record)
     directive_spans = tuple(source.directives())
-    data = json.dumps([values, directive_spans, Source(record.initializers).ordered],
+    data = json.dumps([values, directive_spans, Source(record.initializers, raw_strings=False).ordered],
                       ensure_ascii=True, separators=(",", ":")).encode("ascii")
     return sha256(data).hexdigest()
 

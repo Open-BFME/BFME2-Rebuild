@@ -8,6 +8,8 @@
 #include "WW3D2/MaterialPassClass.h"
 
 // FUNCTION: BFME2 0x003B239B size=10 name=?setFinished@AnimateWindow@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (AnimateWindow::*AnimateWindowSetFinished)(bool) = &AnimateWindow::setFinished;
 
 // FUNCTION: BFME2 0x003B23A5 size=10 name=?Set_Cull_Volume@MaterialPassClass@@QAEXPAVOBBoxClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 void MaterialPassClass::Set_Cull_Volume(OBBoxClass *volume)

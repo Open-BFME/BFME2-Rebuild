@@ -8,6 +8,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:Z
 #include "GameClient/W3DTerrainBackground.h"
 #include "GameClient/WorldHeightMap.h"
+#include "GameClient/MapXYFactor.h"
 #include "WWMath/Vector3.h"
 #include "WWMath/TriClass.h"
 #include "WWMath/LineSegClass.h"
@@ -18,6 +19,8 @@
 #include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/VertexFormats.h"
 #include "Common/UnicodeString.h"
+
+#define MAP_HEIGHT_SCALE (MAP_XY_FACTOR / 256.0f)
 
 // FUNCTION: BFME2 0x00111F0E size=97 name=?rva00111F0E@W3DTerrainBackground@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
 void W3DTerrainBackground::rva00111F0E()
@@ -178,6 +181,16 @@ void W3DTerrainBackground::rva00112153()
 // FUNCTION: BFME2 0x0011216C size=43 name=?FillFourSlots@Rva0011216CSlotQuartet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00112197 size=50 name=?rva00112197@Rva0011216CSlotQuartet@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void W3DTerrainBackground::resetBlendState()
+{
+	m_baseDivisor = 1;
+	m_state = 1;
+	m_prevBaseDivisor = 1;
+	m_altDivisor = 1;
+	m_mode = 0;
+	m_blendFactor = 0.0f;
+	rva00112153();
+}
 
 // FUNCTION: BFME2 0x001121C9 size=103 name=?Add_Point@MinMaxAABoxClass@@QAEXABVVector3@@@Z evidence=N:ledger tier=B hypothesis:Z
 void MinMaxAABoxClass::Add_Point(const Vector3 &point)
@@ -199,10 +212,107 @@ void MinMaxAABoxClass::Add_Point(const Vector3 &point)
 // FUNCTION: BFME2 0x001126FD size=79 name=?test@Rva00729300BitPlane@@QBE_NHH@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0011274C size=166 name=?advanceYThenX@Rva001127F2TerrainPrefix@@QAE_NAAUICoord2D@@HHHH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool W3DTerrainBackground::advanceYThenX(ICoord2D &pos, Int xMin, Int yMin, Int width, Int height)
+{
+	Int limitX = m_map->getXExtent() - m_xOrigin - 1;
+	Int limitY = m_map->getYExtent() - m_yOrigin - 1;
+	Int yEnd = yMin + height;
+	while (pos.y < yEnd && pos.y < limitY) {
+		pos.y++;
+		if (m_map->getTessellationState(m_xOrigin + pos.x, m_yOrigin + pos.y))
+			return true;
+	}
+	Int xEnd = xMin + width - 1;
+	while (pos.x < xEnd && pos.x < limitX - 1) {
+		pos.x++;
+		if (m_map->getTessellationState(m_xOrigin + pos.x, m_yOrigin + pos.y))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x001127F2 size=166 name=?advanceScan@Rva001127F2TerrainPrefix@@QAE_NAAUICoord2D@@HHHH@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool W3DTerrainBackground::advanceScan(ICoord2D &pos, Int xMin, Int yMin, Int width, Int height)
+{
+	Int limitX = m_map->getXExtent() - m_xOrigin - 1;
+	Int limitY = m_map->getYExtent() - m_yOrigin - 1;
+	Int xEnd = xMin + width;
+	while (pos.x < xEnd && pos.x < limitX) {
+		pos.x++;
+		if (m_map->getTessellationState(m_xOrigin + pos.x, m_yOrigin + pos.y))
+			return true;
+	}
+	Int yEnd = yMin + height - 1;
+	while (pos.y < yEnd && pos.y < limitY - 1) {
+		pos.y++;
+		if (m_map->getTessellationState(m_xOrigin + pos.x, m_yOrigin + pos.y))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00112898 size=569 name=?setFlipRecursive@W3DTerrainBackground@@QAEXHHH@Z evidence=N:ledger tier=B hypothesis:Z
+void W3DTerrainBackground::setFlipRecursive(Int xOffset, Int yOffset, Int width)
+{
+	Int limitX = m_map->getXExtent() - 1;
+	Int limitY = m_map->getYExtent() - 1;
+	Bool match = true;
+	Int minX = m_xOrigin + xOffset;
+	Int minY = m_yOrigin + yOffset;
+	Int cornerHeight = m_map->getHeight(minX, minY);
+	Bool cornerCliff = m_map->getCliffState(minX, minY);
+	Int i, j;
+
+	for (i = 0; i <= width && match; i += m_baseDivisor) {
+		for (j = 0; j <= width; j += m_baseDivisor) {
+			Int k = minX + i;
+			k = k < limitX ? k : limitX;
+			Int l = minY + j;
+			l = l < limitY ? l : limitY;
+			if (cornerHeight != m_map->getHeight(k, l)) {
+				match = false;
+				break;
+			}
+			if (m_map->isCliffMappedTexture(k, l)) {
+				match = false;
+				break;
+			}
+			if (i < width && j < width && m_map->getCliffState(k, l) != cornerCliff) {
+				match = false;
+				break;
+			}
+		}
+	}
+	if (width == m_baseDivisor) {
+		match = true;
+	}
+
+	if (!match) {
+		Int halfWidth = width / 2;
+		setFlipRecursive(xOffset, yOffset, halfWidth);
+		setFlipRecursive(xOffset, yOffset + halfWidth, halfWidth);
+		setFlipRecursive(xOffset + halfWidth, yOffset, halfWidth);
+		setFlipRecursive(xOffset + halfWidth, yOffset + halfWidth, halfWidth);
+		return;
+	}
+
+	Int maxX = minX + width;
+	maxX = maxX < limitX ? maxX : limitX;
+	Int maxY = minY + width;
+	maxY = maxY < limitY ? maxY : limitY;
+	Bool c01 = isEdgeAligned(minX - m_xOrigin, maxY - m_yOrigin, width);
+	Bool c11 = isEdgeAligned(maxX - m_xOrigin, maxY - m_yOrigin, width);
+	Bool c10 = isEdgeAligned(maxX - m_xOrigin, minY - m_yOrigin, width);
+	Bool c00 = isEdgeAligned(minX - m_xOrigin, minY - m_yOrigin, width);
+	if (c00)
+		m_map->setTessellationState(minX, minY, true);
+	if (c10)
+		m_map->setTessellationState(maxX, minY, true);
+	if (c11)
+		m_map->setTessellationState(maxX, maxY, true);
+	if (c01)
+		m_map->setTessellationState(minX, maxY, true);
+}
 
 // FUNCTION: BFME2 0x00112AD1 size=749 name=?setFlipRecursive@W3DTerrainBackground@@QAEXHHHM@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -226,8 +336,36 @@ Bool W3DTerrainBackground::castTriangle(RayCollisionTestClass &raytest, const Ve
 }
 
 // FUNCTION: BFME2 0x00113110 size=65 name=?rva00113110@Rva00113110Holder@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DTerrainBackground::setFlip(WorldHeightMap *htMap)
+{
+	if (m_map == NULL)
+		return;
+	if (htMap) {
+		htMap->Add_Ref();
+		if (m_map)
+			m_map->Release_Ref();
+		m_map = htMap;
+	}
+	if (!m_dirty)
+		return;
+	setFlipRecursive(0, 0, m_width);
+}
 
 // FUNCTION: BFME2 0x00113151 size=73 name=?rva00113151@Rva00113110Holder@@QAEXPAXM@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DTerrainBackground::setFlip(WorldHeightMap *htMap, Real threshold)
+{
+	if (m_map == NULL)
+		return;
+	if (htMap) {
+		htMap->Add_Ref();
+		if (m_map)
+			m_map->Release_Ref();
+		m_map = htMap;
+	}
+	if (!m_dirty)
+		return;
+	setFlipRecursive(0, 0, m_width, threshold);
+}
 
 // FUNCTION: BFME2 0x0011319A size=511 name=?getTriangleIntersection@W3DTerrainBackground@@QAEXPAVVector3@@HHHHABV2@11@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -325,6 +463,20 @@ void W3DTerrainBackground::rva00115791(Bool flat, Real height)
 // FUNCTION: BFME2 0x0011580A size=487 name=?rva0011580A@W3DTerrainBackground@@QAEXAAVRenderInfoClass@@_NPAVRenderingMethod@FXShader@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001159F1 size=106 name=?rva001159F1@Rva001159F1@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:Z
+void W3DTerrainBackground::setBaseDivisor(Int divisor)
+{
+	m_prevBaseDivisor = m_baseDivisor;
+	m_baseDivisor = divisor;
+	m_map->clearTessellationState();
+	setFlipRecursive(0, 0, m_width);
+	rva00111F0E();
+	IRegion2D region;
+	region.hi.x = m_xOrigin + m_width;
+	region.hi.y = m_yOrigin + m_width;
+	region.lo.x = 0;
+	region.lo.y = 0;
+	doPartialUpdate(region, NULL, false, m_flipFlag);
+}
 
 // FUNCTION: BFME2 0x00115A5B size=844 name=?calcBlendHeight@W3DTerrainBackground@@QAEXMHPAM@Z evidence=N:ledger tier=B hypothesis:Z
 

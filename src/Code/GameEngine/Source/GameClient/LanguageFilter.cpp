@@ -107,6 +107,10 @@ bool UnicodeStringLessThan::operator()(UnicodeString a, UnicodeString b) const
 
 
 // FUNCTION: BFME2 0x00387DCF size=9 name=?rva00387DCFUnicodeDestroy@@YAXPAX@Z evidence=?:placeholder tier=B hypothesis:Z
+void rva00387DCFUnicodeDestroy(void *p)
+{
+	static_cast<UnicodeString *>(p)->~UnicodeString();
+}
 
 // FUNCTION: BFME2 0x00388102 size=351 name=?filterLine@LanguageFilter@@QAEXAAVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:Z
 void LanguageFilter::filterLine(UnicodeString &line)

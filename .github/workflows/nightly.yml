@@ -1,11 +1,5 @@
 name: Nightly build and compare
 
-# Every night: compile and judge every source file of main with the sealed compiler and publish the result.
-# The game run (link the hybrid image, play it, compare it with the original) happens in a separate private
-# repository on a separate private machine image; nothing in this repository starts it or names its image.
-# The second schedule reads that run's result (one read-only token) and publishes it here.
-# Why, and how to read the result: ci/nightly/README.md.
-
 on:
   schedule:
     - cron: '47 16 * * *'
@@ -20,12 +14,11 @@ on:
 permissions: {}
 
 concurrency:
-  group: nightly-build
+  group: "${{ (github.event.schedule == '47 19 * * *' || inputs.fold_game_result) && 'nightly-fold-in' || 'bfme-heavy-boat-full' }}"
   cancel-in-progress: false
 
 env:
   SHARDS: '32'
-  # Which sealed compiler runner compiles nightly; it selects the image pin in ci/managed-check/common.py.
   BFME_PR_RUNNER: '${{ vars.BFME_PR_RUNNER || '''' }}'
 
 jobs:
@@ -34,7 +27,6 @@ jobs:
       github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
       github.event.schedule != '47 19 * * *' && !inputs.fold_game_result
     name: Compile shard ${{ matrix.shard }}
-    # The same sealed compiler runner the pull request checks use (vars.BFME_PR_RUNNER); Boat when unset.
     runs-on: '${{ vars.BFME_PR_RUNNER || ''boat-small/from=bfme2-compiler-v1'' }}'
     timeout-minutes: 40
     permissions:
@@ -49,42 +41,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 240))
-          runner_grace=$((SECONDS + 15))
-          waited=0
+          deadline=$((SECONDS + 360)); runner_grace=$((SECONDS + 15))
           while true; do
-            pending=$(awk '
-              {
-                for (i = 7; i <= NF - 2; i++) {
-                  if ($i == "-") {
-                    if ($(i + 1) ~ /^fuse(\.|$)/ && ($(i + 1) ~ /^fuse\.ascii-lazyfs(-|$)/ || $(i + 2) ~ /^ascii-lazyfs(-|$)/) && $5 !~ /^\/var\/lib\/ascii-lazy\/retired(\/|$)/) {
-                      print $5
-                    }
-                    break
-                  }
-                }
-              }
-            ' /proc/self/mountinfo)
-            if [ -z "$pending" ]; then
-              if [ "$waited" -eq 1 ]; then
-                printf 'Runner filesystem hydration finished after %ss.\n' "$SECONDS"
-              fi
-              exit 0
-            fi
-            home_dir="${HOME%/}"
-            if [ -n "$home_dir" ] && [ "$pending" = "$home_dir" ] \
-              && [ "${pending#/opt/boat-compiler}" = "$pending" ] \
-              && [ "${pending#/var/}" = "$pending" ] \
-              && [ "${pending#/usr}" = "$pending" ] \
-              && [ "$SECONDS" -ge "$runner_grace" ]; then
-              printf 'Proceeding after %ss with persistent lazy mount %s (all other mounts retired).\n' "$SECONDS" "$home_dir"
-              exit 0
-            fi
-            waited=1
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              printf 'Expected lazy runner mounts to retire within 240s; still mounted:\n%s\n' "$pending" >&2
-              exit 1
-            fi
+            pending=$(awk '{for(i=7;i<=NF-2;i++)if($i=="-"){if($(i+1)~/^fuse(\.|$)/&&($(i+1)~/^fuse\.ascii-lazyfs(-|$)/||$(i+2)~/^ascii-lazyfs(-|$)/)&&$5!~/^\/var\/lib\/ascii-lazy\/retired(\/|$)/)print $5;break}}' /proc/self/mountinfo)
+            [ -z "$pending" ] && exit 0
+            [ -n "${HOME%/}" ] && [ "$pending" = "${HOME%/}" ] && [ "${pending#/opt/boat-compiler}" = "$pending" ] && [ "${pending#/var/}" = "$pending" ] && [ "${pending#/usr}" = "$pending" ] && [ "$SECONDS" -ge "$runner_grace" ] && exit 0
+            [ "$SECONDS" -ge "$deadline" ] && { printf 'Expected lazy runner mounts to retire within 360s; still mounted:\n%s\n' "$pending" >&2; exit 1; }
             sleep "1.$((RANDOM % 10))"
           done
       - name: Check out main
@@ -97,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          for d in ci/managed-check ci/managed-nt2; do
+          for d in ci/managed-check ci/managed-nt2 tools/judge; do
             if ! out=$(cd "$d" && sha256sum -c --quiet bundle.sha256 2>&1); then
               echo "::error::expected every file in $d to match its bundle.sha256; found: $out"; exit 1
             fi
@@ -105,12 +67,30 @@ jobs:
           if ! out=$(cd ci/nightly && sha256sum -c --quiet files.sha256 2>&1); then
             echo "::error::expected every file in ci/nightly to match files.sha256; found: $out"; exit 1
           fi
-          got=$(printf '%s\n' '?f@X@@QAEHXZ' | ci/managed-nt2/engine/gen/bin/demangle)
+          got=$(printf '%s\n' '?f@X@@QAEHXZ' | tools/judge/bin/demangle)
           if [ "$got" != 'public: int __thiscall X::f(void)' ]; then
             echo "::error::expected the demangler to print 'public: int __thiscall X::f(void)'; found '$got'"; exit 1
           fi
           cd /opt/boat-compiler
-          if ! out=$(sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256 2>&1); then
+          if [ -r input.sha256 ] && [ -r runtime-files.sha256 ] && [ -r rootfs.sqsh ] && [ -r prefix.sqsh ] \
+            && [ "$(wc -l < runtime-files.sha256)" -eq 2 ] \
+            && grep -q '  rootfs\.sqsh$' runtime-files.sha256 \
+            && grep -q '  prefix\.sqsh$' runtime-files.sha256; then
+            err_log=$(mktemp "$RUNNER_TEMP/sha256-err.XXXXXX")
+            sha256sum -c --quiet input.sha256 2>>"$err_log" & p1=$!
+            grep '  rootfs\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet 2>>"$err_log" & p2=$!
+            grep '  prefix\.sqsh$' runtime-files.sha256 | sha256sum -c --quiet 2>>"$err_log" & p3=$!
+            rc=0
+            wait "$p1" || rc=$?
+            wait "$p2" || rc=$?
+            wait "$p3" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              out=$(cat "$err_log" || true)
+              rm -f "$err_log"
+              echo "::error::expected the compiler image files to match their manifests; found: $out"; exit 1
+            fi
+            rm -f "$err_log"
+          elif ! out=$(sudo -n sha256sum -c --quiet input.sha256 runtime-files.sha256 2>&1); then
             echo "::error::expected the compiler image files to match their manifests; found: $out"; exit 1
           fi
           sudo -n systemd-tmpfiles --create /etc/tmpfiles.d/boat-compiler.conf
@@ -118,20 +98,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" \
-            python3 -B ci/nightly/compile_main.py --self-check
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" python3 -B ci/nightly/compile_main.py --self-check
       - name: Compile and judge this shard
         shell: bash
         env:
           SHARD: '${{ matrix.shard }}'
+          NIGHTLY_WORKERS: '${{ vars.BFME_NIGHTLY_COMPILE_WORKERS || ''1'' }}'
         run: |
           set -euo pipefail
           test -z "${GITHUB_TOKEN:-}"
           if ! [[ "$SHARD" =~ ^[0-9]+$ ]] || (( SHARD < 0 || SHARD >= SHARDS )); then echo "::error::expected a shard number 0 to $((SHARDS - 1)); found '$SHARD'"; exit 1; fi
-          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" \
-            GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS=1 \
-            python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
+          if ! [[ "$NIGHTLY_WORKERS" =~ ^[12]$ ]]; then echo "::error::expected BFME_NIGHTLY_COMPILE_WORKERS to be 1 or 2; found '$NIGHTLY_WORKERS'"; exit 1; fi
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C LC_ALL=C TMPDIR="$RUNNER_TEMP" GITHUB_SHA="$GITHUB_SHA" BFME_PR_RUNNER="${BFME_PR_RUNNER:-}" BFME_COMPILE_WORKERS="$NIGHTLY_WORKERS" python3 -B ci/nightly/compile_main.py "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
       - name: Save this shard's objects and verdicts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -148,7 +126,7 @@ jobs:
           retention-days: 2
 
   publish:
-    needs: [compile]
+    needs: [compile, hybrid-link]
     if: >-
       always() && github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
       github.event.schedule != '47 19 * * *' && !inputs.fold_game_result
@@ -166,6 +144,16 @@ jobs:
           ref: '${{ github.sha }}'
           fetch-depth: 1
           persist-credentials: false
+      - name: Verify the nightly package and the alarm tool
+        id: seal
+        shell: bash
+        run: |
+          set -uo pipefail
+          for manifest in ci/nightly/files.sha256 ci/alarms/bundle.sha256; do
+            if ! out=$(cd "$(dirname "$manifest")" && sha256sum -c --quiet "$(basename "$manifest")" 2>&1); then
+              echo "::error::expected every file listed in $manifest to match it; found: $out"; exit 1
+            fi
+          done
       - name: Read the shard summaries (all attempts up to current)
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -176,14 +164,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" \
-            --prefix nightly-shard-summary- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" --prefix nightly-shard-summary- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
       - name: Read the result already published (kept on the card if this run measures nothing)
         shell: bash
         run: |
           set -uo pipefail
-          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly \
-             && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
+          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly  && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
             echo "Read the published latest.json."
           else
             echo "No published latest.json yet; nothing to keep if this run measures nothing."
@@ -199,28 +185,52 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/objects-raw" --dst "$RUNNER_TEMP/objects" \
-            --prefix nightly-shard- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/objects-raw" --dst "$RUNNER_TEMP/objects" --prefix nightly-shard- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
       - name: Measure linking
         shell: bash
         run: |
           set -uo pipefail
           mkdir -p "$RUNNER_TEMP/result"
-          if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects" \
-               --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json" \
-               --map config/map.json --missing-out "$RUNNER_TEMP/result/link-missing.tsv"; then
+          if ! python3 -B ci/nightly/link_census.py "$RUNNER_TEMP/objects"    --names ci/nightly/link-names/library-names.txt --out "$RUNNER_TEMP/link.json"    --revision "$GITHUB_SHA" --check-source-set --map config/map.json    --sidecar "$RUNNER_TEMP/link-providers.jsonl.gz" --missing-out "$RUNNER_TEMP/result/link-missing.tsv"    --baseline baseline/game.dat --forcers-out "$RUNNER_TEMP/emission-forcers.json"; then
             echo "::warning::expected a linking figure from this run's objects; found none, so linking stays unmeasured tonight"
-            rm -f "$RUNNER_TEMP/link.json" "$RUNNER_TEMP/result/link-missing.tsv"
+            rm -f "$RUNNER_TEMP/link.json" "$RUNNER_TEMP/result/link-missing.tsv" "$RUNNER_TEMP/emission-forcers.json"
           fi
+      - name: Measure the one-definition census of this commit
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! python3 -B ci/nightly/odr_census.py tree "$GITHUB_SHA" --out "$RUNNER_TEMP/odr-census.json"; then
+            echo "::warning::expected the one-definition census of this commit; found none, so it stays unmeasured tonight"
+            rm -f "$RUNNER_TEMP/odr-census.json"
+          fi
+      - name: Retain the provider inventory for comparing revisions
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nightly-link-providers-a${{ github.run_attempt }}
+          path: '${{ runner.temp }}/link-providers.jsonl.gz'
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Read the hybrid link record (all attempts up to current)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: nightly-hybrid-link-0-a*
+          path: '${{ runner.temp }}/hybrid-raw'
+      - name: Select the latest hybrid link record
+        shell: bash
+        run: |
+          set -uo pipefail
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/hybrid-raw" --dst "$RUNNER_TEMP/hybrid" --prefix nightly-hybrid-link- --max-attempt "${{ github.run_attempt }}" --expected 1 || true
+          found=$(find "$RUNNER_TEMP/hybrid" -name hybrid-link.json 2>/dev/null | sort | tail -n 1)
+          if [ -n "$found" ]; then cp "$found" "$RUNNER_TEMP/hybrid-link.json"; else echo "::warning::expected a hybrid link record from this run; found none, so the hybrid link stays unmeasured tonight"; fi
       - name: Read this run's job times
         shell: bash
         env:
           GH_TOKEN: '${{ github.token }}'
         run: |
           set -uo pipefail
-          if ! curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
-               "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-               -o "$RUNNER_TEMP/jobs.json"; then
+          if ! curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json'    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"    -o "$RUNNER_TEMP/jobs.json"; then
             echo "expected the run's job list from the GitHub API; found none, so timings are left out"
             rm -f "$RUNNER_TEMP/jobs.json"
           fi
@@ -231,10 +241,7 @@ jobs:
           HEADLINE: "${{ vars.BFME_LINKING_HEADLINE == 'program' && 'program' || 'referenced' }}"
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" \
-            --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" \
-            --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" \
-            --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" > /dev/null
+          python3 -B ci/nightly/result.py "$RUNNER_TEMP/shards" none "$RUNNER_TEMP/result" --compile-job '${{ needs.compile.result }}' --game-job skipped --game-live "$GAME_LIVE" --shards-expected "$SHARDS" --jobs "$RUNNER_TEMP/jobs.json" --link "$RUNNER_TEMP/link.json" --hybrid-link "$RUNNER_TEMP/hybrid-link.json" --previous "$RUNNER_TEMP/previous.json" --linking-headline "$HEADLINE" --forcers "$RUNNER_TEMP/emission-forcers.json" --odr "$RUNNER_TEMP/odr-census.json" > /dev/null
           cat "$RUNNER_TEMP/result/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Save nightly.json
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -251,7 +258,7 @@ jobs:
           NIGHTLY_PUSH_TOKEN: '${{ github.token }}'
         run: python3 -B ci/nightly/publish_branch.py "$RUNNER_TEMP/result"
       - name: Raise or clear the nightly alarms
-        if: always()
+        if: always() && steps.seal.outcome == 'success'
         shell: bash
         env:
           ALARM_TOKEN: '${{ github.token }}'
@@ -265,6 +272,105 @@ jobs:
           r=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"])' "$f")
           echo "Nightly result: $r"
           if [ "$r" = fail ]; then echo "::error::expected a clean night; found result fail (see the summary above)"; exit 1; fi
+
+  hybrid-link:
+    needs: [compile]
+    if: >-
+      always() && github.repository == 'Open-BFME/BFME2-Rebuild' && github.ref == 'refs/heads/main' &&
+      github.event.schedule != '47 19 * * *' && !inputs.fold_game_result
+    name: Hybrid link from public inputs (Mode A)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ github.sha }}'
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify the nightly package
+        id: verify
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! out=$(cd ci/nightly && sha256sum -c --quiet files.sha256 2>&1); then
+            echo "::error::expected every file in ci/nightly to match files.sha256; found: $out"; exit 1
+          fi
+      - name: Read the compiled objects (all attempts up to current)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: nightly-shard-[0-9]*-a*
+          path: '${{ runner.temp }}/objects-raw'
+      - name: Select the latest attempt per compiled shard
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/objects-raw" --dst "$RUNNER_TEMP/objects" --prefix nightly-shard- --max-attempt "${{ github.run_attempt }}" --expected "$SHARDS"
+      - name: Link the hybrid image and write its record
+        shell: bash
+        run: |
+          # GitHub runs this script with `bash -e`. The exit code of a command that may fail is taken on the
+          # command itself (`|| rc=$?`); read after the command, the step would stop before recording the result.
+          set -euo pipefail
+          { test -z "${GITHUB_TOKEN:-}" && test -z "${GH_TOKEN:-}"; } || { echo "::error::expected no token in the hybrid link step; found one in its environment"; exit 1; }
+          out="$RUNNER_TEMP/hybrid-link"; mkdir -p "$out/record"
+          record() { python3 -B ci/nightly/hybrid_link.py report "$out/record/hybrid-link.json" --revision "$GITHUB_SHA" "$@"; }
+          shards=$(find "$RUNNER_TEMP/objects" -mindepth 2 -maxdepth 2 -name shard.json 2>/dev/null | wc -l) || true
+          if [ "$shards" -ne "$SHARDS" ]; then
+            record --reason "expected $SHARDS compile shards to link; found $shards"; exit 0
+          fi
+          if ! { sudo -n dpkg --add-architecture i386 && sudo -n apt-get update -qq && sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends wine wine32:i386; } > "$out/wine.log" 2>&1; then
+            tail -n 20 "$out/wine.log"
+            record --reason "expected Wine to install for link.exe; found the package install failing"; exit 0
+          fi
+          # A new 32-bit Wine prefix for link.exe, made before the link: no Mono or Gecko prompt, no display needed.
+          export WINEDLLOVERRIDES="mscoree,mshtml=" WINEARCH=win32 WINEPREFIX="$RUNNER_TEMP/wine" WINEDEBUG=-all
+          if ! { wineboot -i && wineserver -w; } > "$out/wineboot.log" 2>&1 || [ ! -f "$WINEPREFIX/system.reg" ]; then
+            tail -n 20 "$out/wineboot.log"
+            record --reason "expected a new Wine prefix for link.exe; found wineboot failing"; exit 0
+          fi
+          if ! python3 -B tools/local_check/setup_toolchain.py > "$out/toolchain.log" 2>&1; then
+            tail -n 20 "$out/toolchain.log"
+            record --reason "expected the verified VC++ 7.1 toolchain to download; found the download failing"; exit 0
+          fi
+          rc=0; python3 -B ci/nightly/hybrid_link.py fetch "$out/base" || rc=$?
+          if [ "$rc" -eq 3 ]; then
+            record --reason "expected the public link base to download; found the download failing"; exit 0
+          elif [ "$rc" -ne 0 ]; then
+            record --reason "expected the pinned public link base; found a different or damaged archive, refused"; exit 1
+          fi
+          # local.py link exits 1 when the link is refused: that verdict is in stage2.json and is recorded below
+          rc=0; timeout --signal=TERM --kill-after=30 1200 python3 -B ci/nightly/local.py link "$RUNNER_TEMP/objects" "$out/base/ref" "$out/link" --wine-prefix "$WINEPREFIX" > "$out/link.log" 2>&1 || rc=$?
+          tail -n 40 "$out/link.log" || true
+          if ! git diff --quiet -- baseline; then
+            echo "::error::expected baseline/ unchanged by the link; found it modified"; exit 1
+          fi
+          if [ -f "$out/link/stage2.json" ]; then
+            record --stage2 "$out/link/stage2.json"
+          else
+            record --reason "expected the link to write its result; found none (exit $rc)"
+          fi
+      - name: Record that nothing was measured when no record was written
+        if: always() && steps.verify.outcome == 'success'
+        shell: bash
+        run: |
+          set -uo pipefail
+          f="$RUNNER_TEMP/hybrid-link/record/hybrid-link.json"
+          if [ ! -f "$f" ]; then
+            python3 -B ci/nightly/hybrid_link.py report "$f" --revision "$GITHUB_SHA" --reason "expected the hybrid link job to finish; found it stopped early"
+          fi
+      - name: Save the hybrid link record
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nightly-hybrid-link-0-a${{ github.run_attempt }}
+          path: '${{ runner.temp }}/hybrid-link/record/hybrid-link.json'
+          if-no-files-found: warn
+          retention-days: 14
 
   fold-in:
     if: >-
@@ -284,6 +390,16 @@ jobs:
           ref: '${{ github.sha }}'
           fetch-depth: 1
           persist-credentials: false
+      - name: Verify the nightly package and the alarm tool
+        id: seal
+        shell: bash
+        run: |
+          set -uo pipefail
+          for manifest in ci/nightly/files.sha256 ci/alarms/bundle.sha256; do
+            if ! out=$(cd "$(dirname "$manifest")" && sha256sum -c --quiet "$(basename "$manifest")" 2>&1); then
+              echo "::error::expected every file listed in $manifest to match it; found: $out"; exit 1
+            fi
+          done
       - name: Read the game result (read-only token for the private repository)
         id: fold
         shell: bash
@@ -305,15 +421,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" \
-            --prefix nightly-shard-summary- --max-attempt "${{ steps.fold.outputs.attempt }}" --expected "$SHARDS"
+          python3 -B ci/nightly/select_shards.py --src "$RUNNER_TEMP/shards-raw" --dst "$RUNNER_TEMP/shards" --prefix nightly-shard-summary- --max-attempt "${{ steps.fold.outputs.attempt }}" --expected "$SHARDS"
       - name: Read the result the compile run published (its linking figure is kept for the same commit)
         if: steps.fold.outputs.fresh == 'true'
         shell: bash
         run: |
           set -uo pipefail
-          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly \
-             && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
+          if git fetch -q --depth=1 origin +refs/heads/nightly:refs/remotes/origin/nightly  && git show origin/nightly:latest.json > "$RUNNER_TEMP/previous.json"; then
             echo "Read the published latest.json."
           else
             echo "::warning::expected the nightly branch's latest.json; found none, so linking is not carried over"
@@ -327,6 +441,7 @@ jobs:
           RUN: '${{ steps.fold.outputs.run_id }}'
           NIGHTLY_SHA: '${{ steps.fold.outputs.sha }}'
           NIGHTLY_RUN_ID: '${{ steps.fold.outputs.run_id }}'
+          NIGHTLY_RUN_ATTEMPT: '${{ steps.fold.outputs.attempt }}'
           HEADLINE: "${{ vars.BFME_LINKING_HEADLINE == 'program' && 'program' || 'referenced' }}"
         run: |
           set -euo pipefail
@@ -340,14 +455,14 @@ jobs:
           NIGHTLY_PUSH_TOKEN: '${{ github.token }}'
         run: python3 -B ci/nightly/publish_branch.py "$RUNNER_TEMP/result"
       - name: Raise or clear the nightly alarms
-        if: steps.fold.outputs.fresh == 'true'
+        if: always() && steps.seal.outcome == 'success' && steps.fold.outputs.fresh == 'true'
         shell: bash
         env:
           ALARM_TOKEN: '${{ github.token }}'
           RUN_URL: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ steps.fold.outputs.run_id }}'
         run: python3 -B ci/nightly/alarms.py "$RUNNER_TEMP/result/alarms.json" "$RUN_URL"
       - name: Raise the alarm when no fresh game result arrived
-        if: steps.fold.outputs.fresh != 'true'
+        if: always() && steps.seal.outcome == 'success' && steps.fold.outputs.fresh != 'true'
         shell: bash
         env:
           ALARM_TOKEN: '${{ github.token }}'

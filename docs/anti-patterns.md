@@ -95,3 +95,21 @@ these from growing; removing them is tracked in issue #687.
 Removing one of them can change what a function compiles to. Remove them with
 the check, file by file, and only where every function in the file still
 matches.
+
+## Cleanup anti-patterns
+
+Cleaning existing debt must leave the bytes alone, or prove a gain. Each of these makes the
+debt count fall without the source getting more true, and none of them earns credit.
+
+| # | Do not | Instead |
+|---|---|---|
+| 11 | Rename an offset member (`m_unk0x14`) to a name you inferred from how it is used, or promote a Draft class while renaming its members. | Retype it and keep the name (`Int m_unk0x14` → `const ThingTemplate *m_unk0x14`). Names for existing offset members come only from `config/member_names.tsv`. A layout fix that moves a `0x`-hex offset is one pull request; a table-backed rename is another. |
+| 12 | Respell a cast instead of removing it: `(Foo *)p` → `static_cast<Foo *>(p)`, a pointer typedef (`typedef Foo *FooPtr; (FooPtr)p`, `(LPBYTE)p`), a cast helper function or macro, or `void *` → `LPVOID`. | Fix the declaration that forced the cast, with evidence for its type (a ledger signature, an H5 witness, or a compile error in a matched function). `debt_inventory.py` scores casts jointly (`c_pointer_cast` + `named_pointer_cast` + pointer-typedef casts), so a respelling counts the same. |
+| 13 | Hide an address in an identifier the address patterns miss (`g_ObfSlot00DC22AC`, `method_005C815B`, `Gen00…`). | Name it from evidence, or leave the honest address name. |
+| 14 | Wrap an offset member in an anonymous `union` with a guessed alias. | Leave one declaration per slot until a table row names it. |
+| 15 | Report a cleanup as identical when it changed no compiled unit, or claim it from `--working-tree`. | Only `precheck.py --cleanup` on a committed tree with `N/N` (`N >= 1`) units identical certifies a cleanup. A header with no includers proves nothing (`0/0` is refused). |
+| 16 | Move lines in a file that uses `__LINE__` or `#line` as part of a byte-neutral cleanup. | Leave its line numbers alone; `precheck.py` warns about these files. |
+| 17 | Delete a `PARTIAL` body, a forcing construct or an STLport workaround from an agent pull request because it looks like junk. | These change bytes. They are the repository owner's `Cleanup: attested-drift` batches; an agent never emits that claim or applies `trusted-batch` or `boat-ok`. |
+
+`python3 tools/gates/debt_inventory.py` prints the current size of each cohort; the
+counts in the table of workarounds above are from 2026-11-24.

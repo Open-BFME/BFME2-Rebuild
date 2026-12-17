@@ -4,11 +4,17 @@
 #define BFME2_AIWALLHELPERS_H
 
 #include "Common/GameType.h"
+#include "GameLogic/SkirmishAI/AIBuildable.h"
 
-struct Rva004EBE74Item
+// One piece of a planned wall (AIWall's positions), built like any other buildable.
+struct Rva004EBE74Item : public AIBuildable
 {
-	unsigned char m_unk0x00[0x50];
-	UnsignedInt m_order;
+	Int getState() const { return m_unk0x10; }
+	ObjectID getBuiltObjectID() const { return static_cast<ObjectID>(m_unk0x24); }
+
+	unsigned char m_unk0x2C[0x20];
+	ObjectID m_startNode;	// +0x4C the finished neighbour this piece is built from
+	UnsignedInt m_order;	// +0x50 the piece's place along the wall
 };
 
 struct Rva004EBE74Cmp

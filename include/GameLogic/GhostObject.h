@@ -22,7 +22,8 @@ public:
 	virtual const GeometryInfo *ShroudGetGeometryInfo() const;
 	virtual const Coord3D *ShroudGetPosition() const;
 	virtual Real ShroudGetOrientation() const;
-	virtual void ShroudSetData(PartitionData *data);
+	// ShroudClient slot 3 in both ghost tables only stores the supplied partition pointer.
+	virtual void ShroudSetData(PartitionData *data) { m_partitionData = data; }
 	virtual PartitionData *ShroudGetData() const;
 
 protected:

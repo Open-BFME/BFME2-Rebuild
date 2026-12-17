@@ -680,6 +680,116 @@ void ButtonFlashTransition::skip()
 // FUNCTION: BFME2 0x0035E650 size=81 name=?Rva0035E650Parse@@YAXPAVINI@@PAVRva0035E650Holder@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0035E6A1 size=733 name=?PushButtonImageDrawThree@@YAXPAVGameWindow@@H@Z evidence=N:ledger
+void PushButtonImageDrawThree(GameWindow *window, Int alpha)
+{
+	WinInstanceData *instData = window->winGetInstanceData();
+	const Image *leftImage, *rightImage, *centerImage;
+	MarkerPos origin, size, start, end;
+	Int xOffset, yOffset;
+	Int i;
+	Int color = GameMakeColor(255, 255, 255, alpha);
+
+	// get screen position and size
+	window->winGetScreenPosition(&origin.x, &origin.y);
+	window->winGetSize(&size.x, &size.y);
+
+	// get image offset
+	xOffset = instData->m_imageOffset.x;
+	yOffset = instData->m_imageOffset.y;
+
+	// the transition always draws the enabled left, right and middle images
+	leftImage = window->m_instData.m_enabledDrawData[0].image;
+	rightImage = window->m_instData.m_enabledDrawData[6].image;
+	centerImage = window->m_instData.m_enabledDrawData[5].image;
+
+	// sanity, we need to have these images to make it look right
+	if (leftImage == NULL || rightImage == NULL || centerImage == NULL)
+		return;
+
+	// get image sizes for the ends
+	MarkerPos leftSize, rightSize;
+	leftSize.x = leftImage->getImageWidth();
+	leftSize.y = leftImage->getImageHeight();
+	rightSize.x = rightImage->getImageWidth();
+	rightSize.y = rightImage->getImageHeight();
+
+	// get two key points used in the end drawing
+	MarkerPos leftEnd, rightStart;
+	leftEnd.x = origin.x + leftSize.x + xOffset;
+	leftEnd.y = origin.y + size.y + yOffset;
+	rightStart.x = origin.x + size.x - rightSize.x + xOffset;
+	rightStart.y = origin.y + yOffset;
+
+	// get width we have to draw our repeating center in
+	Int centerWidth, pieces;
+	centerWidth = rightStart.x - leftEnd.x;
+
+	if (centerWidth <= 0)
+	{
+		// draw left end
+		start.x = origin.x + xOffset;
+		start.y = origin.y + yOffset;
+		end.y = leftEnd.y;
+		end.x = origin.x + xOffset + size.x / 2;
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(leftImage), (float)start.x, (float)start.y,
+			(float)end.x, (float)end.y, color, 2);
+
+		// draw right end
+		start.y = rightStart.y;
+		start.x = end.x;
+		end.x = origin.x + size.x;
+		end.y = start.y + size.y;
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(rightImage), (float)start.x, (float)start.y,
+			(float)end.x, (float)end.y, color, 2);
+	}
+	else
+	{
+		// how many whole repeating pieces will fit in that width
+		pieces = centerWidth / centerImage->getImageWidth();
+
+		// draw the pieces
+		start.x = leftEnd.x;
+		start.y = origin.y + yOffset;
+		end.y = start.y + size.y + yOffset;
+		for (i = 0; i < pieces; i++)
+		{
+			end.x = start.x + centerImage->getImageWidth();
+			static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(centerImage), (float)start.x, (float)start.y,
+				(float)end.x, (float)end.y, color, 2);
+			start.x += centerImage->getImageWidth();
+		}
+
+		// we will draw the image but clip the parts we don't want to show
+		IRegion2D reg;
+		reg.lo.x = start.x;
+		reg.lo.y = start.y;
+		reg.hi.x = rightStart.x;
+		reg.hi.y = end.y;
+		centerWidth = rightStart.x - start.x;
+		if (centerWidth > 0)
+		{
+			TheDisplay->setClipRegion(&reg);
+			end.x = start.x + centerImage->getImageWidth();
+			static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(centerImage), (float)start.x, (float)start.y,
+				(float)end.x, (float)end.y, color, 2);
+			TheDisplay->enableClipping(false);
+		}
+
+		// draw left end
+		start.x = origin.x + xOffset;
+		start.y = origin.y + yOffset;
+		end = leftEnd;
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(leftImage), (float)start.x, (float)start.y,
+			(float)end.x, (float)end.y, color, 2);
+
+		// draw right end
+		start = rightStart;
+		end.x = start.x + rightSize.x;
+		end.y = start.y + size.y;
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(rightImage), (float)start.x, (float)start.y,
+			(float)end.x, (float)end.y, color, 2);
+	}
+}
 
 // FUNCTION: BFME2 0x0035E97E size=135 name=?init@ButtonFlashTransition@@UAEXPAVGameWindow@@@Z evidence=N:ledger
 void ButtonFlashTransition::init(GameWindow *win)
@@ -698,6 +808,95 @@ void ButtonFlashTransition::init(GameWindow *win)
 }
 
 // FUNCTION: BFME2 0x0035EA05 size=837 name=?draw@ButtonFlashTransition@@UAEXXZ evidence=N:ledger
+void ButtonFlashTransition::draw()
+{
+	switch (m_drawState)
+	{
+	case 1:
+		static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			1.0f, GameMakeColor(255, 203, 45, 100));
+		TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			GameMakeColor(255, 203, 45, 75));
+		break;
+	case 2:
+		static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			1.0f, GameMakeColor(255, 203, 45, 150));
+		TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			GameMakeColor(255, 203, 45, 150));
+		break;
+	case 3:
+		static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			1.0f, GameMakeColor(255, 203, 45, 200));
+		TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			GameMakeColor(255, 203, 45, 200));
+		break;
+	case 4:
+		PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			1.0f, GameMakeColor(255, 203, 45, 250));
+		TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			GameMakeColor(255, 203, 45, 150));
+		break;
+	case 5:
+		PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			1.0f, GameMakeColor(255, 203, 45, 250));
+		TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			GameMakeColor(255, 203, 45, 100));
+		break;
+	case 6:
+		PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			1.0f, GameMakeColor(255, 203, 45, 250));
+		TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			GameMakeColor(255, 203, 45, 50));
+		break;
+	case 7:
+		PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			1.0f, GameMakeColor(255, 203, 45, 250));
+		TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y,
+			GameMakeColor(255, 203, 45, 15));
+		break;
+	case 11:
+		if (m_isForward)
+			PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(m_gradient), (float)m_pos.x, (float)m_pos.y,
+			(float)(m_pos.x + m_size.x), (float)(m_pos.y + m_size.y), GameMakeColor(255, 255, 255, 100), 2);
+		break;
+	case 12:
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(m_gradient), (float)m_pos.x, (float)m_pos.y,
+			(float)(m_pos.x + m_size.x), (float)(m_pos.y + m_size.y), GameMakeColor(255, 255, 255, 200), 2);
+		break;
+	case 13:
+		if (!m_isForward)
+			PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(m_gradient), (float)m_pos.x, (float)m_pos.y,
+			(float)(m_pos.x + m_size.x), (float)(m_pos.y + m_size.y), GameMakeColor(255, 255, 255, 150), 2);
+		break;
+	case 14:
+		if (!m_isForward)
+			PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(m_gradient), (float)m_pos.x, (float)m_pos.y,
+			(float)(m_pos.x + m_size.x), (float)(m_pos.y + m_size.y), GameMakeColor(255, 255, 255, 100), 2);
+		break;
+	case 15:
+		if (!m_isForward)
+			PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(m_gradient), (float)m_pos.x, (float)m_pos.y,
+			(float)(m_pos.x + m_size.x), (float)(m_pos.y + m_size.y), GameMakeColor(255, 255, 255, 50), 2);
+		break;
+	case 16:
+		if (!m_isForward)
+			PushButtonImageDrawThree(m_win, 255);
+		static_cast<W3DDisplay *>(TheDisplay)->rva0004D6B3(const_cast<Image *>(m_gradient), (float)m_pos.x, (float)m_pos.y,
+			(float)(m_pos.x + m_size.x), (float)(m_pos.y + m_size.y), GameMakeColor(255, 255, 255, 17), 2);
+		break;
+	case 18:
+		PushButtonImageDrawThree(m_win, 255);
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x0035EDA1 size=68 name=?rva0035EDA1@Rva0035EE66@@UAEXPAVGameWindow@@@Z evidence=?:placeholder
 void FlashTransition::init(GameWindow *win)
@@ -877,7 +1076,7 @@ void FullFadeTransition::draw()
 	if (alpha > 255)
 		alpha = 255;
 	static_cast<W3DDisplay *>(TheDisplay)->W3DDisplay::drawFillRect((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, GameMakeColor(0, 0, 0, alpha));
-	static_cast<W3DDisplay *>(TheDisplay)->W3DDisplay::drawOpenRect((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, 1.0f, GameMakeColor(255, 190, 0, alpha));
+	static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, 1.0f, GameMakeColor(255, 190, 0, alpha));
 }
 
 
@@ -1131,7 +1330,64 @@ void TextOnFrameTransition::reverse()
 
 // FUNCTION: BFME2 0x0035FB55 size=21 name=?copy@Rva005A0430@@QAEXXZ evidence=?:placeholder
 
+enum { WIN_STATUS_WRAP_CENTERED = 0x00040000 };
+
 // FUNCTION: BFME2 0x0035FB6A size=364 name=?drawTypeText@@YAXPAVGameWindow@@PAVDisplayString@@@Z evidence=N:ledger
+static void drawTypeText(GameWindow *window, DisplayString *str)
+{
+	TextData *data = getTextData(window);
+	Int textColor = window->winGetEnabledTextColor();
+	Int textDropColor = window->winGetEnabledTextBorderColor();
+	Int textWidth, textHeight, wordWrap;
+	DisplayString *text = data->m_text;
+	MarkerPos origin, size, textPos;
+	IRegion2D clipRegion;
+
+	if (text == NULL || text->getTextLength() == 0)
+		return;
+
+	GameFont *font = text->getFont();
+	str->setFont(font);
+
+	window->winGetScreenPosition(&origin.x, &origin.y);
+	window->winGetSize(&size.x, &size.y);
+
+	wordWrap = size.x - 10;
+	text->setWordWrap(wordWrap);
+	str->setWordWrap(wordWrap);
+	if (window->winGetStatus() & WIN_STATUS_WRAP_CENTERED)
+	{
+		str->setWordWrapCentered(true);
+		text->setWordWrapCentered(true);
+	}
+	else
+	{
+		text->setWordWrapCentered(false);
+		str->setWordWrapCentered(false);
+	}
+
+	text->getSize(&textWidth, &textHeight);
+
+	clipRegion.lo.x = origin.x;
+	clipRegion.lo.y = origin.y;
+	clipRegion.hi.x = origin.x + size.x;
+	clipRegion.hi.y = origin.y + size.y;
+
+	if (data->m_centered)
+	{
+		textPos.x = origin.x + (size.x / 2) - (textWidth / 2);
+		textPos.y = origin.y + (size.y / 2) - (textHeight / 2);
+	}
+	else
+	{
+		textPos.x = origin.x + 7;
+		textPos.y = origin.y + (size.y / 2) - (textHeight / 2);
+	}
+
+	str->setClipRegion(&clipRegion);
+	str->setColors(textColor, textDropColor);
+	str->draw(textPos.x, textPos.y, 1, 1);
+}
 
 // FUNCTION: BFME2 0x0035FD73 size=87 name=?Rva0035FD73Parse@@YAXPAVINI@@PAVRva003600D6Holder@@@Z evidence=?:placeholder
 
@@ -1193,3 +1449,11 @@ void TextTypeTransition::update(int frame)
 }
 
 // FUNCTION: BFME2 0x0035FF1D size=57 name=?draw@TextTypeTransition@@UAEXXZ evidence=N:ledger
+void TextTypeTransition::draw()
+{
+	if (m_drawState > m_startFrame && m_drawState < m_frameLength)
+	{
+		m_dStr->setText(m_partialText);
+		drawTypeText(m_win, m_dStr);
+	}
+}

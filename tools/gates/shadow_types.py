@@ -118,7 +118,7 @@ def aliases(words):
 
 @lru_cache(maxsize=512)
 def parse(text):
-    source = Source(text)
+    source = Source(text, raw_strings=False)
     declarations, statements = [], []
     alias_candidates = defaultdict(set)
     for tokens, scope, last in scoped_statements(source):
@@ -227,7 +227,7 @@ def reader(git, tree):
             if len(raw) > MAX_BYTES:
                 continue
             try:
-                atoms = [t.value if t.kind != "literal" else "$literal" for t in Source(decode(raw)).tokens]
+                atoms = [t.value if t.kind != "literal" else "$literal" for t in Source(decode(raw), raw_strings=False).tokens]
             except UnicodeError:
                 continue
             if spelling in CLASS_DECL.findall(" ".join(atoms)):

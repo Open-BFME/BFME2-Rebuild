@@ -17,6 +17,10 @@ void Rva00548C1ACleanup();
 #include "GameClient/GameWindowTransitionsHandler.h"
 #include "GameClient/Display.h"
 #include "Common/GlobalData.h"
+#include "Common/MessageStream.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/LinearCampaignManager.h"
+void InitGameLogicRandom(UnsignedInt seed);
 
 // The shell singleton (retail VA 0x00E01E48).
 Shell *TheShell = NULL;
@@ -242,6 +246,43 @@ void Shell::reset()
 }
 
 // FUNCTION: BFME2 0x0035C194 size=293 name=?showShellMap@Shell@@QAE_N_N0@Z evidence=N:ledger
+bool Shell::showShellMap(bool useShellMap, bool restartShellGame)
+{
+	if (useShellMap)
+	{
+		if (TheLinearCampaignManager && TheLinearCampaignManager->m_currentCampaign)
+			TheMessageStream->appendMessage(GameMessage::MSG_EXIT_LINEAR_CAMPAIGN);
+	}
+	m_unknown52 = useShellMap && !TheWritableGlobalData->m_shellMapOn;
+
+	if (!TheWritableGlobalData->m_initialFile.isEmpty() || !TheGameLogic)
+		return false;
+
+	m_unknown53 = false;
+
+	if (useShellMap && TheWritableGlobalData->m_shellMapOn)
+	{
+		TheDisplay->rva0025D2F6();
+		stopMusic();
+		if (TheGameLogic->getGameMode() == 4 && !restartShellGame)
+			return true;
+		if (TheGameLogic->getGameMode() != 9)
+			TheMessageStream->appendMessage(GameMessage::MSG_CLEAR_GAME_DATA);
+		TheWritableGlobalData->m_pendingFile = TheWritableGlobalData->m_shellMapName;
+		InitGameLogicRandom(0);
+		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+		msg->appendIntegerArgument(4);
+		return true;
+	}
+	else
+	{
+		TheDisplay->rva0025D2F6();
+		stopMusic();
+		if (TheGameLogic->getGameMode() == 4)
+			TheMessageStream->appendMessage(GameMessage::MSG_CLEAR_GAME_DATA);
+		return false;
+	}
+}
 
 // FUNCTION: BFME2 0x0035C2B9 size=266 name=?rva0035C2B9@Shell@@QAEXXZ evidence=?:placeholder
 

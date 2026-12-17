@@ -19,11 +19,6 @@ static const FieldParse s_proneUpdateModuleDataFieldParse[] =
 	{ 0, 0, 0, 0 }
 };
 
-enum
-{
-	MODELCONDITION_PRONE = 2 * 32 + 7
-};
-
 // FUNCTION: BFME2 0x0049FE94 size=6 name=?name@Rva0049FE94Named@@QBEPBDXZ evidence=?:placeholder
 const char *ProneUpdate::GetSnapshotName() const
 {
@@ -61,7 +56,7 @@ ProneUpdate::ProneUpdate(Thing *thing, const ModuleData *moduleData)
 void ProneUpdate::startProneEffects()
 {
 	Object *object = getObject();
-	object->setModelConditionState((ModelConditionFlagType)MODELCONDITION_PRONE);
+	object->setModelConditionState(MODELCONDITION_PRONE);
 	object->setStatus((ObjectStatusTypes)OBJECT_STATUS_NO_ATTACK, true);
 }
 
@@ -69,7 +64,7 @@ void ProneUpdate::startProneEffects()
 void ProneUpdate::stopProneEffects()
 {
 	Object *object = getObject();
-	object->clearModelConditionState((ModelConditionFlagType)MODELCONDITION_PRONE);
+	object->clearModelConditionState(MODELCONDITION_PRONE);
 	object->setStatus((ObjectStatusTypes)OBJECT_STATUS_NO_ATTACK, false);
 }
 

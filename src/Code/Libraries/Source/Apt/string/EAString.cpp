@@ -301,7 +301,7 @@ void EAStringC::SetSize(int size)
 }
 
 // FUNCTION: BFME2 0x006D3C20 size=61 name=?rva006D3C20@EAStringC@@QAEXXZ evidence=?:placeholder
-void EAStringC::rva006D3C20()
+void EAStringC::FreeAndNull()
 {
     if (!(data != 0)) {
         g_bfmeAptAssertAtE17734("IsValid()", ".\\string\\EAString.inl", 0x517);
@@ -338,7 +338,7 @@ void EAStringC::rva006D3CA0(const EAStringC *other)
 }
 
 // FUNCTION: BFME2 0x006D3D10 size=152 name=?rva006D3D10@EAStringC@@QBEGXZ evidence=?:placeholder
-unsigned short EAStringC::rva006D3D10() const
+unsigned short EAStringC::UpdateHashValue() const
 {
 	StringDataC *current = data;
 	unsigned short oldHash = current->m_uHash;

@@ -11,7 +11,6 @@ class MonsterDockUpdateModuleData : public DockUpdateModuleData
 {
 public:
 	MonsterDockUpdateModuleData();
-	virtual ~MonsterDockUpdateModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 

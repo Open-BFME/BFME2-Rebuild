@@ -113,7 +113,12 @@ private:
 	int m_commandPointBonus;				// +0x290
 	int m_commandPointCap;				// +0x294
 	int m_queuedUnitCost;					// +0x298: the queued spawn armies' cost (OnUnitQueued adds, OnUnitDequeued subtracts, floored at 0)
-	unsigned char m_unk0x29C[0x2C8 - 0x29C];
+	unsigned char m_unk0x29C[0x2B4 - 0x29C];
+	int m_conflictResolveType;				// a human player's choice for the battle at hand (GetConflictResolveType returns it)
+	unsigned char m_unk0x2B8[0x2BC - 0x2B8];
+	int m_tacticalTransitionState;			// 1 once the player's switch to the real-time battle is done
+	int m_strategicTransitionState;			// 1 once the player's switch back to the campaign map is done
+	unsigned char m_unk0x2C4[0x2C8 - 0x2C4];
 public:
 	// Player::accumulateRTSBattleStatsIntoLivingWorldScoreKeeper folds the battle's score into it.
 	LivingWorldScoreKeeper m_scoreKeeper;		// +0x2C8

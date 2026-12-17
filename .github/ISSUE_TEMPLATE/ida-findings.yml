@@ -1,0 +1,31 @@
+name: "IDA/Ghidra findings"
+description: Share names, .obj boundary moves, splits, types and prototypes exported with the BFME2 IDA kit. No git needed.
+title: "Findings: "
+labels: ["ida-findings"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In IDA, **Edit -> BFME2 -> Export findings...** writes `bfme2_findings_<map>_<time>.json` next to your
+        database. Drag that file into the box below; GitHub attaches it for maintainer/assistant triage.
+        The file holds names, RVAs, folder moves, local types and prototypes. It never contains bytes or disassembly.
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings file
+      description: Drop your bfme2_findings_*.json here.
+      placeholder: Drop bfme2_findings_c591f714_20261216T0800Z.json here
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else (optional)
+      description: Context for a rename or a boundary, a Ghidra-only finding, or what you could not confirm.
+  - type: checkboxes
+    id: data-only
+    attributes:
+      label: Data only
+      options:
+        - label: The attachment came from Export findings, and I added no bytes, disassembly or decompiler output.
+          required: true

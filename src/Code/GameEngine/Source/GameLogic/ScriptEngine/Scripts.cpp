@@ -41,11 +41,7 @@ extern const StaticNameKey TheKey_isLivingWorldScriptHolder;
 // bfmealloc_alloconly
 
 
-// The engine error code the loaders throw (retail stores 0xDEAD0001 in the thrown value).
-enum ErrorCode
-{
-	ERROR_BUG = 0xDEAD0001
-};
+#include "Common/Errors.h"
 
 extern unsigned int g_Va00E02D64;			// 0x00E02D64: the mask with every phase set
 extern AsciiString g_Va00E02D68;			// 0x00E02D68: "ALL", what the chunk holds for that mask
@@ -2548,6 +2544,17 @@ void ScriptList::takeGroups(ScriptList *source, ScriptGroupLink **sourceHead, Sc
 // FUNCTION: BFME2 0x003B84C9 size=141 name=?takeScripts@ScriptList@@QAEXPAV1@PAPAUBfmeNodeZK@@1@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003B8556 size=51 name=?takeScript@ScriptList@@QAEXPAVBfmeKeyZK@@PAUBfmeHeadZK@@PAUBfmeNodeZK@@1PAPAU4@@Z evidence=N:ledger tier=A
+void ScriptList::takeScript(ScriptList *source, ScriptListBase *head, ScriptLink *wanted, ScriptListBase *fallback, ScriptLink **where)
+{
+	ScriptLink **link = &head->m_firstScript;
+	while (*link != wanted)
+	{
+		if (!*link)
+			return;
+		link = &(*link)->m_next;
+	}
+	bfmeMoveZK(source, link, where ? where : &fallback->m_firstScript);
+}
 
 // FUNCTION: BFME2 0x003B8589 size=272 name=?read@Rva003B3485@@QAE_NAAVDataChunkInput@@PAUDataChunkInfo@@@Z evidence=?:placeholder tier=A
 

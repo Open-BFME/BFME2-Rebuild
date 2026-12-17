@@ -83,6 +83,10 @@ public:
 	DepthCompareType Get_Depth_Compare() const { return (DepthCompareType)((ShaderBits & MASK_DEPTHCOMPARE) >> SHIFT_DEPTHCOMPARE); }
 	DepthMaskType Get_Depth_Mask() const { return (DepthMaskType)((ShaderBits & MASK_DEPTHMASK) >> SHIFT_DEPTHMASK); }
 	ColorMaskType Get_Color_Mask() const { return (ColorMaskType)((ShaderBits & MASK_COLORMASK) >> SHIFT_COLORMASK); }
+	DetailAlphaFuncType Get_Post_Detail_Alpha_Func() const { return (DetailAlphaFuncType)((ShaderBits & MASK_POSTDETAILALPHAFUNC) >> SHIFT_POSTDETAILALPHAFUNC); }
+	DetailColorFuncType Get_Post_Detail_Color_Func() const { return (DetailColorFuncType)((ShaderBits & MASK_POSTDETAILCOLORFUNC) >> SHIFT_POSTDETAILCOLORFUNC); }
+	AlphaTestType Get_Alpha_Test() const { return (AlphaTestType)((ShaderBits & MASK_ALPHATEST) >> SHIFT_ALPHATEST); }
+	CullModeType Get_Cull_Mode() const { return (CullModeType)((ShaderBits & MASK_CULLMODE) >> SHIFT_CULLMODE); }
 	DstBlendFuncType Get_Dst_Blend_Func() const { return (DstBlendFuncType)((ShaderBits & MASK_DSTBLEND) >> SHIFT_DSTBLEND); }
 	FogFuncType Get_Fog_Func() const { return (FogFuncType)((ShaderBits & MASK_FOG) >> SHIFT_FOG); }
 	PriGradientType Get_Primary_Gradient() const { return (PriGradientType)((ShaderBits & MASK_PRIGRADIENT) >> SHIFT_PRIGRADIENT); }
@@ -90,10 +94,6 @@ public:
 	SrcBlendFuncType Get_Src_Blend_Func() const { return (SrcBlendFuncType)((ShaderBits & MASK_SRCBLEND) >> SHIFT_SRCBLEND); }
 	TexturingType Get_Texturing() const { return (TexturingType)((ShaderBits & MASK_TEXTURING) >> SHIFT_TEXTURING); }
 	NPatchEnableType Get_NPatch_Enable() const { return (NPatchEnableType)((ShaderBits & MASK_NPATCHENABLE) >> SHIFT_NPATCHENABLE); }
-	AlphaTestType Get_Alpha_Test() const { return (AlphaTestType)((ShaderBits & MASK_ALPHATEST) >> SHIFT_ALPHATEST); }
-	CullModeType Get_Cull_Mode() const { return (CullModeType)((ShaderBits & MASK_CULLMODE) >> SHIFT_CULLMODE); }
-	DetailColorFuncType Get_Post_Detail_Color_Func() const { return (DetailColorFuncType)((ShaderBits & MASK_POSTDETAILCOLORFUNC) >> SHIFT_POSTDETAILCOLORFUNC); }
-	DetailAlphaFuncType Get_Post_Detail_Alpha_Func() const { return (DetailAlphaFuncType)((ShaderBits & MASK_POSTDETAILALPHAFUNC) >> SHIFT_POSTDETAILALPHAFUNC); }
 
 	// Out of line in shader.cpp.
 	void Set_Depth_Compare(DepthCompareType x);				// 0x00065F66

@@ -19,7 +19,8 @@
 #define BFME2_W3DSCRIPTEDMODELDRAW_H
 
 #include "GameClient/DrawModule.h"
-#include "GameClient/ModelConditionInfo.h"
+#include "Common/AsciiString.h"
+#include "Common/NameKeyGenerator.h"
 #include "Common/RadiusDecal.h"
 #include "WWMath/Matrix3D.h"
 #include <stddef.h>
@@ -32,6 +33,59 @@ class HAnimClass;
 class TerrainTracksRenderObjClass;
 class RenderObjClass;
 class INI;
+class Coord3D;
+
+// The draw's per-condition records (Zero Hour's ModelConditionInfo, which BFME 2 splits in two).
+//  - ModelSMConditionInfo is the INI-side record: model names and the turret list. Its
+//    validateTurretInfo looks the turret bones up in the loaded model's record.
+//  - ModelConditionInfo is that loaded model's record; it answers findPristineBone.
+// Only the members the written bodies use are declared; the layouts are not recovered.
+
+struct ModelConditionInfo
+{
+	static void parseRealRange(INI *ini, void *instance, void *store, const void *userData);
+	// The bone's pristine transform, or NULL when the model has no such bone; the bone
+	// index goes to boneIndex when it is given (0 when the bone is missing).
+	const Matrix3D *findPristineBone(NameKeyType boneName, Int *boneIndex) const;
+	// The bone's pristine position; the origin and false when the model has no such bone.
+	Bool findPristineBonePos(NameKeyType boneName, Coord3D *pos) const;
+
+	UnsignedByte m_leadingFields[0x24];
+	Real m_animMinSpeedFactor;
+	Real m_animMaxSpeedFactor;
+};
+
+struct ModelSMConditionInfo
+{
+	struct TurretInfo
+	{
+		NameKeyType m_turretAngleNameKey;
+		NameKeyType m_turretPitchNameKey;
+		Real m_turretArtAngle;
+		Real m_turretArtPitch;
+		Int m_turretAngleBone;
+		Int m_turretPitchBone;
+	};
+	enum { MAX_TURRETS = 1 };
+
+	const AsciiString &getModelName() const;
+	void validateTurretInfo(const ModelConditionInfo *bones);
+
+	UnsignedByte m_unk0x00[0x4C];
+	std::vector<AsciiString> m_modelName;							// 0x4C, the first entry is the model's name
+	UnsignedByte m_unk0x58[0x5C - 0x58];
+	AsciiString m_buttonImageName;
+	AsciiString m_portraitImageName;
+	UnsignedByte m_padBeforeTurrets[0xD0 - 0x64];
+	std::vector<TurretInfo> m_turrets;								// 0xD0
+	UnsignedByte m_unk0xDC[0xF5 - 0xDC];
+	Bool m_turretsValid;											// 0xF5
+};
+
+typedef char ModelSMConditionInfo_off_m_modelName[(offsetof(ModelSMConditionInfo, m_modelName) == 0x4C) ? 1 : -1];
+typedef char ModelSMConditionInfo_off_m_turrets[(offsetof(ModelSMConditionInfo, m_turrets) == 0xD0) ? 1 : -1];
+typedef char ModelSMConditionInfo_off_m_turretsValid[(offsetof(ModelSMConditionInfo, m_turretsValid) == 0xF5) ? 1 : -1];
+typedef char ModelSMConditionInfo_TurretInfo_size[(sizeof(ModelSMConditionInfo::TurretInfo) == 0x18) ? 1 : -1];
 
 // One of the three animations the model draw plays on its render object (0x1C bytes, an array at +0x110); the
 // ledger's placeholder for the slot-completion test names the struct. The draw holds a reference on the animation,
@@ -56,6 +110,28 @@ struct SubObjectVisibility
 	Bool m_hide;			// 0x04
 	Byte m_unk0x05[0x13];	// 0x05
 };
+
+struct BfmeThingVKEBlock
+{
+	Int m_words[16];
+};
+
+// A particle record of the scripted model draw (0x58 bytes), held by one of the draw's script event records: a
+// name, a flag, four words and a 64-byte block that holds the particle system template name. The draw copies it
+// before it resolves the template.
+struct BfmeThingVKE
+{
+	BfmeThingVKE(const BfmeThingVKE &other);
+
+	AsciiString m_name;			// +0x00
+	Bool m_unk0x04;
+	Int m_unk0x08;
+	Int m_unk0x0C;
+	Int m_unk0x10;
+	Int m_unk0x14;
+	BfmeThingVKEBlock m_block;	// +0x18
+};
+typedef char BfmeThingVKESize[(sizeof(BfmeThingVKE) == 0x58) ? 1 : -1];
 
 class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
 {
@@ -243,7 +319,10 @@ public:
 	DrawableID m_parentDrawableID;			// 0xA4: vslot20 clears it with the bone name below
 	UnsignedByte m_unk0xA8[0xB4 - 0xA8];
 	AsciiString m_parentBoneName;			// 0xB4
-	UnsignedByte m_unk0xB8[0x110 - 0xB8];
+	UnsignedByte m_unk0xB8[0xBC - 0xB8];
+	Int m_curLOD;							// 0xBC: the LOD level slot62 last gave the render object
+	Int m_requestedLOD;						// 0xC0: the LOD level slot62 last asked the drawable to change to
+	UnsignedByte m_unk0xC4[0x110 - 0xC4];
 	AnimSlot m_animSlots[MAX_ANIMATION_SLOTS];	// 0x110
 	UnsignedByte m_unk0x164[0x214 - 0x164];
 	Int m_selectable;						// 0x214: what setSelectable stored
@@ -277,6 +356,7 @@ typedef char W3DScriptedModelDraw_off_m_hidden[(offsetof(W3DScriptedModelDraw, m
 typedef char W3DScriptedModelDraw_off_m_trackRenderObject[(offsetof(W3DScriptedModelDraw, m_trackRenderObject) == 0x60) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_unk0x28E[(offsetof(W3DScriptedModelDraw, m_unk0x28E) == 0x28E) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_animationMode[(offsetof(W3DScriptedModelDraw, m_animationMode) == 0x84) ? 1 : -1];
+typedef char W3DScriptedModelDraw_off_m_curLOD[(offsetof(W3DScriptedModelDraw, m_curLOD) == 0xBC) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_animSlots[(offsetof(W3DScriptedModelDraw, m_animSlots) == 0x110) ? 1 : -1];
 typedef char W3DScriptedModelDraw_off_m_blendMatrix[(offsetof(W3DScriptedModelDraw, m_blendMatrix) == 0x290) ? 1 : -1];
 

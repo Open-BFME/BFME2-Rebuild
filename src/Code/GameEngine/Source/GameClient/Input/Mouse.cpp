@@ -280,7 +280,7 @@ void Mouse::drawCursorText()
 const char *Mouse::getCursorName(int index) const
 {
 	if (index < 0 || index >= NUM_MOUSE_CURSORS)
-		return "";
+		return "???";
 	return s_mouseCursorNames[index];
 }
 
@@ -843,6 +843,11 @@ void Mouse::drawTooltip()
 			m_str12F8.clear();
 		}
 	}
+}
+
+bool stringsDiffer(const StringBase<unsigned short> &a, const StringBase<unsigned short> &b)
+{
+	return a.compare(b) != 0;
 }
 
 // FUNCTION: BFME2 0x001EF291 size=58 name=?getCursorIndex@Mouse@@QAEHABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:Z

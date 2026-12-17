@@ -87,13 +87,6 @@ void AABTreeClass::Build_Tree_Recursive(AABTreeBuilderClass::CullNodeStruct *nod
 	}
 }
 
-// Zero Hour's AABTreeClass::Set_Mesh; retail's body is a store-to-+0x18 function folded with others (the callers
-// MeshGeometryClass::read_aabtree 0x001693A0 and Generate_Culling_Tree 0x0016AD10 call it out of line).
-void AABTreeClass::Set_Mesh(MeshGeometryClass *mesh)
-{
-	Mesh = mesh;
-}
-
 // FUNCTION: BFME2 0x00197CE0 size=17 name=?Compute_Ram_Size@AABTreeClass@@QAEHXZ evidence=N:ledger tier=L hypothesis:name:L
 int AABTreeClass::Compute_Ram_Size(void)
 {

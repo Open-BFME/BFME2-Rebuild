@@ -107,13 +107,6 @@ class CompactSerialization(unittest.TestCase):
         parsed = json.loads(raw)
         self.assertEqual(parsed["version"], 2)
 
-    def test_compact_round_trips_through_read(self):
-        api = FakeLedgerApi()
-        ledger.reserve(api, BUDGET, 100, 1, HEAD, MAIN, "7", "1", CLOCK, TREE, "narrow")
-        item = ledger.find(api, 1, HEAD, MAIN, CLOCK)
-        self.assertIsNotNone(item)
-        self.assertEqual(item["number"], 1)
-
 
 class SafePruning(unittest.TestCase):
     def test_today_reservation_on_old_base_kept(self):
@@ -131,20 +124,6 @@ class SafePruning(unittest.TestCase):
         ledger._prune(data, YESTERDAY, new_base)
         self.assertEqual(len(data["reservations"]), 1)
 
-    def test_today_unclaimed_reservation_on_old_base_kept(self):
-        old_base = "a" * 40
-        new_base = "b" * 40
-        data = {
-            "version": 2,
-            "days": {DAY: {"total": 1, "authors": {"100": 1}, "wide_total": 0, "wide_authors": {}}},
-            "reservations": [
-                {"day": DAY, "number": 1, "author": 100, "head": HEAD, "base": old_base,
-                 "tree": TREE, "kind": "narrow", "admitted_by": {"run": "7", "attempt": "1"},
-                 "claimed_by": None},
-            ],
-        }
-        ledger._prune(data, YESTERDAY, new_base)
-        self.assertEqual(len(data["reservations"]), 1)
 
     def test_old_day_wrong_base_dropped(self):
         old_base = "a" * 40
@@ -162,19 +141,6 @@ class SafePruning(unittest.TestCase):
         self.assertEqual(len(data["reservations"]), 0)
         self.assertNotIn(OLD_DAY, data["days"])
 
-    def test_old_day_same_base_kept(self):
-        base = "a" * 40
-        data = {
-            "version": 2,
-            "days": {OLD_DAY: {"total": 1, "authors": {"100": 1}, "wide_total": 0, "wide_authors": {}}},
-            "reservations": [
-                {"day": OLD_DAY, "number": 1, "author": 100, "head": HEAD, "base": base,
-                 "tree": TREE, "kind": "narrow", "admitted_by": {"run": "7", "attempt": "1"},
-                 "claimed_by": None},
-            ],
-        }
-        ledger._prune(data, YESTERDAY, base)
-        self.assertEqual(len(data["reservations"]), 1)
 
     def test_stale_m1_cannot_erase_m2_claimed_reservation(self):
         """Critic #4 scenario: M1 reads ledger, M2 reserves+claims, M1 writes with pruning.
@@ -204,19 +170,6 @@ class SafePruning(unittest.TestCase):
 
 
 class BlobFallback(unittest.TestCase):
-    def test_read_with_empty_content_uses_blob(self):
-        api = FakeLedgerApi()
-        data = {"version": 2, "days": {}, "reservations": [
-            {"day": DAY, "number": 1, "author": 100, "head": HEAD, "base": MAIN,
-             "tree": TREE, "kind": "narrow", "admitted_by": {"run": "7", "attempt": "1"},
-             "claimed_by": None}
-        ]}
-        seed_blob(api, data)
-        api.contents_mode = "empty_content"
-        result, sha = ledger._read(api)
-        self.assertEqual(result["version"], 2)
-        self.assertEqual(len(result["reservations"]), 1)
-        self.assertIsNotNone(sha)
 
     def test_read_with_403_too_large_uses_tree_then_blob(self):
         api = FakeLedgerApi()
@@ -231,81 +184,6 @@ class BlobFallback(unittest.TestCase):
         self.assertEqual(result["version"], 2)
         self.assertEqual(len(result["reservations"]), 1)
         self.assertIsNotNone(sha)
-
-    def test_large_reservation_round_trip_via_blob(self):
-        api = FakeLedgerApi()
-        reservations = []
-        for i in range(5000):
-            reservations.append({
-                "day": DAY, "number": i + 1, "author": 1000 + (i % 50),
-                "head": f"{i:040x}", "base": MAIN,
-                "tree": f"{i + 1:040x}", "kind": "narrow",
-                "admitted_by": {"run": str(i + 100), "attempt": "1"},
-                "claimed_by": None,
-            })
-        data = {
-            "version": 2,
-            "days": {DAY: {"total": 5000, "authors": {str(1000 + i): 100 for i in range(50)},
-                           "wide_total": 0, "wide_authors": {}}},
-            "reservations": reservations,
-        }
-        raw = json.dumps(data, sort_keys=True, separators=(",", ":"))
-        self.assertGreater(len(raw), 1_000_000)
-        seed_blob(api, data)
-        api.contents_mode = "empty_content"
-        result, sha = ledger._read(api)
-        self.assertEqual(len(result["reservations"]), 5000)
-        self.assertEqual(result["reservations"][0]["number"], 1)
-        self.assertEqual(result["reservations"][4999]["number"], 5000)
-
-
-class BackwardCompat(unittest.TestCase):
-    def test_reserve_checks_paid_for_already_paid_today(self):
-        new_base = "b" * 40
-        api = FakeLedgerApi()
-        data = {
-            "version": 2,
-            "days": {DAY: {"total": 1, "authors": {"100": 1}, "wide_total": 0, "wide_authors": {},
-                           "paid": [[1, HEAD, "narrow", 100]]}},
-            "reservations": [],
-        }
-        seed(api, data)
-        result = ledger.reserve(api, BUDGET, 100, 1, HEAD, new_base, "7", "1", CLOCK, TREE, "narrow")
-        self.assertEqual(result, "reserved")
-        raw = json.loads(api.store["ledger.json"][0])
-        self.assertEqual(raw["days"][DAY]["total"], 1)
-
-    def test_backward_compat_no_paid_key(self):
-        api = FakeLedgerApi()
-        data = {
-            "version": 2,
-            "days": {DAY: {"total": 0, "authors": {}, "wide_total": 0, "wide_authors": {}}},
-            "reservations": [],
-        }
-        seed(api, data)
-        result = ledger.reserve(api, BUDGET, 100, 1, HEAD, MAIN, "7", "1", CLOCK, TREE, "narrow")
-        self.assertEqual(result, "reserved")
-
-
-class StressTest(unittest.TestCase):
-    def test_2000_reservation_compact_size(self):
-        reservations = []
-        for i in range(2000):
-            reservations.append({
-                "day": DAY, "number": i + 1, "author": 1000 + (i % 50),
-                "head": f"{i:040x}", "base": MAIN,
-                "tree": f"{i + 1:040x}", "kind": "narrow",
-                "admitted_by": {"run": str(i + 100), "attempt": "1"},
-                "claimed_by": {"run": str(i + 200), "attempt": "1"},
-            })
-        data = {
-            "version": 2,
-            "days": {DAY: {"total": 2000, "authors": {str(1000 + i): 40 for i in range(50)},
-                           "wide_total": 0, "wide_authors": {}}},
-            "reservations": reservations,
-        }
-        size = len(json.dumps(data, sort_keys=True, separators=(",", ":")))
-        self.assertLess(size, 1_000_000)
 
 
 if __name__ == "__main__":

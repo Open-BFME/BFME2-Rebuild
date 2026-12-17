@@ -47,6 +47,15 @@
 // FUNCTION: BFME2 0x0030BEF9 size=19 name=?slot6@Rva0030C1FCOwner@@UBE?AURva0030B72CPoint@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030BF0C size=90 name=?Rva0030BF0CEqual@@YA_NPBM00@Z evidence=?:placeholder tier=B hypothesis:K
+bool Rva0030BF0CEqual(const float *first, const float *last, const float *other)
+{
+	for (; first != last; first += 4, other += 4)
+	{
+		if (first[0] != other[0] || first[1] != other[1] || first[2] != other[2] || first[3] != other[3])
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0030BF66 size=26 name=?set@Rva004733E0@@QAEPAV1@PBV1@@Z evidence=?:placeholder tier=B hypothesis:K
 

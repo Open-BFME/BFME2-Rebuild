@@ -46,6 +46,7 @@ class PolygonTrigger;
 class TeamPrototype;
 class TeamRelationMap;
 class ThingTemplate;
+class UpgradeTemplate;
 class ObjectFilter;
 enum Relationship;
 
@@ -139,7 +140,7 @@ public:
 	bool hasAnyBuildFacility();	// 0x0039E815
 	float rva0039E84B(Object *);	// 0x0039E84B
 	Object * rva0039E8EB();	// 0x0039E8EB
-	bool rva0039E8FF(int);	// 0x0039E8FF
+	Bool isAnyMemberAffectedByUpgrade(const UpgradeTemplate *upgrade);	// 0x0039E8FF: a member's horde interface (slot 43), else the member itself, is affected by the upgrade
 	Object * rva0039E968(int);	// 0x0039E968
 	Coord3D * rva0039E9A1(Coord3D *) const;	// 0x0039E9A1
 	void disband();	// 0x0039E9E0

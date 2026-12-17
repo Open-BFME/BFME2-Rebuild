@@ -23,6 +23,7 @@ public:
 	SurfaceClass(const SurfaceClass &other);
 	~SurfaceClass();
 	SurfaceClass &operator=(const SurfaceClass &other);
+	inline void Release();
 
 	void Get_Description(SurfaceDescription &description);
 	IDirect3DSurface9 *Peek_Surface() const { return m_surface; }

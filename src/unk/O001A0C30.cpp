@@ -9,6 +9,9 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x001A0C30 size=7 name=?Is_Remove_On_Complete_Enabled@ParticleEmitterClass@@QAE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+bool (RefCountClass::*ParticleEmitterClassIsRemoveOnCompleteEnabled)(void) = static_cast<bool (RefCountClass::*)(void)>(&ParticleEmitterClass::Is_Remove_On_Complete_Enabled);
 
 // FUNCTION: BFME2 0x001A0C40 size=13 name=?Get_Render_Mode@ParticleEmitterClass@@QBEHXZ evidence=N:ledger tier=B hypothesis:Z
 int ParticleEmitterClass::Get_Render_Mode() const

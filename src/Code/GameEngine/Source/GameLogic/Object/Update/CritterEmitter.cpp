@@ -101,6 +101,6 @@ CritterEmitterUpdateModuleData::CritterEmitterUpdateModuleData()
 void INI::Rva004C8F94_ParseSpawnObject(INI *ini, void *instance, void *, const void *)
 {
 	CritterEmitterUpdateModuleData *data = static_cast<CritterEmitterUpdateModuleData *>(instance);
-	for (const char *token = ini->getNextTokenOrNull(0); token; token = ini->getNextTokenOrNull(0))
+	for (const char *token = ini->getNextToken(0); token; token = ini->getNextTokenOrNull(0))
 		data->m_ocl.push_back(TheObjectCreationListStore->findObjectCreationList(token));
 }

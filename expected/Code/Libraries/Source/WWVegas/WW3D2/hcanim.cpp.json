@@ -47,7 +47,8 @@
       "parent": null,
       "object": "O0018F0E0",
       "accepted_names": [
-        "?add_channel@HCompressedAnimClass@@AAEXPAVTimeCodedMotionChannelClass@@@Z"
+        "?add_channel@HCompressedAnimClass@@AAEXPAVTimeCodedMotionChannelClass@@@Z",
+        "?add_channel@HCompressedAnimClass@@AAEXPAVAdaptiveDeltaMotionChannelClass@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"

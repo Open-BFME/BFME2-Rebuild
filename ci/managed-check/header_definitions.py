@@ -1,7 +1,7 @@
 """Protected global class census used by the contributor report."""
 import re
 
-DUPCLASS_DEF = re.compile(r'^(?:template\s*<[^>]*>\s*)?(?:class|struct)\s+(?:__declspec\([^)]*\)\s*)?([A-Za-z_]\w*)(?!\s*::)\s*(?:final\s*)?(?::(?!:)[^;{]*)?(?:\{.*)?$')
+DUPCLASS_DEF = re.compile(r'^(?:template\s*<[^>]*>\s*)?(?:class|struct)\s+(?:_{1,2}declspec\s*\((?:[^()]|\([^()]*\))*\)\s*)*([A-Za-z_]\w*)(?!\s*::)\s*(?:final\s*)?(?::(?!:)[^;{]*)?(?:\{.*)?$')
 DUPCLASS_DEF_M = re.compile(DUPCLASS_DEF.pattern, re.M)
 
 

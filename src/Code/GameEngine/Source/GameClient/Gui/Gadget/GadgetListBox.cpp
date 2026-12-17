@@ -49,11 +49,6 @@ class BfmeObjEBN;
 char bfmeGoEBNb(BfmeObjEBN *);
 void computeTotalHeight(GameWindow *);
 
-static inline GadgetListBoxData *getListboxData(GameWindow *window)
-{
-	return static_cast<GadgetListBoxData *>(window->winGetUserData());
-}
-
 // FUNCTION: BFME2 0x00323D86 size=23 name=?GadgetSliderGetEnabledSelectedThumbBorderColor@@YAHPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:K
 int GadgetSliderGetEnabledSelectedThumbBorderColor(GameWindow *slider)
 {

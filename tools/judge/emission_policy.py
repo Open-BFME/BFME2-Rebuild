@@ -14,14 +14,198 @@ GENERATED_DESCRIPTIONS=('??__E','??__F')
 def compiler_local(name):return bool(name) and COMPILER_LOCAL.fullmatch(name) is not None
 # The demangler is the retained LLVM helper; failed/unsupported signatures never establish a fold.
 # The demangler binary path is supplied by the local checker settings.
+import atexit,hashlib,os,select,threading,queue
+from pathlib import PureWindowsPath
 from checker_configuration import DEMANGLER
+
+_DEMANGLE_PROC=None
+_DEMANGLE_PID=None
+_DEMANGLE_PATH=None
+_DEMANGLE_STREAM_OK=None
+_VERIFIED_DEMANGLER=None
+
+def _close_demangler():
+ global _DEMANGLE_PROC,_DEMANGLE_PID,_DEMANGLE_PATH
+ if _DEMANGLE_PID is not None and _DEMANGLE_PID!=os.getpid():
+  # Inherited across fork(): never signal/kill the parent's demangler process.
+  _DEMANGLE_PROC=None;_DEMANGLE_PID=None;_DEMANGLE_PATH=None
+  return
+ proc=_DEMANGLE_PROC
+ _DEMANGLE_PROC=None;_DEMANGLE_PID=None;_DEMANGLE_PATH=None
+ if proc is not None:
+  for pipe in (proc.stdin,proc.stdout,proc.stderr):
+   if pipe is not None:
+    try:pipe.close()
+    except OSError:pass
+  try:proc.kill()
+  except OSError:pass
+  try:proc.wait(timeout=2)
+  except Exception:pass
+
+atexit.register(_close_demangler)
+
+def _windows_elf_argv(exe):
+ """Native Windows cannot execute the pinned Linux ELF demangler; WSL runs that same verified file. A path on a
+ WSL distribution's share (wsl.localhost or wsl$) runs in that distribution, a drive path through /mnt/<drive>.
+ Native Windows executables, and every POSIX host, run directly."""
+ try:
+  with open(exe,'rb') as stream:magic=stream.read(4)
+ except OSError:
+  return None
+ if magic!=b'\x7fELF':return None
+ w=PureWindowsPath(exe)
+ if w.drive.startswith('\\\\'):
+  host,_,distro=w.drive.lstrip('\\').partition('\\')
+  if host.lower() not in ('wsl$','wsl.localhost') or not distro:
+   raise RuntimeError('demangler unavailable: %s (not a WSL path)'%exe)
+  return ['wsl.exe','-d',distro,'-e','/'+'/'.join(w.parts[1:])]
+ if not w.drive:raise RuntimeError('demangler unavailable: %s (expected an absolute path)'%exe)
+ return ['wsl.exe','-e','/mnt/'+w.drive[0].lower()+'/'+'/'.join(w.parts[1:])]
+
+def _demangler_argv(exe):
+ if os.name=='nt':
+  wsl=_windows_elf_argv(exe)
+  if wsl is not None:return wsl
+ return [exe]
+
+def _demangle_oneshot(exe,name):
+ try:
+  p=subprocess.run(_demangler_argv(exe),input=name+'\n',text=True,capture_output=True,timeout=10 if os.name!='nt' else 60,check=True)
+ except OSError as error:
+  raise RuntimeError('demangler unavailable: %s (%s)'%(exe,error)) from error
+ except subprocess.SubprocessError as error:
+  raise RuntimeError('demangler failed on %s: %s (%s)'%(name,exe,error)) from error
+ value=p.stdout.strip()
+ return value if value and value!=name else None
+
+def _demangle_stream(exe,name):
+ global _DEMANGLE_PROC,_DEMANGLE_PID,_DEMANGLE_PATH,_DEMANGLE_STREAM_OK
+ pid=os.getpid()
+ if _DEMANGLE_PROC is not None and (_DEMANGLE_PID!=pid or _DEMANGLE_PATH!=exe or _DEMANGLE_PROC.poll() is not None):
+  if _DEMANGLE_PID!=pid:
+   # Inherited across fork(): drop handle without killing parent's process.
+   _DEMANGLE_PROC=None;_DEMANGLE_PID=None;_DEMANGLE_PATH=None
+  else:
+   _close_demangler()
+ if _DEMANGLE_PROC is None:
+  try:
+   _DEMANGLE_PROC=subprocess.Popen([exe],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,bufsize=1)
+   _DEMANGLE_PID=pid;_DEMANGLE_PATH=exe
+  except OSError as error:
+   raise RuntimeError('demangler unavailable: %s (%s)'%(exe,error)) from error
+ proc=_DEMANGLE_PROC
+ try:
+  proc.stdin.write(name+'\n');proc.stdin.flush()
+  timeout=0.5 if _DEMANGLE_STREAM_OK is None else 10.0
+  ready,_,_=select.select([proc.stdout],[],[],timeout)
+  if not ready:
+   _close_demangler()
+   if _DEMANGLE_STREAM_OK is None:
+    # Older binary without stdout flush: verify via one-shot and switch mode safely.
+    _DEMANGLE_STREAM_OK=False
+    return _demangle_oneshot(exe,name)
+   raise RuntimeError('demangler timed out on %s: %s'%(name,exe))
+  line=proc.stdout.readline()
+  if not line:
+   rc=proc.poll()
+   _close_demangler()
+   raise RuntimeError('demangler exited unexpectedly (%s): %s'%(rc,exe))
+  _DEMANGLE_STREAM_OK=True
+  value=line.strip()
+  return value if value and value!=name else None
+ except OSError as error:
+  _close_demangler()
+  raise RuntimeError('demangler pipe failed: %s (%s)'%(exe,error)) from error
+
+def verify_demangler(expected_sha256=None):
+ """Fail fast before compilation: verify DEMANGLER exists, matches any pinned digest, and executes live."""
+ global _VERIFIED_DEMANGLER,_DEMANGLE_STREAM_OK
+ path=Path(DEMANGLER)
+ if not path.is_file():
+  raise RuntimeError('demangler unavailable: %s (not found)'%path)
+ digest=hashlib.sha256(path.read_bytes()).hexdigest()
+ want=expected_sha256 if expected_sha256 is not None else os.environ.get('BFME_EXPECTED_DEMANGLER_SHA256','')
+ if want and digest!=want:
+  raise RuntimeError('demangler SHA-256 mismatch for %s: expected %s, got %s'%(path,want,digest))
+ identity=(str(path),digest)
+ if _VERIFIED_DEMANGLER!=identity:
+  # Binary path or bytes changed: drop memoized symbols and restart any persistent worker.
+  _close_demangler()
+  _close_nt_pipe()
+  _DEMANGLE_STREAM_OK=None
+  demangle.cache_clear()
+  sample=demangle('?f@@YAXXZ')
+  if not sample or 'f' not in sample:
+   raise RuntimeError('demangler smoke test failed: %s returned %r'%(path,sample))
+  _VERIFIED_DEMANGLER=identity
+ return digest
+
+_NT_LOCK=threading.Lock()
+_NT_PIPE=None   # (exe, Popen, queue of stdout lines)
+
+def _close_nt_pipe():
+ global _NT_PIPE
+ pipe,_NT_PIPE=_NT_PIPE,None
+ if pipe is not None:
+  proc=pipe[1]
+  for stream in (proc.stdin,proc.stdout):
+   try:stream.close()
+   except OSError:pass
+  try:proc.kill()
+  except OSError:pass
+  try:proc.wait(timeout=5)
+  except Exception:pass
+
+atexit.register(_close_nt_pipe)
+
+def _demangle_pipe_nt(exe,name):
+ """Windows has no select() on pipes: one persistent demangler with a reader thread, the same one-line protocol as
+ _demangle_stream, serialized for threaded workers. Binary pipes keep the line ending a bare LF."""
+ global _NT_PIPE,_DEMANGLE_STREAM_OK
+ with _NT_LOCK:
+  if _NT_PIPE is not None and (_NT_PIPE[0]!=exe or _NT_PIPE[1].poll() is not None):
+   _close_nt_pipe()
+  if _NT_PIPE is None:
+   try:proc=subprocess.Popen(_demangler_argv(exe),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,bufsize=0)
+   except OSError as error:raise RuntimeError('demangler unavailable: %s (%s)'%(exe,error)) from error
+   lines=queue.Queue()
+   def pump(stream=proc.stdout,lines=lines):
+    try:
+     for line in iter(stream.readline,b''):lines.put(line)
+    except (OSError,ValueError):pass
+    lines.put(None)
+   threading.Thread(target=pump,daemon=True).start()
+   _NT_PIPE=(exe,proc,lines)
+  _exe,proc,lines=_NT_PIPE
+  try:
+   proc.stdin.write(name.encode('utf-8')+b'\n');proc.stdin.flush()
+  except OSError as error:
+   _close_nt_pipe()
+   raise RuntimeError('demangler pipe failed: %s (%s)'%(exe,error)) from error
+  try:line=lines.get(timeout=60 if _DEMANGLE_STREAM_OK is None else 10)
+  except queue.Empty:
+   _close_nt_pipe()
+   if _DEMANGLE_STREAM_OK is None:
+    _DEMANGLE_STREAM_OK=False
+    return _demangle_oneshot(exe,name)
+   raise RuntimeError('demangler timed out on %s: %s'%(name,exe))
+  if line is None:
+   rc=proc.poll();_close_nt_pipe()
+   raise RuntimeError('demangler exited unexpectedly (%s): %s'%(rc,exe))
+  _DEMANGLE_STREAM_OK=True
+  value=line.decode('utf-8','replace').strip()
+  return value if value and value!=name else None
+
 @lru_cache(maxsize=8192)
 def demangle(name):
- try:
-  p=subprocess.run([str(DEMANGLER)],input=name+'\n',text=True,capture_output=True,timeout=10,check=True)
-  value=p.stdout.strip();return value if value and value!=name else None
- except OSError as error:raise RuntimeError('demangler unavailable: %s (%s)'%(DEMANGLER,error)) from error
- except subprocess.SubprocessError:return None
+ if not isinstance(name,str) or not name or '\n' in name or '\r' in name:
+  return None
+ exe=str(DEMANGLER)
+ if os.name=='nt' and _DEMANGLE_STREAM_OK is not False:
+  return _demangle_pipe_nt(exe,name)
+ if _DEMANGLE_STREAM_OK is False or not hasattr(select,'select') or os.name!='posix':
+  return _demangle_oneshot(exe,name)
+ return _demangle_stream(exe,name)
 
 def split_args(text):
  level=0;out=[];start=0
@@ -282,6 +466,100 @@ def icf_member(checker,obj,index,name,sym,root,selection,candidates,verify=True)
  if pm[1] not in unit_scopes(checker):return None
  return target,(checker.verify(index,target,kind='fold-member') if verify else None)
 
+def _icf_relocation_key(obj,section,index):
+ """A relocation target as /OPT:ICF compares it: a static symbol of the relocated section itself (a jump table's or
+ a local branch's $L label) by its offset in that section; an external symbol (storage 2) by its name (one external
+ name is one definition in the link); any other defined static symbol (storage 3, section > 0) by its exact section
+ and offset. Weak externals (storage 105) and all other/absolute storage classes return None (fail closed)."""
+ s=obj.symbols[index]
+ st=s.get('storage');sec=s.get('section')
+ if st==2:
+  nm=s.get('name')
+  return ('symbol',nm) if nm else None
+ if st==3 and isinstance(sec,int) and sec>0:
+  if sec==section:return ('self',s['value'])
+  return ('static',sec,s['value'])
+ return None
+
+# Associative sections that never reach the image: VC7.1's CodeView records, which carry IMAGE_SCN_MEM_DISCARDABLE
+# (0x02000000) or IMAGE_SCN_LNK_REMOVE (0x800). Any other associative section (an EH funclet, .xdata, a section that
+# merely starts with ".debug") keeps the parent from being an image-invisible fold candidate.
+ICF_DEBUG_SECTIONS=frozenset(('.debug$S','.debug$T','.debug$P','.debug$F'))
+def _associative_descendants(obj,sec):
+ """Every section whose associative chain leads to SEC (children, their children, ...)."""
+ out=set();frontier={sec}
+ while frontier:
+  found={child for child,parent in obj.assoc.items() if parent in frontier and child not in out and child!=sec}
+  out|=found;frontier=found
+ return out
+def _only_debug_descendants(obj,sec):
+ for child in _associative_descendants(obj,sec):
+  s=obj.sections[child-1]
+  if s['name'] not in ICF_DEBUG_SECTIONS or not s['characteristics']&(0x02000000|0x800):return False
+ return True
+
+def icf_identical(obj,a,b):
+ """True when the compiled symbols A and B (object indices) are each the only function of a whole section with no
+ associative sections but discardable CodeView records anywhere in their associative trees (ICF_DEBUG_SECTIONS, which
+ never reach the image; an EH funclet, .xdata or any other section refuses), and
+ those two sections are what /OPT:ICF folds: equal characteristics, equal raw bytes
+ (relocated fields hold their addends), and the same relocations at the same offsets, each of the same type and with
+ the same target (_icf_relocation_key: a target inside the section itself by its offset there, an external by name, any
+ other static by its exact section and offset)."""
+ sa,sb=obj.symbols[a]['section'],obj.symbols[b]['section']
+ if sa<=0 or sb<=0 or sa==sb:return False
+ for idx,sec in ((a,sa),(b,sb)):
+  if obj.root(sec)!=sec or not whole_section(obj,obj.symbols[idx],sec):return False
+  if not _only_debug_descendants(obj,sec):return False
+ x,y=obj.sections[sa-1],obj.sections[sb-1]
+ if x['name']!=y['name'] or x['characteristics']!=y['characteristics'] or x['raw_size']!=y['raw_size'] or not x['raw_size']:return False
+ if obj.bytes((sa,0),x['raw_size'])!=obj.bytes((sb,0),y['raw_size']):return False
+ ra=[(o,k,_icf_relocation_key(obj,sa,i)) for o,k,i in obj.relocs((sa,0),x['raw_size'])]
+ rb=[(o,k,_icf_relocation_key(obj,sb,i)) for o,k,i in obj.relocs((sb,0),y['raw_size'])]
+ if any(t is None for _,_,t in ra) or any(t is None for _,_,t in rb):return False
+ return sorted(ra)==sorted(rb)
+
+def icf_sibling(checker,obj,index,name,sym,root,selection,candidates):
+ """hcanim.cpp: two different functions of one unit, add_channel(TimeCodedMotionChannelClass *) and
+ add_channel(AdaptiveDeltaMotionChannelClass *), each its own NODUPLICATES COMDAT, whose bodies are identical; the
+ linker's /OPT:ICF kept one copy for both (map role icf_fold). This unit's emitted row at that address already pairs
+ one of them; the other is an extra with no row of its own. It is accepted (no credit) only when every link holds:
+ (a) it is an external plain member (not a template, operator, compiler-local, anonymous or placeholder name), the
+ one function of a whole NODUPLICATES section; (b) its one map candidate is an icf_fold row with a fold group, in this
+ unit's own object, that lists this exact name (the ledger records the fold); (c) this unit's finalized
+ verdict pairs that row with a different compiled symbol the row also lists as a proven MATCH (equal bytes AND a
+ relocation walk that ended MATCH: checker.proven_paired, set by the judge after every row's walk; a byte-only pairing
+ does not count), that sibling holds a hard binding to the address, and the two compiled sections are ICF-identical
+ (icf_identical); (d) a proven walk of this unit holds a hard (never soft) binding of this symbol to that address, so
+ retail's own operands send this unit's references to the folded copy; and (e) its body and relocations verify at that
+ address as an ordinary code target. Returns (target, check) or None when any link is missing (the caller keeps its
+ refusal)."""
+ if selection!=1 or sym.get('storage')!=2 or not whole_section(obj,sym,root):return None
+ if compiler_local(name) or plain_member(name) is None:return None
+ if len(candidates)!=1:return None
+ target=next(iter(candidates));row=checker.rows.get(target) or {}
+ if row.get('role')!='icf_fold' or not row.get('fold_group'):return None
+ names=row.get('accepted_names') or ()
+ if name not in names:return None
+ oid=(checker.unit or {}).get('object_id')
+ if not oid or oid=='unknown' or checker.object_of(row)!=oid:return None
+ # Only the finalized proven pairing counts; a missing attribute (no finalized verdict) refuses.
+ sibling=(getattr(checker,'proven_paired',None) or {}).get(target)
+ if not sibling or sibling==name or sibling not in names:return None
+ if (getattr(checker,'paired',None) or {}).get(target)!=sibling:return None
+ try:other=obj.index(sibling)
+ except ValueError:return None
+ if obj.comdat.get(obj.symbols[other]['section'])!=1 or not icf_identical(obj,index,other):return None
+ soft=getattr(checker,'soft',None)
+ if soft is None:return None
+ if checker.bindings.get(other)!=target or other in soft:return None
+ if checker.bindings.get(index)!=target or index in soft:return None
+ check=checker.verify(index,target)
+ # verify() may have touched bindings; the sibling and this symbol must still be hard-bound to the fold.
+ if index in checker.soft or other in checker.soft or checker.bindings.get(other)!=target:return None
+ if checker.bindings.get(index)!=target:return None
+ return target,check
+
 def _codegen_profile(source_text):
  """(eff_opt, eff_arch, eff_tune, extra_codegen) from a TU's // cl* lines relative to BASE (-O1 -arch:SSE -G7)."""
  if not source_text:return ('-o1','-arch:sse','-g7',False)
@@ -362,11 +640,15 @@ def _classify_extras_once(checker,kept,extras):
     # A known counterpart which differs must never slip through the unreferenced case.
     if not selectable_copy(obj,sym,root,selection):
      member=icf_member(checker,obj,index,name,sym,root,selection,candidates)
+     classification='extra_icf_member'
+     if member is None:
+      member=icf_sibling(checker,obj,index,name,sym,root,selection,candidates);classification='extra_icf_sibling'
      if member is None:raise ValueError('retail duplicate is not a selectable COMDAT copy')
      target,check=member
      record.update(retail_rva='0x%08X'%target,retail_names=checker.rows[target]['accepted_names'],relocation_check=check)
      if check['status']!='MATCH':raise ValueError('ICF fold member at 0x%X but %s: %s'%(target,check['status'],check.get('why','')))
-     record['classification']='extra_icf_member';accepted.append(record);continue
+     if classification=='extra_icf_sibling':record.update(icf_sibling_of=checker.proven_paired[target],credited=False)
+     record['classification']=classification;accepted.append(record);continue
     bound=checker.bindings.get(index)
     if bound is not None:candidates&={bound}
     if len(candidates)!=1:raise ValueError('retail duplicate identity has multiple/contradictory locations')
@@ -399,3 +681,104 @@ def _classify_extras_once(checker,kept,extras):
   except (ValueError,KeyError,IndexError,struct.error) as exc:
    record.update(classification='extra_rejected',why=str(exc));rejected.append(record)
  return accepted,rejected
+
+
+# ---------------------------------------------------------------------------------------- linker directives & select-any
+# Every .drectve token of a compiled object is audited, whether or not the judge needs the linked image. Allowed:
+# library selection, a retail export, and the /INCLUDE: the compiler writes for a template static it initializes.
+from binary_model import parse_object, drectve_tokens, SCN_LNK_COMDAT, SCN_CODE, CLS_EXTERNAL, CLS_STATIC
+TEMPLATE_SCOPED = re.compile(r'^\?[A-Za-z_$][\w$]*@(?:[A-Za-z_$][\w$]*@)*\?\$')
+STORAGE_CODE = re.compile(r'@@[0-5]')
+LOCAL_STATIC = re.compile(r'@\?\d+\?\?')
+# Compiler metadata: vtables, vbtables, RTTI, string literals, FP constants, and the C++ EH throw descriptors
+# (__TI throw info, __CTA catchable-type arrays, __CT catchable types) every `throw` writes.
+METADATA_PREFIXES = ('??_7', '??_8', '??_R', '??_C@', '__real@', '__xmm@', '__TI', '__CTA', '__CT??_R0')
+LIBRARY_DIRECTIVES = ('defaultlib', 'nodefaultlib', 'failifmismatch')
+# An in-class initialized static const integral or enum member (`static const UnsignedInt N = 3;`): VC7.1 emits its
+# storage as a select-any data COMDAT in every unit that uses its address.
+STATIC_CONST_MEMBER = re.compile(r'^\?[A-Za-z_$][\w$]*@(?:[^@]+@)+@[0-2](?:[C-K]|_[JKN]|W4(?:[A-Za-z_$][\w$]*@)+@)B$')
+
+
+def template_scoped(name):
+    """A static data member whose scope qualifier is a class template (`?s@?$Foo@H@@2HA`), never a variable whose
+    type merely mentions a template (`?g_w@@3U?$W@H@@A`)."""
+    return bool(TEMPLATE_SCOPED.match(name)) and bool(STORAGE_CODE.search(name))
+
+
+def template_static(coff, name):
+    """NAME is a template-scoped static defined in COFF whose initializer is an associative (selection 5)
+    .CRT$XCU section of the static's own section: the /INCLUDE: the compiler writes for it."""
+    if not template_scoped(name):
+        return False
+    for idx in coff.order:
+        sym = coff.symbols[idx]
+        if sym.name == name and sym.section > 0 and sym.cls == CLS_EXTERNAL:
+            if any(s.name == '.CRT$XCU' and s.selection == 5 and s.associated == sym.section for s in coff.sections):
+                return True
+    return False
+
+
+def export_name(spec):
+    """The exported name of an /EXPORT: operand (`name[=internal][,@ordinal][,NONAME][,DATA|PRIVATE]`), or None
+    for an alias that exports one name under another."""
+    spec = spec.strip('"')
+    name = spec.split(',', 1)[0].strip('"')
+    if '=' in name:
+        public, _, internal = name.partition('=')
+        return public if public == internal else None
+    return name or None
+
+
+def drectve_findings(coff, retail_exports):
+    """Linker directive tokens outside policy, one per occurrence."""
+    out = []
+    for s in coff.sections:
+        if s.name != '.drectve':
+            continue
+        for token in drectve_tokens(s.raw):
+            if token[:1] not in '/-':
+                out.append(token)
+                continue
+            key, colon, value = token[1:].partition(':')
+            key = key.lower()
+            if key in LIBRARY_DIRECTIVES:
+                continue
+            if key == 'export' and colon and export_name(value) in retail_exports:
+                continue
+            if key == 'include' and colon and template_static(coff, value.strip('"')):
+                continue
+            out.append(token)
+    return out
+
+
+def select_any_data_allowed(sym):
+    name = sym.name
+    return (sym.cls == CLS_STATIC or bool(LOCAL_STATIC.search(name)) or name.startswith('??_B')
+            or template_scoped(name) or name.startswith(METADATA_PREFIXES) or bool(STATIC_CONST_MEMBER.match(name)))
+
+
+def select_any_data_findings(coff):
+    """Symbols defined in a data (non-code) IMAGE_COMDAT_SELECT_ANY section that VC7.1 writes only for
+    __declspec(selectany) source: everything but statics, function-local statics and their guards, template
+    statics and compiler metadata."""
+    out = []
+    for idx in coff.order:
+        sym = coff.symbols[idx]
+        if sym.section <= 0 or sym.section > len(coff.sections):
+            continue
+        s = coff.sections[sym.section - 1]
+        if not s.characteristics & SCN_LNK_COMDAT or s.characteristics & SCN_CODE or s.selection != 2:
+            continue
+        if sym.name == s.name and sym.aux_count:
+            continue
+        if not select_any_data_allowed(sym):
+            out.append(sym.name)
+    return out
+
+
+def object_findings(data, retail_exports):
+    """(gate phrase, semantic key) per object-policy occurrence in one compiled object's bytes."""
+    coff = parse_object(data)
+    found = [('banned construct', ('drectve', token)) for token in drectve_findings(coff, retail_exports)]
+    found += [('banned construct', ('select-any data', name)) for name in select_any_data_findings(coff)]
+    return found

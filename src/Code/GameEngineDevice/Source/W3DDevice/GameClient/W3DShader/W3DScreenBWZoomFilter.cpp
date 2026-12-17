@@ -19,6 +19,20 @@
 #include <math.h>
 
 // FUNCTION: BFME2 0x000FB9D4 size=59 name=?init@ScreenBWFilter@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
+Int ScreenBWFilter::init(void)
+{
+	m_pixelShader = NULL;
+	m_curFadeFrame = 0;
+
+	if (!W3DShaderManager::canRenderToTexture())
+		return FALSE;
+
+	if (FAILED(W3DShaderManager::loadAndCreatePixelShader("shaders\\monochrome.pso", &m_pixelShader)))
+		return FALSE;
+
+	W3DFilters[FT_VIEW_BW_FILTER] = &screenBWFilter;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x000FBA0F size=17 name=?rva000FBA0F@Rva000FBA0F@@QAE_NPA_NH@Z evidence=?:placeholder tier=B hypothesis:Z
 Bool ScreenBWFilter::preRender(Bool &skipRender, CustomScenePassModes &scenePassMode)

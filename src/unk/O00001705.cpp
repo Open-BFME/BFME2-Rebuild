@@ -12,6 +12,7 @@
 #include "debug/Debug.h"
 
 extern bool isWinMainActive;
+void Rva002253C2Init();
 
 // The main window handle, set by the window setup (retail VA 0x00DDE024).
 void *ApplicationHWnd = 0;
@@ -27,6 +28,12 @@ bool isInDebugAssertDialog()
 // FUNCTION: BFME2 0x00001705 size=27 name=?SetBuildInfo@Debug@@SAXPBD00@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00001720 size=19 name=?bfmeNotifyDebugWindowed@@YAXI@Z evidence=N:ledger tier=B hypothesis:K
+
+// Runs the memory pools' command-line setup for MemoryPool::_Init.
+void Rva0000179A()
+{
+	Rva002253C2Init();
+}
 
 // FUNCTION: BFME2 0x0000179F size=1167 name=?WndProc@@YGJPAXIIJ@Z evidence=N:ledger tier=B hypothesis:K
 

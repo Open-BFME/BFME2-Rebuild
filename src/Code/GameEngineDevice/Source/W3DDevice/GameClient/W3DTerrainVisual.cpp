@@ -10,15 +10,15 @@
 #include "Common/TerrainTypeCollection.h"
 #include "Common/ThingTemplate.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/Drawable.h"
 #include "GameClient/W3DTerrainVisual.h"
 #include "GameClient/W3DPropDrawModuleData.h"
 #include "GameClient/WorldHeightMap.h"
+#include "GameLogic/Object.h"
 
 extern TerrainTypeCollection *TheTerrainTypes;
 
-// The two model conditions and the weather value that addProp tests.
-static const Int MODELCONDITION_NIGHT = 7;
-static const Int MODELCONDITION_SNOW = 8;
+// The weather value that addProp tests.
 static const Int WEATHER_SNOWY = 1;
 
 // FUNCTION: BFME2 0x00091A5A size=38 name=?setHeight@WorldHeightMap@@QAEXHHG@Z evidence=N:ledger tier=B hypothesis:K
@@ -31,6 +31,10 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 }
 
 // FUNCTION: BFME2 0x00091AAC size=6 name=?name@Rva00091AACNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *W3DTerrainVisual::GetSnapshotName() const
+{
+	return "W3DTerrainVisual";
+}
 
 // FUNCTION: BFME2 0x00091AEA size=445 name=?init@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 
@@ -39,6 +43,10 @@ void WorldHeightMap::setHeight(Int xIndex, Int yIndex, UnsignedShort height)
 // FUNCTION: BFME2 0x00091D0D size=37 name=?update@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091D32 size=11 name=?rva00091D32@Rva00091D32Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091D32()
+{
+	m_terrainRenderObject->vslot132();
+}
 
 // FUNCTION: BFME2 0x00091D3D size=36 name=?getTerrainColorAt@W3DTerrainVisual@@UAEXMMPAURGBColor@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTerrainVisual::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
@@ -50,10 +58,25 @@ void W3DTerrainVisual::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
 // FUNCTION: BFME2 0x00091D61 size=81 name=?rva00091D61@Rva00091D61@@QAEXPAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091DB2 size=18 name=?rva00091DB2@Rva00091DB2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091DB2()
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->vslot143();
+}
 
 // FUNCTION: BFME2 0x00091DC4 size=31 name=?rva00091DC4@Rva00091DC4@@QAEXPAVRva0055A88BDwordField@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeFactionBibDrawable(Drawable *drawable)
+{
+	if (m_logicHeightMap)
+		m_terrainRenderObject->removeTerrainBibDrawable(drawable->getID());
+}
 
 // FUNCTION: BFME2 0x00091DE3 size=24 name=?rva00091DE3@Rva00091DC4@@QAEXPAVRva00091DE3Arg@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeFactionBib(Object *object)
+{
+	if (m_logicHeightMap)
+		m_terrainRenderObject->removeTerrainBib(object->getID());
+}
 
 // FUNCTION: BFME2 0x00091DFB size=15 name=?removeAllBibs@W3DTerrainVisual@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTerrainVisual::removeAllBibs()
@@ -63,6 +86,11 @@ void W3DTerrainVisual::removeAllBibs()
 }
 
 // FUNCTION: BFME2 0x00091E0A size=15 name=?rva00091E0A@Rva00091DC4@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeBibHighlighting()
+{
+	if (m_logicHeightMap)
+		m_terrainRenderObject->removeTerrainBibHighlighting();
+}
 
 // FUNCTION: BFME2 0x00091E19 size=31 name=?rva00091E19@W3DTerrainVisual@@UAEXHMH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -76,12 +104,28 @@ void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, co
 }
 
 // FUNCTION: BFME2 0x00091E64 size=31 name=?rva00091E64@W3DTerrainVisual@@UAEXPBVCoord3D@@PBVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091E64(const Coord3D *pos, const GeometryInfo *geom, Real angle)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removePropsForConstruction(pos, *geom, angle);
+}
 
 // FUNCTION: BFME2 0x00091E83 size=90 name=?rva00091E83@Rva00091E83@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00091EDD size=15 name=?rva00091EDD@Rva00091EDDNullForwarder@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+// Slot 22, which TerrainLogic's tree removal calls with a tree id (the ledger also accepts removeTree here).
+void W3DTerrainVisual::rva00091EDD(Int id)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeTree(id);
+}
 
 // FUNCTION: BFME2 0x00091EEC size=62 name=?rva00091EEC@W3DTerrainVisual@@UAEXVVector3@@M@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091EEC(Vector3 location, Real radius)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->removeScorchesInRadius(location, radius);
+}
 
 // FUNCTION: BFME2 0x00091F2A size=17 name=?rva00091F2A@Rva00091F2ANullForwarder@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

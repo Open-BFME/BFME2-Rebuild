@@ -151,6 +151,28 @@ bool SimpleSceneIterator::Is_Done(void)
 // FUNCTION: BFME2 0x00140F10 size=89 name=?map_y@Gen_009431F0@@QAEHM@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00140F70 size=47 name=?Rva00140F70BitIndex@@YAHI@Z evidence=?:placeholder
+int Rva00140F70BitIndex(unsigned int value)
+{
+	int index = 0;
+	if (value & 0xff00)
+	{
+		value >>= 8;
+		index = 8;
+	}
+	if (value & 0xf0)
+	{
+		value >>= 4;
+		index |= 4;
+	}
+	if (value & 0xc)
+	{
+		value >>= 2;
+		index |= 2;
+	}
+	if (value & 2)
+		index |= 1;
+	return index;
+}
 
 // FUNCTION: BFME2 0x00140FA0 size=266 name=?first@Gen_00943CF0@@AAEXPAXPAH11@Z evidence=N:ledger
 

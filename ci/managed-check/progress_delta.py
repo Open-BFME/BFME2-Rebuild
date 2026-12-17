@@ -14,6 +14,7 @@ def drafts_in_use(git, pin):
     raw = git.run("ls-tree", "-r", "--name-only", "-z", pin, "--", "include").stdout
     paths = raw.decode("utf-8", "surrogateescape").split("\0")
     drafts = {p for p in paths if p.startswith(DRAFT) and p.lower().endswith(HEADERS)}
+    draft_names = {p.rpartition("/")[2] for p in drafts}
     hits = git.run("grep", "--null", "-I", "--no-line-number", "-E",
                    r'^[[:blank:]]*#[[:blank:]]*include[[:blank:]]*[<"]',
                    pin, "--", "src", "include", check=False)
@@ -28,6 +29,11 @@ def drafts_in_use(git, pin):
         match = INCLUDE.match(directive) if owner.lower().endswith(SOURCES) else None
         if match:
             target = match[1].decode("utf-8", "surrogateescape")
+            # All three lookup forms preserve an ordinary final component.
+            # A trailing slash or dot can expose an earlier component instead.
+            leaf = target.rpartition("/")[2]
+            if leaf not in ("", ".") and leaf not in draft_names:
+                continue
             for path in (target, "include/" + target, str(PurePosixPath(owner).parent / target)):
                 if path in drafts:
                     used.add(path)

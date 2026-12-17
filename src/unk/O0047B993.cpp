@@ -57,6 +57,18 @@ void SiegeEngineContainModuleData::buildFieldParse(MultiIniFieldParse &parse)
 
 
 // FUNCTION: BFME2 0x0047BA10 size=89 name=?onContaining@Rva0047BA10@@UAEXPAVObject@@_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void SiegeEngineContain::onContaining(Object *obj, Bool wasSelected)
+{
+	TransportContain::onContaining(obj, wasSelected);
+
+	const SiegeEngineContainModuleData *data = getSiegeEngineContainModuleData();
+	if (data)
+	{
+		TheGameLogic->deselectObject(obj, 0xFFFFF, true);
+		if (wasSelected && data->m_transferSelection)
+			TheGameLogic->selectObject(getObject(), true, 0xFFFFF, true);
+	}
+}
 
 // FUNCTION: BFME2 0x0047BA69 size=126 name=?rva0047BA69@Rva0047BA69@@QAE_NPAVObject@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

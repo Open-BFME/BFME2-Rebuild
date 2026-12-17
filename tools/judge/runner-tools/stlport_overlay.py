@@ -2,7 +2,12 @@
 import hashlib
 import os
 import re
+import sys
 from pathlib import Path
+
+_JUDGE_DIR = str(Path(__file__).resolve().parents[1])
+if _JUDGE_DIR not in sys.path:
+    sys.path.append(_JUDGE_DIR)
 
 from portable_lock import lock
 
@@ -32,18 +37,47 @@ def selected(source):
         return False
 
 
+def _hash_one(item):
+    tree, rel, digest = item
+    path = tree / rel
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        return rel
+    return None
+
+
+def _walk_rel_files(tree, sub):
+    root = tree / sub
+    if not root.is_dir():
+        return []
+    out = []
+    stack = [(os.fspath(root), sub)]
+    while stack:
+        cur, prefix = stack.pop()
+        with os.scandir(cur) as it:
+            for entry in it:
+                rel = f"{prefix}/{entry.name}"
+                if entry.is_dir(follow_symlinks=False):
+                    stack.append((entry.path, rel))
+                elif entry.is_file():
+                    out.append(rel)
+    return out
+
+
 def verify_tree(tree):
     listed = set()
+    checks = []
     for line in (tree / "SHA256SUMS").read_text().splitlines():
         digest, rel = line.split("  ", 1)
-        path = tree / rel
         if Path(rel).is_absolute() or ".." in Path(rel).parts or rel in listed:
             raise ValueError("invalid STLport manifest path: " + rel)
         listed.add(rel)
-        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            raise ValueError("STLport 4.6 missing or changed: " + rel)
-    actual = {p.relative_to(tree).as_posix() for sub in ("src", "stlport")
-              for p in (tree / sub).rglob("*") if p.is_file()} | {"README"}
+        checks.append((tree, rel, digest))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=min(8, max(1, os.cpu_count() or 1))) as pool:
+        for bad in pool.map(_hash_one, checks):
+            if bad is not None:
+                raise ValueError("STLport 4.6 missing or changed: " + bad)
+    actual = set(_walk_rel_files(tree, "src")) | set(_walk_rel_files(tree, "stlport")) | {"README"}
     if actual != listed:
         raise ValueError("STLport 4.6 manifest inventory differs")
 
@@ -136,19 +170,3 @@ def materialize():
         if actual != expected:
             raise ValueError("unlisted generated STLport overlay file")
     return destination
-
-
-def include_dirs(source, flags):
-    """Return mapped explicit flags and a final base overlay include directory."""
-    if not selected(source):
-        return flags
-    overlay = materialize()
-    mapped = []
-    for flag in flags:
-        normalized = flag[2:].replace("\\", "/").rstrip("/") if flag.startswith(("-I", "/I")) else ""
-        shim = next((s for s in SHIMS if normalized == "reference/shims/" + s), None)
-        if shim:
-            mapped.append("-I" + (overlay / shim).relative_to(ROOT).as_posix())
-        else:
-            mapped.append(flag)
-    return mapped + ["-I" + (overlay / "base").relative_to(ROOT).as_posix()]

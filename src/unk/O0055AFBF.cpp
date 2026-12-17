@@ -13,7 +13,15 @@
 
 // FUNCTION: BFME2 0x0055B01F size=41 name=?rva0055B01F@Rva0055B0CC@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
+#include "GameLogic/SkirmishAI/AIBuildable.h"
+
 // FUNCTION: BFME2 0x0055B0B9 size=19 name=?rva0055B0B9@Rva0055B0B9@@QBEMXZ evidence=?:placeholder tier=B hypothesis:K
+Real AIBuildable::getPriority() const
+{
+	if (m_unk0x18 > m_unk0x04)
+		return m_unk0x18;
+	return m_unk0x04;
+}
 
 
 // FUNCTION: BFME2 0x0055B146 size=16 name=?addNeed@AIBuildable@@QAEXH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-pointers-mixed

@@ -6,7 +6,8 @@ from cpp import Source, matching
 from rules import Finding
 
 ALIASES = {"__noinline", "__noinline__"}
-ATTRIBUTES = {"__declspec", "__attribute__", "__attribute"}
+ATTRIBUTES = {"__declspec", "_declspec", "__attribute__", "__attribute"}
+DECLSPECS = {"__declspec", "_declspec"}
 NAMES = {"noinline", "__noinline", "__noinline__"}
 
 
@@ -67,20 +68,25 @@ def direct_attributes(values, start, stop):
         cursor += 1
 
 
-def markers(values):
+def markers(values, directive=False):
+    """Yield the index of each noinline control. An attribute whose operand is unmatched, or
+    (outside a directive) holds a directive, cannot be read and is yielded itself."""
     cursor = 0
     while cursor < len(values):
         value = values[cursor]
         if value in ATTRIBUTES and values[cursor + 1:cursor + 2] == ("(",):
             opening = cursor + 1
             close = matching(values, opening)
-            if close is not None:
-                start, stop = opening + 1, close
-                if value != "__declspec" and values[start:start + 1] == ("(",) and matching(values, start) == close - 1:
-                    start, stop = start + 1, close - 1
-                yield from direct_attributes(values, start, stop)
-                cursor = close + 1
+            if close is None or (not directive and "#" in values[opening:close]):
+                yield cursor
+                cursor = opening
                 continue
+            start, stop = opening + 1, close
+            if value not in DECLSPECS and values[start:start + 1] == ("(",) and matching(values, start) == close - 1:
+                start, stop = start + 1, close - 1
+            yield from direct_attributes(values, start, stop)
+            cursor = close + 1
+            continue
         if values[cursor:cursor + 2] == ("[", "["):
             close = matching(values, cursor)
             if close is not None and values[close - 1:close + 1] == ("]", "]"):
@@ -93,9 +99,12 @@ def markers(values):
 
 
 def sites(text):
-    for scopes, tokens in segments(Source(text)):
+    source = Source(text, raw_strings=False)
+    starts = dict(source.directives())
+    offsets = {token.offset for start in starts for token in source.tokens[start:start + 1]}
+    for scopes, tokens in segments(source):
         values = tuple(token.value for token in tokens)
-        for index in markers(values):
+        for index in markers(values, directive=bool(tokens) and tokens[0].offset in offsets):
             yield Site(tokens[index].line, values, index, scopes)
 
 

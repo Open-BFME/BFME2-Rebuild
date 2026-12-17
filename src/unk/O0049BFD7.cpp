@@ -9,6 +9,10 @@
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/Module/RadiateFearUpdate.h"
 #include "Common/NameKeyGenerator.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionFilterSameMapStatus.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C510B8), read back
@@ -100,3 +104,33 @@ void RadiateFearUpdate::xfer(Xfer *xfer)
 
 
 // FUNCTION: BFME2 0x0049C21E size=342 name=?update@RadiateFearUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
+UpdateSleepTime RadiateFearUpdate::update()
+{
+	Object *obj = getObject();
+	const RadiateFearUpdateModuleData *data = getRadiateFearUpdateModuleData();
+	if (obj->isEffectivelyDead())
+		return UPDATE_SLEEP_FOREVER;
+	if (!isAlreadyUpgraded())
+		return UPDATE_SLEEP_FOREVER;
+
+	if (data->m_generateTerror || data->m_generateFear || data->m_generateUncontrollableFear)
+	{
+		ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(getObject()->getPosition(),
+			data->m_emotionPulseRadius, 0,
+			&PartitionFilterPlayerAffiliation(getObject()->getControllingPlayer(), ALLOW_ENEMIES, true).And(
+				PartitionFilterSameMapStatus(getObject())), 0);
+		Object *victim;
+		while ((victim = iter.next()) != 0)
+		{
+			if (!data->m_victimFilter.accepts(victim, obj->getControllingPlayer()))
+				continue;
+			if (data->m_generateTerror)
+				victim->rva0028EC68(6, getObject(), data->m_emotionPulseInterval);
+			if (data->m_generateFear)
+				victim->rva0028EC68(4, getObject(), data->m_emotionPulseInterval);
+			if (data->m_generateUncontrollableFear)
+				victim->rva0028EC68(5, getObject(), data->m_emotionPulseInterval);
+		}
+	}
+	return UPDATE_SLEEP(obj->getID() % 5 + data->m_emotionPulseInterval);
+}

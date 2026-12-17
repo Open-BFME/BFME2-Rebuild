@@ -4,13 +4,31 @@ from collections import defaultdict
 from dataclasses import dataclass
 import re
 
+
+def diff_lines(diff):
+    """{path: ([(old line, text) removed], [(new line, text) added])} from `git diff -U0` output."""
+    out, path, old, new = {}, None, 0, 0
+    for raw in diff.splitlines():
+        if raw.startswith("--- "):
+            continue
+        if raw.startswith("+++ "):
+            name = raw[4:]; path = name[2:] if name.startswith("b/") else None
+            if path: out.setdefault(path, ([], []))
+            continue
+        if raw.startswith("@@"):
+            m = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)", raw); old, new = int(m.group(1)), int(m.group(2)); continue
+        if path is None: continue
+        if raw.startswith("-"): out[path][0].append((old, raw[1:])); old += 1
+        elif raw.startswith("+"): out[path][1].append((new, raw[1:])); new += 1
+    return out
+
 LITERALS = re.compile(r'/\*[\s\S]*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
 DIRECTIVES = re.compile(r'^[ \t]*#[^\n]*', re.M)
 BODY = re.compile(
     r'(?<![\w:])(?P<name>(?:[A-Za-z_]\w*\s*::\s*)*~?[A-Za-z_]\w*)\s*'
     r'\([^;{}]*\)\s*(?:const\s*)?(?:volatile\s*)?(?:throw\s*\([^{}]*\)\s*)?'
     r'(?::[^;{}:]*)?$')
-CLASS = re.compile(r'\b(?:class|struct)\s+(?:__declspec\s*\([^)]*\)\s*)?([A-Za-z_]\w*)[^;{}()]*$')
+CLASS = re.compile(r'\b(?:class|struct)\s+(?:_{1,2}declspec\s*\((?:[^()]|\([^()]*\))*\)\s*)*([A-Za-z_]\w*)[^;{}()]*$')
 NAMESPACE = re.compile(r'\bnamespace(?:\s+([A-Za-z_]\w*))?\s*$')
 KEYWORDS = {"if", "while", "for", "switch", "catch", "sizeof", "return", "else"}
 RVA = re.compile(r"0x[0-9a-fA-F]{1,8}\Z")

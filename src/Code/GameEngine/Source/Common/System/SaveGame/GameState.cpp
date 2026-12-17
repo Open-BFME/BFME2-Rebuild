@@ -304,8 +304,56 @@ int AsciiStringPlusText::length() const
 // FUNCTION: BFME2 0x002DBF66 size=71 name=?Rva002DBF66Copy@@YAPAURva002DBF66Elem@@PAU1@00@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002DBFAD size=212 name=?Rva002DBFAD@@YA?AVUnicodeString@@USYSTEMTIME@@@Z evidence=?:placeholder tier=A
+// A save's date in the system locale's short date format (Win9x formats it in ANSI and translates).
+UnicodeString getUnicodeDateBuffer(SYSTEMTIME timeVal)
+{
+	UnicodeString displayDateBuffer;
+	OSVERSIONINFO osvi;
+	osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
+	if (GetVersionEx(&osvi))
+	{
+		if (osvi.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS)
+		{
+			char dateBuffer[256];
+			GetDateFormat(LOCALE_SYSTEM_DEFAULT, DATE_SHORTDATE, &timeVal, NULL, dateBuffer, sizeof(dateBuffer));
+			displayDateBuffer.translate(dateBuffer);
+			return displayDateBuffer;
+		}
+	}
+	wchar_t dateBuffer[256];
+	GetDateFormatW(LOCALE_SYSTEM_DEFAULT, DATE_SHORTDATE, &timeVal, NULL, dateBuffer, sizeof(dateBuffer));
+	displayDateBuffer.set(dateBuffer);
+	return displayDateBuffer;
+}
 
 // FUNCTION: BFME2 0x002DC081 size=233 name=?Rva002DC081@@YA?AVUnicodeString@@USYSTEMTIME@@H@Z evidence=?:placeholder tier=A
+// A save's time in the system locale's format; the seconds are shown only when withSeconds is 1.
+UnicodeString getUnicodeTimeBuffer(SYSTEMTIME timeVal, Int withSeconds)
+{
+	UnicodeString displayTimeBuffer;
+	OSVERSIONINFO osvi;
+	osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
+	if (GetVersionEx(&osvi))
+	{
+		if (osvi.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS)
+		{
+			DWORD flags = TIME_FORCE24HOURFORMAT | TIME_NOTIMEMARKER;
+			if (withSeconds != 1)
+				flags = TIME_NOSECONDS | TIME_FORCE24HOURFORMAT | TIME_NOTIMEMARKER;
+			char timeBuffer[256];
+			GetTimeFormat(LOCALE_SYSTEM_DEFAULT, flags, &timeVal, NULL, timeBuffer, sizeof(timeBuffer));
+			displayTimeBuffer.translate(timeBuffer);
+			return displayTimeBuffer;
+		}
+	}
+	DWORD flags = 0;
+	if (withSeconds != 1)
+		flags = TIME_NOSECONDS;
+	wchar_t timeBuffer[256];
+	GetTimeFormatW(LOCALE_SYSTEM_DEFAULT, flags, &timeVal, NULL, timeBuffer, sizeof(timeBuffer));
+	displayTimeBuffer.set(timeBuffer);
+	return displayTimeBuffer;
+}
 
 // FUNCTION: BFME2 0x002DC16A size=253 name=?getMapDisplayName@@YA?AVUnicodeString@@ABVAsciiString@@@Z evidence=N:ledger tier=A
 // The name a save shows for its map: the map cache's display name, else the map name as a

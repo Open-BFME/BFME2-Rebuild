@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "ci/managed-check"))
@@ -76,7 +77,15 @@ def commit_queue(work, remote, edits, *, deletes=(), queue_ref=QUEUE_REF):
     return head_sha
 
 
-def mq_env(tmp, base_sha, head_sha, *, head_ref=QUEUE_REF, event_name="merge_group", base_ref="refs/heads/main"):
+def attestation_doc(base_sha, head_sha, constituents=(), rollout=None, metadata_errors=()):
+    """merge_queue_attest.py's source-free constituent attestation for one group."""
+    return {"schema": 1, "base": base_sha, "head": head_sha, **(rollout or ROLLOUT),
+            "constituents": sorted(constituents, key=lambda item: item["pr"]),
+            "metadata_errors": list(metadata_errors)}
+
+
+def mq_env(tmp, base_sha, head_sha, *, head_ref=QUEUE_REF, event_name="merge_group", base_ref="refs/heads/main",
+           main_sha=None, constituents=(), rollout=None, metadata_errors=()):
     event_path = tmp / "event.json"
     event_path.write_text(json.dumps({
         "action": "checks_requested",
@@ -87,13 +96,56 @@ def mq_env(tmp, base_sha, head_sha, *, head_ref=QUEUE_REF, event_name="merge_gro
             "head_ref": head_ref,
         },
     }), encoding="utf-8")
-    return {
+    rollout = rollout or ROLLOUT
+    # The credentialed attestation step's output (BFME_MQ_ATTESTATION), bound to the planner's base and head.
+    attestation = tmp / "attestation.json"
+    attestation.write_bytes(common.encoded(attestation_doc(
+        main_sha or base_sha, head_sha, constituents, rollout, metadata_errors=metadata_errors)))
+    env = {
         "GITHUB_EVENT_NAME": event_name,
         "GITHUB_EVENT_PATH": str(event_path),
         "GITHUB_OUTPUT": str(tmp / "outputs.txt"),
         "GITHUB_STEP_SUMMARY": str(tmp / "summary.md"),
         "GITHUB_RUN_ID": "123456",
+        "GITHUB_RUN_ATTEMPT": "1",
+        "BFME_OBJECT_DRIFT_MODE": rollout["object_drift_mode"],
+        "BFME_OBJECT_DRIFT_GENERATION": str(rollout["object_drift_generation"]),
+        "BFME_MQ_ATTESTATION": str(attestation),
     }
+    if main_sha is not None:
+        env["BFME_MQ_MAIN_SHA"] = main_sha
+    return env
+
+
+RUN = {"id": "123456", "attempt": "1"}
+ROLLOUT = {"object_drift_mode": "report", "object_drift_generation": 1}
+# What every passable merge-queue manifest binds beside its shards: the group drift policy, its three unit sets and
+# the attestation proof the report rechecks live (empty: no attributed constituent).
+GROUP_FIELDS = {"drift_policy": "merge-group", "cleanup_class": "merge-group", "identity_strict_tus": [],
+                "trusted_attested_tus": [], "class_b_tus": [],
+                "attestation_proof": {"constituents": [], "unattributed_commits": 0, "notes": []}}
+
+
+def select_any_facts(verified=True):
+    return {"verified": verified, "providers": [], "candidates": [], "rejected_extras": 0,
+            "independent_blockers": {"count": 0 if verified else 1, "sha256": common.digest(b"[]")},
+            "has_non_extra_blockers": not verified}
+
+
+def group_receipt(binding, tus, rules=()):
+    """A minimal valid mandatory shard receipt for TUS (no select-any extras, nothing refused unless RULES)."""
+    base = {tu: {"object_verified": True, "blockers": [], "select_any_facts": select_any_facts()} for tu in tus}
+    head = {tu: dict(base[tu], objects_identical=False, unexplained_drift_units_ordinary=None,
+                     unexplained_drift_units_strict=None, partial_conditional_rows=None, partial_regressed=[],
+                     emitted_complete_rows=[]) for tu in tus}
+    return {"schema": 1, "run": RUN, "binding": binding, **ROLLOUT, "tables": {"base": base, "head": head},
+            "independent_rules": sorted(rules)}
+
+
+def write_artifact(root, kind, shard, name, value):
+    folder = Path(root) / f"bfme-mq-{kind}-{RUN['id']}-{RUN['attempt']}-{shard}"
+    folder.mkdir(parents=True, exist_ok=True)
+    common.write(folder / name, value)
 
 
 def read_outputs(path):
@@ -103,11 +155,19 @@ def read_outputs(path):
 
 
 class FakeGitHub:
-    def __init__(self):
+    def __init__(self, responses=None):
         self.calls = []
+        self.responses = dict(responses or {})
+        self.reads = []
 
     def status(self, binding, state, text, *, context=common.CONTEXT):
         self.calls.append((binding["head"], state, text, context))
+
+    def call(self, path):
+        self.reads.append(path)
+        if path not in self.responses:
+            raise ValueError(f"The GitHub API returned HTTP 404. ({path})")
+        return self.responses[path]
 
 
 class MergeQueuePlanTests(unittest.TestCase):
@@ -140,7 +200,8 @@ class MergeQueuePlanTests(unittest.TestCase):
 
             # Verify every shard matches compare.py + common.validate_binding + intake.reconstruct verbatim!
             rebuilt_git = Git(root / "verify.git", initialize=True)
-            (rebuilt_git.path / "objects/info/alternates").write_text((remote / "objects").resolve().as_posix() + "\n")
+            (rebuilt_git.path / "objects/info/alternates").write_text((remote / "objects").resolve().as_posix() + "\n",
+                                                                      newline="\n")
             all_tus = []
             for idx, expected_count in ((0, 8), (1, 2)):
                 shard_dir = out / f"shard-{idx}"
@@ -176,6 +237,17 @@ class MergeQueuePlanTests(unittest.TestCase):
             self.assertEqual(manifest["shards"], [0, 1, 2])
             counts = [len(common.read(out / f"shard-{i}/plan.json")["request_paths"]) for i in range(3)]
             self.assertEqual(counts, [4, 4, 3])
+
+    def test_workflow_default_shard_size_is_the_largest_balanced_size(self):
+        workflow = (ROOT / ".github/workflows/merge-queue-boat.yml").read_text(encoding="utf-8")
+        self.assertIn(f"BFME_MQ_SHARD_SIZE: \"${{{{ vars.BFME_MQ_SHARD_SIZE || '{mq_plan.SHARD_SIZE}' }}}}\"",
+                      workflow)
+        # The default still takes the weight-balanced path, never the fixed-chunk fallback.
+        paths = [f"src/Unit{i:02d}.cpp" for i in range(11)]
+        with mock.patch("base_cache.blob_info", side_effect=OSError):
+            chunks = mq_plan.shard_chunks(None, "0" * 40, paths, str(mq_plan.SHARD_SIZE))
+        sizes = [len(chunk) for chunk in chunks]
+        self.assertEqual(sizes, [6, 5])
 
     def test_noop_when_header_affects_zero_tus(self):
         with tempfile.TemporaryDirectory() as td:
@@ -220,6 +292,21 @@ class MergeQueuePlanTests(unittest.TestCase):
                     self.assertLessEqual(len(plan["request_paths"]), mq_plan.SHARD_SIZE)
                     seen.extend(plan["request_paths"])
                 self.assertEqual(sorted(seen), [f"src/U{i:03d}.cpp" for i in range(n_tus)])
+
+    def test_missing_ledgers_on_unchanged_includers_refuse_in_path_order(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work, remote, base = make_repo(root, {
+                "include/X.h": "int x;\n",
+                "src/B.cpp": '#include "X.h"\n',
+                "src/A.cpp": '#include "X.h"\n',
+            })
+            head = commit_queue(work, remote, {"include/X.h": "int y;\n"})
+            env = mq_env(root, base, head)
+            manifest = mq_plan.plan_merge_group(root / "plans", env=env, repo_dir=remote, remote=str(remote))
+            self.assertEqual(manifest["status"], "refused")
+            self.assertIn("Missing expected ledger expected/A.cpp.json", manifest["reason"])
+            self.assertEqual(read_outputs(env["GITHUB_OUTPUT"])["has_shards"], "no")
 
     def test_refuses_too_many_affected_tus(self):
         with tempfile.TemporaryDirectory() as td:
@@ -336,7 +423,7 @@ class MergeQueuePlanTests(unittest.TestCase):
 
             out = root / "plans"
             # Event's merge_group.base_sha is q1_sha, while BFME_MQ_MAIN_SHA is main_sha.
-            env = mq_env(root, q1_sha, head_sha) | {"BFME_MQ_MAIN_SHA": main_sha}
+            env = mq_env(root, q1_sha, head_sha, main_sha=main_sha)
             manifest = mq_plan.plan_merge_group(out, env=env, repo_dir=checkout, remote=str(remote))
 
             self.assertEqual(manifest["status"], "planned")
@@ -352,8 +439,7 @@ class MergeQueuePlanTests(unittest.TestCase):
 
             # Verify merge_queue_report accepts manifest.base == BFME_MQ_MAIN_SHA != group.base_sha.
             verdicts = root / "verdicts"
-            (verdicts / "bfme-mq-verdict-0").mkdir(parents=True)
-            common.write(verdicts / "bfme-mq-verdict-0/verdict.json", {
+            write_artifact(verdicts, "verdict", 0, "verdict.json", {
                 "version": 1,
                 "repo": common.REPO_ID,
                 "number": 1,
@@ -364,7 +450,11 @@ class MergeQueuePlanTests(unittest.TestCase):
                 "report": {"kind": "ok", "judged": 2, "messages": []},
                 "counts": {"gained": 2, "lost_credit": 0},
                 "functions": [],
+                "run": RUN, **ROLLOUT, **mq_report.GROUP_POLICY,
             })
+            binding = {"repo": common.REPO_ID, "number": 1, "base": main_sha, "head": head_sha,
+                       "tree": manifest["tree"], "plan": manifest["shard_plans"]["0"]}
+            write_artifact(verdicts, "receipt", 0, "receipt.json", group_receipt(binding, plan["request_paths"]))
             api = FakeGitHub()
             rc = mq_report.report_merge_group(out, verdicts, env=env, api=api)
             self.assertEqual(rc, 0)
@@ -392,7 +482,24 @@ class MergeQueueReportTests(unittest.TestCase):
             "report": {"kind": kind, "judged": 4, "messages": list(messages)},
             "counts": {"gained": 2, "lost_credit": 0},
             "functions": [],
+            "run": RUN, **ROLLOUT, **mq_report.GROUP_POLICY,
         }
+
+    def _receipt(self, plan_hash, shard, rules=()):
+        binding = {"repo": common.REPO_ID, "number": 1, "base": self.BASE, "head": self.HEAD, "tree": self.TREE,
+                   "plan": plan_hash}
+        return group_receipt(binding, [f"src/S{shard}U{i}.cpp" for i in range(4)], rules)
+
+    def _planned(self, plans):
+        import compact_extras
+        plans.mkdir(exist_ok=True)
+        witnesses = compact_extras.write_witnesses(plans, self.BASE, [])
+        common.write(plans / "manifest.json", {
+            "status": "planned", "shards": [0, 1], "base": self.BASE, "head": self.HEAD,
+            "tree": self.TREE, "total_tus": 8, "changed_count": 2,
+            "shard_plans": {"0": self.PLAN0, "1": self.PLAN1}, "select_any_witnesses": witnesses,
+            "run": RUN, **ROLLOUT, **GROUP_FIELDS,
+        })
 
     def test_missing_manifest_reports_planner_failure(self):
         with tempfile.TemporaryDirectory() as td:
@@ -411,7 +518,7 @@ class MergeQueueReportTests(unittest.TestCase):
             plans.mkdir()
             common.write(plans / "manifest.json", {
                 "status": "noop", "shards": [], "base": self.BASE, "head": self.HEAD,
-                "tree": self.TREE, "total_tus": 0,
+                "tree": self.TREE, "total_tus": 0, "run": RUN, **ROLLOUT, **GROUP_FIELDS,
             })
             api = FakeGitHub()
             env = mq_env(tmp, self.BASE, self.HEAD)
@@ -428,6 +535,7 @@ class MergeQueueReportTests(unittest.TestCase):
             common.write(plans / "manifest.json", {
                 "status": "refused", "reason": "Disallowed path: README.md",
                 "shards": [], "base": self.BASE, "head": self.HEAD, "tree": self.TREE, "total_tus": 0,
+                "run": RUN, **ROLLOUT,
             })
             api = FakeGitHub()
             env = mq_env(tmp, self.BASE, self.HEAD)
@@ -436,20 +544,14 @@ class MergeQueueReportTests(unittest.TestCase):
             self.assertEqual(api.calls[0][1], "failure")
             self.assertIn("Disallowed path: README.md", api.calls[0][2])
 
-    def test_planned_all_pass_supports_both_artifact_layouts(self):
+    def test_planned_all_pass_uses_attempt_qualified_artifacts(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             plans, verdicts = tmp / "plans", tmp / "verdicts"
-            plans.mkdir()
-            common.write(plans / "manifest.json", {
-                "status": "planned", "shards": [0, 1], "base": self.BASE, "head": self.HEAD,
-                "tree": self.TREE, "total_tus": 8, "changed_count": 2,
-                "shard_plans": {"0": self.PLAN0, "1": self.PLAN1},
-            })
-            (verdicts / "verdict-0").mkdir(parents=True)
-            (verdicts / "bfme-mq-verdict-1").mkdir(parents=True)
-            common.write(verdicts / "verdict-0/verdict.json", self._verdict(self.PLAN0, "ok"))
-            common.write(verdicts / "bfme-mq-verdict-1/verdict.json", self._verdict(self.PLAN1, "ok"))
+            self._planned(plans)
+            for shard, plan in ((0, self.PLAN0), (1, self.PLAN1)):
+                write_artifact(verdicts, "verdict", shard, "verdict.json", self._verdict(plan, "ok"))
+                write_artifact(verdicts, "receipt", shard, "receipt.json", self._receipt(plan, shard))
 
             api = FakeGitHub()
             env = mq_env(tmp, self.BASE, self.HEAD)
@@ -460,6 +562,14 @@ class MergeQueueReportTests(unittest.TestCase):
             summary = Path(env["GITHUB_STEP_SUMMARY"]).read_text(encoding="utf-8")
             self.assertIn("| 0 | Pass |", summary)
             self.assertIn("| 1 | Pass |", summary)
+            # Unqualified (attemptless) artifact folders are never read.
+            for shard in (0, 1):
+                for kind in ("verdict", "receipt"):
+                    qualified = verdicts / f"bfme-mq-{kind}-123456-1-{shard}"
+                    qualified.rename(verdicts / f"bfme-mq-{kind}-{shard}")
+            api = FakeGitHub()
+            self.assertEqual(mq_report.report_merge_group(plans, verdicts, env=env, api=api), 1)
+            self.assertIn("missing verdict", api.calls[0][2])
 
     def test_planned_regression_missing_or_mismatch_fails(self):
         for case, shard1_verdict, expected_text in (
@@ -471,17 +581,13 @@ class MergeQueueReportTests(unittest.TestCase):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as td:
                 tmp = Path(td)
                 plans, verdicts = tmp / "plans", tmp / "verdicts"
-                plans.mkdir()
-                common.write(plans / "manifest.json", {
-                    "status": "planned", "shards": [0, 1], "base": self.BASE, "head": self.HEAD,
-                    "tree": self.TREE, "total_tus": 8, "changed_count": 2,
-                    "shard_plans": {"0": self.PLAN0, "1": self.PLAN1},
-                })
-                (verdicts / "bfme-mq-verdict-0").mkdir(parents=True)
-                common.write(verdicts / "bfme-mq-verdict-0/verdict.json", self._verdict(self.PLAN0, "ok"))
+                self._planned(plans)
+                write_artifact(verdicts, "verdict", 0, "verdict.json", self._verdict(self.PLAN0, "ok"))
+                write_artifact(verdicts, "receipt", 0, "receipt.json", self._receipt(self.PLAN0, 0))
                 if shard1_verdict is not None:
-                    (verdicts / "bfme-mq-verdict-1").mkdir(parents=True)
-                    common.write(verdicts / "bfme-mq-verdict-1/verdict.json", shard1_verdict)
+                    write_artifact(verdicts, "verdict", 1, "verdict.json", shard1_verdict)
+                    rules = ("compile",) if case == "regression" else ()
+                    write_artifact(verdicts, "receipt", 1, "receipt.json", self._receipt(self.PLAN1, 1, rules))
                 api = FakeGitHub()
                 env = mq_env(tmp, self.BASE, self.HEAD)
                 rc = mq_report.report_merge_group(plans, verdicts, env=env, api=api)
@@ -505,8 +611,55 @@ class WorkflowSafetyTests(unittest.TestCase):
             "ci/managed-check/merge_queue_plan.py",
             "ci/managed-check/merge_queue_report.py",
             "boat-small/from=bfme2-compiler-v1",
+            "tools/judge/bin/demangle",
         ):
             self.assertIn(required, wf)
+
+    def test_header_trusted_receipt_runner_selection_and_inline_virtual_ratchet(self):
+        import common, header_trusted_action as hta
+        sys.path.insert(0, str(ROOT / "ci/managed-check/inline_virtual"))
+        import inline_virtual_shadow as shadow, inline_virtual_receipt as receipt
+
+        self.assertEqual(common.active_runner({}), common.DEFAULT_RUNNER_LABEL)
+        with self.assertRaises(ValueError):
+            common.active_runner({"BFME_PR_RUNNER": "unknown-runner"})
+
+        run = {"id": "10", "attempt": "1"}
+        decision = {"number": 5, "base": "a" * 40, "head": "b" * 40, "tree": "c" * 40, "plan": "d" * 64}
+        rec = hta.receipt_binding(decision, run) | {"base_tree": "e" * 40, "observations": {}}
+        self.assertEqual(hta.verified_receipt(rec, decision, run), rec)
+        with self.assertRaises(ValueError):
+            hta.verified_receipt(rec | {"head": "f" * 40}, decision, run)
+
+        eff = shadow.decode(b"\x33\xc0\xc3")
+        self.assertEqual((eff.kind, eff.value, eff.pop), ("eax", 0, 0))
+        self.assertEqual(shadow.compare(eff, shadow.decode(b"\xb8\x01\x00\x00\x00\xc3"), "?f@A@@UAEHXZ"), "mismatch")
+        base_r = {"pin": "a" * 40, "required_tus": 1, "authenticated_tus": 1,
+                  "requested_owners": ["A"], "findings": [], "coverage_holes": [],
+                  "comparable": [("??_7A@@6B@", 0x1000, 0, 0x2000)]}
+        finding = {"table": "??_7A@@6B@", "owner": "A", "table_rva": 0x1000, "slot": 0,
+                   "retail_target": 0x2000, "symbol": "?f@A@@UAEHXZ",
+                   "ours": {"kind": "eax", "value": 0, "pop": 0, "write": None},
+                   "reference": {"kind": "eax", "value": 1, "pop": 0, "write": None}}
+        finding["fingerprint"] = shadow.fingerprint(finding)
+        head_r = dict(base_r, pin="b" * 40, findings=[finding])
+        ev = receipt.evaluate(head_r, base_r, expected_head="b" * 40, expected_parent="a" * 40, scope_complete=True)
+        self.assertEqual(ev["status"], "fail")
+
+    def test_pool_compare_normalizes_crlf_source_markers(self):
+        import pool_compare
+        seen = []
+        class StubJudge:
+            def effective_source(self, tu, text): seen.append(text); return text
+            def compile_settings(self, src): return (["/O2"], {}, [])
+            def compiler_base(self, src): return ["/c"]
+            def compilation_contract(self, flags, env, base): return "a" * 64
+        tp = pool_compare.TrustedPaths({}, {})
+        src_lf = b"// cl: /O2\nint f() { return 0; }\n"
+        p_lf = tp.plan(StubJudge(), "src/a.cpp", src_lf, "b" * 64)
+        p_crlf = tp.plan(StubJudge(), "src/a.cpp", src_lf.replace(b"\n", b"\r\n"), "b" * 64)
+        self.assertEqual(seen[0], seen[1])
+        self.assertEqual(p_lf, p_crlf)
 
 
 if __name__ == "__main__":

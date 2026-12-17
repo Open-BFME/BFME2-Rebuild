@@ -5,13 +5,14 @@ on:
     branches: [main]
   repository_dispatch:
     types: [bfme-land-next]
+  # managed-pr.yml sends bfme-land-next after every Boat run that reported, so only the hourly header rules
+  # sweep still needs a workflow_run wake-up.
   workflow_run:
     workflows:
-      - BFME II Boat comparison
       - BFME II header rules
     types: [completed]
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -22,10 +23,7 @@ jobs:
       github.repository_id == '1464323350' &&
       github.ref == 'refs/heads/main' &&
       vars.BFME_MERGE_QUEUE_ENABLED == 'yes' &&
-      (github.event_name != 'workflow_run' ||
-       github.event.workflow_run.conclusion == 'success' ||
-       (github.event.workflow_run.name == 'BFME II Boat comparison' &&
-        github.event.workflow_run.conclusion == 'failure'))
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     name: Enqueue ready pull requests
     runs-on: ubuntu-24.04
     timeout-minutes: 10

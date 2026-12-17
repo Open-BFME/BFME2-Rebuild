@@ -72,6 +72,15 @@ void TerrainTracksRenderObjClassSystem::ReleaseResources()
 // FUNCTION: BFME2 0x00083F0F size=243 name=?update@Rva00084C05System@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00084002 size=34 name=?Reset@Rva00083CE9Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void TerrainTracksRenderObjClassSystem::Reset()
+{
+	TerrainTracksRenderObjClass *mod = m_usedModules;
+	while (mod) {
+		TerrainTracksRenderObjClass *nextMod = mod->m_nextSystem;
+		releaseTrack(mod);
+		mod = nextMod;
+	}
+}
 
 // FUNCTION: BFME2 0x00084024 size=49 name=?rva00084024@Rva00084024@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

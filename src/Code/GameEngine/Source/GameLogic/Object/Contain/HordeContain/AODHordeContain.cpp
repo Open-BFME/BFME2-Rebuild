@@ -29,6 +29,12 @@ void AODHordeContain::onContaining(Object *obj, Bool wasSelected)
 // FUNCTION: BFME2 0x0047A413 size=608 name=?rva0047A413@HordeContain@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0047A673 size=38 name=?Rva0047A673@@YAMM@Z evidence=?:placeholder tier=B hypothesis:K
+float Rva0047A673(float value)
+{
+	float root = sqrt(value) * value;
+	float square = value * value;
+	return root + square * (1.0f - value);
+}
 
 // FUNCTION: BFME2 0x0047A6AC size=8 name=?get@Rva0047A6ACMovsxByteField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 

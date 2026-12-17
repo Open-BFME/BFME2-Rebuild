@@ -125,6 +125,18 @@ class DraftMoves(unittest.TestCase):
         after = {permanent: self.definition, consumer: text}
         self.assertEqual(run(before, after), [])
 
+    def test_h7_check_draft_scope_holds_without_proof_and_passes_with_clean_proof(self):
+        from header_draft import Dependency, VerifiedDraftScope, check_draft_scope
+        from header_inventory import Binding
+        repo = Trees({self.old: self.definition, self.src: '#include "Draft/Thing.h"\n'},
+                     {self.new: self.definition, self.src: '#include "Thing.h"\n'})
+        binding = Binding("Open-BFME/BFME2-Rebuild", "before", "a" * 40, "after", "b" * 64, "c" * 64, 1, 1)
+        self.assertEqual(check_draft_scope(repo, Policy(), binding).state, "held")
+        clean = VerifiedDraftScope(binding, (self.src,), (), True)
+        self.assertEqual(check_draft_scope(repo, Policy(), binding, required_units=(self.src,), proof=clean).state, "pass")
+        stale = VerifiedDraftScope(binding, (self.src,), (Dependency(self.src, self.src, 1, self.old),), True)
+        self.assertEqual(check_draft_scope(repo, Policy(), binding, required_units=(self.src,), proof=stale).state, "fail")
+
 
 if __name__ == "__main__":
     unittest.main()

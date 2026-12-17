@@ -3,12 +3,45 @@ import os
 from pathlib import Path
 import sys
 
-from common import REPO, REPO_ID, read, write
+from common import REPO, REPO_ID, check_rollout, drift_rollout, read, write
 from github_status import GitHub, Superseded, event
-from fork_admission import authority, bot_dispatch, enabled, reservation_kind, wide_enabled
+from fork_admission import (authority, bot_dispatch, check_policy, enabled, policy_current, reservation_kind,
+                            trusted_batch_pr, wide_enabled)
 from gitrepo import Git, GitFailure
+from merge_queue_attest import POLICY_RECEIPT, POLICY_RECEIPT_SCHEMA, check_policy_receipt
 
 _STATUS_EVENT = event
+# Both the step summary and bfme-report-<attempt>/summary.md, final newline included, in UTF-8 bytes.
+SUMMARY_LIMIT = 7900
+STALE_POLICY = ("The pull request's Cleanup: class or its approval changed after measurement. Re-run all jobs, or "
+                "re-apply boat-ok, to measure the current policy.")
+
+
+def policy_receipt(binding, decision, verdict):
+    """The bounded, source-free PR policy receipt (policy-receipt.json, beside verdict.json and summary.md in
+    bfme-report-<attempt>) one Boat verdict binds: the exact head, measured base, tree and plan, the drift policy and
+    rollout of its decision, and the object-identity facts of its verdict. The merge queue reads it through the
+    newest protected Boat status of the exact head (merge_queue_attest.py)."""
+    facts = {name: verdict.get(name) for name in ("all_objects_identical", "trusted_drift_used")}
+    receipt = ({"schema": POLICY_RECEIPT_SCHEMA, "pr": binding["number"], "head": binding["head"],
+                "measured_base": decision["base"], "measured_tree": decision["tree"], "plan_hash": decision["plan"]}
+               | check_policy(decision) | check_rollout(decision) | facts)
+    return check_policy_receipt(receipt, pr=binding["number"], head=binding["head"])
+
+
+def require_current_policy(pr, decision):
+    """Superseded unless the live pull request still has the policy measured (fork_admission.policy_current)."""
+    if not policy_current(pr, decision, os.environ):
+        print(STALE_POLICY)
+        raise Superseded()
+
+
+def bounded_summary(text, limit=SUMMARY_LIMIT):
+    """The published report plus its final newline, at most LIMIT UTF-8 bytes (cut at a line boundary)."""
+    lines = text.split("\n")
+    while lines and len(("\n".join(lines) + "\n").encode("utf-8")) > limit:
+        lines.pop()
+    return "\n".join(lines) + "\n"
 
 
 def _event_for_publish(api, *, allow_moved_main=False):
@@ -85,22 +118,11 @@ def receive_refs(git, remote, binding):
 
 
 def wide_notes(matrix, units):
-    if (not isinstance(matrix, dict) or set(matrix) not in (
-            {"runners", "paired_results"}, {"runners", "paired_results", "recovery"})
+    if (not isinstance(matrix, dict) or set(matrix) != {"runners", "paired_results"}
             or type(matrix["runners"]) is not int or not 1 <= matrix["runners"] <= 32
             or type(matrix["paired_results"]) is not int or matrix["paired_results"] != 2 * units):
         raise ValueError("Expected the full bounded paired matrix. Found missing or incompatible measurements.")
     yield f"{matrix['runners']} primary Boat assignments returned {matrix['paired_results']} paired TU results."
-    if "recovery" in matrix:
-        stats = matrix["recovery"]
-        if (set(stats) != {"primary_groups", "reserved_groups", "reserve_slots"}
-                or any(type(value) is not int for value in stats.values())
-                or not 0 < stats["primary_groups"] + stats["reserved_groups"] <= 4 * matrix["runners"]
-                or min(stats.values()) < 0 or not 0 <= stats["reserve_slots"] <= min(4, stats["reserved_groups"])
-                or bool(stats["reserve_slots"]) != bool(stats["reserved_groups"])):
-            raise ValueError("Expected a bounded recovery summary. Found invalid counts.")
-        yield (f"{stats['primary_groups']} groups finished on primary runners. "
-               f"{stats['reserved_groups']} groups finished on {stats['reserve_slots']} reserve slots.")
 
 
 def publish(phase, admission=None, result=None):
@@ -121,7 +143,7 @@ def publish(phase, admission=None, result=None):
     record = {"kind": "infrastructure", "messages": [
         "Protected source intake did not produce a verified receipt. Re-run all jobs."]}
     decision = read(decision_path, 4096) if decision_path.is_file() else None
-    verdict_payload = None
+    verdict_payload = receipt = None
     if decision:
         identity = {"version": 1, "repo": REPO_ID} | {k: binding[k] for k in ("base", "head", "number")}
         if any(decision.get(key) != value for key, value in identity.items()):
@@ -145,6 +167,13 @@ def publish(phase, admission=None, result=None):
             identity |= {k: decision[k] for k in ("tree", "plan")}
             if any(verdict.get(key) != value for key, value in identity.items()):
                 raise ValueError("The compiler receipt did not match the admission.")
+            # Every compile and wide decision binds all four policy fields; the verdict repeats them. A missing or
+            # stale field refuses publication.
+            drift_fields, expected_rollout = check_policy(decision), check_rollout(decision)
+            check_rollout(decision, drift_rollout(os.environ))
+            check_rollout(verdict, expected_rollout)
+            check_policy(verdict, drift_fields)
+            receipt = policy_receipt(binding, decision, verdict)
             record = verdict["report"]
             metadata = {"counts": verdict["counts"], "functions": verdict["functions"], "kind": record["kind"]}
             if "emitted_data" in record:
@@ -155,14 +184,17 @@ def publish(phase, admission=None, result=None):
                 metadata["matrix"] = matrix
             verdict_payload = identity | metadata
     allow_disjoint = _allow_disjoint_publish(decision, record)
-    _check_current(api, binding, allow_disjoint=allow_disjoint)
+    current = _check_current(api, binding, allow_disjoint=allow_disjoint)
+    if receipt is not None and record.get("kind") == "ok":
+        # A same-head body edit, label removal or role change since measurement needs a fresh evaluation.
+        require_current_policy(current, decision)
     out = Path(os.environ["MANAGED_PUBLIC_REPORT"])
     out.mkdir(mode=0o700, exist_ok=True)
     if verdict_payload is not None:
         write(out / "verdict.json", verdict_payload)
-    report = quality_report(binding["base"], binding["head"], record) + "\n"
-    (out / "summary.md").write_text(report)
-    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as stream:
+    report = bounded_summary(quality_report(binding["base"], binding["head"], record))
+    (out / "summary.md").write_text(report, encoding="utf-8", newline="\n")
+    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8", newline="\n") as stream:
         stream.write(report)
     states = {"ok": "success", "pending": "pending", "gate": "failure", "regression": "failure",
               "infrastructure": "error"}
@@ -177,14 +209,19 @@ def publish(phase, admission=None, result=None):
                      or ("automatic_author" in decision and os.environ.get("BFME_AUTOMATIC_CLAIM") != "yes")):
         return
     if status == "success":
+        if receipt is not None:
+            require_current_policy(latest, decision)
         if "automatic_author" in (decision or {}):
             auto_ok = wide_enabled(os.environ) if decision.get("automatic_kind") == "wide" else enabled(os.environ)
             if (not auto_ok or not bot_dispatch(os.environ)
                     or os.environ.get("BFME_AUTOMATIC_CLAIM") != "yes" or reservation_kind(latest) is None
-                    or (latest.get("user") or {}).get("id") != decision["automatic_author"]):
+                    or (latest.get("user") or {}).get("id") != decision["automatic_author"]
+                    or (decision.get("automatic_kind") == "trusted-batch" and not trusted_batch_pr(latest))):
                 raise Superseded()
         elif not authority(latest, binding, os.environ)["approved"]:
             raise Superseded()
+        if receipt is not None:
+            write(out / POLICY_RECEIPT, receipt)
     api.status(binding, status, f"{message} (main {binding['base'][:12]})")
     if phase == "finish" and status == "success" and os.environ.get("GITHUB_OUTPUT"):
         # Only a passing verdict, written for the current main or a verified disjoint ancestor, is announced.

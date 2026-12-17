@@ -3,6 +3,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0056C50E size=520 name=?rva0056C50E@CellGrid@@QAE_NPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 #include "Common/CellGrid.h"
+#include "Common/VictorySystem.h"
 #include "Common/Xfer.h"
 
 Bool CellGrid::rva0056C50E(Xfer *xfer)

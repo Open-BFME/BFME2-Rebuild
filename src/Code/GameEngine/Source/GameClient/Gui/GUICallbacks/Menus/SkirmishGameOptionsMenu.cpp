@@ -41,7 +41,7 @@ UnicodeString SkirmishPreferences::Rva0043B9F5()
 	name = QuotedPrintableToUnicodeString(m_currentUserName);
 	name.trim();
 	if (name.isEmpty())
-		name = L"";
+		name = UnicodeString::TheEmptyString;
 	return name;
 }
 
@@ -84,7 +84,7 @@ int SkirmishPreferences::Rva0043BBB6(UnicodeString user)
 	int index = 0;
 	for (_STL::list<UnicodeString>::iterator it = m_userNames.begin(); it != m_userNames.end(); ++it, ++index)
 	{
-		if (user == *it)
+		if (user.compareNoCase(*it) == 0)
 			return index;
 	}
 	return -1;
