@@ -38,7 +38,6 @@
 #include "Common/DisabledTypes.h"
 #include "Common/Coord3D.h"
 #include "WWMath/Matrix3D.h"
-#include "Common/AssetList.h"
 #include "GameLogic/Script.h"
 #include "GameLogic/Weapon.h"
 #include "WWMath/wwmath.h"
