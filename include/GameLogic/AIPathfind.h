@@ -443,6 +443,7 @@ public:
 	Bool IsValidObjectMovement(Object *, const Coord3D *, const Coord3D *);	// 0x002ee64a N:ledger
 	Bool getClosestPointOnLand(const Coord3D *, Object *, Coord3D *);	// 0x002ee7ee N:ledger
 	Bool IsGroundPathPassable(const Coord3D *, PathfindLayerEnum, const Coord3D *, Int);	// 0x002ef663 N:ledger
+	Real rva002E7482(Int layer);
 	Real GetWallHeight(PathfindLayerEnum, const Coord3D *, Coord3D *);	// 0x002ef68c N:ledger
 	Path * BuildGroundPath(const Coord3D *, PathfindCell *, Bool, Int);	// 0x002ef908 N:ledger
 	Bool CheckDestination(Object *, Int, Int, PathfindLayerEnum, Int, Bool, Int *, Bool);	// 0x002f00e9 N:ledger
