@@ -23,20 +23,9 @@
 static unsigned int s_lastButtonRepeatTime;
 
 _PushButtonData::_PushButtonData()
+	: m_drawClock(0), m_clockPercent(0), m_clockColor(0), m_drawBorder(0), m_borderColor(0), m_userData(0), m_overlayImage(0),
+	m_field20(0), m_field24(0), m_showDisplayString(0), m_field2C(0), m_displayString(0), m_disallowed(0)
 {
-	m_drawClock = 0;
-	m_clockPercent = 0;
-	m_clockColor = 0;
-	m_drawBorder = 0;
-	m_borderColor = 0;
-	m_userData = 0;
-	m_overlayImage = 0;
-	m_field20 = 0;
-	m_field24 = 0;
-	m_showDisplayString = 0;
-	m_field2C = 0;
-	m_displayString = 0;
-	m_disallowed = 0;
 }
 
 _PushButtonData::~_PushButtonData()
