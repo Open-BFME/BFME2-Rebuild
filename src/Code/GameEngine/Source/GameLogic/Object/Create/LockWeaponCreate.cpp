@@ -22,6 +22,11 @@ LockWeaponCreate::LockWeaponCreate(Thing *thing, const ModuleData *moduleData) :
 {
 }
 
+const char *LockWeaponCreate::GetSnapshotName() const
+{
+	return "LockWeaponCreate";
+}
+
 // FUNCTION: BFME2 0x004B8C3E size=25 name=??1LockWeaponCreate@@UAE@XZ evidence=N:ledger
 LockWeaponCreate::~LockWeaponCreate()
 {

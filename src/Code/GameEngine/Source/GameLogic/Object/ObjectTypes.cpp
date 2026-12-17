@@ -38,6 +38,11 @@ ObjectTypes::ObjectTypes()
 {
 }
 
+const char *ObjectTypes::GetSnapshotName() const
+{
+	return "ObjectTypes";
+}
+
 // FUNCTION: BFME2 0x00376A1F size=67 name=??0ObjectTypes@@QAE@ABVAsciiString@@@Z evidence=N:ledger tier=B hypothesis:Z
 ObjectTypes::ObjectTypes(const AsciiString &name)
     : m_listName(name), m_objectTypes(_STL::allocator<AsciiString>())
