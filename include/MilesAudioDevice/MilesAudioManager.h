@@ -142,6 +142,11 @@ public:
 	virtual unsigned char isHiddenByShroud(AudioEventRTS *event);
 	virtual float getFrameMilliseconds();
 	virtual void loadAudioINIFiles();
+	virtual void init();
+	virtual void update();
+	virtual void xfer(Xfer *xfer);
+	virtual void setViewFocus(int viewType);
+	virtual void removePlayingAudio(const AsciiString &name, int views);
 
 private:
 	char m_earlyFieldsBeforeLastFrame[0x94 - 0x10];
@@ -181,4 +186,7 @@ private:
 	char m_lateFields2[0xbe4 - 0xb48];
 	int m_reverbRoomType;
 	char m_trailingFields[0xc08 - 0xbe8];
+
+protected:
+	virtual void loadPostProcess();
 };
