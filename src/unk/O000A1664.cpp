@@ -11,6 +11,7 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetHorizontalSliderWindow.h"
 
 enum { WIN_STATUS_ENABLED = 0x00000008, WIN_STATUS_UNSCALED = 0x08000000 };	// UNSCALED is a role name: the slider boxes skip the resolution scale
 enum { WIN_STATE_HILITED = 0x00000002 };
@@ -18,6 +19,10 @@ enum { WIN_COLOR_UNDEFINED = 0x00FFFFFF };
 enum { HORIZONTAL_SLIDER_THUMB_WIDTH = 13 };
 
 // FUNCTION: BFME2 0x000A1664 size=6 name=?Rva000A1664Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+GameWindowFactory GadgetImageHorizontalSliderWindow::getWindowFactory()
+{
+	return &GadgetImageHorizontalSliderWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A166A size=221 name=?W3DGadgetHorizontalSliderDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGadgetHorizontalSliderDraw(GameWindow *window, WinInstanceData *instData)
@@ -271,6 +276,16 @@ void W3DGadgetHorizontalSliderImageDrawA(GameWindow *window, WinInstanceData *in
 }
 
 // FUNCTION: BFME2 0x000A1CFB size=18 name=?draw@Rva000A1CFBWindow@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetHorizontalSliderWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetHorizontalSliderDraw(this, instData);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A1D0D size=18 name=?draw@Rva000A1D0DWindow@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetImageHorizontalSliderWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetHorizontalSliderImageDraw(this, instData);
+	return 1;
+}
 
