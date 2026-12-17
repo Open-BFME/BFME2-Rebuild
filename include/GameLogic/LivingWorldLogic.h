@@ -66,6 +66,7 @@ public:
 	void ValidatePlayers();
 	void xferPlayerList(Xfer *xfer, _STL::vector<LivingWorldPlayer *> *players);
 	bool isSelectionLocked() const;
+	bool rva002B254F();
 	Int getRankLevelLimit();			// the initial maximum ring level while selection is locked or outside the campaign rules, else the game logic's limit
 	bool rva0051AEEF() const;
 	int rva002B2B66();
