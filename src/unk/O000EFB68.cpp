@@ -134,6 +134,13 @@ void W3DShadowGeometryMesh::deleteNeighbors(void)
 }
 
 // FUNCTION: BFME2 0x000EFDBB size=59 name=?addSilhouetteIndices@W3DVolumetricShadow@@IAEXHFF@Z evidence=N:ledger tier=B hypothesis:K
+void W3DVolumetricShadow::addSilhouetteIndices(int meshIndex, short edgeStart, short edgeEnd)
+{
+	m_silhouetteIndex[meshIndex][m_numSilhouetteIndices[meshIndex]] = edgeStart;
+	++m_numSilhouetteIndices[meshIndex];
+	m_silhouetteIndex[meshIndex][m_numSilhouetteIndices[meshIndex]] = edgeEnd;
+	++m_numSilhouetteIndices[meshIndex];
+}
 
 // FUNCTION: BFME2 0x000EFDF6 size=1115 name=?constructVolume@W3DVolumetricShadow@@IAEXPAVVector3@@MHH@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -142,6 +149,16 @@ void W3DShadowGeometryMesh::deleteNeighbors(void)
 // FUNCTION: BFME2 0x000F074E size=117 name=?rva000F074E@Rva000F26DC@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000F07C3 size=64 name=?allocateSilhouette@W3DVolumetricShadow@@IAE_NHH@Z evidence=N:ledger tier=B hypothesis:K
+bool W3DVolumetricShadow::allocateSilhouette(int meshIndex, int numPolys)
+{
+	int maxEntries = numPolys * 5;
+	m_silhouetteIndex[meshIndex] = new short[maxEntries];
+	if (!m_silhouetteIndex[meshIndex])
+		return false;
+	m_numSilhouetteIndices[meshIndex] = 0;
+	m_maxSilhouetteEntries[meshIndex] = maxEntries;
+	return true;
+}
 
 // FUNCTION: BFME2 0x000F0803 size=47 name=?deleteSilhouette@W3DVolumetricShadow@@IAEXH@Z evidence=N:ledger tier=B hypothesis:K
 void W3DVolumetricShadow::deleteSilhouette(int meshIndex)
