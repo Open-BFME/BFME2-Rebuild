@@ -2535,46 +2535,6 @@ Bool Pathfinder::AdjustTargetDestination(Object *obj, Int target, Int targetPos,
 // FUNCTION: BFME2 0x002F3C09 size=884 name=?MoveAllies@Pathfinder@@QAE_NPAVObject@@PAVPath@@_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002F3F7D size=362 name=?cellCallback@Rva002F3F7DInfo@@QAEHPAVPathfindCell@@0HH@Z evidence=?:placeholder tier=A
-// Zero Hour's moveAlliesDestinationCallback: the first idle ally standing on the line is asked to move away.
-Int MADStruct::cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY)
-{
-	for (PathfindCellObjectLink *link = to->m_info ? to->m_info->m_objectLists[3] : NULL; link; link = link->m_next)
-	{
-		Object *otherObj = link->m_object;
-		if (otherObj == m_obj || link->m_object->getID() == m_ignoreID || m_obj->getRelationship(otherObj) != ALLIES)
-			continue;
-		Object *ignoreObj = TheGameLogic->findObjectByID(m_ignoreID);
-		if (ignoreObj && ignoreObj->getTemplate()->isKindOf0x115() && ignoreObj->getContain())
-		{
-			HordeContainInterface *horde = ignoreObj->getContain()->getHordeContainInterface();
-			if (horde && horde->hasSpotForUnit(otherObj))
-				continue;
-		}
-		if (otherObj && otherObj->isProducedByHorde() && otherObj->getContainedBy())
-			otherObj = otherObj->getContainedBy();
-		AIUpdateInterface *ai = otherObj ? otherObj->getAI() : NULL;
-		if (otherObj && ai)
-		{
-			Bool moving = ai->isMoving();
-			if (moving && !ai->rva00262DD3(m_obj))
-			{
-				const Coord3D *goal = ai->getStateMachine()->getGoalPosition();
-				Real dx = goal->x - m_dest.x;
-				Real dy = goal->y - m_dest.y;
-				Real dz = goal->z - m_dest.z;
-				Real radius = m_obj->getMajorRadius();
-				if (dz * dz + dy * dy + dx * dx < radius * radius)
-					moving = false;
-			}
-			if (!moving)
-			{
-				ai->aiMoveAwayFromUnit(m_obj, &m_dest, CMD_FROM_AI);
-				break;
-			}
-		}
-	}
-	return 0;
-}
 
 // FUNCTION: BFME2 0x002F40E7 size=46 name=?rva002F40E7@Pathfinder@@QAEHXZ evidence=?:placeholder tier=A
 
