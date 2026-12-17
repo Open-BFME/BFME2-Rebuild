@@ -24,6 +24,7 @@ class PathNode;
 enum PathfindLayerEnum;
 
 class Xfer;
+class Object;
 
 // The point a path lookup answers (returned in memory): the node it falls in and the position.
 struct PathPoint
@@ -41,6 +42,7 @@ class Path
 public:
 	Path();																	// 0x00363DC8
 	~Path();																	// Frees every node through FreePooledNode
+	void rva00365E98(Object *, const Coord3D *, Int, Bool);
 	void prependNode(const Coord3D *pos, PathfindLayerEnum layer, Int id);
 	void appendNode(const Coord3D *pos, PathfindLayerEnum layer, Int id);
 	Bool DoAdvanceAlongPath(const Coord3D *pos, Bool flag);

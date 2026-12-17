@@ -2061,6 +2061,49 @@ void AIUpdateInterface::moveThroughPortalWithMicropath(
 // FUNCTION: BFME2 0x00265AF9 size=354 name=?handleEngagedFlag@AIUpdateInterface@@QAEHXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00265C5B size=432 name=?computeQuickPath@AIUpdateInterface@@QAE_NPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool AIUpdateInterface::computeQuickPath(const Coord3D *destination)
+{
+	Object *obj = getObject();
+	Locomotor *loco = obj->getCurrentLocomotor();
+	if (m_path)
+	{
+		PathNode *closeNode = m_path->getLastNode();
+		if (closeNode && !closeNode->m_next)
+		{
+			Real dx = destination->x - closeNode->getPosition()->x;
+			dx *= dx;
+			Real dy = destination->y - closeNode->getPosition()->y;
+			dy *= dy;
+			Real dz = destination->z - closeNode->getPosition()->z;
+			dz *= dz;
+			if (dx + dy + dz < 0.25f)
+				return true;
+		}
+	}
+	destroyPath();
+	if (obj->getTemplate()->isKindOf(KINDOF_AIRCRAFT) && !obj->getTemplate()->isKindOf(KINDOF_PROJECTILE))
+	{
+		m_path = TheAI->pathfinder()->GetAircraftPath(getObject(), destination);
+	}
+	else
+	{
+		m_path = new Path;
+		m_path->prependNode(destination, LAYER_GROUND, 0x7FFFFFFF);
+		Coord3D pos = *getObject()->getPosition();
+		pos.z = destination->z;
+		m_path->prependNode(&pos, getObject()->rva0028B511(), 0x7FFFFFFF);
+		if (TheWritableGlobalData->m_debugAI == 1)
+			TheAI->pathfinder()->SetDebugPath(m_path);
+	}
+	Coord3D dir;
+	obj->getUnitDirectionVector2D(dir);
+	m_path->rva00365E98(obj, &dir, loco->m_template->m_surfaces, false);
+	m_unk0x160 = TheGameLogic->getFrame();
+	setLocomotorGoalPositionOnPath();
+	m_unk0x16C = 0;
+	m_unk0x3B8 = false;
+	return true;
+}
 
 // The critter desync traces: a line to the logic random log while the trace is on, and the path state after it.
 #define CRITTER_TRACE(text) \
