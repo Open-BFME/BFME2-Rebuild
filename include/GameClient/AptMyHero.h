@@ -80,6 +80,7 @@ public:
 	void rva00407C17();								// (same owner)
 	void rva005B21DA(CreateAHeroData *hero, bool, int);	// Takes the given hero as the screen's hero (the third argument is the manager page's refresh flag)
 	void rva005B034A(int);							// 0x005B034A (the map has no row for it)
+	void set(int value);							// 0x005B034A
 	void SetBling(int kind, int index, int value);
 
 	AptCreateAHero *m_screen;						// +0x140

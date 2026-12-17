@@ -147,7 +147,7 @@ void AptCreateAHero::Appearance::Run()
 		((AptMyHero *)m_owner->m_myHero)->rva00407BC3();
 	}
 	ShowHeroName();
-	((AptMyHero *)m_owner->m_myHero)->rva005B034A(0);
+	((AptMyHero *)m_owner->m_myHero)->set(0);
 }
 
 // FUNCTION: BFME2 0x005B4D20 size=31 name=?rva005B4D20@Rva005B4BDB@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K

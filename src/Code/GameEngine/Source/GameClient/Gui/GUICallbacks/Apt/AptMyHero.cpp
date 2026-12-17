@@ -68,7 +68,7 @@ void AptMyHero::ZoomOut()
 		m_x16C = 1.0f;
 }
 // FUNCTION: BFME2 0x005B034A size=13 name=?set@AptMyHero@@QAEXH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-contiguity-class+pointers-mixed
-void AptMyHero::rva005B034A(int value)
+void AptMyHero::set(int value)
 {
 	m_x170 = value;
 }
