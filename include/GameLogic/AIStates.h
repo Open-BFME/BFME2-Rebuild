@@ -1104,7 +1104,7 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 	StateMachine *m_harvestMachine;							// +0x20
-	UnsignedInt m_unk0x24;									// +0x24
+	Bool m_unk0x24;									// +0x24
 };
 // SIZE 0x28
 
