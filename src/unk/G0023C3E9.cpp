@@ -40,6 +40,10 @@ void Rva0023C4DBSet()
 	isLoadingMap = 1;
 }
 // FUNCTION: BFME2 0x0023C4E3 size=8 name=?Rva0023C4E3Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva0023C4E3Clear()
+{
+	isLoadingMap = 0;
+}
 // FUNCTION: BFME2 0x0023C4EB size=13 name=?winSetLayout@GameWindow@@QAEXPAVWindowLayout@@@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 void GameWindow::winSetLayout(WindowLayout *layout)
 {
