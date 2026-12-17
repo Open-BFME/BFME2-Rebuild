@@ -968,6 +968,7 @@ public:
 	AIFollowPathAndEvacuateState(StateMachine *machine);	// 0x00342E35
 	virtual StateReturnType onEnter();						// Chooses the evacuate locomotor set, then the follow-path state's onEnter
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 
 protected:
 	virtual void xfer(Xfer *xfer);							// 0x0034252C: version 1 and the follow-path state's xfer
@@ -1241,6 +1242,7 @@ class AIMoveToAndEvacuateState : public AIMoveToState
 public:
 	AIMoveToAndEvacuateState(StateMachine *machine);		// 0x00342DF9
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342E11
@@ -1262,6 +1264,7 @@ class AIMoveForBoarding : public AIMoveToState
 public:
 	AIMoveForBoarding(StateMachine *machine);				// 0x00343077
 	virtual StateReturnType onEnter();						// Chooses the evacuate locomotor set, then AIMoveToState::onEnter
+	virtual StateReturnType update();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0034308F
@@ -1469,6 +1472,8 @@ class AIBackAwayState : public AIMoveAndTightenState
 public:
 	AIBackAwayState(StateMachine *machine);					// 0x0034301B
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
+	virtual StateReturnType update();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0034303C
@@ -1483,6 +1488,8 @@ class AIChargeTargetState : public AIInternalMoveToState
 public:
 	AIChargeTargetState(StateMachine *machine);				// 0x00343042
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
+	virtual StateReturnType update();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00343071
