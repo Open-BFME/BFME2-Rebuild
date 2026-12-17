@@ -179,6 +179,7 @@ public:
 
 	// Map identities without a recovered name yet (spelled as the map has them).
 	Bool rva0042219();			// 0x00042219, mode gate
+	Bool rva0023C666();
 	char rva0023C6FD();			// 0x0023C6FD (returns char in the map; SpecialPowerModule::rva00493251 gates the MP/skirmish filter on it)
 	Bool rva00085124();			// 0x00085124, mode 4-or-7 predicate
 	Bool rva001DCD1C();			// 0x001DCD1C

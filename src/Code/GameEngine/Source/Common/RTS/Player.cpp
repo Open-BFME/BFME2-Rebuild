@@ -39,6 +39,7 @@ extern const StaticNameKey TheKey_playerFaction;
 #include "Common/UpgradeInstance.h"
 #include "Common/Upgrade.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/SkirmishAI/SkirmishAI.h"
 #include "GameLogic/AIPlayer.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/BuildAssistant.h"
@@ -1041,6 +1042,57 @@ void Player::updateTeamStates()
 }
 
 // FUNCTION: BFME2 0x002AB44A size=381 name=?rva002AB44A@Rva002AB5C7Player@@QAEXXZ evidence=?:placeholder tier=A
+void Player::killPlayer()
+{
+	SkirmishAI *brain = TheSkirmishAIManager->rva002A8AB1(this);
+	if (brain && brain->isAPartialBrain())
+		m_isPlayerDead = true;
+	else
+	{
+		for (PlayerTeamList::iterator it = m_playerTeamPrototypes.begin(); it != m_playerTeamPrototypes.end(); ++it)
+		{
+			for (DLINK_ITERATOR<Team> iter = (*it)->iterate_TeamInstanceList(); !iter.done(); iter.advance())
+			{
+				Team *team = iter.cur();
+				if (team)
+					team->evacuateTeam(false);
+			}
+		}
+		m_isPlayerDead = true;
+		for (it = m_playerTeamPrototypes.begin(); it != m_playerTeamPrototypes.end(); ++it)
+		{
+			for (DLINK_ITERATOR<Team> iter = (*it)->iterate_TeamInstanceList(); !iter.done(); iter.advance())
+			{
+				Team *team = iter.cur();
+				if (team)
+					team->killTeam();
+			}
+		}
+		ThePlayerList->rva002A7ACE();
+		m_money.withdraw(m_money.countMoney(), NULL, true);
+	}
+
+	if (TheGameLogic->rva0023C666() && m_playerType == PLAYER_COMPUTER)
+	{
+		m_isPlayerDead = false;
+		return;
+	}
+	if (this == ThePlayerList->getLocalPlayer())
+		TheInGameUI->setGUICommand(NULL);
+
+	ScoreKeeper *score = getScoreKeeper();
+	if (score)
+	{
+		Player *player = ThePlayerList->getNthPlayer(score->m_unk0x104);
+		if (player)
+		{
+			const _STL::vector<ScoreKeeper::PerFrameStats> &stats = score->m_frameStats;
+			Int count = stats.size();
+			if (count > 0)
+				player->getScoreKeeper()->rva0039B6A8(stats[count - 1].m_score * TheWritableGlobalData->m_scoreKeeperPlayerEliminatedMultiplier);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002AB5C7 size=118 name=?rva002AB5C7@Rva002AB5C7Player@@QAEXXZ evidence=?:placeholder tier=A
 void Player::sellEverythingUnderTheSun()
