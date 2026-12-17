@@ -32,6 +32,7 @@ struct DataChunkInfo;
 
 class Condition
 {
+	friend class OrCondition;
 protected:
 	virtual ~Condition();			// the table's only slot, 0x003B4A78
 
