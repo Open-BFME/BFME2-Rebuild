@@ -1282,6 +1282,11 @@ TextOnFrameTransition::TextOnFrameTransition()
     m_isForward=true;
 }
 
+TextOnFrameTransition::~TextOnFrameTransition()
+{
+    m_win = 0;
+}
+
 // FUNCTION: BFME2 0x0035FA39 size=87 name=?s4ParseFieldsRva005A01F0@@YAXPAVINI@@PAUGen_00489270@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0035FA90 size=62 name=?init@TextOnFrameTransition@@UAEXPAVGameWindow@@@Z evidence=N:ledger
