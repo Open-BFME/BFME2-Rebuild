@@ -11,6 +11,16 @@
 #include "shroudmanager/ShroudManagerImpl.h"
 #include "WWMath/FloatToLong.h"
 
+ShroudManagerCell::ShroudManagerCell()
+	: m_firstIntersection(NULL), m_unrecovered(0)
+{
+	for (int i = 0; i < MAX_PLAYER_COUNT; ++i)
+	{
+		m_players[i].lookers = 0xffff;
+		memset(m_players[i].counters, 0, sizeof(m_players[i].counters));
+	}
+}
+
 // FUNCTION: BFME2 0x0073B640 size=19 name=?rva0073B640@Rva0073B640@@QBEHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B670 size=49 name=?init@Rva0073B670Stepper@@QAEXHHH@Z evidence=?:placeholder tier=B hypothesis:K
