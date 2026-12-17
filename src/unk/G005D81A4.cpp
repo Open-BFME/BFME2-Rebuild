@@ -16,9 +16,10 @@ Bool AISpellBookHeal::shouldActivate(Object *obj)
 	if (unit == NULL)
 		return false;
 
-	CombatRangeStats stats;
+	Rva005EE9CE stats;
+	stats.rva005EE9CE();
 	m_base.getStatsInCombatRange(&stats, unit, HEAL_RANGE);
-	if (stats.m_healthRatio < HEAL_HEALTH_THRESHOLD)
-		return checkTargetPosition(unit->getPosition(), obj);
+	if (stats.m_friendlyValue < HEAL_HEALTH_THRESHOLD)
+		return rva005EE8DD(unit->getPosition(), obj);
 	return false;
 }

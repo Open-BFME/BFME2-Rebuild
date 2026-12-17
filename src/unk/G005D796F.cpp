@@ -15,7 +15,7 @@ Bool AISpellBookBuffTerrain::shouldActivate(Object *obj)
 {
 	Object *unit = m_base.findUnitInCombat(obj->getControllingPlayer(), true, true);
 	if (unit != NULL && !unit->getTemplate()->isKindOf(KINDOF_HERO))
-		return checkTargetPosition(unit->getPosition(), obj);
+		return rva005EE8DD(unit->getPosition(), obj);
 	return false;
 }
 // FUNCTION: BFME2 0x005D7B65 size=160 name=?shouldActivate@AISpellBookEnshroudingMist@@UAE_NPAVObject@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
