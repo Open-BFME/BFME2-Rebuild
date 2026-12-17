@@ -359,7 +359,7 @@ void AptSkirmish::StartGameAfterCDCheck()
 		GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
 		msg->appendIntegerArgument(official ? 2 : 0);
 		msg->appendIntegerArgument(1);
-		msg->appendBooleanArgument(false);
+		msg->appendIntegerArgument(0);
 	}
 }
 
