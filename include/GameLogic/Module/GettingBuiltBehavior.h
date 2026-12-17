@@ -7,6 +7,7 @@
 #define BFME2_GETTING_BUILT_BEHAVIOR_H
 
 #include "Common/GameType.h"
+#include "Common/GameAudio.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Module/GettingBuiltBehaviorInterface.h"
 
@@ -15,11 +16,15 @@ class GettingBuiltBehavior : public UpdateModule, public GettingBuiltBehaviorInt
 public:
 	virtual NameKeyType getModuleNameKey() const;
 
+	virtual void vslot5();
 	virtual void setRebuildFromHole(Bool rebuilding);
 	Bool isValid();
 
 protected:
-	UnsignedByte m_unk0x24[0x12];
+	AudioHandle m_unk0x24;
+	UnsignedByte m_unk0x28[0xA];
+	Bool m_unk0x32;
+	UnsignedByte m_unk0x33[3];
 	Bool m_rebuildingFromHole;	// 0x36
 };
 
