@@ -3,6 +3,8 @@
 // platformsdk
 #include <windows.h>
 #include <mmsystem.h>
+#undef PlaySound	// the game has its own PlaySound
+#include "GameClient/AptUtils.h"
 #include "Common/GameAudio.h"
 #include "GameClient/Keyboard.h"
 #include "GameClient/KeyDefs.h"
@@ -467,6 +469,36 @@ void GadgetButtonSetDisallowed(GameWindow *window, int value)
 }
 
 // FUNCTION: BFME2 0x003285D4 size=101 name=?Rva003285D4Input@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=?:placeholder tier=B hypothesis:K
+WindowMsgHandledType GadgetCommandButtonInput(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	if (window)
+	{
+		switch (msg)
+		{
+		case GWM_LEFT_DOWN:
+			if (window->winGetStatus() & 8)
+				PlaySound("Gui_PalantirCommandButtonClick");
+			else
+				PlaySound("Gui_PalantirCommandButtonDisabledClick");
+			break;
+		case GWM_RIGHT_DOWN:
+		{
+			if (window->winGetStatus() & 8)
+			{
+				PlaySound("Gui_PalantirCommandButtonClick");
+				break;
+			}
+			CommandButton *button = GadgetButtonGetCommandButton(window);
+			if (button && (button->getOptions() & 0x80000000))
+				PlaySound("Gui_PalantirCommandButtonClick");
+			else
+				PlaySound("Gui_PalantirCommandButtonDisabledClick");
+			break;
+		}
+		}
+	}
+	return GadgetPushButtonInput(window, msg, mData1, mData2);
+}
 
 // FUNCTION: BFME2 0x00328639 size=199 name=?GadgetPushButtonSystem@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=B hypothesis:K
 WindowMsgHandledType GadgetPushButtonSystem(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2)

@@ -8,6 +8,7 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/WinInstanceData.h"
 #include "GameClient/GadgetPushButton.h"
+#include "GameClient/GadgetPushButtonWindow.h"
 
 void W3DGadgetPushButtonImageDrawOne(GameWindow *window, WinInstanceData *instData);
 void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *instData);
@@ -22,12 +23,29 @@ void W3DGadgetPushButtonImageDrawOverlay(GameWindow *window, WinInstanceData *in
 // FUNCTION: BFME2 0x000A48C4 size=82 name=?rva000A48C4@Rva000A4826@@QAEXHMMMMMH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000A492E size=24 name=?input@Rva000A6007Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:K
+WindowMsgHandledType GadgetPushButtonWindow::input(unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	return GadgetPushButtonInput(this, msg, mData1, mData2);
+}
 
 // FUNCTION: BFME2 0x000A4946 size=24 name=?system@Rva000A6097Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:K
+WindowMsgHandledType GadgetPushButtonWindow::system(unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	return GadgetPushButtonSystem(this, msg, mData1, mData2);
+}
 
 // FUNCTION: BFME2 0x000A495E size=11 name=?rva0009FD78@Rva000A495EWindow@@UAEHXZ evidence=?:placeholder tier=B hypothesis:K
+int GadgetPushButtonWindow::invokeCallback()
+{
+	GadgetPushButtonUpdate(this);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A4981 size=24 name=?input@Rva000A6097Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:K
+WindowMsgHandledType GadgetCommandButtonWindow::input(unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	return GadgetCommandButtonInput(this, msg, mData1, mData2);
+}
 
 // FUNCTION: BFME2 0x000A4999 size=92 name=?getButtonTextColors@@YAXPAVGameWindow@@PAVWinInstanceData@@PAH2@Z evidence=N:ledger tier=B hypothesis:K
 void getButtonTextColors(GameWindow *window, WinInstanceData *instData, int *textColor, int *dropColor)
@@ -53,8 +71,16 @@ void getButtonTextColors(GameWindow *window, WinInstanceData *instData, int *tex
 // FUNCTION: BFME2 0x000A501C size=646 name=?d_00794790@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000A52A2 size=6 name=?Rva000A52A2Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory GadgetPushButtonWindow::getWindowFactory()
+{
+	return &GadgetPushButtonWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A52A8 size=6 name=?Rva000A52A8Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory GadgetImagePushButtonWindow::getWindowFactory()
+{
+	return &GadgetImagePushButtonWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A52AE size=304 name=?Rva000A52AEDrawNumber@@YAXPAVGameWindow@@PAVWinInstanceData@@PAUPushButtonData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -63,6 +89,11 @@ void getButtonTextColors(GameWindow *window, WinInstanceData *instData, int *tex
 // FUNCTION: BFME2 0x000A56ED size=2330 name=?W3DGadgetPushButtonImageDrawOne@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x000A6007 size=18 name=?draw@Rva000A6007Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetPushButtonWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetPushButtonDraw(this, instData);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A6019 size=126 name=?W3DGadgetPushButtonImageDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:K
 void W3DGadgetPushButtonImageDraw(GameWindow *window, WinInstanceData *instData)
@@ -87,3 +118,9 @@ void W3DGadgetPushButtonImageDraw(GameWindow *window, WinInstanceData *instData)
 
 
 // FUNCTION: BFME2 0x000A6097 size=18 name=?draw@Rva000A6097Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+int GadgetImagePushButtonWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetPushButtonImageDraw(this, instData);
+	return 1;
+}
+
