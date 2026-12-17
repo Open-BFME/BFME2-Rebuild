@@ -10,6 +10,9 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/W3DTerrainLogic.h"
 #include "GameLogic/Waypoint.h"
+#include "Common/ModelState.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "Common/DataChunk.h"
 #include "Common/MapObject.h"
 #include "Common/Coord3D.h"
@@ -1658,6 +1661,38 @@ void TerrainLogic::LoadAmbientLightmap(const AsciiString &filename)
 // FUNCTION: BFME2 0x00281A33 size=37 name=?forEach@Rva00281A33List@@QAEXP8Rva00281A33Listener@@AEXPAXH@Z0H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00281AED size=266 name=?isValidUnitType@Waypoint@@QAE_NPAVObject@@@Z evidence=N:ledger tier=A
+Bool Waypoint::isValidUnitType(Object *obj)
+{
+	if (m_unk0xB0 != INVALID_ID)
+	{
+		Object *source = TheGameLogic->findObjectByID(m_unk0xB0);
+		if (!m_unk0xA8 && (!source || source->getRelationship(obj) != ALLIES))
+			return false;
+		if (!m_unk0xA9)
+		{
+			if (!obj->getControllingPlayer()->rva002AA245())
+				return false;
+			if (!TheSkirmishAIManager->rva002A8AB1(obj->getControllingPlayer()))
+				return false;
+		}
+		if (m_pathType == 7 && (!obj->getAI() || obj->getAI()->m_unk0x3CF))
+			return false;
+	}
+	if (m_unk0xB8 && !m_unk0xBC.accepts(obj, NULL))
+		return false;
+	if (m_unk0x68 && !obj->isAnyKindOf(m_unk0x6C))
+		return false;
+	if (m_unk0x88)
+	{
+		if (obj->isAnyKindOf(m_unk0x8C))
+			return false;
+		if (m_unk0x8C.test(KINDOF_CAVALRY) && obj->m_modelConditions.testShifted(MODELCONDITION_MOUNTED))
+			return false;
+	}
+	if (m_unk0xB4 > 0 && TheGameLogic->getFrame() < m_unk0xB4)
+		return false;
+	return true;
+}
 
 // FUNCTION: BFME2 0x00281BF7 size=28 name=?getDrawable@Bridge@@QAEPAVDrawable@@XZ evidence=N:ledger tier=A
 Drawable *Bridge::getDrawable()
