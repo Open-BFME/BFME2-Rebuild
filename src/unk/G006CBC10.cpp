@@ -2,4 +2,9 @@
 // object=G006CBC10 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x006CBC10 size=7 name=?Rva006CBC10Get@@YAMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+float Rva006CBC10Get()
+{
+	return 2.0f;
+}
+
 // FUNCTION: BFME2 0x006CBC20 size=30 name=?set@Rva006CBC20Flag5@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
