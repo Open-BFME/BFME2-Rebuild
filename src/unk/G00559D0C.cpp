@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "Common/GameType.h"
+#include "GameNetwork/MpGameRuleTables.h"
 // FUNCTION: BFME2 0x00559D0C size=148 name=?rva00559D0C@Rva00559D0CRankWeights@@QBEHPBVRva00553E47StatsCore@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00559DA0 size=168 name=?rva00559DA0@Rva00559D0CRankWeights@@QBEHPBVRva00553E47StatsCore@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00559E48 size=148 name=?rva00559E48@Rva00559D0CRankWeights@@QBEHPBVRva00553E47StatsCore@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -37,7 +38,6 @@ void Rva00559F11Parse(const char *str, Int *out)
 	}
 }
 // FUNCTION: BFME2 0x00559F48 size=27 name=?Rva00559F48Get@@YAPBQBURuleCombo@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
-struct RuleCombo;
 extern const RuleCombo *const g_comboRulesFirst[];
 extern const RuleCombo *const g_comboRulesSecond[];
 const RuleCombo *const *Rva00559F48Get(Int mode)
@@ -50,7 +50,6 @@ const RuleCombo *const *Rva00559F48Get(Int mode)
 	}
 }
 // FUNCTION: BFME2 0x00559F63 size=27 name=?Rva00559F63Get@@YAPBQBURuleCheck@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
-struct RuleCheck;
 extern const RuleCheck *const g_checkRulesFirst[];
 extern const RuleCheck *const g_checkRulesSecond[];
 const RuleCheck *const *Rva00559F63Get(Int mode)
