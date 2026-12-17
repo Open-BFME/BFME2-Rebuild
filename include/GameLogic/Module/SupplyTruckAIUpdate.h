@@ -116,6 +116,7 @@ protected:
 	virtual void privateIdle(CommandSourceType);						// 0x004A6AB5
 	virtual void privateDock(Object *, CommandSourceType);				// 0x004A6ADB
 	virtual void privateHarvest(const Coord3D *, CommandSourceType);	// 0x004A6B06
+	virtual SleepyUpdatePhase getUpdatePhase() const;
 
 public:
 	SupplyTruckStateMachine *m_supplyTruckStateMachine;					// +0x3E8; xfer'd as a snapshot

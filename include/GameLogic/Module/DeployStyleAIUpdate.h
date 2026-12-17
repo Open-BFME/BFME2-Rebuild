@@ -159,6 +159,7 @@ public:
 protected:
 	virtual void loadPostProcess() { AIUpdateInterface::loadPostProcess(); }	// slot 1: retail 0x0049A7EE, the fold of the AI updates' `jmp AIUpdateInterface::loadPostProcess`
 	virtual void xfer(Xfer *xfer);
+	virtual SleepyUpdatePhase getUpdatePhase() const;
 
 public:
 	AIStoredCommand m_lastCommand;                 // +0x3E4; init 0x0026AFDA, destructor 0x0026B03D, xfer 0x003533BF (the map's Rva0026AFDAMember)
