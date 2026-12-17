@@ -57,6 +57,7 @@ public:
 	virtual void reset();								// subsystem slot 2: resets the base, wipes the textures and redraws the terrain and shroud
 	// Rebuilds the view box (the camera's four screen corners as radar offsets) from the current camera.
 	void reconstructViewBox();
+	void rva0004DDBF(Int pixelX, Int pixelY, Int width, Int height, Int eventIndex, Int unused);
 
 protected:
 	void initializeTextureFormats();					// picks the first format the device supports for each radar texture
