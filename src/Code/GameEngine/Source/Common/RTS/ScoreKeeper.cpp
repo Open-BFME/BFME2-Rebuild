@@ -673,7 +673,10 @@ void ScoreKeeper::updateFrame(int frame)
 			PerFrameStats &stats = m_frameStats[frame];
 			stats.m_money = owner->getMoney()->m_money;
 			if (TheSkirmishAIManager->rva002A8AB1(owner))
-				stats.m_money += TheSkirmishAIManager->rva002A8F24(owner)->m_scoreMoneySource->m_moneyForScore;
+			{
+				Rva002A8F24Record *record = TheSkirmishAIManager->rva002A8F24(owner);
+				stats.m_money += record->m_scoreMoneySource->m_moneyForScore;
+			}
 			stats.m_unitsBuilt = (short)m_unk0x108;
 			stats.m_buildingsBuilt = (short)m_unk0x10C;
 			stats.m_unk0x10 = (unsigned short)m_unk0xF8;
