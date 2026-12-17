@@ -470,13 +470,13 @@ void SpecialPowerModule::aboutToDoSpecialPower(const Coord3D *location)
 	}
 
 	const SpecialPowerModuleData *data = getSpecialPowerModuleData();
-	AudioEventRTS soundToPlay(*(const OpaqueRefElement4 *)data->m_specialPowerTemplate->getFO()->m_initiateSound, (ObjectID)0);
+	AudioEventRTS soundToPlay(*(const OpaqueRefElement4 *)data->m_specialPowerTemplate->getFO()->m_initiateSound, 0);
 	soundToPlay.setObjectID(getObject()->getID());
 	TheAudio->addAudioEvent(&soundToPlay);
 
 	if (location)
 	{
-		AudioEventRTS soundAtLocation(*(const OpaqueRefElement4 *)data->m_specialPowerTemplate->getFO()->m_initiateAtLocationSound, (ObjectID)0);
+		AudioEventRTS soundAtLocation(*(const OpaqueRefElement4 *)data->m_specialPowerTemplate->getFO()->m_initiateAtLocationSound, 0);
 		soundAtLocation.setPosition(location);
 		soundAtLocation.setPlayerIndex(getObject()->getControllingPlayer()->getPlayerIndex());
 		TheAudio->addAudioEvent(&soundAtLocation);
