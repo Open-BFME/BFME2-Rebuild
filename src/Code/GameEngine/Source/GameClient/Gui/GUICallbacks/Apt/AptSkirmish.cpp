@@ -574,24 +574,24 @@ void AptSkirmish::rva00522A91()
 // FUNCTION: BFME2 0x00523149 size=47 name=?rva00523149@Rva00523149@@QAEAAU1@PBU1@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00523178 size=56 name=?rva00523178@AptSkirmish@@QAEHHII@Z evidence=?:placeholder tier=A
-int AptSkirmish::rva00523178(int message, unsigned int data1, unsigned int data2)
+WindowMsgHandledType AptSkirmish::input(unsigned int message, unsigned int key, unsigned int state)
 {
 	if (message != 0x15)
-		return 0;
-	switch ((unsigned char)data1)
+		return MSG_IGNORED;
+	switch (static_cast<unsigned char>(key))
 	{
 	case 0x1C:
-		if (data2 & 2)
+		if (state & 2)
 			rva00522A91();
 		break;
 	case 1:
-		if (data2 & 1)
+		if (state & 1)
 			rva00521841();
 		break;
 	default:
-		return 0;
+		return MSG_IGNORED;
 	}
-	return 1;
+	return MSG_HANDLED;
 }
 
 // FUNCTION: BFME2 0x005231B0 size=282 name=?rva005231B0@AptSkirmish@@UAEHHII@Z evidence=?:placeholder tier=A

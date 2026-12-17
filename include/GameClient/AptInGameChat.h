@@ -19,14 +19,15 @@ public:
 	AptInGameChat(void *);							// 0x004E8B38
 	virtual ~AptInGameChat();
 
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);	// The Escape and Enter keys close the chat
+	virtual WindowMsgHandledType system(unsigned int message, unsigned int data1, unsigned int data2);	// The text entry's Enter (0x4031) sends the chat
+
 	void OnInitialized(const char *);
 	void rva004E8213(const char *);
 	void rva004E8220(int);							// Moves step 1 on to 2
-	int rva004E846A(int message, unsigned char key, int state);	// The Escape and Enter keys close the chat
 
 	static void OpenScreen(int);					// 0x004E8258: opens the chat for a receiver group
 	void Send(const char *);
-	int rva004E8D3E(int message, int data1, int data2);	// The screen's window message handler; the text entry's Enter (0x4031) sends the chat
 
 	int m_step;										// +0x27C
 	int m_x280;										// +0x280

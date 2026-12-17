@@ -40,8 +40,8 @@ public:
 	AptLanLobby(void *);							// 0x00445EE3
 	virtual ~AptLanLobby();
 
-	virtual int rva0044522D(int, unsigned char, int);		// primary slot 1 (GameWindow::input), 0x0044522D
-	virtual int rva00444826(int, unsigned int, unsigned int);	// primary slot 2 (GameWindow::system), 0x00444826
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);		// 0x0044522D
+	virtual WindowMsgHandledType system(unsigned int message, unsigned int data1, unsigned int data2);	// 0x00444826
 	virtual int OnUpdateData();						// primary slot 5 (GameWindow::invokeCallback), 0x00446443
 	virtual void rva004442DB();						// base slot 12, 0x004442DB
 	virtual void rva00446772();						// base slot 13, 0x00446772
