@@ -18,3 +18,7 @@ void AudioManager::regainFocus()
 	}
 }
 
+void AudioManager::regainFocusThunk()
+{
+    regainFocus();
+}
