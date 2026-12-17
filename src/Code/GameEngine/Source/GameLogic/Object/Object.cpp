@@ -3233,6 +3233,19 @@ Int Object::rva002933CD()
 }
 
 // FUNCTION: BFME2 0x00293408 size=89 name=?rva00293408@Object@@QAE_NXZ evidence=?:placeholder tier=A
+Bool Object::rva00293408()
+{
+	if (isSlaved() && TheGameLogic->findObjectByID(rva0028C513()))
+	{
+		for (Int i = 0; i < WeaponSet::WEAPONSLOT_COUNT; ++i)
+		{
+			Weapon *weapon = m_weaponSet.getWeaponInSlot((WeaponSlotType)i);
+			if (weapon && weapon->getTemplate() && weapon->getTemplate()->rva002CAD8B())
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002934D9 size=14 name=?rva002934D9@Object@@QAEXW4ObjectScriptStatusBit@@@Z evidence=?:placeholder tier=A
 void Object::clearScriptStatus(ObjectScriptStatusBit bit)
