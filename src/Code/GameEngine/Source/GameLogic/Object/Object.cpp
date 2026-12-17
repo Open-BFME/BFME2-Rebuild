@@ -3198,6 +3198,25 @@ Object *Object::rva002931F5(Bool checkProducer)
 // FUNCTION: BFME2 0x00293249 size=44 name=?rva00293249@Rva00293249@@QAE_NW4ObjectID@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00293275 size=187 name=?rva00293275@Object@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
+void Object::rva00293275(AsciiString upgradeNames)
+{
+	AsciiString upgradeName;
+	while (upgradeNames.nextToken(&upgradeName, NULL))
+	{
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(upgradeName);
+		if (!upgrade)
+			continue;
+		if (getTemplate()->isKindOf0x115())
+		{
+			// a horde hands the upgrade to its members
+			HordeContainInterface *horde = rva0028C197();
+			if (horde && !horde->hordeSlot45(upgrade))
+				horde->rva0046E7E3(upgrade, true);
+		}
+		else
+			giveUpgrade(upgrade);
+	}
+}
 
 // FUNCTION: BFME2 0x00293330 size=63 name=?rva00293330@Rva00293330@@QAEPAXI@Z evidence=?:placeholder tier=A
 
