@@ -1534,6 +1534,11 @@ Bool BaseHeightMapRenderObjClass::showAsVisibleImpassable(Int xIndex, Int yIndex
 
 // FUNCTION: BFME2 0x0006D03E size=22 name=?Get_Bounding_Box@RenderObjClass@@UBEABVAABoxClass@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
+const char *BaseHeightMapRenderObjClass::GetSnapshotName() const
+{
+	return "BaseHeightMapRenderObjClass";
+}
+
 // FUNCTION: BFME2 0x0006D3B6 size=186 name=?rva0006D3B6@Rva0006D3B6@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006D470 size=186 name=?rva0006D470@Rva0006D470@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
