@@ -19,6 +19,7 @@
 #include "Common/Vector.h"
 
 class ModuleData;
+class ThingTemplate;
 
 class ModuleInfo
 {
@@ -36,6 +37,7 @@ public:
 	Int getCount() const { return m_info.size(); }			// Zero Hour's
 	AsciiString getNthName(Int i) const;					// 0x001F12DF
 	const ModuleData *getNthData(Int i) const;				// 0x0033ACE8
+	void addModuleInfo(ThingTemplate *owner, const AsciiString &name, const AsciiString &tag, const ModuleData *data, Int interfaceMask, Bool inheritable, Bool overrideableByLikeKind);
 	void setCopiedFromDefault(Bool copied);					// 0x0033B18A
 	const Nugget *getNuggetWithTag(const AsciiString &tag) const;	// 0x0033C21C
 	Bool clearModuleDataWithTag(const AsciiString &tagToClear, AsciiString &clearedModuleNameOut);	// 0x0033C807
