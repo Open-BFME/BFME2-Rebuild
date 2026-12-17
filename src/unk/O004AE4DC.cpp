@@ -8,7 +8,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Object.h"
-#include "Common/KindOf.h"
+#include "Common/ModelState.h"
 #include "GameLogic/Module/ToggleDeploySpecialAbilityUpdateModuleData.h"
 #include "GameLogic/Module/DeployStyleAIUpdate.h"
 #include "Common/GameAudio.h"
@@ -38,7 +38,7 @@ NameKeyType ToggleDeploySpecialAbilityUpdate::getModuleNameKey() const
 bool ToggleDeploySpecialAbilityUpdate::vslot08(const Coord3D *location)
 {
 	Object *object = getObject();
-	if (object->isKindOf(KINDOF_TREE) || object->isKindOf(KINDOF_CLUB))
+	if (object->testModelConditionState(MODELCONDITION_PACKING) || object->testModelConditionState(MODELCONDITION_UNPACKING))
 		return false;
 	return SpecialAbilityUpdate::vslot08(location);
 }
