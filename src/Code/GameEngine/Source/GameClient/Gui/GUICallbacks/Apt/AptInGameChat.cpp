@@ -100,13 +100,13 @@ AptInGameChat::~AptInGameChat()
 }
 
 // FUNCTION: BFME2 0x004E846A size=58 name=?rva004E846A@AptInGameChat@@QAEHHEH@Z evidence=?:placeholder tier=A
-int AptInGameChat::rva004E846A(int message, unsigned char key, int state)
+WindowMsgHandledType AptInGameChat::input(unsigned int message, unsigned int key, unsigned int state)
 {
 	if (message != 0x15)
-		return 0;
+		return MSG_IGNORED;
 	if (state & 1)
 	{
-		switch (key)
+		switch (static_cast<unsigned char>(key))
 		{
 		case 1:
 			rva004E8220(0);
@@ -118,7 +118,7 @@ int AptInGameChat::rva004E846A(int message, unsigned char key, int state)
 			break;
 		}
 	}
-	return 1;
+	return MSG_HANDLED;
 }
 
 // FUNCTION: BFME2 0x004E84AB size=56 name=?Rva004E84ABRun@@YAXXZ evidence=?:placeholder tier=A
@@ -176,15 +176,17 @@ void Rva004E855CClose()
 // FUNCTION: BFME2 0x004E8B38 size=518 name=??0AptInGameChat@@QAE@PAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004E8D3E size=72 name=?rva004E8D3E@AptInGameChat@@QAEHHHH@Z evidence=?:placeholder tier=A
-int AptInGameChat::rva004E8D3E(int message, int data1, int data2)
+WindowMsgHandledType AptInGameChat::system(unsigned int message, unsigned int data1, unsigned int data2)
 {
+	WindowMsgReply source;
+	source.data = data1;
 	if (rva0051274F(message, data1, data2) == 1)
-		return 1;
+		return MSG_HANDLED;
 	if (message != 0x4031 || data2 != 0)
-		return 0;
-	if (data1 == (int)m_entry)
+		return MSG_IGNORED;
+	if (source.control == m_entry)
 		Send(0);
-	return 1;
+	return MSG_HANDLED;
 }
 
 // FUNCTION: BFME2 0x004E8D86 size=6 name=?Rva004E8D86Get@@YAHXZ evidence=?:placeholder tier=A

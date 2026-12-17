@@ -33,6 +33,7 @@ class AptSkirmish : public _bfme_AptGameWindow, public MpGameSetupOwner
 public:
 	AptSkirmish(void *, int);						// 0x00522B0E
 	virtual ~AptSkirmish();
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);
 
 	virtual void MpOwnerGetLocalPlayerName(UnicodeString &);	// Slot 14
 	virtual bool MPOwnerValidatGameInfo(GameInfo *);
@@ -70,7 +71,6 @@ public:
 	void OnChangeProfile(const char *);
 	void rva00522A91();
 	UnicodeString GetListboxProfileSelectedName();
-	int rva00523178(int, unsigned int, unsigned int);	// The screen's key handler
 	void ReleaseGadgets();							// 0x00521658: saves the settings and drops the screen's gadgets
 	void InitGadgets(const char *, void *, GameWindow *);	// Binds the profile name entry and the profile list
 	bool InitTheGame();
