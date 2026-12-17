@@ -14,6 +14,23 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:Z
 // FUNCTION: BFME2 0x0020049B size=6 name=?Rva0020049BGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+
+ShellMenuSchemeLine::ShellMenuSchemeLine()
+{
+	m_startPos.x = m_startPos.y = 0;
+	m_endPos.x = m_endPos.y = 0;
+	m_color = 0x00FFFFFF;
+	m_width = 1;
+}
+
+ShellMenuSchemeImage::ShellMenuSchemeImage()
+{
+	m_name.clear();
+	m_position.x = m_position.y = 0;
+	m_size.x = 0;
+	m_image = 0;
+}
+
 // FUNCTION: BFME2 0x00200506 size=216 name=?draw@ShellMenuScheme@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 void ShellMenuScheme::draw()
 {
