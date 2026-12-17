@@ -51,11 +51,17 @@ public:
 		MAINTAIN_POS_IS_VALID = 2,				// locoUpdate_maintainCurrentPosition sets it with the maintain position +0x08 (Zero Hour's order)
 		PRECISE_Z_POS = 3,						// setUsePreciseZPos 0x002638E4 (Zero Hour's order: the flag before NO_SLOW_DOWN_AS_APPROACHING_DEST)
 		NO_SLOW_DOWN_AS_APPROACHING_DEST = 4,	// maintainCurrentPositionWings 0x001E7CDF sets it (Zero Hour's order)
+		OVER_WATER = 5,							// moveTowardsPositionHover sets it (Zero Hour's order)
 		ULTRA_ACCURATE = 6,						// Zero Hour's order (the flag before MOVING_BACKWARDS)
 		MOVING_BACKWARDS = 7,
 		CLOSE_ENOUGH_DIST_3D = 10	// the ctor sets it from the template's CloseEnoughDist3D
 	};
-	enum AirborneState {};
+	enum AirborneState							// calcFlightHeight's steps
+	{
+		AIRBORNE_CRUISING = 0,
+		AIRBORNE_SWOOPING = 1,					// sinking toward the target
+		AIRBORNE_CLIMBING = 2					// climbing back after the shot
+	};
 
 	Int getTurning() const { return m_unk0xA8; }	// the turn direction W3DTankDraw::doDrawModule reads: -1 right, 0 straight, otherwise left
 
@@ -88,6 +94,8 @@ public:
 	void moveTowardsPositionSteered(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E9045 (map placeholder class Rva001E9045)
 	void steerTowardsPosition(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E8C1B (map placeholder class Rva001E8C1B)
 	void moveTowardsPositionShip(Object *obj, const Coord3D *goalPos, Real onPathDistToGoal, Real desiredSpeed);
+	void moveTowardsPositionHover(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed);	// 0x001E7C4C
+	Real calcFlightHeight(Object *obj, const Coord3D *goalPos, Real surfaceHt);	// 0x001E6532
 	void clearMovingCondition(Object *obj);							// 0x001E6516: clears MODELCONDITION 61 (MOVING) (map placeholder class Rva001E6516)
 	Bool updateWadeConditions(Object *obj, const Coord3D *pos, Real *ground);	// 0x001E5F1D (map placeholder class Rva001E46E1; provisional name)
 	Real getSurfaceHtAtPt(Real x, Real y);					// the water surface where the point is under water, else the ground

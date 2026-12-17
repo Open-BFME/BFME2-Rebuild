@@ -36,6 +36,7 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "GameLogic/AIPathfind.h"
+#include "GameLogic/Weapon.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -1297,6 +1298,69 @@ void Locomotor::clearMovingCondition(Object *obj)
 }
 
 // FUNCTION: BFME2 0x001E6532 size=511 name=?rva001E6532@Locomotor@@QAEMPAVObject@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// The height above the surface a flier aims for on the way to goalPos. A flier with a preferred
+// attack height sinks toward it once its target is inside the circling radius, climbs back after
+// its shot, and then cruises at its preferred height again.
+Real Locomotor::calcFlightHeight(Object *obj, const Coord3D *goalPos, Real surfaceHt)
+{
+	if (m_preferredAttackHeight > 0.0f)
+	{
+		AIUpdateInterface *ai = obj->getAI();
+		if (ai)
+		{
+			Coord3D toGoal = *goalPos;
+			Coord3D pos = *obj->getPosition();
+			toGoal.x -= pos.x;
+			toGoal.y -= pos.y;
+			toGoal.z = 0.0f;
+			Real distance = toGoal.length();
+			Real height = pos.z - surfaceHt;
+			const Weapon *weapon = obj->getCurrentWeapon();
+			if (obj->isEffectivelyDead())
+			{
+				if (height <= 0.0f)
+					obj->setModelConditionState((ModelConditionFlagType)122);
+				return 0.0f;
+			}
+
+			if (weapon != NULL && m_template->m_circlingRadius > 0.0f)
+			{
+				switch (m_airborneState)
+				{
+					case AIRBORNE_SWOOPING:
+					{
+						Real range = m_preferredHeight - m_preferredAttackHeight;
+						Real closeness = distance / m_template->m_circlingRadius;
+						Real attackHeight = _STL::min(closeness, 1.0f) * range + m_preferredAttackHeight;
+						if (weapon->getStatus() != READY_TO_FIRE || !ai->rva00262D8F())
+							m_airborneState = AIRBORNE_CLIMBING;
+						return attackHeight;
+					}
+
+					case AIRBORNE_CLIMBING:
+					{
+						Real range = m_preferredHeight - m_preferredAttackHeight;
+						Real closeness = distance / m_template->m_circlingRadius * 2.0f;
+						Real climbHeight = _STL::min(closeness, 1.0f) * range + m_preferredAttackHeight;
+						if (height >= m_preferredHeight)
+							m_airborneState = AIRBORNE_CRUISING;
+						return climbHeight;
+					}
+
+					case AIRBORNE_CRUISING:
+						if (!getFlag(MAINTAIN_POS_IS_VALID) && m_template->m_circlingRadius > distance && ai->rva00262D8F())
+							m_airborneState = AIRBORNE_SWOOPING;
+						break;
+				}
+			}
+			else
+			{
+				m_airborneState = AIRBORNE_CRUISING;
+			}
+		}
+	}
+	return m_preferredHeight;
+}
 
 // FUNCTION: BFME2 0x001E6731 size=41 name=?rva001E6731@Rva001E6731@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -1488,6 +1552,29 @@ void Locomotor::moveTowardsPositionWings(Object *obj, const Coord3D &goalPos, Re
 }
 
 // FUNCTION: BFME2 0x001E7C4C size=147 name=?rva001E7C4C@Rva001E7C4C@@QAEXPAVObject@@IMM@Z evidence=?:placeholder tier=A
+// Zero Hour's moveTowardsPositionHover: move like any other unit, then show whether it is over water.
+void Locomotor::moveTowardsPositionHover(Object *obj, const Coord3D &goalPos, Real onPathDistToGoal, Real desiredSpeed)
+{
+	moveTowardsPositionOther(obj, goalPos, onPathDistToGoal, desiredSpeed);
+
+	Coord3D pos = *obj->getPosition();
+	if (TheTerrainLogic->isUnderwater(pos.x, pos.y, NULL, NULL, NULL))
+	{
+		if (!getFlag(OVER_WATER))
+		{
+			m_flags |= (1 << OVER_WATER);
+			obj->setModelConditionState((ModelConditionFlagType)101);
+		}
+	}
+	else
+	{
+		if (getFlag(OVER_WATER))
+		{
+			m_flags &= ~(1 << OVER_WATER);
+			obj->clearModelConditionState((UnsignedInt)101);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001E7CDF size=326 name=?maintainCurrentPositionWings@Locomotor@@IAEXPAVObject@@@Z evidence=N:ledger tier=A
 // Zero Hour's maintainCurrentPositionWings without the physics argument: airborne, circle the
