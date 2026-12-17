@@ -15,6 +15,7 @@
 struct PivotTransform
 {
 	PivotTransform() {}
+	PivotTransform(const PivotTransform &t) : Rotation(t.Rotation), Translation(t.Translation) {}
 	PivotTransform(const Quaternion &q, const Vector3 &p) : Rotation(q), Translation(p) {}
 	PivotTransform &operator=(const PivotTransform &t) { Rotation = t.Rotation; Translation = t.Translation; return *this; }	// the copy constructor 0x001978A0 copies each record through the inline assignments
 
@@ -97,8 +98,8 @@ struct PivotClass
 {
 	PivotClass();				// 0x00197830
 	PivotClass(const PivotClass &that);	// 0x001978A0
-	// The copy constructor 0x001978A0 copies Parent, both transforms (the quaternion through inlined
-	// memberwise assignments), Index, IsVisible, Fade and last the 16 name bytes; not written yet.
+	// The copy constructor 0x001978A0 copies Parent, both transforms (four quaternion words
+	// followed by three translation words), Index, IsVisible, Fade and last the 16 name bytes.
 	PivotClass &operator=(const PivotClass &src);	// 0x00197950 (HTreeClass's copy constructor calls it)
 
 	char Name[16];				// +0x00
