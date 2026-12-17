@@ -12,10 +12,13 @@
 #include "WWMath/Vector3.h"
 #include "WWMath/Matrix3D.h"
 
-struct PivotTransform
+struct HTreePivotTransform;
+typedef HTreePivotTransform PivotTransform;
+
+struct HTreePivotTransform
 {
-	PivotTransform() {}
-	PivotTransform(const Quaternion &q, const Vector3 &p) : Rotation(q), Translation(p) {}
+	HTreePivotTransform() {}
+	HTreePivotTransform(const Quaternion &q, const Vector3 &p) : Rotation(q), Translation(p) {}
 	PivotTransform &operator=(const PivotTransform &t) { Rotation = t.Rotation; Translation = t.Translation; return *this; }	// the copy constructor 0x001978A0 copies each record through the inline assignments
 
 	// Zero Hour's Matrix3D-based pivot transform, kept as a rotation and a translation in BFME 2 (HTreeClass::Base_Update 0x001628A0 expands all
