@@ -136,6 +136,10 @@ UnsignedByte NetAckBothCommandMsg::getOriginalPlayerID() const
 }
 
 // FUNCTION: BFME2 0x004543CA size=11 name=?mapLoadPostProcess@GettingBuiltBehavior@@UAEXPBVDict@@@Z evidence=N:ledger
+void GettingBuiltBehavior::mapLoadPostProcess(const Dict *)
+{
+	updateConstructionTime();
+}
 
 // FUNCTION: BFME2 0x004543D5 size=10 name=?rva004543D5@GettingBuiltBehavior@@UAEX_N@Z evidence=?:placeholder
 void GettingBuiltBehavior::setRebuildFromHole(Bool rebuilding)
