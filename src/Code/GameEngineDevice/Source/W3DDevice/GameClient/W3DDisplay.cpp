@@ -42,6 +42,17 @@
 #include "Common/File.h"
 #include "GameNetwork/Network.h"
 #include "Common/GameLOD.h"
+#include "GameClient/W3DRadar.h"
+#include "GameClient/W3DVideoBuffer.h"
+
+int Rva00739D20(int value, bool flag);
+
+static inline W3DRadarFormatCaps *getVideoFormatCaps()
+{
+	const DX8Caps *caps = DXWrapper::Get_Current_Caps();
+	const W3DRadarFormatCaps *formatCaps = static_cast<const W3DRadarFormatCaps *>(caps);
+	return const_cast<W3DRadarFormatCaps *>(formatCaps);
+}
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "Common/ThingTemplate.h"
 
@@ -619,6 +630,34 @@ void W3DDisplay::drawFillRect(float startX, float startY, float width, float hei
 }
 
 // FUNCTION: BFME2 0x00044D7F size=248 name=?createVideoBuffer@W3DDisplay@@UAEPAVVideoBuffer@@_N@Z evidence=N:ledger tier=A
+VideoBuffer *W3DDisplay::createVideoBuffer(bool alpha)
+{
+	DX8DeviceLock lock;
+	Int format = VideoBuffer::TYPE_UNKNOWN;
+	if (alpha && getVideoFormatCaps()->supportTextureFormat(WW3D_FORMAT_A8R8G8B8))
+		format = VideoBuffer::TYPE_A8R8G8B8;
+	else
+	{
+		D3DFORMAT native = DXWrapper::Get_D3D_Back_Buffer_Format();
+		WW3DFormat backBuffer = static_cast<WW3DFormat>(native);
+		if (getVideoFormatCaps()->supportTextureFormat(backBuffer))
+			format = Rva00739D20(backBuffer, alpha);
+		if (format == VideoBuffer::TYPE_UNKNOWN)
+		{
+			if (getVideoFormatCaps()->supportTextureFormat(WW3D_FORMAT_X8R8G8B8))
+				format = VideoBuffer::TYPE_X8R8G8B8;
+			else if (getVideoFormatCaps()->supportTextureFormat(WW3D_FORMAT_R8G8B8))
+				format = VideoBuffer::TYPE_R8G8B8;
+			else if (getVideoFormatCaps()->supportTextureFormat(WW3D_FORMAT_R5G6B5))
+				format = VideoBuffer::TYPE_R5G6B5;
+			else if (getVideoFormatCaps()->supportTextureFormat(WW3D_FORMAT_X1R5G5B5))
+				format = VideoBuffer::TYPE_X1R5G5B5;
+			else
+				return NULL;
+		}
+	}
+	return new W3DVideoBuffer(format);
+}
 
 // FUNCTION: BFME2 0x00044E77 size=322 name=?drawImage@W3DDisplay@@UAEXPAVImage@@MMMMH@Z evidence=N:ledger tier=A
 
