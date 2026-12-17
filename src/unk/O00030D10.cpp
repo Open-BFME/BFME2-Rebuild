@@ -16,6 +16,12 @@ unsigned int AlignUp(unsigned int unalignedValue, unsigned int requiredAlignment
 
 // FUNCTION: BFME2 0x00030A20 size=8 name=?GetChunkPtrFromDataPtr@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBX@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030A30 size=22 name=?GetChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetChunkSizeFromDataSize(unsigned int dataSize)
+{
+	unsigned int size = dataSize + 11;
+	return size > 16 ? size & ~7u : 16;
+}
+
 // FUNCTION: BFME2 0x00030A50 size=15 name=?GetMMapChunkSizeFromDataSize@GeneralAllocator@Allocator@EA@@KAII@Z evidence=X:map request tier=B hypothesis:legacy-membership
 unsigned int EA::Allocator::GeneralAllocator::GetMMapChunkSizeFromDataSize(unsigned int dataSize)
 {
@@ -65,6 +71,11 @@ unsigned int EA::Allocator::GeneralAllocator::GetChunkSize(const Chunk *chunk)
 // FUNCTION: BFME2 0x00030B50 size=14 name=?SetChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030B60 size=14 name=?ClearChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030B70 size=23 name=?SetChunkSizePreserveFlags@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@I@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::SetChunkSizePreserveFlags(Chunk *chunk, unsigned int size)
+{
+	chunk->mnSize = (chunk->mnSize & 0x80000007u) | size;
+}
+
 // FUNCTION: BFME2 0x00030B90 size=12 name=?SetNextChunkPrevSize@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@I@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030BA0 size=25 name=?LinkChunk@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@00@Z evidence=X:map request tier=B hypothesis:legacy-membership
 void EA::Allocator::GeneralAllocator::LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev)
@@ -100,8 +111,22 @@ int EA::Allocator::GeneralAllocator::GetBinBitmapWordFromBinIndex(int binIndex)
 }
 // FUNCTION: BFME2 0x00030C50 size=33 name=?MarkBinBitmapBit@GeneralAllocator@Allocator@EA@@IAEXH@Z evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030C80 size=35 name=?GetBinBitmapBit@GeneralAllocator@Allocator@EA@@IBEHH@Z evidence=X:map request tier=B hypothesis:legacy-membership
+int EA::Allocator::GeneralAllocator::GetBinBitmapBit(int binIndex) const
+{
+	return mBinBitmap[GetBinBitmapWordFromBinIndex(binIndex)] & (1u << (binIndex & 31));
+}
+
 // FUNCTION: BFME2 0x00030CB0 size=7 name=?get@GeneralAllocator@Allocator@EA@@QBEHXZ evidence=S:strong (caller-this) tier=B hypothesis:legacy-membership
+
 // FUNCTION: BFME2 0x00030CC0 size=29 name=?SetFastBinChunksExist@GeneralAllocator@Allocator@EA@@IAEX_N@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::SetFastBinChunksExist(bool exist)
+{
+	if (exist)
+		mnMaxFastBinChunkSize |= 1;
+	else
+		mnMaxFastBinChunkSize &= ~1u;
+}
+
 // FUNCTION: BFME2 0x00030CE0 size=18 name=?GetCoreIsContiguous@GeneralAllocator@Allocator@EA@@IBE_NXZ evidence=X:map request tier=B hypothesis:legacy-membership
 // FUNCTION: BFME2 0x00030D10 size=62 name=?rva00030D10@Rva00030D10@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -122,6 +147,11 @@ int EA::Allocator::GeneralAllocator::GetBinBitmapWordFromBinIndex(int binIndex)
 // FUNCTION: BFME2 0x00030EB0 size=23 name=?SetTraceFunction@Rva00030C50Heap@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00030ED0 size=23 name=?rva00030ED0@Rva00030C50Heap@@QAEXEE@Z evidence=?:placeholder tier=B hypothesis:K
+void EA::Allocator::GeneralAllocator::SetTraceFieldDelimiters(unsigned char field, unsigned char record)
+{
+	mcTraceFieldDelimiter = field;
+	mcTraceRecordDelimiter = record;
+}
 
 // FUNCTION: BFME2 0x00030EF0 size=21 name=?Rva00030EF0Get@@YAKXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -148,6 +178,10 @@ unsigned int EA::Allocator::GeneralAllocator::GetLargeBinIndexFromChunkSize(unsi
 // FUNCTION: BFME2 0x00031060 size=28 name=?initializeFreeChunk@Rva00030C50Heap@@QAEXPAUGapChunk@@I@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00031080 size=5 name=?rva00031080@Rva00030C50Heap@@QAE_NPAX00@Z evidence=?:placeholder tier=B hypothesis:K
+bool EA::Allocator::GeneralAllocator::ChunkMatchesLowHigh(int, const Chunk *, unsigned int) const
+{
+	return true;
+}
 
 // FUNCTION: BFME2 0x00031090 size=94 name=?rva00031090@@YAHPBUGapChunk@@I@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -164,6 +198,11 @@ unsigned int EA::Allocator::GeneralAllocator::GetLargeBinIndexFromChunkSize(unsi
 // FUNCTION: BFME2 0x000313E0 size=23 name=?SetAssertionFailureFunction@GeneralAllocator@Allocator@EA@@QAEXPAX0@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00031400 size=30 name=?rva00031400@Rva00030C50Heap@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void EA::Allocator::GeneralAllocator::AssertionFailure(const char *expression) const
+{
+	if (mpAssertionFailureFunction)
+		mpAssertionFailureFunction(expression, mpAssertionFailureFunctionContext);
+}
 
 // FUNCTION: BFME2 0x00031420 size=12 name=?rva00031420@@YAXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -174,8 +213,20 @@ unsigned int EA::Allocator::GeneralAllocator::GetLargeBinIndexFromChunkSize(unsi
 // FUNCTION: BFME2 0x00031610 size=42 name=?rva00031610@Rva00030C50Heap@@QAEXHI@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00031640 size=29 name=?insertCoreBefore@Rva00030C50Heap@@QAEXPAUGapCore@@0@Z evidence=?:placeholder tier=B hypothesis:K
+void EA::Allocator::GeneralAllocator::LinkCoreBlock(CoreBlock *core, CoreBlock *next)
+{
+	core->mpNextCoreBlock = next;
+	core->mpPrevCoreBlock = next->mpPrevCoreBlock;
+	next->mpPrevCoreBlock = core;
+	core->mpPrevCoreBlock->mpNextCoreBlock = core;
+}
 
 // FUNCTION: BFME2 0x00031660 size=25 name=?rva00031660@GeneralAllocator@Allocator@EA@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void EA::Allocator::GeneralAllocator::UnlinkCoreBlock(CoreBlock *core)
+{
+	core->mpPrevCoreBlock->mpNextCoreBlock = core->mpNextCoreBlock;
+	core->mpNextCoreBlock->mpPrevCoreBlock = core->mpPrevCoreBlock;
+}
 
 // FUNCTION: BFME2 0x00031680 size=47 name=?rva00031680@GeneralAllocator@Allocator@EA@@QAEPAXPBX@Z evidence=?:placeholder tier=B hypothesis:K
 

@@ -119,6 +119,9 @@ public:
 	bool reportHeap(HeapReportFunction report, void *context, int blockTypes,
 		bool makeCopy, char *storage, unsigned int storageSize);				// 0x00035540
 
+	void SetTraceFieldDelimiters(unsigned char field, unsigned char record);
+	void AssertionFailure(const char *expression) const;
+
 	bool mbInitialized;									// +0x000
 	unsigned int mnMaxFastBinChunkSize;				// +0x004 bit 0: fast bin chunks exist
 	Chunk *mpFastBinArray[10];							// +0x008
@@ -166,6 +169,13 @@ public:
 	unsigned char mnFillUnusedCore;						// +0x50C 0xFE
 
 protected:
+	static unsigned int GetChunkSizeFromDataSize(unsigned int dataSize);
+	static void SetChunkSizePreserveFlags(Chunk *chunk, unsigned int size);
+	int GetBinBitmapBit(int binIndex) const;
+	void SetFastBinChunksExist(bool exist);
+	bool ChunkMatchesLowHigh(int, const Chunk *, unsigned int) const;
+	void LinkCoreBlock(CoreBlock *core, CoreBlock *next);
+	void UnlinkCoreBlock(CoreBlock *core);
 	static unsigned int GetMMapChunkSizeFromDataSize(unsigned int dataSize);
 	static unsigned int GetPrevChunkIsInUse(const Chunk *chunk);
 	static unsigned int GetChunkIsMMapped(const Chunk *chunk);
