@@ -15,6 +15,12 @@
 #include "GameLogic/Module/ObjectWeaponStatusHelper.h"
 #include "GameLogic/Module/CreateModule.h"
 #include "Common/Upgrade.h"
+#include "Common/GameAudio.h"
+#include "Common/MiscAudio.h"
+#include "Common/AudioEventRTS.h"
+#include "Common/Veterancy.h"
+#include "GameClient/Anim2DCollection.h"
+#include "GameClient/WorldAnimationOptions.h"
 #include "GameLogic/PathfinderPosGoalManager.h"
 #include "GameClient/CommandSet.h"
 #include "GameClient/CommandButton.h"
@@ -3072,6 +3078,37 @@ void Object::fireCurrentWeapon(const Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002919A7 size=229 name=?preFireCurrentWeapon@Object@@QAEXPBV1@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Object::preFireCurrentWeapon(const Object *victim, const Coord3D *pos)
+{
+	Weapon *weapon = m_weaponSet.getCurWeapon();
+	if (weapon && weapon->getTemplate()->m_lockWhenUsing)
+		setWeaponLock(m_weaponSet.getCurWeaponSlot(), LOCKED_TEMPORARILY);
+
+	if (victim)
+	{
+		m_currentTargetPosition = *victim->getPosition();
+		m_currentTargetID = victim->getID();
+	}
+	else if (pos)
+	{
+		m_currentTargetPosition = *pos;
+		m_currentTargetID = INVALID_ID;
+	}
+
+	if (weapon && TheGameLogic->getFrame() + 1 >= weapon->getPossibleNextShotFrame())
+	{
+		if (m_drawable && !testStatus(OBJECT_STATUS_RUNNING_DOWN_FROM_BEHIND))
+		{
+			clearModelConditionFlags(ModelConditionFlags(ModelConditionFlags::kInit,
+				MODELCONDITION_FIRING_OR_PREATTACK_A, MODELCONDITION_FIRING_OR_PREATTACK_B,
+				MODELCONDITION_FIRING_OR_PREATTACK_C, MODELCONDITION_FIRING_OR_PREATTACK_D,
+				MODELCONDITION_FIRING_OR_PREATTACK_E));
+			m_drawable->rva00274176(false);
+		}
+		weapon->preFireWeapon(this, victim, pos);
+		m_privateStatus &= ~UNDETECTED_DEFECTOR;
+	}
+}
 
 // FUNCTION: BFME2 0x00291A8C size=240 name=?rva00291A8C@Object@@QAEXMMMABVAsciiString@@@Z evidence=?:placeholder tier=A
 
@@ -3585,6 +3622,70 @@ void Rva00294D4B(Object *obj, Object *victim)
 // FUNCTION: BFME2 0x00294D61 size=509 name=?report@Rva00294D61@@QAEXPAVObject@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00294F5E size=589 name=?onVeterancyLevelChanged@Object@@QAEXW4VeterancyLevel@@0@Z evidence=N:ledger tier=A
+void Object::onVeterancyLevelChanged(VeterancyLevel oldLevel, VeterancyLevel newLevel)
+{
+	updateUpgradeModules();
+	const UpgradeTemplate *up = TheUpgradeCenter->findVeterancyUpgrade(newLevel);
+	if (up)
+		giveUpgrade(up);
+
+	if (m_body)
+		m_body->onVeterancyLevelChanged(oldLevel, newLevel);
+	Bool doAnimation = (isLocallyControlled() || !rva002943B2(NULL)) &&
+		newLevel > oldLevel && !getTemplate()->isKindOf(KINDOF_IGNORED_IN_GUI);
+
+	switch (newLevel)
+	{
+		case LEVEL_REGULAR:
+			clearWeaponSetFlag(static_cast<WeaponSetType>(0));
+			clearWeaponSetFlag(static_cast<WeaponSetType>(1));
+			clearWeaponSetFlag(static_cast<WeaponSetType>(2));
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_VETERAN);
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_ELITE);
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_HERO);
+			doAnimation = false;
+			break;
+		case LEVEL_VETERAN:
+			setWeaponSetFlag(static_cast<WeaponSetType>(0));
+			clearWeaponSetFlag(static_cast<WeaponSetType>(1));
+			clearWeaponSetFlag(static_cast<WeaponSetType>(2));
+			m_weaponBonusCondition |= (1u << WEAPONBONUSCONDITION_VETERAN);
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_ELITE);
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_HERO);
+			break;
+		case LEVEL_ELITE:
+			clearWeaponSetFlag(static_cast<WeaponSetType>(0));
+			setWeaponSetFlag(static_cast<WeaponSetType>(1));
+			clearWeaponSetFlag(static_cast<WeaponSetType>(2));
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_VETERAN);
+			m_weaponBonusCondition |= (1u << WEAPONBONUSCONDITION_ELITE);
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_HERO);
+			break;
+		case LEVEL_HEROIC:
+			clearWeaponSetFlag(static_cast<WeaponSetType>(0));
+			clearWeaponSetFlag(static_cast<WeaponSetType>(1));
+			setWeaponSetFlag(static_cast<WeaponSetType>(2));
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_VETERAN);
+			m_weaponBonusCondition &= ~(1u << WEAPONBONUSCONDITION_ELITE);
+			m_weaponBonusCondition |= (1u << WEAPONBONUSCONDITION_HERO);
+			break;
+	}
+
+	if (doAnimation && TheGameLogic->getDrawIconUI())
+	{
+		if (TheAnim2DCollection && !TheWritableGlobalData->m_levelGainAnimationName.isEmpty())
+		{
+			Anim2DTemplate *anim = TheAnim2DCollection->findTemplate(TheWritableGlobalData->m_levelGainAnimationName);
+			Coord3D pos = *getPosition();
+			pos.add(&m_healthBoxOffset);
+			TheInGameUI->addWorldAnimation(anim, &pos, WORLD_ANIM_FADE_ON_EXPIRE,
+				TheWritableGlobalData->m_levelGainAnimationTime, TheWritableGlobalData->m_levelGainAnimationZRise);
+		}
+		AudioEventRTS sound(TheAudio->getMiscAudio()->m_unitPromoted, 0);
+		sound.setObjectID(getID());
+		TheAudio->addAudioEvent(&sound);
+	}
+}
 
 // Zero Hour's inline getter; this unit expands it (other units call the out-of-line copy).
 inline Real Drawable::getInstanceScale() const
