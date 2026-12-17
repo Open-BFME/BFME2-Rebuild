@@ -18,8 +18,23 @@
 // FUNCTION: BFME2 0x0073B6B0 size=26 name=?advance@Rva0073B670Stepper@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0073B6D0 size=20 name=?Rva0073B6D0NextIndex@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:K
+// The slot after index in a ring of count slots.
+Int Rva0073B6D0NextIndex(Int index, Int count)
+{
+	Int next = index + 1;
+	if (next == count)
+		return 0;
+	return next;
+}
 
 // FUNCTION: BFME2 0x0073B6F0 size=14 name=?Rva0073B6F0PrevIndex@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:K
+// The slot before index in a ring of count slots.
+Int Rva0073B6F0PrevIndex(Int index, Int count)
+{
+	if (index == 0)
+		index = count;
+	return index - 1;
+}
 
 // FUNCTION: BFME2 0x0073B750 size=140 name=?bfmeStepsEU@BfmeHostEU@@QAEHPBVBfmeShapeEU@@@Z evidence=N:ledger tier=A
 Int ShroudManagerImpl::bfmeStepsEU(const BfmeShapeEU *shape)

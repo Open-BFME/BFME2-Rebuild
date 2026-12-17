@@ -142,6 +142,9 @@ public:
 	virtual unsigned char isHiddenByShroud(AudioEventRTS *event);
 	virtual float getFrameMilliseconds();
 	virtual void loadAudioINIFiles();
+	virtual bool killAudioEventImmediately(unsigned int handle);
+	virtual bool isMusicAlreadyLoaded() const;
+	virtual void onAudioLODChanged();
 	virtual void init();
 	virtual void update();
 	virtual void xfer(Xfer *xfer);
