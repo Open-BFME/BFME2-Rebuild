@@ -1,6 +1,7 @@
 // cl: /O1
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // stlport46
+#include "Common/Xfer.h"
 #include "Common/Thing.h"
 #include "GameLogic/Module/CrateCollide.h"
 #include "GameLogic/Module/ModuleData.h"
@@ -75,6 +76,12 @@ void SalvageCrateCollide::doLevelGainNearby(ObjectIterator *units)
 		if (tracker)
 			tracker->rva0039B4EC(1, true, false);
 	}
+}
+
+void SalvageCrateCollide::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	CrateCollide::xfer(xfer);
 }
 
 // FUNCTION: BFME2 0x004BD314 size=46 name=?isValidToExecute@SalvageCrateCollide@@MBE_NPBVObject@@@Z evidence=N:ledger tier=A
