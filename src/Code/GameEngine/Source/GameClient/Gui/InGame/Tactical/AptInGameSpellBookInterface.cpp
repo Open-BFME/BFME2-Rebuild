@@ -8,7 +8,13 @@
 #include "GameClient/AptInGameSpellBookInterface.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/ControlBar.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/Object.h"
 
+#include <algorithm>
 #include <stdlib.h>
 
 int Rva005252CDInvoke(AptPlayer *, int, const char *, const char *, const int &, const char *const &);
@@ -50,6 +56,34 @@ AsciiString AptInGameSpellBookInterface::Impl::GetButtonImageTargetName(int inde
 // FUNCTION: BFME2 0x0052A4B5 size=134 name=?rva0052A4B5@Rva0052A470@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0052A53B size=165 name=?rva0052A53B@Impl@AptInGameSpellBookInterface@@QAEXXZ evidence=?:placeholder tier=A
+void AptInGameSpellBookInterface::Impl::rva0052A53B()
+{
+	if (TheGameLogic->rva0042219() && (TheLivingWorldLogic == NULL || !TheLivingWorldLogic->isSelectionLocked()))
+	{
+		Player *player = ThePlayerList->bfmePickRV();
+		if (player != NULL && !player->isPlayerActive())
+			player = NULL;
+		if (player != m_unknown28)
+		{
+			m_unknown2C = NULL;
+			m_unknown28 = player;
+			if (player != NULL)
+			{
+				Object *object = player->rva002AC629();
+				if (object != NULL)
+				{
+					m_unknown2C = TheControlBar->findCommandSet(*object->rva00290E67());
+					std::fill(m_unknown30, m_unknown30 + 32, true);
+				}
+			}
+		}
+	}
+	else
+	{
+		m_unknown28 = NULL;
+		m_unknown2C = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x0052A5E0 size=7 name=?rva0052A5E0@Rva0052A5E0Owner@@QAEXXZ evidence=?:placeholder tier=A
 
