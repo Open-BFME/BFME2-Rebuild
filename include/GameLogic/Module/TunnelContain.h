@@ -143,6 +143,7 @@ public:
 	Bool m_isCurrentlyRegistered;                  // +0x9E5; xfer Bool; 0x0047DE30 sets it after tunnel->onTunnelCreated, rva0047DF81 clears it after onTunnelDestroyed
 public:
 	virtual UpdateSleepTime update();	// UpdateModuleInterface slot 0; retail's table has this class's own
+	virtual void onSelling();
 protected:
 	virtual void loadPostProcess() { HordeGarrisonContain::loadPostProcess(); }	// slot 1: the forwarder retail folds at 0x004812B4 (Tunnel, ProductionQueueHorde, SlaughterHorde)
 };
