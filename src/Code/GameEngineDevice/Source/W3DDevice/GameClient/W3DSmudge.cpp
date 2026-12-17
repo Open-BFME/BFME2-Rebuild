@@ -31,6 +31,11 @@ W3DSmudgeManager::W3DSmudgeManager() :
 
 // FUNCTION: BFME2 0x000A6120 size=16 name=?init@W3DSmudgeManager@@UAEXXZ evidence=N:ledger
 
+void W3DSmudgeManager::reset()
+{
+	SmudgeManager::reset();
+}
+
 // FUNCTION: BFME2 0x000A6135 size=65 name=?ReleaseResources@W3DSmudgeManager@@UAEXXZ evidence=N:ledger
 void W3DSmudgeManager::ReleaseResources()
 {
