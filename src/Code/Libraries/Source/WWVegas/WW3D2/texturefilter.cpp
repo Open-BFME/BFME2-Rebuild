@@ -119,6 +119,10 @@ void TextureFilterClass::_Init_Filters(TextureFilterMode filter_type)
 	}
 }
 
+void TextureFilterClass::Set_Mip_Mapping(FilterType type)
+{
+	MipMapFilter = type;
+}
 
 // FUNCTION: BFME2 0x0013ED20 size=38 name=?_Set_Default_Min_Filter@TextureFilterClass@@SAXW4FilterType@1@@Z evidence=N:ledger tier=B hypothesis:Z
 void TextureFilterClass::_Set_Default_Min_Filter(FilterType filter)

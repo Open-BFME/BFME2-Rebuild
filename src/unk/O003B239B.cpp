@@ -4,6 +4,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
+#include "GameLogic/ExperienceTracker.h"
 #include "GameClient/AnimateWindowManager.h"
 #include "WW3D2/MaterialPassClass.h"
 
@@ -15,6 +16,11 @@ void (AnimateWindow::*AnimateWindowSetFinished)(bool) = &AnimateWindow::setFinis
 void MaterialPassClass::Set_Cull_Volume(OBBoxClass *volume)
 {
 	CullVolume = volume;
+}
+
+void ExperienceTracker::setExperienceSink(ObjectID sink)
+{
+	static_cast<ExperienceTrackerObject *>(this)->m_experienceSink = sink;
 }
 
 // FUNCTION: BFME2 0x003B23B9 size=10 name=?setAnimType@AnimateWindow@@QAEXW4AnimTypes@@@Z evidence=N:ledger tier=B hypothesis:Z

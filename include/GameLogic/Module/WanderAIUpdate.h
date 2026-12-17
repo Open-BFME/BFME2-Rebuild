@@ -128,6 +128,7 @@ protected:
 public:
 protected:
 	virtual void loadPostProcess() { AIUpdateInterface::loadPostProcess(); }	// retail slot 0x0049A7EE: a jmp to AIUpdateInterface's, ICF-folded across classes
+	virtual SleepyUpdatePhase getUpdatePhase() const;
 };
 // SIZE 0x3E4
 typedef char WanderAIUpdate_size[(sizeof(WanderAIUpdate) == 0x3E4) ? 1 : -1];

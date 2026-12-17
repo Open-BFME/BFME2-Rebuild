@@ -83,6 +83,24 @@ Int W3DShadowGeometry::initFromMesh(RenderObjClass *robj, Int meshIndex, W3DShad
 	m_meshCount++;
 	return TRUE;
 }
+
+W3DShadowGeometryMesh::~W3DShadowGeometryMesh()
+{
+	deleteNeighbors();
+	if (m_parentVerts)
+		delete [] m_parentVerts;
+	if (m_polygonNormals && !m_useSharedNormals)
+		delete [] m_polygonNormals;
+	if (m_mesh) {
+		m_mesh->Release_Ref();
+		m_mesh = NULL;
+	}
+	if (m_vertexBuffer) {
+		m_vertexBuffer->Release_Ref();
+		m_vertexBuffer = NULL;
+	}
+}
+
 // FUNCTION: BFME2 0x000F1212 size=790 name=?updateOptimalExtrusionPadding@W3DVolumetricShadow@@IAEXXZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x000F1528 size=355 name=??0W3DVolumetricShadow@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-fragment-path-elsewhere
 // FUNCTION: BFME2 0x000F168B size=13 name=?rva000F168B@W3DVolumetricShadow@@UAEXXZ evidence=X:proven (vtable+position) tier=B hypothesis:mm1-fragment-path-elsewhere

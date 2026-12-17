@@ -275,7 +275,7 @@ void DeployStyleAIUpdate::rva0048EB53(DeployStateTypes state)
 			if (draw)
 			{
 				draw->setAnimationLoopDuration(m_unk0x4B8);
-				AudioEventRTS sound(draw->rva00274CD8(AsciiString("Deploy")).m_ref, (ObjectID)0);
+				AudioEventRTS sound(draw->rva00274CD8(AsciiString("Deploy")).m_ref, 0);
 				sound.setObjectID(self->getID());
 				TheAudio->addAudioEvent(&sound);
 			}
@@ -290,7 +290,7 @@ void DeployStyleAIUpdate::rva0048EB53(DeployStateTypes state)
 			if (draw)
 			{
 				draw->setAnimationLoopDuration(m_unk0x4B8);
-				AudioEventRTS sound(draw->rva00274CD8(AsciiString("Undeploy")).m_ref, (ObjectID)0);
+				AudioEventRTS sound(draw->rva00274CD8(AsciiString("Undeploy")).m_ref, 0);
 				sound.setObjectID(self->getID());
 				TheAudio->addAudioEvent(&sound);
 			}

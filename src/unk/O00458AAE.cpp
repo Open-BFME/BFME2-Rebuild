@@ -63,3 +63,11 @@ void RampageBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
 	parse.add(s_rampageBehaviorModuleDataFieldParse, 0);
 }
 
+RampageBehavior::RampageBehavior(Thing *thing, const ModuleData *moduleData) :
+	UpdateModule(thing, moduleData)
+{
+	m_unk0x24 = 0;
+	m_unk0x28 = 0;
+	m_unk0x20 = 99999.0f;
+	setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+}

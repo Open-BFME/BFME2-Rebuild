@@ -113,3 +113,7 @@ void StrategicHUD::RegionDetailsTerritoryMovieClip::Impl::SetTerritoryDescriptio
 
 // FUNCTION: BFME2 0x005F1D47 size=105 name=??BRva005F1D06@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:K
 
+StrategicHUD::RegionDetailsTerritoryMovieClip::RegionDetailsTerritoryMovieClip(unsigned int level, const AsciiString &name) :
+	m_impl(new Impl(level, name))
+{
+}

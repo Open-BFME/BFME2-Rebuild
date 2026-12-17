@@ -331,7 +331,7 @@ void Anim2D::drawShaded(Real x, Real y, UnsignedByte shade)
 }
 
 // FUNCTION: BFME2 0x002D6FFF size=155 name=?queue@Rva002D7127@@QAEXHH@Z evidence=?:placeholder tier=A
-void Anim2D::drawQueued(int x, int y)
+void Anim2D::queue(int x, int y)
 {
 	const Image *image = m_template->getFrame(m_frame);
 	const ICoord2D *imageSize = image->getImageSize();
@@ -354,7 +354,7 @@ void Anim2D::draw(int x, int y, int width, int height)
 }
 
 // FUNCTION: BFME2 0x002D7127 size=150 name=?queue@Rva002D7127@@QAEXHHHH@Z evidence=?:placeholder tier=A
-void Anim2D::drawQueued(int x, int y, int width, int height)
+void Anim2D::queue(int x, int y, int width, int height)
 {
 	const Image *image = m_template->getFrame(m_frame);
 	int color = GameMakeColor(255, 255, 255, (int)(255 * m_opacity));

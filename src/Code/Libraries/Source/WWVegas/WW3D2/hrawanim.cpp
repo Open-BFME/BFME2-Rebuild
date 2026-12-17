@@ -17,6 +17,11 @@
 // The per-pivot channel predicates and the frame-rate accessor. Every one of
 // them reads the motion record array at +0x50 (nine pointers per pivot, see
 // NodeMotionStruct) or the frame count and rate at +0x44/+0x4C.
+NodeMotionStruct::NodeMotionStruct()
+	: X(0), Y(0), Z(0), XR(0), YR(0), ZR(0), Q(0), Fade(0), Vis(0)
+{
+}
+
 // FUNCTION: BFME2 0x0018D220 size=128 name=?Get_Memory_Usage@NodeMotionStruct@@QAEHXZ evidence=X:map request tier=B hypothesis:mm1-held-object-same-path
 int NodeMotionStruct::Get_Memory_Usage()
 {
@@ -409,6 +414,19 @@ int HRawAnimClass::Get_Memory_Usage()
 	return size;
 }
 
+
+NodeMotionStruct::~NodeMotionStruct()
+{
+	delete X;
+	delete Y;
+	delete Z;
+	delete XR;
+	delete YR;
+	delete ZR;
+	delete Q;
+	delete Vis;
+	delete Fade;
+}
 
 // FUNCTION: BFME2 0x0018E890 size=50 name=?Free@HRawAnimClass@@AAEXXZ evidence=N:ledger
 

@@ -12,6 +12,7 @@
 #define DEFINE_WEAPONBONUSCONDITION_NAMES
 #define DEFINE_WEAPONBONUSFIELD_NAMES
 #include <string.h>
+#include "Common/GameMemory.h"
 #include <math.h>
 #include "WWMath/FloatToLong.h"
 #include "Common/GameType.h"
@@ -1185,6 +1186,11 @@ Weapon::Weapon(const WeaponTemplate *tmpl, WeaponSlotType wslot)
 	m_projectileStreamID = INVALID_ID;
 }
 
+const char *Weapon::GetSnapshotName() const
+{
+	return "Weapon";
+}
+
 // FUNCTION: BFME2 0x002CC2FC size=162 name=??0Weapon@@IAE@ABV0@@Z evidence=N:ledger tier=A
 // Like operator=: the template, owner and slot are copied, the firing state starts over.
 Weapon::Weapon(const Weapon &that)
@@ -1214,14 +1220,13 @@ Weapon::Weapon(const Weapon &that)
 // Retail releases the unused-scatter-target buffer through the game's own deallocator, inline
 // (an out-of-line function the compiler cannot see through), so the destructor keeps one
 // unwind state for the member.
-void __cdecl Rva00030830GameFree(Int *buffer);
 
 namespace _STL
 {
 template <> _Vector_base<Int, allocator<Int> >::~_Vector_base()
 {
 	if (_M_start)
-		Rva00030830GameFree(_M_start);
+		freeBlock(_M_start);
 }
 }
 

@@ -19,6 +19,7 @@
 #include "GameLogic/ScriptEngine.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/MiscAudio.h"
+#include "GameClient/Display.h"
 extern int g_Va00E048DC;
 extern char *TheShellHookNames[];
 
@@ -332,6 +333,23 @@ void AptMainMenu::rva00515633()
 // FUNCTION: BFME2 0x0051569F size=155 name=?access@Rva0051569FMainMenuFields@@QAEXHPAD_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0051573A size=180 name=?rva0051573A@@YAHM_N@Z evidence=?:placeholder tier=A
+int rva0051573A(float, bool start)
+{
+	int result = 1;
+	if (start)
+	{
+		TheWritableGlobalData->m_unk0xAF4 = false;
+		if (!TheDisplay->rva0025C97E("Map_Roll", 0x2000C0, -1, -1))
+			result = 3;
+		TheDisplay->rva002B2466(0.0f, 0.0f, 1.0f, 1.0f);
+	}
+	else if (!TheDisplay->isMoviePlaying() || TheDisplay->slot71() || TheWritableGlobalData->m_unk0x9AD)
+	{
+		TheWritableGlobalData->m_unk0xAF4 = false;
+		result = 3;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x005157EE size=157 name=?rva0051E280PreParchmentMapFadeStartNew@@YAHH_N@Z evidence=?:placeholder tier=A
 

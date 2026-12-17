@@ -246,6 +246,11 @@ Bool GameInfo::amIHost() const
 	return m_slot[0]->isPlayer(&m_localAddress);
 }
 
+void GameInfo::setSeed(Int seed)
+{
+	m_seed = seed;
+}
+
 // FUNCTION: BFME2 0x003FF332 size=24 name=?setSlotPointer@GameInfo@@QAEXHPAVGameSlot@@@Z evidence=N:ledger tier=A
 void GameInfo::setSlotPointer(Int slotId, GameSlot *slot)
 {

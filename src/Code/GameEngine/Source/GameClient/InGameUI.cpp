@@ -580,6 +580,28 @@ void InGameUI::unidentifiedSlot101(const int *a, const int *b, int *out)
 	out[3] = hi;
 }
 
+void InGameUI::showIdleWorkerLayout()
+{
+	if (!m_idleWorkerWin) {
+		m_idleWorkerWin = TheWindowManager->winGetWindowFromId(NULL, TheNameKeyGenerator->nameToKey("ControlBar.wnd:ButtonIdleWorker"));
+		return;
+	}
+
+	m_idleWorkerWin->winEnable(true);
+	m_97C = getIdleWorkerCount();
+}
+
+void InGameUI::updateIdleWorker()
+{
+	Int idleCount = getIdleWorkerCount();
+
+	if (idleCount > 0 && m_97C != idleCount && getInputEnabled())
+		showIdleWorkerLayout();
+
+	if ((idleCount <= 0 && m_idleWorkerWin) || !getInputEnabled())
+		hideIdleWorkerLayout();
+}
+
 // FUNCTION: BFME2 0x0029B04D size=19 name=?setRva0029B04D@InGameUI@@UAEXH@Z evidence=N:ledger tier=B hypothesis:Z
 void InGameUI::disableTooltipsUntil(unsigned int frameNum)
 {
@@ -1447,6 +1469,15 @@ void InGameUI::selectNextIdleWorker()
 
 		TheTacticalView->lookAt(selectThisObject->getPosition());
 	}
+}
+
+void InGameUI::hideIdleWorkerLayout()
+{
+	if (!m_idleWorkerWin)
+		return;
+	GadgetButtonSetText(m_idleWorkerWin, UnicodeString::TheEmptyString);
+	m_idleWorkerWin->winEnable(false);
+	m_97C = -1;
 }
 
 // FUNCTION: BFME2 0x0029D777 size=75 name=?resetIdleWorker@InGameUI@@UAEXXZ evidence=N:ledger tier=A

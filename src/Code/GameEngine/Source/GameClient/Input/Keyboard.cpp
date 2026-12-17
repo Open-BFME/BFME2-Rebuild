@@ -13,18 +13,18 @@
 #include "GameClient/KeyDefs.h"
 #include "GameClient/LanguageID.h"
 #include "Common/MessageStream.h"
+#include "Common/GameMemory.h"
 
 // Retail releases the key queue buffer through the game's own deallocator, an
 // out-of-line function the compiler cannot see through, so the destructor keeps
 // an unwind state across the free.
-void __cdecl Rva00030830GameFree(KeyboardIO *);
 
 namespace _STL
 {
 template <> _Vector_base<KeyboardIO, allocator<KeyboardIO> >::~_Vector_base()
 {
 	if (_M_start)
-		Rva00030830GameFree(_M_start);
+		freeBlock(_M_start);
 }
 }
 

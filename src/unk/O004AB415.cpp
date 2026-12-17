@@ -10,6 +10,7 @@
 #include "GameLogic/Rva002614DFFilter.h"
 #include "Common/BitFlags.h"
 #include "Common/KindOf.h"
+#include "Common/ModelState.h"
 #include "Common/GameType.h"
 
 extern KindOfMaskType KINDOFMASK_NONE;
@@ -38,7 +39,7 @@ bool WallUpgradeUpdate::rva004AB4AB() const
 	Object *target = TheGameLogic->findObjectByID(m_28);
 	if (!target || target->isEffectivelyDead())
 		return false;
-	return !target->isKindOf(KINDOF_AUTO_RALLYPOINT);
+	return !target->testModelConditionState(MODELCONDITION_ACTIVELY_BEING_CONSTRUCTED);
 }
 
 // FUNCTION: BFME2 0x004AB4D8 size=166 name=?update@WallUpgradeUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:K

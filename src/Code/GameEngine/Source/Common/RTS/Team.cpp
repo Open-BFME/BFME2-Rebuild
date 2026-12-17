@@ -769,6 +769,28 @@ void Team::transferUnitsTo(Team *newTeam)
 		record->UnRegister(this);
 }
 
+void Team::transferKindOfUnitsTo(Team *destTeam, const KindOfMaskType &kindOf)
+{
+	if (this == destTeam) return;
+	if (destTeam == NULL) return;
+
+	DLINK_ITERATOR<Object> iter = iterate_TeamMemberList();
+	while (iter.cur() != NULL)
+	{
+		if (iter.cur()->isAnyKindOf(kindOf))
+		{
+			iter.cur()->setTeam(destTeam);
+			iter = iterate_TeamMemberList();
+		}
+		else
+			iter.advance();
+	}
+
+	Rva002A8AB1Record *record = TheSkirmishAIManager->rva002A8AB1(getControllingPlayer());
+	if (record && !hasAnyUnits())
+		record->UnRegister(this);
+}
+
 // FUNCTION: BFME2 0x0039E76C size=134 name=?damageTeamMembers@Team@@QAE_NM@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0039E7F2 size=35 name=?moveTeamTo@Team@@QAEXVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A

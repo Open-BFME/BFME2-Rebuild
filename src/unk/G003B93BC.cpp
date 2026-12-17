@@ -25,7 +25,7 @@ void Rva003B942BSetPreferLocalFiles()
 
 // FUNCTION: BFME2 0x003B9433 size=10 name=?Rva003B9433@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003B9455 size=9 name=?parsePreferLocalFiles@@YAHQAPADH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
-int parsePreferLocalFiles(char* const* args, int index)
+int parsePreferLocalFiles(char *args[], int index)
 {
 	BFME2PreferLocalFiles = true;
 	return 1;

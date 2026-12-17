@@ -1,6 +1,9 @@
 // cl: /O2 /G6
 // cl-arch: x87
 #include <stdarg.h>
+#include "Apt/AptBoolean.h"
+#include "Apt/AptFloat.h"
+#include "Apt/AptInteger.h"
 #include "Apt/AptString.h"
 #include "Apt/AptArray.h"
 #include "Apt/Assert.h"
@@ -19,6 +22,21 @@ void *Rva006CB9D0(const char *szValue)
         if (g_bfmeAptBreakOnAssertAtDDC01C) __debugbreak();
     }
     return rva006D7090(szValue);
+}
+
+AptValue *createInteger(int value)
+{
+    return AptInteger::Create(value);
+}
+
+AptValue *createFloat(float value)
+{
+    return AptFloat::Create(value);
+}
+
+AptValue *createBoolean(bool value)
+{
+    return AptBoolean::Create(value);
 }
 
 // FUNCTION: BFME2 0x006CBA40 size=140 name=?createArray@@YAPAVAptValue@@HPAPAVBfmeAptValue006DCD20@@@Z evidence=N:ledger tier=A

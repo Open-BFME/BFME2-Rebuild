@@ -448,7 +448,7 @@ void DisconnectManager::disconnectPlayer(Int slot, ConnectionManager *conMgr)
 		UnicodeString uname = conMgr->getPlayerName(slot);
 		TheRecorder->logPlayerDisconnect(uname, slot);
 		if (TheDisconnectMenu) {
-			TheDisconnectMenu->rva00512EDD(translatedSlot, uname);
+			static_cast<AptDisconnectScreen *>(TheDisconnectMenu)->rva00512EDD(translatedSlot, uname);
 		}
 		conMgr->disconnectPlayer(slot);
 	}

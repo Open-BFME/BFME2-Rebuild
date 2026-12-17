@@ -17,6 +17,10 @@ CullableClass::CullableClass(void) :
 	CullBox.Init(Vector3(0.0f, 0.0f, 0.0f), Vector3(1.0f, 1.0f, 1.0f));
 }
 
+CullableClass::~CullableClass()
+{
+}
+
 // FUNCTION: BFME2 0x00724520 size=17 name=?Set_Culling_System@CullableClass@@QAEXPAVCullSystemClass@@@Z evidence=N:ledger
 
 void CullableClass::Set_Culling_System(CullSystemClass *system)

@@ -31,6 +31,29 @@ int MemoryReadFile::read(void *buffer, int bytes)
 	return bytes;
 }
 
+int MemoryReadFile::seek(int offset, seekMode mode)
+{
+	unsigned int pos;
+	switch (mode)
+	{
+		case START:
+			pos = offset;
+			break;
+		case CURRENT:
+			pos = m_pos + offset;
+			break;
+		case END:
+			pos = m_size + offset;
+			break;
+		default:
+			return -1;
+	}
+	if (pos > m_size)
+		return -1;
+	m_pos = pos;
+	return m_pos;
+}
+
 // FUNCTION: BFME2 0x00602167 size=61 name=?readEntireAndClose@MemoryReadFile@@UAEPADXZ evidence=N:ledger tier=B hypothesis:cohesion
 char *MemoryReadFile::readEntireAndClose()
 {

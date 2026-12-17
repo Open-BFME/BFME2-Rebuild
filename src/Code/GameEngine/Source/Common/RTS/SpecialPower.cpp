@@ -112,6 +112,14 @@ Bool SpecialPowerStore::canUseSpecialPower(Object *obj, const SpecialPowerTempla
 
 template void BitFlags<101>::parseFromINI(INI *ini, void *instance, void *store, const void *userData);
 
+SpecialPowerStore::~SpecialPowerStore()
+{
+	for (Int i = 0; i < m_templates.size(); ++i)
+		::delete m_templates[i];
+	m_templates.clear();
+	m_nextId = 0;
+}
+
 // FUNCTION: BFME2 0x003B15D6 size=541 name=?parseSpecialPowerDefinition@SpecialPowerStore@@SAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:K
 
 void SpecialPowerStore::parseSpecialPowerDefinition(INI *ini)
