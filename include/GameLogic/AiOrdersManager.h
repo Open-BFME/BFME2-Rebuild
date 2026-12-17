@@ -21,6 +21,7 @@ class GroupOrder;
 class AiOrdersManager : public SubsystemInterface, public Snapshot
 {
 public:
+	virtual void reset();
 	void addOrderToObjectQueues(Int mode, GroupOrder *order);
 	void registerOrder(Int mode, GroupOrder *order);
 	void clearOrders(Int unk, Int objectID);
