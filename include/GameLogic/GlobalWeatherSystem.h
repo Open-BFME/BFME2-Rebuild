@@ -46,6 +46,7 @@ public:
 	void clearWeatherEffects();
 	void applyWeatherEffects(Object *obj, Bool remove);
 	Int getCurrentWeather() const { return m_currentWeather; }
+	unsigned char rva003182CD();					// whether the current weather has lightning
 
 protected:
 	virtual void loadPostProcess();
