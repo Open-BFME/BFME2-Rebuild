@@ -251,6 +251,7 @@ public:
  void updateDrawable(); // 0x0027566B (StealthUpdate::changeVisualDisguise 0x00374BC8)
 	void replaceModelConditionFlags(const ModelConditionFlags &flags, UnsignedInt forceReplace, UnsignedInt unused);	// 0x002791E7 (Object::rva0028AE6D 0x0028AE6D; Zero Hour's name)
  void setDrawableHidden(Bool hidden); // 0x00271601
+ void rva002707FA(UnsignedByte);
  void setSelectable(Bool selectable); // 0x00271700
  void changedTeam(); // 0x002742AC
  void setIndicatorColor(Int color);	// 0x002741DE

@@ -669,8 +669,20 @@ void InGameUI::clearMissionHelpText()
 // FUNCTION: BFME2 0x0029B1A1 size=11 name=?rva0029B1A1@Rva0029B1A1@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0029B1AC size=22 name=?assign@FormationPreviewPoolObject@InGameUI@@QAEXXZ evidence=N:ledger tier=A
+void InGameUI::FormationPreviewPoolObject::assign()
+{
+	if (m_unk0x00)
+		m_unk0x00->rva002707FA(true);
+	m_unk0x08 = true;
+}
 
 // FUNCTION: BFME2 0x0029B1C2 size=22 name=?dismiss@FormationPreviewPoolObject@InGameUI@@QAEXXZ evidence=N:ledger tier=A
+void InGameUI::FormationPreviewPoolObject::dismiss()
+{
+	if (m_unk0x00)
+		m_unk0x00->rva002707FA(false);
+	m_unk0x08 = false;
+}
 
 // FUNCTION: BFME2 0x0029B1D8 size=9 name=?get@Rva0029B1D8SarAvgField@@QBEHXZ evidence=?:placeholder tier=A
 

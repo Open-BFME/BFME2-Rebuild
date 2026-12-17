@@ -56,7 +56,18 @@ public:
         BitFlags<218> m_excludeKindOf;
     };
     typedef Int (*LassoDrawableCallback)(Drawable *, LassoSelectUserData *);
-    class FormationPreviewPoolObject;
+    class FormationPreviewDecal;
+    class FormationPreviewPoolObject
+    {
+    public:
+        void assign();
+        void dismiss();
+
+    private:
+        Drawable *m_unk0x00;
+        FormationPreviewDecal *m_unk0x04;
+        bool m_unk0x08;
+    };
     // One particle of the Anim2D particle cursor (0x24 bytes; the cursor particle code adds them and
     // moves them: each drifts by its velocity, which its drag scales every frame).
     struct CursorParticle {
@@ -86,7 +97,6 @@ public:
         unsigned int color;                                     // +0x40
         bool finished;                                          // +0x44
     };
-    class FormationPreviewDecal;
     InGameUI();
     virtual ~InGameUI();
     virtual void init();
