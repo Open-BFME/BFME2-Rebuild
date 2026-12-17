@@ -16,6 +16,20 @@ extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x00521116 size=25 name=?rva00521116@AptCampaignMenu@@QAEHHII@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+WindowMsgHandledType AptCampaignMenu::input(unsigned int message, unsigned int key, unsigned int)
+{
+	if (message != 0x15)
+		return MSG_IGNORED;
+	switch (static_cast<unsigned char>(key))
+	{
+	case 1:
+		break;
+	default:
+		return MSG_IGNORED;
+	}
+	return MSG_HANDLED;
+}
+
 // FUNCTION: BFME2 0x0052112F size=48 name=?Victorious@AptCampaignMenu@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
 void AptCampaignMenu::Victorious(int query, char *text, bool set)
 {

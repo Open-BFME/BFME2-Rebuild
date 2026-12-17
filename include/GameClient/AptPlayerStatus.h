@@ -20,6 +20,7 @@ class AptObjectivesMenu : public _bfme_AptGameWindow
 {
 public:
 	int OnSystemMsg(int message, unsigned int data1, unsigned int data2);	// A mute check box (message 0x4008) mutes its row's slot
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);	// The Escape, Tab and Enter keys close the screen
 
 	_STL::vector<int> m_playerColors;				// +0x27C
 	int m_mode;										// +0x288
