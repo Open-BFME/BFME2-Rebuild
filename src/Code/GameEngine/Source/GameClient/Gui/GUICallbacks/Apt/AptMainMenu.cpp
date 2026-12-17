@@ -31,9 +31,21 @@ extern "C" __declspec(dllimport) int __stdcall DeleteFileW(const wchar_t *);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 // FUNCTION: BFME2 0x0051483C size=60 name=?rva0051483C@Rva0051483C@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool AptMainMenu::CanShow()
+{
+	if (TheGameLogic != 0 && TheShell != 0 && TheGameLogic->m_gameMode != 4)
+	{
+		if (TheShell->showShellMap(true, false))
+		{
+			g_bfmeAptWindowManager->showBackground(1);
+			return false;
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x00514878 size=37 name=?rva00514878@AptMainMenu@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
-void AptMainMenu::rva00514878()
+void AptMainMenu::OnHide()
 {
 	if (m_action == 2)
 	{
@@ -48,10 +60,10 @@ void AptMainMenu::rva00514878()
 // FUNCTION: BFME2 0x005148FD size=83 name=?Rva005148FD@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00514950 size=331 name=?rva00514950@AptMainMenu@@UAEHHHH@Z evidence=?:placeholder tier=A
-int AptMainMenu::rva00514950(int message, int data1, int data2)
+WindowMsgHandledType AptMainMenu::input(unsigned int message, unsigned int data1, unsigned int data2)
 {
 	if (m_action == 8)
-		return 0;
+		return MSG_IGNORED;
 	if (m_flag27D)
 	{
 		switch (message)
@@ -63,20 +75,20 @@ int AptMainMenu::rva00514950(int message, int data1, int data2)
 				if ((unsigned char)data2 & 1)
 				{
 					if (m_action == 1 || m_action == 2)
-						return 1;
+						return MSG_HANDLED;
 					if (m_action == 4)
 					{
 						g_bfmeAptWindowManager->invoke(m_callbackOwner, "HideCredits", 0, 0, 0, 0, 0, 0);
-						return 1;
+						return MSG_HANDLED;
 					}
-					return 1;
+					return MSG_HANDLED;
 				}
 				else
-					return 1;
+					return MSG_HANDLED;
 			}
 			break;
 		}
-		return 0;
+		return MSG_IGNORED;
 	}
 	if (m_flag27E)
 		m_flag27D = true;
@@ -89,7 +101,7 @@ int AptMainMenu::rva00514950(int message, int data1, int data2)
 	case 24:
 	{
 		int x = data1 & 65535;
-		int y = (unsigned int)data1 >> 16;
+		int y = data1 >> 16;
 		if (x != 0 || y != 0)
 		{
 			static int firstX = x;
@@ -106,7 +118,7 @@ int AptMainMenu::rva00514950(int message, int data1, int data2)
 		m_flag27D = true;
 		g_bfmeAptWindowManager->invoke(m_callbackOwner, "ShowMainMenu", 0, 0, 0, 0, 0, 0);
 	}
-	return 0;
+	return MSG_IGNORED;
 }
 
 // FUNCTION: BFME2 0x00514A9B size=23 name=?LoadGame@AptMainMenu@@QAEXPBD@Z evidence=N:ledger tier=A
