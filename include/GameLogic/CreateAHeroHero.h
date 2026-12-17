@@ -35,9 +35,18 @@ public:
 	Bool m_flag;							// +0x04
 };
 
+class CreateAHeroHero;
+
+class CreateAHeroAward
+{
+public:
+	Bool rva0040AA27(const CreateAHeroHero *hero) const;
+};
+
 class CreateAHeroHero : public CreateAHeroData
 {
 public:
+	Bool HasEarnedAward(const CreateAHeroAward *award) const;
 	Int GetStatCount();																// 0x00406E53: the stats of this hero's class and subclass
 	Int GetStatNameKey(UnsignedInt stat);											// 0x00406E65: the name key of one of those stats
 	Int GetAwardNameKey(UnsignedInt award);											// 0x00406E8F: the name key of one of its awards
