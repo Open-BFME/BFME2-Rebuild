@@ -16,6 +16,7 @@ class StaticSortListClass;
 class Vector3;
 class RenderObjClass;
 class RenderInfoClass;
+class RenderDeviceDescClass;
 class SceneClass;
 class CameraClass;
 
@@ -45,6 +46,14 @@ public:
 	static void Get_Render_Target_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00116FF0
 	static bool Set_Device_Resolution(int w = -1, int h = -1, int bits = -1, int windowed = -1, bool resize_window = false);	// 0x00116FC0
 	static void Get_Device_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed);	// 0x00117000: a jump to DX8Wrapper's function of the same name
+
+	static const RenderDeviceDescClass &Get_Render_Device_Desc(int deviceidx);
+	static const char *Get_Render_Device_Name(int device_index);
+	static bool Registry_Load_Render_Device(const char *sub_key, char *device, int device_len, int &width, int &height, int &depth, int &windowed, int &texture_depth);
+	static void Flip_To_Primary(void);
+	static unsigned int Get_Last_Frame_Poly_Count(void);
+	static unsigned int Get_Last_Frame_Vertex_Count(void);
+	static void Set_Ext_Swap_Interval(long swap);
 
 	static void Sync(unsigned int sync_time);					// 0x00117490
 	static void Normalize_Coordinates(int x, int y, float &fx, float &fy);	// 0x001184D0: pixel coordinates to 0..1 screen coordinates

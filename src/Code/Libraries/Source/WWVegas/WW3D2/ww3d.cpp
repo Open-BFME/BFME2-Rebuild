@@ -141,6 +141,21 @@ void *WW3D::Get_Window(void)
 
 // FUNCTION: BFME2 0x00116F70 size=6 name=?Rva00116F70GetByte@@YAEXZ evidence=?:placeholder tier=B hypothesis:Z
 
+int WW3D::Get_Render_Device(void)
+{
+	return DXWrapper::Get_Render_Device();
+}
+
+const RenderDeviceDescClass &WW3D::Get_Render_Device_Desc(int deviceidx)
+{
+	return DXWrapper::Get_Render_Device_Desc(deviceidx);
+}
+
+const char *WW3D::Get_Render_Device_Name(int device_index)
+{
+	return DXWrapper::Get_Render_Device_Name(device_index);
+}
+
 // FUNCTION: BFME2 0x00116FC0 size=39 name=?Set_Device_Resolution@WW3D@@SA_NHHHH_N@Z evidence=N:ledger tier=B hypothesis:Z
 bool WW3D::Set_Device_Resolution(int w, int h, int bits, int windowed, bool resize_window)
 {
@@ -150,6 +165,11 @@ bool WW3D::Set_Device_Resolution(int w, int h, int bits, int windowed, bool resi
 void WW3D::Get_Render_Target_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed)
 {
 	DXWrapper::Get_Render_Target_Resolution(set_w, set_h, set_bits, set_windowed);
+}
+
+void WW3D::Get_Device_Resolution(int &set_w, int &set_h, int &set_bits, bool &set_windowed)
+{
+	DXWrapper::Get_Device_Resolution(set_w, set_h, set_bits, set_windowed);
 }
 
 // FUNCTION: BFME2 0x00117010 size=19 name=?SaveRenderDeviceRegistry@@YA_NPBD@Z evidence=N:ledger tier=B hypothesis:Z
@@ -168,6 +188,11 @@ bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width
 bool LoadRenderDeviceRegistry(const char *sub_key, bool resize_window)
 {
 	return DXWrapper::Registry_Load_Render_Device(sub_key, resize_window) ? true : false;
+}
+
+bool WW3D::Registry_Load_Render_Device(const char *sub_key, char *device, int device_len, int &width, int &height, int &depth, int &windowed, int &texture_depth)
+{
+	return DXWrapper::Registry_Load_Render_Device(sub_key, device, device_len, width, height, depth, windowed, texture_depth);
 }
 
 // FUNCTION: BFME2 0x001170A0 size=120 name=?_Invalidate_Mesh_Cache@WW3D@@SAXXZ evidence=N:ledger tier=B hypothesis:Z
@@ -233,11 +258,31 @@ bool WW3D::End_Render(bool flip_frame)
 }
 
 
+void WW3D::Flip_To_Primary(void)
+{
+	DXWrapper::Flip_To_Primary();
+}
+
+unsigned int WW3D::Get_Last_Frame_Poly_Count(void)
+{
+	return Debug_Statistics::Get_DX8_Polygons();
+}
+
+unsigned int WW3D::Get_Last_Frame_Vertex_Count(void)
+{
+	return Debug_Statistics::Get_DX8_Vertices();
+}
+
 // FUNCTION: BFME2 0x00117490 size=21 name=?Sync@WW3D@@SAXI@Z evidence=N:ledger tier=A
 void WW3D::Sync(unsigned int sync_time)
 {
 	PreviousSyncTime = SyncTime;
 	SyncTime = sync_time;
+}
+
+void WW3D::Set_Ext_Swap_Interval(long swap)
+{
+	DXWrapper::Set_Swap_Interval(swap);
 }
 
 // FUNCTION: BFME2 0x001174F0 size=1312 name=?Make_Screen_Shot@WW3D@@SAXPBDMW4ScreenShotFormatEnum@1@@Z evidence=N:ledger tier=A
