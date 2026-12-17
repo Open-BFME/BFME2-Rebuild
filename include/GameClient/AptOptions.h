@@ -21,6 +21,7 @@ class AptOptions : public _bfme_AptGameWindow
 public:
 	AptOptions(void *);								// 0x0051A78E
 	virtual ~AptOptions();							// 0x00518AE9
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);	// The Escape key closes the advanced settings or the screen
 
 	static AptOptions *s_instance;					// The open screen (zero while it is closed)
 
@@ -42,7 +43,6 @@ public:
 	void rva0051847B(int);
 	void InitGadgets(const char *name, int, GameWindow *window);	// Fills and stores each gadget the movie names
 	void rva0051A669();								// Shows the "cannot change resolution" text with the stored resolution in front
-	int rva00518557(int message, unsigned char key, int state);	// The Escape key closes the advanced settings or the screen
 
 	int m_x27C;										// +0x27C
 	bool m_flag280;									// +0x280

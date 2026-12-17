@@ -18,11 +18,11 @@ class AptQuitMenu : public _bfme_AptGameWindow
 public:
 	AptQuitMenu(void *);							// 0x0051BADF
 	virtual ~AptQuitMenu();							// 0x0051B8EF
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);	// The Escape key closes the menu when no save or options screen is open
 
 	void RestartMission(const char *);
 	void ExitMission(const char *);
 	void ReturnToGame(const char *);
-	int rva0051B125(int message, unsigned char key, int state);	// The Escape key opens the quit menu when no save or options screen is open
 	void OptionsScreen(const char *);				// Opens the options screen with no flags
 	void SaveMenu(const char *);					// Opens the save screen in the current game kind
 	void Externs(int index, char *buffer, bool query);	// The quit menu's Apt externs (index 1 answers the restart button's label)

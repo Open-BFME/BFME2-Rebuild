@@ -98,12 +98,12 @@ void OpenOnlineShell(void)
 }
 
 // FUNCTION: BFME2 0x00516FE5 size=66 name=?rva00516FE5@Rva00516FE5@@QAEHHII@Z evidence=?:placeholder tier=A
-int AptOnlineShell::rva00516FE5(int message, unsigned int data1, unsigned int data2)
+WindowMsgHandledType AptOnlineShell::system(unsigned int message, unsigned int data1, unsigned int data2)
 {
 	rva0051274F(message, data1, data2);
 	for (_STL::vector<AptOnlineScreen *>::iterator it = m_children.begin(); it != m_children.end(); ++it)
 		(*it)->GameWindowSystem((GameWindow *)this, message, data1, data2);
-	return 1;
+	return MSG_HANDLED;
 }
 
 // FUNCTION: BFME2 0x00517027 size=33 name=?LoadChildScreen@AptOnlineShell@@QAEXPBD@Z evidence=N:ledger tier=A
