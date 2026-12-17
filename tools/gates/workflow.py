@@ -465,9 +465,30 @@ def explanation(reason):
     return f"\n**Binding [{reason}]** {REASONS[reason]}\n"
 
 
+# Advisory rows: (id, label, the rule row they follow). None of them has a status.
+ADVISORY_ROWS = (
+    ("G3a", "Force-inline", "G3"),
+    ("G4b", "Type swaps", "G4"),
+    ("G4c", "Enum casts", "G4b"),
+    ("G5a", "Address regions", "G5"),
+    ("G8a", "Descriptive names", "G8"),
+)
+ADVISORY_TIMEOUT = 15
+UNAVAILABLE = "Unavailable (advisory)"
+
+
+def advisory_rows(lines, outcomes):
+    """Insert one row per advisory check after the row it follows."""
+    for key, label, after in ADVISORY_ROWS:
+        for index, line in enumerate(lines):
+            if line.startswith(f"| {after} "):
+                lines.insert(index + 1, f"| {key} {label} | {outcomes.get(key, UNAVAILABLE)} |")
+                break
+    return lines
+
+
 def error_table(reason):
-    rows = [f"| {rule} {label} | Error |" for rule, label in RULES.items()]
-    rows.insert(4, "| G4b Type swaps | Unavailable (advisory) |")
+    rows = advisory_rows([f"| {rule} {label} | Error |" for rule, label in RULES.items()], {})
     return "| Rule | Result |\n| --- | --- |\n" + "\n".join(rows) + "\n" + explanation(reason)
 
 
@@ -537,44 +558,79 @@ def acquire(env):
         output(env, "reason", "fetch-unavailable")
 
 
+def advisory_detail(key, finding):
+    """One public line for an advisory finding."""
+    path = public_text(str(finding["path"])[:220])
+    line = finding["line"]
+    if type(line) is not int or line <= 0:
+        raise ValueError
+    if key == "G4b":
+        name = public_text(finding["name"][:96])
+        before = public_text(finding["old_type"][:140])
+        after = public_text(finding["new_type"][:140])
+        return (f"- <code>{path}:{line}</code> **G4b advisory** "
+                f"<code>{name}</code> changed from <code>{before}</code> to <code>{after}</code>. "
+                "Check the declaration against the known type and layout.")
+    return f"- <code>{path}:{line}</code> **{key} advisory** {public_text(str(finding['detail'])[:200])}"
+
+
 def append_advisory(report, repo, base, tree, scratch):
-    """Collect an independent advisory. An unavailable result leaves all statuses intact."""
-    outcome, details = "Unavailable (advisory)", []
+    """Collect the independent advisories (advisory_checks.py, bounded). An unavailable check leaves every
+    status intact and reads "Unavailable (advisory)", distinct from "No findings (advisory)"."""
+    outcomes, details = {}, []
     try:
         result = subprocess.run(
-            [sys.executable, "-E", "-S", "-B", str(Path(__file__).with_name("shadow_types.py")),
+            [sys.executable, "-E", "-S", "-B", str(Path(__file__).with_name("advisory_checks.py")),
              str(repo.repo), base, tree],
-            env=isolated_env(scratch), cwd=scratch, timeout=12, capture_output=True, check=True,
+            env=isolated_env(scratch), cwd=scratch, timeout=ADVISORY_TIMEOUT, capture_output=True, check=True,
         )
-        findings = json.loads(result.stdout)
-        if not isinstance(findings, list):
+        rows = json.loads(result.stdout)["rows"]
+        if not isinstance(rows, list):
             raise ValueError
-        for finding in findings[:20]:
-            path = public_text(finding["path"][:220])
-            name = public_text(finding["name"][:96])
-            before = public_text(finding["old_type"][:140])
-            after = public_text(finding["new_type"][:140])
-            line = finding["line"]
-            if type(line) is not int or line <= 0:
+        for row in rows:
+            key = row["id"]
+            if key not in {item[0] for item in ADVISORY_ROWS} or key in outcomes:
                 raise ValueError
-            details.append(
-                f"- <code>{path}:{line}</code> **G4b advisory** "
-                f"<code>{name}</code> changed from <code>{before}</code> to <code>{after}</code>. "
-                "Check the declaration against the known type and layout."
-            )
-        if len(findings) > len(details):
-            details.append(f"- **G4b advisory** {len(findings) - len(details)} more type changes need review.")
-        outcome = f"Review {len(findings)} (advisory)" if findings else "No findings (advisory)"
+            if row["status"] != "ok":
+                outcomes[key] = UNAVAILABLE
+                continue
+            findings = row["findings"]
+            if not isinstance(findings, list):
+                raise ValueError
+            shown = [advisory_detail(key, finding) for finding in findings[:20]]
+            if len(findings) > len(shown):
+                shown.append(f"- **{key} advisory** {len(findings) - len(shown)} more need review.")
+            details.extend(shown)
+            outcomes[key] = f"Review {len(findings)} (advisory)" if findings else "No findings (advisory)"
     except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError):
-        details = []
-    lines = report.splitlines()
-    for index, line in enumerate(lines):
-        if line.startswith("| G4 "):
-            lines.insert(index + 1, f"| G4b Type swaps | {outcome} |")
-            break
+        outcomes, details = {}, []
+    lines = advisory_rows(report.splitlines(), outcomes)
     if details:
         lines.extend(("", *details))
     return "\n".join(lines) + "\n"
+
+
+def append_debt_summary(report, debt):
+    """The provisional source-debt delta from the gate receipt, after the advisories. It is never a status."""
+    title = "**Source debt (provisional, advisory)**"
+    try:
+        if not isinstance(debt, dict) or debt.get("status") != "ok":
+            raise ValueError
+        scores, cohorts, naming = debt["scores"], debt["cohorts"], debt["naming"]
+        parts = [f"cast cohort {int(scores['cast_cohort']):+d}", f"void cohort {int(scores['void_cohort']):+d}",
+                 f"Class B credit {int(scores['class_b_credit'])} ({int(scores['uncredited'])} uncredited)"]
+        if scores["disguises_added"]:
+            parts.append("new disguises " + ", ".join(public_text(str(n)[:80]) for n in scores["disguises_added"][:5]))
+        for kind in ("descriptive-unverified", "new-enumerator"):
+            if naming.get(kind):
+                parts.append(f"{kind} {int(naming[kind])}")
+        moved = sorted(((key, int(value)) for key, value in cohorts.items()), key=lambda item: item[0])[:12]
+        if moved:
+            parts.append("cohorts " + ", ".join(f"{public_text(str(key)[:60])} {value:+d}" for key, value in moved))
+        text = f"{title}: " + "; ".join(parts) + "."
+    except (KeyError, TypeError, ValueError, AttributeError):
+        text = f"{title}: Unavailable."
+    return report.rstrip("\n") + "\n\n" + text + "\n"
 
 
 def evaluate_bound(binding, scratch, *, trusted_batch=False):
@@ -615,6 +671,7 @@ def evaluate_bound(binding, scratch, *, trusted_batch=False):
 
     report = public_report(items, RULES)
     report = append_advisory(report, repo, binding.base, tree, scratch)
+    report = append_debt_summary(report, result.get("debt"))
     return binding.identity | {
         "tree": tree, "projection": projection, "policy_sha256": result["policy_sha256"], "state": expected,
         "overall": status_map[expected], "states": {rule: status_map[statuses[rule]] for rule in RULES},

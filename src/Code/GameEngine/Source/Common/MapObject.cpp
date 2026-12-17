@@ -80,6 +80,10 @@ void bfmeWriteObjectsDataChunk(MapObject *objects, DataChunkOutput *output, MapO
 // FUNCTION: BFME2 0x0030D5EA size=4 name=?get@Rva0030D5EAConst@@SAHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030D5EE size=24 name=?Rva0030D5EEConstruct@@YA?AVAsciiString@@ABV1@@Z evidence=?:placeholder tier=B hypothesis:K
+AsciiString Rva0030D5EEConstruct(const AsciiString &value)
+{
+	return value;
+}
 
 // FUNCTION: BFME2 0x0030D606 size=43 name=?rva0030D606@Rva0030D606@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

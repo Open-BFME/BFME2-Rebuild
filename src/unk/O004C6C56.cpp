@@ -45,7 +45,7 @@ void FellBeastSwoopPower::xfer(Xfer *xfer)
 void FellBeastSwoopPower::onExit(bool, bool)
 {
 	// SPECIAL_WEAPON_ONE (retail's condition name table, index 244), the byte-tested clear
-	getObject()->clearModelConditionState((UnsignedInt)MODELCONDITION_244);
+	getObject()->clearModelConditionState((UnsignedInt)MODELCONDITION_SPECIAL_WEAPON_ONE);
 	m_unk0x88 = false;
 }
 

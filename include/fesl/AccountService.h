@@ -1,14 +1,6 @@
 #pragma once
 
-class FeslMessage
-{
-public:
-    void Clear();
-    void SetString(const char *key, const char *value);
-
-    char m_header[28];
-    int m_kind;
-};
+#include "fesl/TransactionMessage.h"
 
 class FeslService
 {

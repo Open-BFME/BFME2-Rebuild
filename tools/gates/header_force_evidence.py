@@ -10,13 +10,15 @@ from cpp import Source, matching
 from definitions import CLASS_HEAD, IDENT, LINKAGE, NAMESPACE
 from git_objects import ObjectError
 from header_noinline import segments
-from rules import Finding
+from rules import SDK_FORCE_INLINE_MACROS, Finding
 
-FORCE = {"__forceinline", "WWINLINE"}
+# Both MSVC spellings, the engine macro and the SDK macros that expand to __forceinline.
+FORCE = {"__forceinline", "_forceinline", "WWINLINE"} | SDK_FORCE_INLINE_MACROS
 PRAGMAS = {"intrinsic", "function", "inline_depth", "inline_recursion", "auto_inline"}
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 RVA = re.compile(r"\b0x([0-9a-fA-F]{4,8})\b")
 NOTE = re.compile(r"^\s*//\s*evidence\s*:", re.IGNORECASE)
+CLOSED_LITERAL = re.compile(r"""(?:u8|[LuU])?(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')""")
 ARG_TYPE_WORDS = {"const", "volatile", "unsigned", "signed", "int", "long", "short",
                   "void", "char", "bool", "float", "double", "wchar_t", "__int8", "__int16", "__int32", "__int64"}
 DONOR_ROOT = "reference/CnC_Generals_Zero_Hour/GeneralsMD/Code"
@@ -135,13 +137,24 @@ def nominated_rvas(source, line, declaration_line):
     return ()
 
 
+def unterminated_literal(source):
+    """True when a string or character literal runs to the end of its line (C2001/C2015).
+
+    VC++ 7.1 has no raw strings, so R"( ... )" text is such a literal and the lines
+    after it are ordinary source. Such a blob never compiles and nominates no evidence.
+    """
+    return any(token.kind == "literal" and not CLOSED_LITERAL.fullmatch(token.value) for token in source.tokens)
+
+
 def changes_in(path, text):
-    source = Source(text)
+    source = Source(text, raw_strings=False)
+    unreadable = unterminated_literal(source)
     for scopes, tokens in segments(source):
         values = tuple(token.value for token in tokens)
         if values[:2] == ("#", "pragma") and len(values) > 2 and values[2] in PRAGMAS:
             line = tokens[0].line
-            yield Site(path, line, "pragma", values[2], "", digest(values[2:]), nominated_rvas(source, line, line))
+            yield Site(path, line, "pragma", values[2], "", digest(values[2:]),
+                       () if unreadable else nominated_rvas(source, line, line))
         for index, value in enumerate(values):
             if value not in FORCE:
                 continue
@@ -151,7 +164,7 @@ def changes_in(path, text):
             if not signature:
                 signature = digest((scopes, clean, index))
             yield Site(path, line, "forceinline", subject, owner, signature,
-                       nominated_rvas(source, line, tokens[0].line))
+                       () if unreadable else nominated_rvas(source, line, tokens[0].line))
 
 
 def owner_key(site):

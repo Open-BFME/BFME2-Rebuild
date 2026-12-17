@@ -15,42 +15,36 @@ unsigned int _MipMapFilters[TextureFilterClass::MAX_TEXTURE_STAGES][TextureFilte
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z, hypothesis:padding
-// The device behind D3DDevice is a Direct3D 9 device: retail's Apply calls its SetSamplerState (slot 69, `call [edx+0x114]`)
-// with Direct3D 9's sampler state numbers, then counts the call twice.
-typedef long (__stdcall *TextureFilterSamplerStateFn)(IDirect3DDevice9 *, unsigned, unsigned, unsigned);
-#define TEXTURE_FILTER_SET_SAMPLER_STATE(stage, state, value) 	do { 		((*(TextureFilterSamplerStateFn **)DXWrapper::D3DDevice)[69])(DXWrapper::D3DDevice, (stage), (state), (value)); 		number_of_DX8_calls++; 		DXWrapper::texture_stage_state_changes++; 	} while (0)
-
-const unsigned SAMPLER_ADDRESSU = 1;
-const unsigned SAMPLER_ADDRESSV = 2;
-const unsigned SAMPLER_MAGFILTER = 5;
-const unsigned SAMPLER_MINFILTER = 6;
-const unsigned SAMPLER_MIPFILTER = 7;
-const unsigned SAMPLER_ADDRESS_WRAP = 1;
-const unsigned SAMPLER_ADDRESS_CLAMP = 3;
-const unsigned SAMPLER_MAXANISOTROPY = 10;
+// Each sampler state change is counted twice: once as a Direct3D call and once as a stage state change.
+#define TEXTURE_FILTER_SET_SAMPLER_STATE(stage, state, value) \
+	do { \
+		DXWrapper::D3DDevice->SetSamplerState((stage), (state), (value)); \
+		number_of_DX8_calls++; \
+		DXWrapper::texture_stage_state_changes++; \
+	} while (0)
 
 // FUNCTION: BFME2 0x0013EA30 size=291 name=?Apply@TextureFilterClass@@QAEXI@Z evidence=N:ledger tier=B hypothesis:name:Z
 void TextureFilterClass::Apply(unsigned int stage)
 {
-	TEXTURE_FILTER_SET_SAMPLER_STATE(stage, SAMPLER_MINFILTER, _MinTextureFilters[stage][TextureMinFilter]);
-	TEXTURE_FILTER_SET_SAMPLER_STATE(stage, SAMPLER_MAGFILTER, _MagTextureFilters[stage][TextureMagFilter]);
-	TEXTURE_FILTER_SET_SAMPLER_STATE(stage, SAMPLER_MIPFILTER, _MipMapFilters[stage][MipMapFilter]);
+	TEXTURE_FILTER_SET_SAMPLER_STATE(stage, D3DSAMP_MINFILTER, _MinTextureFilters[stage][TextureMinFilter]);
+	TEXTURE_FILTER_SET_SAMPLER_STATE(stage, D3DSAMP_MAGFILTER, _MagTextureFilters[stage][TextureMagFilter]);
+	TEXTURE_FILTER_SET_SAMPLER_STATE(stage, D3DSAMP_MIPFILTER, _MipMapFilters[stage][MipMapFilter]);
 
 	switch (Get_U_Addr_Mode()) {
 	case TEXTURE_ADDRESS_REPEAT:
-		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, SAMPLER_ADDRESSU, SAMPLER_ADDRESS_WRAP);
+		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
 		break;
 	case TEXTURE_ADDRESS_CLAMP:
-		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, SAMPLER_ADDRESSU, SAMPLER_ADDRESS_CLAMP);
+		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
 		break;
 	}
 
 	switch (Get_V_Addr_Mode()) {
 	case TEXTURE_ADDRESS_REPEAT:
-		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, SAMPLER_ADDRESSV, SAMPLER_ADDRESS_WRAP);
+		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
 		break;
 	case TEXTURE_ADDRESS_CLAMP:
-		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, SAMPLER_ADDRESSV, SAMPLER_ADDRESS_CLAMP);
+		TEXTURE_FILTER_SET_SAMPLER_STATE(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
 		break;
 	}
 }
@@ -121,7 +115,7 @@ void TextureFilterClass::_Init_Filters(TextureFilterMode filter_type)
 		_MagTextureFilters[i][FILTER_TYPE_DEFAULT] = _MagTextureFilters[i][FILTER_TYPE_BEST];
 		_MipMapFilters[i][FILTER_TYPE_DEFAULT] = _MipMapFilters[i][FILTER_TYPE_BEST];
 
-		TEXTURE_FILTER_SET_SAMPLER_STATE(i, SAMPLER_MAXANISOTROPY, 2);
+		TEXTURE_FILTER_SET_SAMPLER_STATE(i, D3DSAMP_MAXANISOTROPY, 2);
 	}
 }
 

@@ -50,6 +50,7 @@ public:
 	virtual void iterateContained(ContainIterateFunc func, void *userData, UnsignedInt flags);
 	virtual void onContaining(Object *obj, Bool wasSelected);
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
+	virtual UnsignedInt getCount(const ObjectFilter *filter);			// ContainModuleInterface slot 69: the cave tracker's count
 	virtual Bool containSlot52() { return false; }
 	virtual Int getContainMax() const;
 	virtual ContainmentListView getList();								// 0x00466534 (ContainModuleInterface slot 70)

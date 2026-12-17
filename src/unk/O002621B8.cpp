@@ -13,16 +13,26 @@
 // FUNCTION: BFME2 0x002621B8 size=17 name=?isInAttackState@StateMachine@@UBE_NXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x002621C9 size=17 name=?isInGuardIdleState@StateMachine@@QBE_NXZ evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineIsInGuardIdleState)(void) const = &StateMachine::isInGuardIdleState;
 
 // FUNCTION: BFME2 0x002621DA size=17 name=?rva002621DA@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineUnknownQuery11)(void) const = &StateMachine::rva002621DA;
 
 // FUNCTION: BFME2 0x002621EB size=17 name=?rva002621EB@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineUnknownQuery12)(void) const = &StateMachine::rva002621EB;
 
 // FUNCTION: BFME2 0x002621FC size=17 name=?rva002621FC@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineUnknownQuery13)(void) const = &StateMachine::rva002621FC;
 
 // FUNCTION: BFME2 0x0026220D size=16 name=?rva0026220D@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0026221D size=7 name=?lock@StateMachine@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (StateMachine::*StateMachineLock)(const char *) = &StateMachine::lock;
 
 // FUNCTION: BFME2 0x00262224 size=22 name=?setGoalPosition@StateMachine@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:Z
 void StateMachine::setGoalPosition(const Coord3D *pos)

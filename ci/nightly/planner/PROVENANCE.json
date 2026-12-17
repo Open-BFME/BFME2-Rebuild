@@ -1,44 +1,59 @@
 {
- "coffsym.py": {
-  "output_sha256": "8952c8be244c50c714a3616841bd3e6b6da43795eb3f0c89d9422ef31832e0ca",
-  "rewrites": 0,
-  "source": "coffsym.py",
-  "source_sha256": "403ae09e33f223cdc79dfa64d111300cd528d63b2b7394c6d1e52786bedac819"
- },
- "extents.py": {
-  "output_sha256": "fd672fd9af833be7fda62a1d053dea3eba6d0c93f37b2650f8e8062c9ff2f76d",
-  "rewrites": 4,
-  "source": "extents.py",
-  "source_sha256": "49b33fe21b7d2bafb4aa29761ab9aafdcc95af57ce9e5a88e2c6567c6f73bd6b"
- },
- "hybrid.py": {
-  "output_sha256": "b16143f61accd0fbd92dbdbd4fdb6d88f3e0dd4db8e813eab8cfb26f7057afd9",
-  "rewrites": 23,
-  "source": "hybrid.py",
-  "source_sha256": "1af787bf8db04b99a7978cf22298c080120997465b8e3f4d539cb6ef0ef17233"
- },
- "libguard.py": {
-  "output_sha256": "be7dde69feb010dcd5a71865d0ec7fad3d17cacdb895b2decae1bae1bbb3d884",
-  "rewrites": 2,
-  "source": "libguard.py",
-  "source_sha256": "977c1e148710684d09d0db5f6c1910fc82aee1389dec20e61761c7d2e571fa7f"
- },
- "localize2.py": {
-  "output_sha256": "0d045a8b18ac5ea44540228ce56f74dcbcb1f4bde1b882a343240ca997496af5",
-  "rewrites": 0,
-  "source": "localize2.py",
-  "source_sha256": "472933596fce4c78b4ef2797141a0c5c5d127efb13d75a00c2c27c00a0a624bb"
- },
- "padobj.py": {
-  "output_sha256": "7532df053702a119914e446752ce7ad52fa4372246b9b06e804ab8e2b12e34b8",
-  "rewrites": 0,
-  "source": "padobj.py",
-  "source_sha256": "ed3592ea1181df368cf3d4703b07313aab4ff78c5dd42001dfd84281f49129b5"
- },
- "resolve.py": {
-  "output_sha256": "e30ef27c164a6cf57b6936bad80289225a72e7437a91cab8b0d11542053d7bbe",
-  "rewrites": 0,
-  "source": "resolve.py",
-  "source_sha256": "0981473899be0da5bc83d6c0f4677bf87bb6a0e88f85ee675c0f28b4864121ba"
- }
+  "abi.py": {
+    "local_edit": "new: reads the calling convention and argument bytes of MSVC x86 decorated function names, for the name-bridge check",
+    "output_sha256": "bae9c831a1b8bc39116392bd0a2b7bce53269b5c2946f6a0b6d183973a557c9a",
+    "rewrites": 0,
+    "source": null,
+    "source_sha256": null
+  },
+  "coffsym.py": {
+    "output_sha256": "8952c8be244c50c714a3616841bd3e6b6da43795eb3f0c89d9422ef31832e0ca",
+    "rewrites": 0,
+    "source": "coffsym.py",
+    "source_sha256": "403ae09e33f223cdc79dfa64d111300cd528d63b2b7394c6d1e52786bedac819"
+  },
+  "extents.py": {
+    "output_sha256": "fd672fd9af833be7fda62a1d053dea3eba6d0c93f37b2650f8e8062c9ff2f76d",
+    "rewrites": 4,
+    "source": "extents.py",
+    "source_sha256": "49b33fe21b7d2bafb4aa29761ab9aafdcc95af57ce9e5a88e2c6567c6f73bd6b"
+  },
+  "hybrid.py": {
+    "local_edit": "reads the base index with refindex.load (index.json, or index.pkl only with NIGHTLY_INDEX_PICKLE=1) instead of pickle.loads(index.pkl); a rebinds.json entry whose name the base leaves unresolved becomes a name bridge, and the diagnostic stub object is linked from a copy with those names made local; every name bridge is checked with abi.compatible (by address, by rebinds.json entry or by spelling) and an ABI-unsafe one is refused and reported",
+    "output_sha256": "19b96595df6b5e38fe5778cde4b42c91ca2c60996da39c6f09ccb4b672d67b7f",
+    "rewrites": 23,
+    "source": "hybrid.py",
+    "source_sha256": "1af787bf8db04b99a7978cf22298c080120997465b8e3f4d539cb6ef0ef17233"
+  },
+  "libguard.py": {
+    "output_sha256": "be7dde69feb010dcd5a71865d0ec7fad3d17cacdb895b2decae1bae1bbb3d884",
+    "rewrites": 2,
+    "source": "libguard.py",
+    "source_sha256": "977c1e148710684d09d0db5f6c1910fc82aee1389dec20e61761c7d2e571fa7f"
+  },
+  "localize2.py": {
+    "output_sha256": "0d045a8b18ac5ea44540228ce56f74dcbcb1f4bde1b882a343240ca997496af5",
+    "rewrites": 0,
+    "source": "localize2.py",
+    "source_sha256": "472933596fce4c78b4ef2797141a0c5c5d127efb13d75a00c2c27c00a0a624bb"
+  },
+  "padobj.py": {
+    "output_sha256": "7532df053702a119914e446752ce7ad52fa4372246b9b06e804ab8e2b12e34b8",
+    "rewrites": 0,
+    "source": "padobj.py",
+    "source_sha256": "ed3592ea1181df368cf3d4703b07313aab4ff78c5dd42001dfd84281f49129b5"
+  },
+  "refindex.py": {
+    "local_edit": "new: the data-only index.json reader, validator, manifest check and builder",
+    "output_sha256": "6d05b3efa914a575050fa4363c03cc4541d0ea66644dff5277eb353a5759b93d",
+    "rewrites": 0,
+    "source": null,
+    "source_sha256": null
+  },
+  "resolve.py": {
+    "output_sha256": "e30ef27c164a6cf57b6936bad80289225a72e7437a91cab8b0d11542053d7bbe",
+    "rewrites": 0,
+    "source": "resolve.py",
+    "source_sha256": "0981473899be0da5bc83d6c0f4677bf87bb6a0e88f85ee675c0f28b4864121ba"
+  }
 }

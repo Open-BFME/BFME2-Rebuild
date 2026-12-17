@@ -492,7 +492,7 @@ Int PeerThreadClass::removeServerFromMap(_SBServer *server)
 Int PeerThreadClass::findServer(_SBServer *server)
 {
 	char tmp[10] = "";
-	const char *newName = SBServerGetStringValue(server, "gamename", tmp);
+	const char *newName = SBServerGetStringValue(server, "hostname", tmp);
 	UnsignedInt newPrivateIP = SBServerGetPrivateInetAddress(server);
 	UnsignedShort newPrivatePort = SBServerGetPrivateQueryPort(server);
 	UnsignedInt newPublicIP = SBServerGetPublicInetAddress(server);
@@ -510,7 +510,7 @@ Int PeerThreadClass::findServer(_SBServer *server)
 			continue;
 		}
 
-		const char *oldName = SBServerGetStringValue(it->second, "gamename", tmp);
+		const char *oldName = SBServerGetStringValue(it->second, "hostname", tmp);
 		UnsignedInt oldPrivateIP = SBServerGetPrivateInetAddress(it->second);
 		UnsignedShort oldPrivatePort = SBServerGetPrivateQueryPort(it->second);
 		UnsignedInt oldPublicIP = SBServerGetPublicInetAddress(it->second);

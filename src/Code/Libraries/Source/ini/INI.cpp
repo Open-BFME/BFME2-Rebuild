@@ -448,11 +448,11 @@ bool StringBase<char>::startsWithNoCase(const StringBase<char> &s) const
 
 // StringBase<char>::find 0x0002C459 is emitted in this object too (COMDAT): the
 // first occurrence of a character, or null.
-template <>
-const char *StringBase<char>::find(char c) const
+template <class CharT>
+const CharT *StringBase<CharT>::find(CharT c) const
 {
-	const char *p = str();
-	const char *end = p + getLength();
+	const CharT *p = str();
+	const CharT *end = p + getLength();
 	for (; p != end; ++p)
 	{
 		if (*p == c)
@@ -460,6 +460,8 @@ const char *StringBase<char>::find(char c) const
 	}
 	return 0;
 }
+
+template const char *StringBase<char>::find(char c) const;
 
 // FUNCTION: BFME2 0x0002C485 size=45 name=?AsciiStringCopyConstructAtRva0002C485@@YAXPAVAsciiString@@ABV1@@Z evidence=N:ledger tier=A
 
@@ -490,8 +492,12 @@ int AsciiStringRefWithChar::write(char *dst)
 }
 
 // FUNCTION: BFME2 0x0002C7C1 size=19 name=??8@YA_NABVAsciiString@@0@Z evidence=N:ledger tier=A
+// AsciiString equality is a header inline; retail keeps its out-of-line copy in this unit.
+bool (*AsciiStringEquals)(const AsciiString &, const AsciiString &) = &operator==;
 
 // FUNCTION: BFME2 0x0002C7D4 size=20 name=??9@YA_NABVAsciiString@@0@Z evidence=N:ledger tier=A
+// The inequality is a header inline too, with its out-of-line copy kept here.
+bool (*AsciiStringNotEquals)(const AsciiString &, const AsciiString &) = &operator!=;
 
 // FUNCTION: BFME2 0x0002C7E8 size=21 name=?rva0002C7E8@Rva0002C7E8@@QBE_NABVAsciiString@@0@Z evidence=?:placeholder tier=A
 

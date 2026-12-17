@@ -9,7 +9,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "Common/AsciiString.h"
-#include "Common/CallbackImpl.h"
+#include "GameClient/AptUtils.h"
 #include "Common/AptImageMode.h"
 #include "GameClient/AptPlayer.h"
 #include "GameClient/Mouse.h"

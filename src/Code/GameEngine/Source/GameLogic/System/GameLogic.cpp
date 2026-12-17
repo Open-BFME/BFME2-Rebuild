@@ -611,6 +611,10 @@ void GameLogic::prepareLogicForObjectLoad()
 // FUNCTION: BFME2 0x00242F1A size=68 name=?rva00242F1A@Rva00242F1A@@QAEPAXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002431A9 size=6 name=?name@Rva002431A9Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *InvisibilityManager::GetSnapshotName() const
+{
+	return "InvisibilityManager";
+}
 
 // FUNCTION: BFME2 0x002431CB size=2429 name=?rva002431CB@Rva002431CB@@QAEXXZ evidence=?:placeholder tier=A
 

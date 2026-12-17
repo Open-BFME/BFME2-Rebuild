@@ -19,10 +19,30 @@ def map_index(document):
  index={'tables':tables,'sections':sections,'rows':rows,'names':{k:frozenset(v) for k,v in names.items()},'normalized_names':{k:frozenset(v) for k,v in normal.items()},'accepted_names':accepted,'by_object':by_object,'objects':objects}
  _MAP_INDEX=index;_MAP=document;return index
 
+_ABUT_RE=re.compile(r'\?:deleting-dtor at slot (\d+) \(an unreferenced table may abut\)')
+_ENDS_RE=re.compile(r'X:ends at next vtable (0x[0-9A-Fa-f]+)')
+
 def symbol_index(document):
  global _SYMBOLS,_SYMBOL_INDEX
  if _SYMBOLS is document:return _SYMBOL_INDEX
- index={'data_items':{int(r['rva'],16):r for r in document.get('data_items',[])}}
+ tables=document.get('vtables',{})
+ table_sizes={};table_names={};table_open={}
+ for tname,listed in tables.items():
+  for v in listed:
+   try:a=int(v['rva'],16);n=int(v['slots'])
+   except (KeyError,TypeError,ValueError):continue
+   table_sizes.setdefault(a,set()).add(n);table_names.setdefault(a,set()).add(tname)
+ for tname,listed in tables.items():
+  for v in listed:
+   try:a=int(v['rva'],16);n=int(v['slots'])
+   except (KeyError,TypeError,ValueError):continue
+   evidence=v.get('evidence') or ''
+   abut=_ABUT_RE.search(evidence)
+   ends=[int(x,16) for x in _ENDS_RE.findall(evidence)]
+   if abut:table_open[a]=('abut',int(abut.group(1))+1,n)
+   elif ends and any(x not in table_sizes for x in ends):table_open[a]=('unsupported end',None,n)
+ index={'data_items':{int(r['rva'],16):r for r in document.get('data_items',[])},
+        'table_sizes':table_sizes,'table_names':table_names,'table_open':table_open}
  _SYMBOL_INDEX=index;_SYMBOLS=document;return index
 
 def function_span(document,address):

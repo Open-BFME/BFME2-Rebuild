@@ -21,7 +21,11 @@ class TeamPrototype;
 // The army definition the skirmish brain holds (SkirmishAI::m_armyDefinition); only the per-target chances are modeled.
 struct Rva002A8B59Data
 {
-    unsigned char m_unk0x00[0x7C];
+    unsigned char m_unk0x00[0x40];
+    UnsignedInt m_farmLimits[3];        // +0x40 minimum farms, money cap while farming in the first phase, money counted per farm
+    unsigned char m_unk0x4C[0x4];
+    float m_farmDelaySeconds;           // +0x50 how long the economy builder waits after a farm before it wants another
+    unsigned char m_unk0x54[0x28];
     float m_targetChance[1];    // +0x7C, indexed by the target's +0x2C value
     unsigned char m_unk0x80[0x18];
     _STL::vector<AsciiString> m_structureCreepTemplates;    // +0x98 the structure names AIStructureCreepTactic builds, in the order it cycles them

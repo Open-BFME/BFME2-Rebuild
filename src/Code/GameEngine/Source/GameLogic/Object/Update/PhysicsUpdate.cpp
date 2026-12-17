@@ -506,25 +506,25 @@ void PhysicsBehavior::rva00390FAF()
 	Object *obj = getObject();
 	FXList::doFXPos((const FXList *)data->m_groundHitFX, obj->getPosition(), NULL, 0.0f, NULL);
 	Bool changed = false;
-	if (obj->getModelConditionFlags().testShifted(MODELCONDITION_72))
+	if (obj->getModelConditionFlags().testShifted(MODELCONDITION_FREEFALL))
 	{
-		obj->setModelConditionState(MODELCONDITION_122);
-		obj->clearModelConditionState(MODELCONDITION_72);
-		obj->clearModelConditionState(MODELCONDITION_127);
+		obj->setModelConditionState(MODELCONDITION_SPLATTED);
+		obj->clearModelConditionState(MODELCONDITION_FREEFALL);
+		obj->clearModelConditionState(MODELCONDITION_STUNNED_FLAILING);
 		changed = true;
 	}
 	if (m_bfme5C && (m_bfme58 <= 0 || obj->isEffectivelyDead()))
 	{
-		obj->clearModelConditionState(MODELCONDITION_127);
-		obj->clearModelConditionState(MODELCONDITION_72);
+		obj->clearModelConditionState(MODELCONDITION_STUNNED_FLAILING);
+		obj->clearModelConditionState(MODELCONDITION_FREEFALL);
 		if (obj->isEffectivelyDead())
 		{
-			obj->setModelConditionState(MODELCONDITION_62);
-			obj->setModelConditionState(MODELCONDITION_122);
+			obj->setModelConditionState(MODELCONDITION_DYING);
+			obj->setModelConditionState(MODELCONDITION_SPLATTED);
 		}
 		else
 		{
-			obj->setModelConditionState(MODELCONDITION_128);
+			obj->setModelConditionState(MODELCONDITION_STUNNED);
 			m_bfme58 = GetGameLogicRandomValue(data->m_shockStunnedTimeLow, data->m_shockStunnedTimeHigh,
 				"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\PhysicsUpdate.cpp", 752);
 			changed = true;
@@ -550,16 +550,16 @@ UpdateSleepTime PhysicsBehavior::update()
 	{
 		if (--m_bfme58 <= 0)
 		{
-			if (obj->m_modelConditions.testMasked(MODELCONDITION_128))
+			if (obj->m_modelConditions.testMasked(MODELCONDITION_STUNNED))
 			{
-				obj->clearModelConditionState(MODELCONDITION_128);
-				obj->setModelConditionState(MODELCONDITION_163);
+				obj->clearModelConditionState(MODELCONDITION_STUNNED);
+				obj->setModelConditionState(MODELCONDITION_STUNNED_STANDING_UP);
 				m_bfme58 = data->m_shockStandingTime;
 				changed = true;
 			}
-			else if (obj->getModelConditionFlags().testShifted(MODELCONDITION_163))
+			else if (obj->getModelConditionFlags().testShifted(MODELCONDITION_STUNNED_STANDING_UP))
 			{
-				obj->clearModelConditionState(MODELCONDITION_163);
+				obj->clearModelConditionState(MODELCONDITION_STUNNED_STANDING_UP);
 				rva00390629(false);
 			}
 			else

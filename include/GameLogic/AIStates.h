@@ -269,6 +269,7 @@ public:
 		: State(machine, 0x5C57BD74), m_unk0x20(unk20), m_canTurnInPlace(false), m_setLocomotor(false), m_unk0x23(unk23) {}	// 0x0033F3B6 (map placeholder; CRC-32 0x5C57BD74)
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;		// slot 2
@@ -285,6 +286,7 @@ class AIAttackPositionAimAtTargetState : public State
 {
 public:
 	StateReturnType updateInternal(Bool unk);			// Update 0x0034A871 passes false
+	virtual StateReturnType onEnter();
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);
 
@@ -1345,6 +1347,7 @@ class AIMeleeReAcquireState : public State
 {
 public:
 	AIMeleeReAcquireState(StateMachine *machine);			// 0x0033F627 (CRC-32 0x16D9EC7E)
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033F648
@@ -1403,10 +1406,12 @@ class AIAttackMeleeHordeApproachTargetState : public AIInternalMoveToState
 public:
 	AIAttackMeleeHordeApproachTargetState(StateMachine *machine);	// 0x003429B9 (CRC-32 0xFA014ECE)
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x003429F4
 	virtual void xfer(Xfer *xfer);							// 0x003406A5: version 3; Coord3D +0x4C, UnsignedInt +0x58, (v2) Bool +0x5C, (v3) Bool +0x5D
+	virtual Bool computePath();
 
 	Coord3D m_unk0x4C;										// +0x4C
 	UnsignedInt m_unk0x58;									// +0x58
@@ -1457,9 +1462,12 @@ class AIAttackMeleeEngageState : public AIInternalMoveToState
 public:
 	AIAttackMeleeEngageState(StateMachine *machine, Int unk);	// 0x00342B1A (CRC-32 0x26AB28F6)
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00340C27
+	virtual Bool computePath();
+	virtual void xfer(Xfer *xfer);
 };
 
 // Built on AIMoveAndTightenState's named ctor 0x0034286E, like the move-away states.

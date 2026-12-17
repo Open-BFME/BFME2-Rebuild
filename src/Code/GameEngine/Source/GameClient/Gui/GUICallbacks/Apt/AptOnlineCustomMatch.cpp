@@ -19,6 +19,7 @@
 #include "GameClient/GameText.h"
 #include "Common/UnicodeString.h"
 #include "Common/AsciiString.h"
+#include "GameClient/AptOnline.h"
 int Rva00524EF4AptCall(AptPlayer *, void *, const char *, const char *);
 void Rva00433D07(GameWindow *, int);
 void Rva0032060D(GameWindow *, int);
@@ -242,6 +243,14 @@ void AptOnlineCustomMatch::onPairChanged(void *, int, int)
 
 
 // FUNCTION: BFME2 0x0059EF62 size=51 name=?rva0059EF62@Rva0059EF62@@QAEXIIABVAsciiString@@0I@Z evidence=?:placeholder tier=A
+void BuddyInviteGameInfo::set(UnsignedInt ip, UnsignedInt port, const AsciiString &password, const AsciiString &host, UnsignedInt rules)
+{
+	m_unk0x08 = port;
+	m_unk0x04 = ip;
+	m_unk0x10 = password;
+	m_unk0x0C = host;
+	m_unk0x14 = rules;
+}
 
 // FUNCTION: BFME2 0x0059EFA0 size=163 name=?InitGadgets@AptOnlineCustomMatch@@UAEXXZ evidence=N:ledger tier=A
 void AptOnlineCustomMatch::InitGadgets()
@@ -300,7 +309,7 @@ UnicodeString Rva0059F12A(int rank)
 	if (rank < 0)
 		text = TheGameText->fetch("TOOLTIP:LadderRankUnavailable");
 	else
-		text.format((const unsigned short *)L"%d", rank);
+		text.format(L"%d", rank);
 	return text;
 }
 
@@ -339,6 +348,10 @@ AsciiString GameSpyStagingRoom::rva0059F322() const
 }
 
 // FUNCTION: BFME2 0x0059F340 size=30 name=?get@Rva0059F340AsciiField@@QBE?AVAsciiString@@XZ evidence=?:placeholder tier=A
+AsciiString GameSpyStagingRoom::getRoomName() const
+{
+	return m_roomName;
+}
 
 // FUNCTION: BFME2 0x0059F35E size=30 name=?rva0059F35E@Rva0059F35E@@QAEPAVRva004444EBBase@@XZ evidence=?:placeholder tier=A
 
@@ -347,16 +360,17 @@ void AptOnlineCustomMatch::OpenConnectionScreen(bool open)
 {
 	if (!g_bfmeAptWindowManager)
 		return;
+	void *level;
 	if (open)
 	{
 		if (m_connectingPopupCount == 0)
 		{
 			for (int i = 0; i < 8; ++i)
 			{
-				Rva0059F20BSet(i, UnicodeString((const unsigned short *)L" "));
-				Rva0059F296Set(i, UnicodeString((const unsigned short *)L" "));
+				Rva0059F20BSet(i, UnicodeString(L" "));
+				Rva0059F296Set(i, UnicodeString(L" "));
 			}
-			void *level = m_screen->m_callbackOwner;
+			level = m_screen->m_callbackOwner;
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "PopUpConnectingOpen");
 		}
 		++m_connectingPopupCount;
@@ -365,7 +379,7 @@ void AptOnlineCustomMatch::OpenConnectionScreen(bool open)
 	{
 		if (--m_connectingPopupCount == 0)
 		{
-			void *level = m_screen->m_callbackOwner;
+			level = m_screen->m_callbackOwner;
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "PopUpConnectingClose");
 		}
 	}
@@ -438,6 +452,29 @@ void AptOnlineCustomMatch::setPlayerStatus(int slot, int state, bool gotManglerR
 }
 
 // FUNCTION: BFME2 0x0059FB4F size=246 name=?FillBuddyInviteGameInfo@AptOnlineCustomMatch@@QAE_NPAVRva0059EF62@@@Z evidence=N:ledger tier=A
+bool AptOnlineCustomMatch::FillBuddyInviteGameInfo(BuddyInviteGameInfo *info)
+{
+	if (!rva0059EF33())
+		return false;
+	if (!TheGameSpyInfo)
+		return false;
+	if (!TheGameSpyInfo->getCurrentStagingRoom()->amIHost())
+		return false;
+	GameSpyStagingRoom *room = TheGameSpyInfo->getCurrentStagingRoom();
+	if (!room)
+		return false;
+	AsciiString password(GadgetTextEntryGetText(m_gamePasswordEntry));
+	AsciiString roomName = room->getRoomName();
+	bool filled = false;
+	if (roomName.getLength() != 0)
+	{
+		int rules = room->m_unk0x5C;
+		int gameID = room->m_gameID;
+		info->set(m_x4A4, gameID, password, roomName, rules);
+		filled = true;
+	}
+	return filled;
+}
 
 // FUNCTION: BFME2 0x0059FC45 size=90 name=?OnBttnCancel@AptOnlineCustomMatch@@QAEXH@Z evidence=N:ledger tier=A
 void AptOnlineCustomMatch::OnBttnCancel(int)
@@ -927,6 +964,31 @@ bool AptOnlineCustomMatch::RequestJoinGame(const char *password)
 // FUNCTION: BFME2 0x005A2DB7 size=9218 name=?ProcessGameSpyResponses@AptOnlineCustomMatch@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005A51B9 size=325 name=?DoRefresh@Rva005A5B38Box@@QAEXHPAX@Z evidence=?:placeholder tier=A
+void AptOnlineCustomMatch::DoRefresh(int ladder, void *password)
+{
+	AsciiString *name = static_cast<AsciiString *>(password);
+	bool differs;
+	if (ladder && (ladder != TheGameSpyInfo->getCurrentGroupRoom() || name->compare(TheGameSpyInfo->vslot38()) != 0))
+		differs = true;
+	else
+		differs = false;
+	if (differs)
+	{
+		TheGameSpyInfo->leaveGroupRoom();
+		TheGameSpyInfo->joinGroupRoom(ladder);
+		if (TheGameSpyConfig->restrictGamesToLobby())
+		{
+			TheGameSpyInfo->clearStagingRoomList();
+			PopulateGamesListBox();
+			PeerRequest request;
+			request.peerRequestType = 7;
+			request.UTM.isStagingRoom = true;
+			request.m_unk0xF8 = name->str();
+			TheGameSpyPeerMessageQueue->addRequest(request);
+			TheGameSpyInfo->vslot34(AsciiString(name->str()));
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005A52FE size=820 name=?GameWindowSystem@AptOnlineCustomMatch@@UAEHPAVGameWindow@@III@Z evidence=N:ledger tier=A
 

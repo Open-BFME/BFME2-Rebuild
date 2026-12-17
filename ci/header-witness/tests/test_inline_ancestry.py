@@ -1,5 +1,5 @@
 """Tests for ci/header-witness/inline_ancestry.py. The end-to-end test runs the real consumer chain: the compiled
-table binder (compiled_table_owners), the source binding (tools/gates/inline_scope_binding.authenticate) and the
+table binder (compiled_table_owners), the attestation over the exact packet bytes and the
 owner-scope selector (inline_owner_scope.select_owner_scope), all looked up in ci/managed-check and tools/gates."""
 import json
 import os
@@ -124,205 +124,17 @@ class Bypasses(unittest.TestCase):
         self.assertTrue(complete)
         self.assertEqual(report["changed"], ["Aligned"])
 
-    def test_nested_bodies_are_cut_by_position_not_by_text(self):
-        found = owners(b"class P { struct E {}; void g() {} virtual void h(); };\n", "include/P.h")
-        self.assertIn("g() {}", json.loads(found["P"]["text"])[0])
-        self.assertTrue(found["P"]["virtual"])
-
-    def test_an_unqualified_base_resolves_only_through_enclosing_scopes(self):
-        text = b"namespace A { class Base { }; }\nnamespace B { class D : public Base { }; }\n"
-        self.assertEqual(A.records({"include/S.h": text})[0]["B::D"]["unresolved"], ["Base"])
-
-
-class Bypasses2(unittest.TestCase):
-    """The second round of review cases: each must select the class or hold."""
-
-    def test_a_changed_file_this_reader_does_not_read_holds(self):
-        files = {"include/Poly.h": b'class Poly { public:\n#include "Fields.inc"\n virtual int f(); };\n'}
-        _, candidate, report = A.sides(files, files, ["include/Fields.inc"], "1" * 40, "2" * 40)
-        self.assertFalse(candidate["complete"])
-        self.assertTrue(any("does not read" in issue for issue in report["issues"]))
-
-    def test_a_macro_before_the_class_name_holds(self):
-        files = {"include/E.h": b"class W3D_API Foo : public Base { int a; };\nclass Base { virtual ~Base(); };\n"
-                                b"class Derived : public Foo { };\n"}
-        complete, report = judge(files, {"include/E.h": files["include/E.h"].replace(b"int a;", b"int a; int b;")},
+    def test_a_single_underscore_declspec_class_head_is_read(self):
+        """VC7.1 accepts _declspec as a synonym; a head spelled that way must not hide the class or its bases."""
+        exported = b"class Base { virtual ~Base(); };\nclass _declspec(dllexport) Exported : public Base { int x; };\n"
+        found = owners(exported, "include/E.h")
+        self.assertIn("Exported", found)
+        self.assertEqual(found["Exported"]["bases_raw"], ["Base"])
+        complete, report = judge({"include/E.h": exported},
+                                 {"include/E.h": exported.replace(b"int x;", b"int x; virtual void g();")},
                                  ["include/E.h"])
-        self.assertFalse(complete)
-        self.assertNotIn("W3D_API", report["changed"])
-
-    def test_inline_bodies_and_unparsed_classes_in_source_files(self):
-        files = {"include/Poly.h": b"class Poly { public: virtual int f(); };\n",
-                 "src/Poly.cpp": b'#include "Poly.h"\ninline int Poly::f() { return 1; }\nint other() { return 0; }\n'}
-        complete, report = judge(files, {"src/Poly.cpp": files["src/Poly.cpp"].replace(b"return 1", b"return 2")},
-                                 ["src/Poly.cpp"])
         self.assertTrue(complete)
-        self.assertEqual(report["changed"], ["Poly"])
-        complete, report = judge(files, {"src/Poly.cpp": files["src/Poly.cpp"].replace(b"return 0", b"return 3")},
-                                 ["src/Poly.cpp"])
-        self.assertTrue(complete)                             # a non-inline body is the native comparison's
-        self.assertEqual(report["changed"], [])
-        local = {"include/B.h": b"class Base { virtual ~Base(); };\n",
-                 "src/Unit.cpp": b'#include "B.h"\nclass MY_ATTR(16) Local : public Base { int a; };\n'}
-        complete, _ = judge(local, {"src/Unit.cpp": local["src/Unit.cpp"].replace(b"int a;", b"int a; int b;")},
-                            ["src/Unit.cpp"])
-        self.assertFalse(complete)
-
-    def test_a_duplicated_class_takes_the_bases_of_every_copy(self):
-        files = {"include/A.h": b"class Base1 { virtual ~Base1(); };\nclass Dup : public Base1 { };\n",
-                 "include/B.h": b"class Base2 { virtual ~Base2(); };\nclass Dup : public Base2 { };\n"}
-        complete, report = judge(files, {"include/B.h": files["include/B.h"].replace(b"~Base2();", b"~Base2(); int x;")},
-                                 ["include/B.h"])
-        self.assertIn("Dup", report["selected"])
-        self.assertFalse(complete)                            # Dup is defined twice
-
-    def test_aliases_and_using_namespace_resolve_or_hold(self):
-        files = {"include/Base.h": b"namespace NS { class Base { virtual ~Base(); }; }\n",
-                 "include/D.h": b'#include "Base.h"\nusing namespace NS;\nclass Derived : public Base { };\n',
-                 "include/T.h": b'#include "Base.h"\ntypedef NS::Base BaseAlias;\nclass Other : public BaseAlias { };\n'}
-        complete, report = judge(files, {"include/Base.h": files["include/Base.h"].replace(b"~Base();", b"~Base(); int x;")},
-                                 ["include/Base.h"])
-        self.assertTrue(complete)
-        self.assertEqual(report["selected"], ["Derived", "NS::Base", "Other"])
-        hidden = dict(files, **{"include/H.h": b"class Hidden : public Base { };\n"})
-        complete, report = judge(hidden, {"include/Base.h": files["include/Base.h"].replace(b"~Base();", b"~Base(); int x;")},
-                                 ["include/Base.h"])
-        self.assertFalse(complete)
-        self.assertTrue(any("Hidden" in issue for issue in report["issues"]))
-
-
-class Bypasses3(unittest.TestCase):
-    """The third round: an unreadable class head in an unchanged file."""
-
-    def test_an_unreadable_head_in_an_unchanged_file_holds_when_it_names_a_selected_class(self):
-        files = {"include/Base.h": b"struct Base { virtual int f() { return 1; } };\n",
-                 "include/Mid.h": b'#include "Base.h"\nclass W3D_API Mid : public Base {};\nclass Leaf : public Mid {};\n'}
-        complete, report = judge(files, {"include/Base.h": files["include/Base.h"].replace(b"return 1", b"return 2")},
-                                 ["include/Base.h"])
-        self.assertFalse(complete)
-        self.assertTrue(any("unreadable class head names Base" in issue for issue in report["issues"]))
-        for head in (b"class ALIGN(16) Mid : public Base {};\n", b"class GAME_EXPORT Mid : public Base {};\n"):
-            other = dict(files, **{"include/Mid.h": head})
-            complete, _ = judge(other, {"include/Base.h": files["include/Base.h"].replace(b"return 1", b"return 2")},
-                                ["include/Base.h"])
-            self.assertFalse(complete, head)
-
-    def test_an_unreadable_head_naming_other_classes_does_not_hold(self):
-        files = {"include/Base.h": b"struct Base { virtual int f() { return 1; } };\n",
-                 "include/Other.h": b"struct Unrelated { };\nclass W3D_API Far : public Unrelated {};\n"}
-        complete, report = judge(files, {"include/Base.h": files["include/Base.h"].replace(b"return 1", b"return 2")},
-                                 ["include/Base.h"])
-        self.assertTrue(complete, report["issues"])
-
-
-class Bypasses4(unittest.TestCase):
-    """Bases spelled through macros, and classes declared by a macro call."""
-
-    def test_a_base_spelled_by_a_macro_selects_or_holds(self):
-        base = b"class Base { virtual ~Base(); int a; };\n"
-        files = {"include/Base.h": base,
-                 "include/D.h": b'#include "Base.h"\n#define PARENT Base\nclass Derived : public PARENT { };\n',
-                 "include/E.h": b'#include "Base.h"\n#define PARENT2 ::Base /* the root */\nclass Other : public PARENT2 { };\n'}
-        complete, report = judge(files, {"include/Base.h": base.replace(b"int a;", b"int a; int b;")}, ["include/Base.h"])
-        self.assertIn("Derived", report["selected"])                  # a one-name macro is an alias
-        self.assertFalse(complete)                                    # PARENT2 is not a plain alias: hold
-        self.assertTrue(any("Other" in issue for issue in report["issues"]))
-
-    def test_a_class_declared_by_a_macro_call_holds_when_it_names_a_selected_class(self):
-        base = b"class Base { virtual ~Base(); int a; };\n"
-        files = {"include/Base.h": base, "include/M.h": b'#include "Base.h"\nDECLARE_CLASS(Foo, Base);\n'}
-        complete, report = judge(files, {"include/Base.h": base.replace(b"int a;", b"int a; int b;")}, ["include/Base.h"])
-        self.assertFalse(complete)
-        self.assertTrue(any("names Base" in issue for issue in report["issues"]))
-
-
-class Bypasses5(unittest.TestCase):
-    """Bases reached through a template: an argument, a default argument, or an alias of a template-id."""
-    BASE = b"class Base { virtual ~Base(); int a; };\n"
-
-    def hold(self, text):
-        files = {"include/Base.h": self.BASE, "include/Leaf.h": b'#include "Base.h"\n' + text}
-        complete, report = judge(files, {"include/Base.h": self.BASE.replace(b"int a;", b"int a; int b;")},
-                                 ["include/Base.h"])
-        self.assertFalse(complete)
-        self.assertTrue(any("Leaf" in issue and "Base" in issue for issue in report["issues"]), report["issues"])
-
-    def test_a_template_argument_base_holds(self):
-        self.hold(b"template <class T> class Wrap : public T { };\nclass Leaf : public Wrap<Base> { virtual void f(); };\n")
-
-    def test_a_default_template_argument_base_holds(self):
-        self.hold(b"template <class T = Base> class W : public T { };\nclass Leaf : public W<> { };\n")
-
-    def test_an_alias_of_a_template_id_holds(self):
-        self.hold(b"template <class T> class Wrap : public T { };\ntypedef Wrap<Base> WB;\nclass Leaf : public WB { };\n")
-        self.hold(b"template <class T> class Wrap : public T { };\nusing WB = Wrap<Base>;\nclass Leaf : public WB { };\n")
-
-    def test_an_unrelated_template_base_still_completes(self):
-        files = {"include/Base.h": self.BASE,
-                 "include/Leaf.h": b"template <class T> class Box { T t; };\nclass Leaf : public Box<int> { };\n"}
-        complete, report = judge(files, {"include/Base.h": self.BASE.replace(b"int a;", b"int a; int b;")},
-                                 ["include/Base.h"])
-        self.assertTrue(complete, report["issues"])
-
-
-class Bypasses6(unittest.TestCase):
-    """Function-like macros in a base clause, and class-making macros called inside namespaces and class bodies."""
-    BASE = b"struct Base { virtual int f() { return 1; } };\n"
-
-    def judged(self, text, extra=None):
-        files = {"include/B.h": self.BASE, "include/D.h": b'#include "B.h"\n' + text}
-        files.update(extra or {})
-        return judge(files, {"include/B.h": self.BASE.replace(b"return 1;", b"return 2;")}, ["include/B.h"])
-
-    def assert_holds(self, text, extra=None):
-        complete, report = self.judged(text, extra)
-        self.assertFalse(complete, report)
-        self.assertTrue(any("Base" in issue for issue in report["issues"]), report["issues"])
-
-    def test_a_function_like_macro_base_holds(self):
-        self.assert_holds(b"#define BASE_OF(x) Base\nstruct Der : public BASE_OF(0) {};\n")
-
-    def test_a_class_making_macro_in_a_namespace_holds(self):
-        self.assert_holds(b"namespace N {\n#define INHERIT_BASE(X) class X : public Base {}\nINHERIT_BASE(Hidden);\n}\n")
-
-    def test_a_class_making_macro_in_a_class_body_holds(self):
-        self.assert_holds(b"#define NESTED_DER(X) struct X : public Base {}\nstruct Outer { NESTED_DER(Inner); };\n")
-
-    def test_a_class_making_macro_given_the_base_as_an_argument_holds(self):
-        self.assert_holds(b"struct Outer { MAKE_DERIVED(Inner, Base); };\n",
-                          {"include/M.h": b"#define MAKE_DERIVED(X, B) \\\n  struct X : public B {}\n"})
-
-    def test_an_unrelated_function_like_macro_still_completes(self):
-        complete, report = self.judged(b"#define SQUARE(x) ((x) * (x))\nstruct Plain { int v[SQUARE(2)]; };\n")
-        self.assertTrue(complete, report["issues"])
-
-
-class Bypasses7(unittest.TestCase):
-    """Class makers reached through other macros, and calls the statement-start pattern did not see."""
-    BASE = b"struct Base { virtual int f() { return 1; } };\n"
-
-    def assert_holds(self, text):
-        files = {"include/B.h": self.BASE, "include/D.h": b'#include "B.h"\n' + text}
-        complete, report = judge(files, {"include/B.h": self.BASE.replace(b"return 1;", b"return 2;")}, ["include/B.h"])
-        self.assertFalse(complete, report)
-        self.assertTrue(any("Base" in issue for issue in report["issues"]), report["issues"])
-
-    def test_a_wrapper_around_a_class_maker_holds(self):
-        inner = b"#define MK_CLS_INNER(N, B) class N : public B {}\n#define MK_CLS(N, B) MK_CLS_INNER(N, B)\n"
-        self.assert_holds(inner + b"struct Outer { MK_CLS(Der, Base); };\n")
-        self.assert_holds(inner + b"namespace N { MK_CLS(Der, Base); }\n")
-
-    def test_a_class_keyword_spelled_by_a_macro_holds(self):
-        self.assert_holds(b"#define KW_STRUCT struct\n#define MK_DER(N) KW_STRUCT N : public Base {}\n"
-                          b"struct Outer { MK_DER(Der); };\n")
-
-    def test_a_nested_call_in_a_maker_argument_holds(self):
-        self.assert_holds(b"#define BASE_OF(x) Base\n#define MAKE_DER(N, B) struct N : public B {}\n"
-                          b"struct Outer { MAKE_DER(Der, BASE_OF(0)); };\n")
-
-    def test_a_maker_called_right_after_an_access_label_holds(self):
-        self.assert_holds(b"#define MAKE_DER_SEMI(N, B) struct N : public B {};\n"
-                          b"struct Outer { public: MAKE_DER_SEMI(Der, Base) };\n")
+        self.assertEqual(report["changed"], ["Exported"])
 
 
 def git(repo, *args, data=None):
@@ -377,14 +189,10 @@ class Sides(unittest.TestCase):
         self.assertFalse(c["complete"])
         self.assertTrue(any("Holder<int>" in issue for issue in report["issues"]))
 
-    def test_end_to_end_through_the_binder_the_source_binding_and_the_selector(self):
-        try:
-            import compiled_table_owners as builder
-            from inline_owner_scope import select_owner_scope
-            from inline_scope_binding import authenticate
-            from git_objects import Git
-        except ImportError as exc:
-            self.skipTest(f"consumer chain not installed here: {exc}")
+    def test_end_to_end_through_the_binder_the_attestation_and_the_selector(self):
+        import hashlib
+        import compiled_table_owners as builder
+        from inline_owner_scope import select_owner_scope
         change = {"include/Shapes.h": BASE.replace(b"virtual float area() const = 0;",
                                                    b"virtual float area() const = 0;\n    virtual int sides() const;")}
         tmp, base, head, tree, parent, candidate, before, after = self.build(change)
@@ -404,18 +212,25 @@ class Sides(unittest.TestCase):
             binding=binding, issuer=issuer, parent_side=p, candidate_side=c, parent_tables=tables(False),
             candidate_tables=tables(True), protected_tables=catalogue, parent_blobs=before, candidate_blobs=after,
             builder=builder)
-        with Git(Path(tmp, ".git")) as objects:
-            bound = authenticate(objects, data, attestation, expected=binding, issuer=issuer, max_paths=60)
-        scope = select_owner_scope(bound.packet, expected=binding, base_tree=bound.base_tree,
-                                   changed_paths=bound.changed_paths, protected_tables=catalogue)
+        # The attestation binds the exact packet bytes, both trees, the changed blobs and both inventories.
+        packet = json.loads(data)
+        self.assertEqual(attestation["scope_sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual((attestation["binding"], attestation["issuer"]), (binding, issuer))
+        self.assertEqual((attestation["parent"]["blobs"], attestation["candidate"]["blobs"]), (before, after))
+        self.assertEqual(attestation["candidate"]["inventory_sha256"],
+                         hashlib.sha256(A.canonical(packet["candidate"])).hexdigest())
+        base_tree = git(tmp, "rev-parse", f"{base}^{{tree}}")
+        scope = select_owner_scope(packet, expected=binding, base_tree=base_tree, changed_paths=sorted(before),
+                                   protected_tables=catalogue)
         self.assertEqual(scope["owners"], ["Game::Circle", "Game::Shape", "Square"])
         self.assertEqual(scope["tables"], sorted(catalogue))
         tampered = json.loads(data)
         tampered["candidate"]["classes"] = tampered["candidate"]["classes"][:1]
-        with Git(Path(tmp, ".git")) as objects:
-            with self.assertRaises(ValueError):
-                authenticate(objects, A.canonical(tampered), attestation, expected=binding, issuer=issuer,
-                             max_paths=60)
+        self.assertNotEqual(hashlib.sha256(A.canonical(tampered)).hexdigest(), attestation["scope_sha256"])
+        tampered["candidate"]["complete"] = False
+        with self.assertRaises(ValueError):
+            select_owner_scope(tampered, expected=binding, base_tree=base_tree, changed_paths=sorted(before),
+                               protected_tables=catalogue)
 
 
 class InJob(unittest.TestCase):

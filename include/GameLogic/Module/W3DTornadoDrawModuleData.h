@@ -17,7 +17,6 @@ class W3DTornadoDrawModuleData : public ModuleData
 {
 public:
 	W3DTornadoDrawModuleData();
-	virtual ~W3DTornadoDrawModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 

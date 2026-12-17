@@ -7,13 +7,13 @@
 #include <math.h>
 
 // FUNCTION: BFME2 0x000930A5 size=27 name=?Rva000930A5@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:name:invented
-float Rva000930A5(float base, float exponent)
+float Rva000930A5(float x, float y)
 {
-	return (float)pow((double)base, (double)exponent);
+	return (float)fmod((double)x, (double)y);
 }
 
 // FUNCTION: BFME2 0x000930C0 size=25 name=?Rva000930C0@@YAMMM@Z evidence=?:placeholder tier=B hypothesis:K
-float Rva000930C0(float base, float exponent)
+float Rva000930C0(float x, float y)
 {
-	return Rva000930A5(base, exponent);
+	return Rva000930A5(x, y);
 }

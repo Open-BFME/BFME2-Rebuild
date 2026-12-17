@@ -95,7 +95,8 @@ NameKeyType QueueProductionExitUpdate::getModuleNameKey() const
 // FUNCTION: BFME2 0x004A0107 size=7 name=?get@Rva004A0107ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 Bool QueueProductionExitUpdate::useSpawnRallyPoint() const
 {
-	return m_hasRallyPoint;
+	const QueueProductionExitUpdateModuleData *data = static_cast<const QueueProductionExitUpdateModuleData *>(m_moduleData);
+	return data->m_canRallyToSlaughter;
 }
 
 // FUNCTION: BFME2 0x004A010E size=106 name=??0QueueProductionExitUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:cohesion

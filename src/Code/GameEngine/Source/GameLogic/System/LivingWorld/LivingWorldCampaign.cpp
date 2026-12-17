@@ -9,6 +9,9 @@
 #include "Draft/Rva0056616B.h"
 #include "GameLogic/LivingWorldCampaign.h"
 #include "Common/Xfer.h"
+#include "Common/MultiplayerSettings.h"
+#include "Common/RandomValue.h"
+#include "GameNetwork/GameInfo.h"
 // FUNCTION: BFME2 0x0052BAC1 size=61 name=?AdjustStartingPositionForScenario@LivingWorldCampaign@@QAEHH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0052BAFE size=42 name=?xfer@LivingWorldCampaign@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
@@ -43,6 +46,20 @@ void LivingWorldCampaign::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0052C036 size=54 name=?rva0052C036@Rva0052C036@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0052C06C size=92 name=?Rva0052C06CGet@@YAHPAVGameInfo@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int Rva0052C06CGet(GameInfo *gameInfo)
+{
+	Int color;
+	do
+	{
+		color = GetGameLogicRandomValue(0, TheMultiplayerSettings->getNumColors() - 1,
+			"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\System\\LivingWorld\\LivingWorldCampaign.cpp",
+			168);
+		if (!TheMultiplayerSettings->getColor(color)->m_availableInWotR || gameInfo->isColorTaken(color, -1))
+			color = -1;
+	}
+	while (color == -1);
+	return color;
+}
 
 // FUNCTION: BFME2 0x0052C0C8 size=81 name=?rva0052C0C8@LivingWorldCampaign@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

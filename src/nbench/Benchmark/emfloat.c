@@ -2,9 +2,9 @@
 // cl: /O2 /GS
 // cl-arch: x87
 
-#include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 static long randw[2];
 static int mem_array_count;
@@ -85,7 +85,7 @@ void ErrorExit(void)
 // FUNCTION: BFME2 0x006B8C40 size=11 name=?Rva008793B0@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 unsigned long StopStopwatch(unsigned long startticks)
 {
-	return GetTickCount() - startticks;
+	return clock() - startticks;
 }
 // FUNCTION: BFME2 0x006B8C50 size=15 name=?rva008793c0@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-libs-upstream-path
 unsigned long TicksToSecs(unsigned long tickamount)

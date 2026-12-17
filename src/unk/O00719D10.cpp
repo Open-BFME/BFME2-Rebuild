@@ -5,5 +5,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "WWMath/OBBoxClass.h"
+
 // FUNCTION: BFME2 0x00719D10 size=262 name=?Compute_Axis_Aligned_Extent@OBBoxClass@@QBEXPAVVector3@@@Z evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (OBBoxClass::*OBBoxClassComputeAxisAlignedExtent)(Vector3 *set_extent) const = &OBBoxClass::Compute_Axis_Aligned_Extent;
 

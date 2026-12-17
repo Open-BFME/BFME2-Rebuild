@@ -550,7 +550,9 @@ void PathfindCell::setZone(Short zone)
 }
 
 // FUNCTION: BFME2 0x00366500 size=45 name=?rva00366500@Rva00366500@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:Z
-Bool PathfindCell::setLayer(Int layer)
+// Zero Hour keeps the layer setters inline in the header; /O1 leaves them
+// out of line, so callers do not know they keep this in ecx.
+inline Bool PathfindCell::setLayer(Int layer)
 {
 	if (m_layer == layer)
 		return false;
@@ -559,7 +561,7 @@ Bool PathfindCell::setLayer(Int layer)
 }
 
 // FUNCTION: BFME2 0x0036652D size=45 name=?rva0036652D@Rva00366500@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:Z
-Bool PathfindCell::setConnectLayer(Int layer)
+inline Bool PathfindCell::setConnectLayer(Int layer)
 {
 	if (m_connectLayer == layer)
 		return false;
@@ -801,6 +803,54 @@ Bool PathfindLayer::isPointInAreas(const Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x00366B77 size=371 name=?ClassifyWallCells@PathfindLayer@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
+void PathfindLayer::ClassifyWallCells()
+{
+	m_unk0x18.x = -1;
+	m_unk0x18.y = -1;
+	m_unk0x20.x = -1;
+	m_unk0x20.y = -1;
+	for (Int i = 0; i < m_width; i++)
+	{
+		for (Int j = 0; j < m_height; j++)
+		{
+			PathfindCell *cell = &m_layerCells[i][j];
+			cell->setConnectLayer(LAYER_INVALID);
+			cell->setLayer(m_unk0x28);
+
+			// A cell is on the wall when its corners lie inside the layer's areas.
+			Coord3D topLeftCorner;
+			Coord3D bottomRightCorner;
+			topLeftCorner.y = (Real)(j + m_yOrigin) * 10.0f;
+			bottomRightCorner.y = topLeftCorner.y + 10.0f;
+			topLeftCorner.x = (Real)(i + m_xOrigin) * 10.0f;
+			bottomRightCorner.x = topLeftCorner.x + 10.0f;
+
+			Int wallCount = 0;
+			Coord3D pt;
+			if (isPointInAreas(&topLeftCorner))
+				wallCount++;
+			pt = topLeftCorner;
+			pt.y = bottomRightCorner.y;
+			if (isPointInAreas(&pt))
+				wallCount++;
+			if (isPointInAreas(&bottomRightCorner))
+				wallCount++;
+			pt = topLeftCorner;
+			pt.x = bottomRightCorner.x;
+			if (isPointInAreas(&pt))
+				wallCount++;
+
+			cell->rva0052DED3();
+			cell->setLayer(m_unk0x28);
+			cell->m_unk0x08 = (UnsignedShort)m_unk0x2C;
+			cell->SetType_Dirty(PathfindCell::CELL_BRIDGE_IMPASSABLE);
+			if (wallCount > 0)
+				cell->SetType_Dirty(PathfindCell::CELL_CLEAR);
+			else if (wallCount != 0)
+				cell->SetType_Dirty(PathfindCell::CELL_IMPASSABLE);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00366CEA size=258 name=?ConnectsZones@PathfindLayer@@QAE_NPAVPathfindZoneManager@@ABVLocomotorSet@@HH@Z evidence=N:ledger tier=B hypothesis:Z
 

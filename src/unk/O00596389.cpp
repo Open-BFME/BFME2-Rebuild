@@ -31,7 +31,7 @@ void AIEconomyStats::deposit(unsigned int amount)
 {
 	if (amount > 0)
 	{
-		m_player->getMoney()->deposit(amount, NULL, true);
+		m_player->getMoney()->withdraw(amount, NULL, true);
 		m_savedAmount += amount;
 	}
 }
@@ -41,7 +41,7 @@ void AIEconomyStats::withdrawSavedAmount(unsigned int amount)
 {
 	if (amount <= m_savedAmount)
 	{
-		m_player->getMoney()->withdraw(amount, NULL, true);
+		m_player->getMoney()->deposit(amount, NULL, true);
 		m_savedAmount -= amount;
 	}
 }

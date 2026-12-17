@@ -3,6 +3,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00530F47 size=103 name=??0BooleanBitmapSet@@QAE@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 #include "GameLogic/PathfindZoneManager.h"
+#include <new>
 #include <string.h>
 
 BooleanBitmapSet::BooleanBitmapSet(int numBits)

@@ -16,7 +16,7 @@ UpdateSleepTime BloodthirstyUpdate::update()
 		{
 			setSacrificeOwnerID(INVALID_ID);
 			Object *obj = getObject();
-			obj->clearModelConditionStateForHorde(MODELCONDITION_40);
+			obj->clearModelConditionStateForHorde(MODELCONDITION_EMOTION_AFRAID);
 			obj->setStatus(OBJECT_STATUS_IGNORE_AI_COMMAND, false);
 			obj->rva00346C53(OBJECT_STATUS_IGNORE_AI_COMMAND, false);
 			obj->getAI()->aiIdle(CMD_FROM_AI);

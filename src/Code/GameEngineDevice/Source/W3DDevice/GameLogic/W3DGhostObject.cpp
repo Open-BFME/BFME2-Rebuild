@@ -28,6 +28,11 @@ const char *W3DGhostObject::GetSnapshotName() const
 }
 
 // FUNCTION: BFME2 0x0006341B size=11 name=?reset@Rva0006341B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGhostObject::reset()
+{
+	if (m_parentObject)
+		m_parentObject = 0;
+}
 
 // FUNCTION: BFME2 0x00063426 size=65 name=?removeParentObject@W3DGhostObject@@IAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGhostObject::removeParentObject()
@@ -144,10 +149,6 @@ void W3DGhostObjectManager::setLocalPlayerIndex(Int index)
 // FUNCTION: BFME2 0x00063693 size=11 name=?ShroudSetData@GhostObject@@$4PPPPPPPM@GI@AEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0006369E size=10 name=?ShroudSetData@GhostObject@@UAEXPAVPartitionData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
-void GhostObject::ShroudSetData(PartitionData *data)
-{
-	m_partitionData = data;
-}
 
 // FUNCTION: BFME2 0x000636A8 size=11 name=?ShroudGetData@GhostObject@@$4PPPPPPPM@GI@BEPAVPartitionData@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
@@ -378,6 +379,11 @@ GhostObject *W3DGhostObjectManager::addGhostObject(Object *object)
 }
 
 // FUNCTION: BFME2 0x00063C33 size=21 name=?detach@Rva006BD6C0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGhostObject::detach()
+{
+	if (TheGhostObjectManager)
+		static_cast<W3DGhostObjectManager *>(TheGhostObjectManager)->removeGhostObject(this);
+}
 
 // FUNCTION: BFME2 0x00063C48 size=42 name=?reset@W3DGhostObjectManager@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGhostObjectManager::reset()

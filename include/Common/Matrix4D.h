@@ -5,11 +5,14 @@
 #ifndef BFME2_MATRIX4D_H
 #define BFME2_MATRIX4D_H
 
+class Coord3D;
+
 class Matrix4D
 {
 public:
 	Matrix4D(bool identity);
 	float Determinant() const;
+	float Inverse();
 
 	Matrix4D &SetIdentity();
 	Matrix4D &operator+=(const Matrix4D &rhs);
@@ -17,6 +20,10 @@ public:
 	Matrix4D &operator*=(float scalar);
 	Matrix4D &operator/=(float scalar);
 	Matrix4D &Multiply(const Matrix4D &a, const Matrix4D &b);
+
+	Coord3D &GetXVector(Coord3D &result) const;
+	Coord3D &GetYVector(Coord3D &result) const;
+	Coord3D &GetZVector(Coord3D &result) const;
 
 	float m[4][4];	// 0x00
 };

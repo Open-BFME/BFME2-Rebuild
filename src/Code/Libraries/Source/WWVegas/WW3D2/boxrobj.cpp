@@ -216,7 +216,7 @@ void BoxRenderObjClass::render_box(RenderInfoClass &rinfo, const Vector3 &center
 		// Apply the shader and material
 		DXWrapper::Set_Material_Inline(_BoxMaterial);
 		DXWrapper::Set_Shader_Inline(_BoxShader);
-		DXWrapper::Set_Texture(0, TextureBaseClass());
+		DXWrapper::Set_Texture(0, TextureClass());
 
 		DXWrapper::Set_Index_Buffer(ibaccess, 0);
 		DXWrapper::Set_Vertex_Buffer(vbaccess);

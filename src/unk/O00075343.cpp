@@ -10,8 +10,6 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x00075343 size=86 name=?Set_Vertex_Shader_Constant@DXWrapper@@SAXHPBXH@Z evidence=N:ledger tier=B hypothesis:name:invented
-// The device is a Direct3D 9 device behind Direct3D 8's name: SetVertexShaderConstant is slot 94 (+0x178), SetPixelShaderConstant slot 109 (+0x1B4).
-typedef HRESULT(__stdcall *DX8Wrapper_SetShaderConstantFn)(IDirect3DDevice9 *, DWORD, const void *, DWORD);
 
 void DXWrapper::Set_Vertex_Shader_Constant(int reg, const void *data, int count)
 {
@@ -21,7 +19,7 @@ void DXWrapper::Set_Vertex_Shader_Constant(int reg, const void *data, int count)
 	if (memcmp(data, &Vertex_Shader_Constants[reg], memsize) == 0) return;
 
 	memcpy(&Vertex_Shader_Constants[reg], data, memsize);
-	((*(DX8Wrapper_SetShaderConstantFn **)D3DDevice)[94])(D3DDevice, reg, data, count);
+	D3DDevice->SetVertexShaderConstantF(reg, static_cast<const float *>(data), count);
 	number_of_DX8_calls++;
 }
 
@@ -34,7 +32,7 @@ void DXWrapper::Set_Pixel_Shader_Constant(int reg, const void *data, int count)
 	if (memcmp(data, &Pixel_Shader_Constants[reg], memsize) == 0) return;
 
 	memcpy(&Pixel_Shader_Constants[reg], data, memsize);
-	((*(DX8Wrapper_SetShaderConstantFn **)D3DDevice)[109])(D3DDevice, reg, data, count);
+	D3DDevice->SetPixelShaderConstantF(reg, static_cast<const float *>(data), count);
 	number_of_DX8_calls++;
 }
 

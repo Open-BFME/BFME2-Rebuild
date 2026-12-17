@@ -79,6 +79,11 @@ Bool CaveContain::isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag
 }
 
 // FUNCTION: BFME2 0x00466504 size=24 name=?rva00466504@CaveContain@@UAEHPAVBfmeTab1026@@@Z evidence=?:placeholder
+UnsignedInt CaveContain::getCount(const ObjectFilter *filter)
+{
+	TunnelTracker *myTracker = TheCaveSystem->getTunnelTrackerForCaveIndex(m_caveIndex);
+	return myTracker->getContainCount(filter);
+}
 
 // FUNCTION: BFME2 0x0046651C size=24 name=?getContainMax@CaveContain@@UBEHXZ evidence=N:ledger
 Int CaveContain::getContainMax() const

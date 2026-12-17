@@ -339,6 +339,59 @@ Object *CreateAHeroHero::rva004076EE()
 }
 
 // FUNCTION: BFME2 0x00407705 size=419 name=?UpdateCommandSet@CreateAHeroHero@@QAE_NI@Z evidence=N:ledger
+// Gives the hero's object its own command set, named after the object, the
+// hero's file name and the rank. The set starts as a copy of the manager's
+// base set; each slot then takes the first level button laid out for it, and
+// later buttons for that slot only while their level is below the rank.
+// Attack-move always goes into slot 16.
+Bool CreateAHeroHero::UpdateCommandSet(UnsignedInt rank)
+{
+	Object *object = rva004076EE();
+	if (!object)
+		return false;
+
+	AsciiString commandSetName;
+	commandSetName.format("CommandSet_%s_%s_rank_%d", object->m_name.str(), m_fileName.str(), rank);
+	object->m_primaryCommandSetOverride = commandSetName;
+	CommandSet *commandSet = TheControlBar->newCommandSet(commandSetName, 1);
+	commandSet->ResetCommandSet();
+
+	const CommandSet *baseSet = TheControlBar->findCommandSet(TheCreateAHeroManager->m_commandSetName);
+	if (baseSet)
+	{
+		for (UnsignedInt i = 0; i < 32; ++i)
+		{
+			const CommandButton *button = baseSet->getCommandButton(i);
+			if (button)
+				commandSet->SetCommandButton((Int)button, i);
+		}
+	}
+
+	for (UnsignedInt slot = 0; slot < 32; ++slot)
+	{
+		Bool found = false;
+		for (Int level = 0; !m_buttons[level].text.isEmpty(); ++level)
+		{
+			UnsignedInt buttonSlot = m_buttons[level].word8;
+			if (buttonSlot != slot)
+				continue;
+			if (found && m_buttons[level].word4 >= rank)
+				continue;
+			const CommandButton *button = TheControlBar->findCommandButton(m_buttons[level].text);
+			if (!button)
+				continue;
+			found = true;
+			commandSet->SetCommandButton((Int)button, buttonSlot);
+		}
+	}
+
+	AsciiString attackMoveName("Command_AttackMove");
+	const CommandButton *attackMove = TheControlBar->findCommandButton(attackMoveName);
+	if (attackMove)
+		commandSet->SetCommandButton((Int)attackMove, 16);
+	TheControlBar->markUIDirty();
+	return true;
+}
 
 // FUNCTION: BFME2 0x004078A8 size=296 name=?AddCommandButtonLevel@CreateAHeroHero@@QAE_NIABVAsciiString@@00@Z evidence=N:ledger
 

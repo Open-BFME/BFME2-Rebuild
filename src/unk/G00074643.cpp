@@ -3,6 +3,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "WWMath/Matrix3D.h"
 // FUNCTION: BFME2 0x00074643 size=133 name=?Scale@Matrix3D@@QAEXM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (Matrix3D::*Matrix3DScale)(float scale) = &Matrix3D::Scale;
 // FUNCTION: BFME2 0x000746C8 size=140 name=?Scale@Matrix3D@@QAEXMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void Matrix3D::Scale(float x, float y, float z)
 {

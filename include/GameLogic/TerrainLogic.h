@@ -67,11 +67,12 @@ class Rva0027D098
 {
 public:
 	void rva0027D098();			// the reset
+	void markTreeFlag();		// sets m_unk0x18 if not already set
 
 	Coord3D m_pos;				// +0x00
 	UnsignedInt m_id;			// +0x0C, 0 while the record is unused
 	Int m_unk0x10;				// +0x10
-	Int m_unk0x14;				// +0x14
+	const ThingTemplate *m_template;	// +0x14
 	Bool m_unk0x18;				// +0x18
 	Coord3D m_unk0x1C;			// +0x1C
 	Int m_unk0x28;				// +0x28
@@ -191,9 +192,90 @@ protected:
 public:
 	int rva0027F108(void *, float, int, int);
 	Coord3D *rva0027F13C(Object *truck, const Coord3D *from, Real radius);	// 0x0027F13C (ResourceGatheringManager::rva004F5A67: the tree position found near the truck)
+	Int rva0027F171(PolygonTrigger *trigger);
+	void rva0027F1DD(const Coord3D *pos, Real radius);
 	Object *rva00283D70(const Coord3D *position);	// 0x00283D70 (FireSpreadUpdate::update 0x0048B7FD: the object a forest-fire position belongs to)
 	void rva0027F28E(const Coord3D *pos, float radius, int arg);	// 0x0027F28E (ElvenWoodSpecialPower::rva004C3B17, TaintSpecialPower::rva004C49AE)
+	void rva0027F2B2(const Coord3D *pos, Real radius, Bool flag);
 	void rva0027D1A4(const Coord3D *pos, float radius, int arg);	// 0x0027D1A4
+	void freeAmbientLightmap();
+	void LoadAmbientLightmap(const AsciiString &filename);
+
+	struct ClosestTreeFinder
+	{
+		ClosestTreeFinder()
+		{
+			m_id = 0;
+			m_tree = NULL;
+			m_distSq = 10000000.0f;
+			m_pos.zero();
+		}
+		void operator()(Rva0027D098 *tree, const Coord3D *pos);
+
+		Coord3D m_pos;
+		UnsignedInt m_id;
+		Real m_distSq;
+		Rva0027D098 *m_tree;
+	};
+
+	struct ClosestReachableTreeFinder
+	{
+		ClosestReachableTreeFinder(Object *obj)
+		{
+			m_id = 0;
+			m_tree = NULL;
+			m_distSq = 10000000.0f;
+			m_obj = obj;
+			m_pos.zero();
+		}
+		void operator()(Rva0027D098 *tree, const Coord3D *pos);
+
+		Coord3D m_pos;
+		UnsignedInt m_id;
+		Real m_distSq;
+		Rva0027D098 *m_tree;
+		Object *m_obj;
+	};
+
+	struct CountTreesInTriggerFunctor
+	{
+		void operator()(Rva0027D098 *tree, const Coord3D *pos);
+
+		Int m_count;
+		PolygonTrigger *m_trigger;
+	};
+
+	struct SetTreeVisualIntFunctor
+	{
+		void operator()(Rva0027D098 *tree, const Coord3D *pos);
+
+		Int m_arg;
+	};
+
+	struct SetTreeVisualBoolFunctor
+	{
+		SetTreeVisualBoolFunctor(Bool flag) : m_flag(flag) {}
+		void operator()(Rva0027D098 *tree, const Coord3D *pos);
+
+		Bool m_flag;
+	};
+
+	struct TgaHeader
+	{
+		UnsignedByte idLength;
+		UnsignedByte colorMapType;
+		UnsignedByte imageType;
+		UnsignedByte colorMapSpec[5];
+		UnsignedShort xOrigin;
+		UnsignedShort yOrigin;
+		UnsignedShort width;
+		UnsignedShort height;
+		UnsignedByte bitsPerPixel;
+		UnsignedByte imageDescriptor;
+	};
+
+	template <class Functor>
+	void iterateTreesNearPoint(const Coord3D *pos, Real radius, Functor *functor, UnsignedByte skipFlagged, Int filterMode);
 	void rva00283CE7(UnsignedInt id);				// removes the tree with this id
 	Bool rva002814EF(const Vector3 *from, const Vector3 *to, Vector3 *hit);	// (W3DView::screenToTerrain: where the ray meets the water)
 	void addTree(const ThingTemplate *tmpl, const Coord3D *pos, const Matrix3D *mtx, Real scale);	// 0x00283642
@@ -202,7 +284,10 @@ public:
 	void getBridgeAttackPoints(const Object *bridge, TBridgeAttackInfo *info);
 	PathfindLayerEnum getHighestLayerForDestination(const Coord3D *, bool = false);
 	PathfindLayerEnum getLayerForDestination(Object *obj, const Coord3D *pos);
+protected:
+	void deleteWaypoints();
 	void deleteBridges();							// 0x0027D5AD (frees the bridge list; Zero Hour's name)
+public:
 	Int getPartitionBucket(Real *pos);	// 0x0027D0D6 (the 50 by 50 grid cell holding a position's x and y)
 	Bool isBridgeRepaired(const Object *bridge);	// 0x0027D40B
 	Bool isBridgeBroken(const Object *bridge);	// 0x0027D447
@@ -244,7 +329,7 @@ public:
 	std::map<UnsignedInt, Waypoint *> m_waypointMap;	// getWaypointByID's cache (Waypoint's constructor and destructor clear it)
 	std::vector<Rva0027D098 *> m_unk0x578;		// +0x578 the tree records
 	Rva00283CB3 *m_unk0x584;					// +0x584, built from a Real and an Int
-	unsigned char m_unk0x588[0x1388];			// +0x588 (an array the ctor fills from here)
+	Short m_treePartition[50 * 50];				// 50x50 grid of tree list heads (-1 when empty)
 	Int m_unk0x1910;							// +0x1910
 	Bool m_unk0x1914;							// +0x1914
 	Real m_unk0x1918;							// +0x1918
@@ -253,6 +338,12 @@ public:
 typedef char TerrainLogicSize[(sizeof(TerrainLogic) == 0x191C) ? 1 : -1];
 typedef char TerrainLogicWaypointMapOffset[(offsetof(TerrainLogic, m_waypointMap) == 0x56C) ? 1 : -1];
 typedef char TerrainLogicWaterOffset[(offsetof(TerrainLogic, m_waterAreas) == 0x50) ? 1 : -1];
+typedef char ClosestTreeFinderSize[(sizeof(TerrainLogic::ClosestTreeFinder) == 0x18) ? 1 : -1];
+typedef char ClosestReachableTreeFinderSize[(sizeof(TerrainLogic::ClosestReachableTreeFinder) == 0x1C) ? 1 : -1];
+typedef char CountTreesInTriggerFunctorSize[(sizeof(TerrainLogic::CountTreesInTriggerFunctor) == 0x08) ? 1 : -1];
+typedef char SetTreeVisualIntFunctorSize[(sizeof(TerrainLogic::SetTreeVisualIntFunctor) == 0x04) ? 1 : -1];
+typedef char SetTreeVisualBoolFunctorSize[(sizeof(TerrainLogic::SetTreeVisualBoolFunctor) == 0x01) ? 1 : -1];
+typedef char TgaHeaderSize[(sizeof(TerrainLogic::TgaHeader) == 18) ? 1 : -1];
 
 // The tree-removal cursor the footprint walks use; the destructor-style helper frees the pointed-to tree record.
 class BfmeX1035;

@@ -87,9 +87,12 @@ public:
 	virtual void containSlot34(Int);
 	virtual void containSlot67();
 	virtual ~SiegeEngineContain();
+	virtual void addToContainList(Object *obj);
+	virtual void exitObjectViaDoor(Object *newObj, ExitDoorType exitDoor);
 
 protected:
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();
 
 public:
 	ContainedItemsList m_units;

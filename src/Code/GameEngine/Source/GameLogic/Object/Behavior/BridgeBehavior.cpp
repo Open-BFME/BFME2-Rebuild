@@ -619,7 +619,7 @@ void BridgeBehavior::xfer(Xfer *xfer)
 	{
 		Bridge *bridge = TheTerrainLogic->findBridgeAt(us->getPosition());
 		for (Int i = 0; i < BRIDGE_MAX_TOWERS; ++i)
-			bridge->setTowerObjectID(m_towerID[i], i);
+			bridge->setTowerObjectID(m_towerID[i], (BridgeTowerType)i);
 	}
 
 	*xfer == m_scaffoldPresent;

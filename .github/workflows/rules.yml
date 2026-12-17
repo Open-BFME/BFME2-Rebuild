@@ -22,10 +22,6 @@ concurrency:
       github.event.changes.base.ref.from == null && format('metadata-{0}', github.run_id)) ||
       (github.event_name == 'pull_request_target' &&
         (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
-        (vars.BFME_TRUSTED_BATCH_LANE != 'yes' ||
-          github.event.label.name != 'trusted-batch' ||
-          github.event.pull_request.head.repo.id != 1464323350 ||
-          !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) &&
         format('label-{0}', github.run_id)) ||
       (github.event_name == 'merge_group' && format('queue-{0}', github.sha)) ||
       (github.event_name == 'repository_dispatch' && format('remeasure-{0}-{1}-{2}',
@@ -37,23 +33,15 @@ jobs:
   source-rules:
     if: >-
       github.repository_id == '1464323350' &&
-      (vars.BFME_PR_COMPACT != 'yes' || github.event_name == 'merge_group' ||
+      (github.event_name == 'merge_group' ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'repository_dispatch' &&
            (github.event.action == 'bfme-source-refresh' || github.event.action == 'bfme-source-recheck') && github.actor_id == '41898282') ||
        (vars.BFME_AUTO_ADMISSION == 'yes' && github.event_name == 'pull_request_target' &&
            github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
            github.event.pull_request.head.repo.id != 1464323350 &&
-           !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) ||
-       (vars.BFME_TRUSTED_BATCH_LANE == 'yes' && github.event_name == 'pull_request_target' &&
-           (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
-           github.event.label.name == 'trusted-batch' &&
-           github.event.pull_request.head.repo.id == 1464323350 &&
-           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))) &&
+           !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))) &&
       (github.event_name != 'pull_request_target' ||
-       (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
-       (vars.BFME_TRUSTED_BATCH_LANE == 'yes' && github.event.label.name == 'trusted-batch' &&
-        github.event.pull_request.head.repo.id == 1464323350 &&
-        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))) &&
+       (github.event.action != 'labeled' && github.event.action != 'unlabeled')) &&
       !(github.event_name == 'pull_request_target' && github.event.action == 'edited' &&
         github.event.changes.base.ref.from == null) &&
       ((github.event_name != 'merge_group' && github.ref == 'refs/heads/main') ||

@@ -9,7 +9,7 @@ version gets a new name and must pass the private workflow's `probe` run before 
 
 | Path | Holds |
 | --- | --- |
-| `ref/` | the original program's object files and link inputs: `index.pkl`, `reverse/functions.csv`, `reverse/data_rows.csv`, `build/match/*.obj`, `build/exit_link/` (`retail.def`, initializer, resource, vtable and stub objects, import libraries, `base_repairs.rsp`) |
+| `ref/` | the original program's object files and link inputs: `index.json` (or the legacy `index.pkl`), `reverse/functions.csv`, `reverse/data_rows.csv`, `build/match/*.obj`, `build/exit_link/` (`retail.def`, initializer, resource, vtable and stub objects, import libraries, `base_repairs.rsp`) |
 | `inputs/` | planner inputs: `libguard.json`, `pads.json`, `rebinds.json`, `data_twins.json`, optional `exclude.json`. A file in `ci/nightly/inputs/` on main replaces the image's copy |
 | `toolchain/vc71/` | Visual Studio .NET 2003 root (`Vc7/bin/link.exe`, `Common7/IDE/mspdb71.dll`) |
 | `toolchain/linkwine/` | a Wine prefix for the linker (copied per run) |

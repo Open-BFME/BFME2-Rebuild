@@ -18,6 +18,8 @@ class Anim2D : public Snapshot
 {
 	friend class Anim2DCollection;
 	friend class W3DRadar;
+	friend class FadeInTextRender;	// its destructor 0x0059675A deletes the animation it owns
+	friend class DrawableIconInfo;
 public:
 	Anim2D(Anim2DTemplate *tmpl, Anim2DCollection *collection);
 
@@ -32,12 +34,12 @@ public:
 	void draw(Int x, Int y);				// 0x002D6EF1 draws at the image's natural size
 	void draw(Int x, Int y, Int width, Int height);	// 0x002D709A
 	void drawShaded(Real x, Real y, UnsignedByte shade);	// 0x002D6F80 draws at the frame size with one byte in every colour channel
-	void drawQueued(Int x, Int y);	// 0x002D6FFF through the display's drawImage slot
-	void drawQueued(Int x, Int y, Int width, Int height);	// 0x002D7127
-
-	virtual ~Anim2D();
+	void queue(Int x, Int y);	// 0x002D6FFF through the display's drawImage slot
+	void queue(Int x, Int y, Int width, Int height);	// 0x002D7127
 
 protected:
+	virtual ~Anim2D();
+
 	virtual void loadPostProcess() {}
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);

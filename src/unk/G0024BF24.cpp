@@ -28,6 +28,7 @@
 #include "GameLogic/Module/PassiveAreaEffectBehavior.h"
 #include "GameLogic/Module/AttributeModifierPoolUpdate.h"
 #include "GameLogic/Module/SlaveWatcherBehavior.h"
+#include "GameLogic/Module/PillageModule.h"
 #include "GameLogic/Module/ReplenishUnitsBehaviorModuleData.h"
 #include "GameLogic/Module/ReplenishUnitsBehavior.h"
 #include "GameLogic/Module/ClearanceTestingSlowDeathBehaviorModuleData.h"
@@ -295,6 +296,10 @@ int Rva0024C775Get()
 	return 8192;
 }
 // FUNCTION: BFME2 0x0024C77B size=56 name=?friend_newModuleInstance@PillageModule@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *PillageModule::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new PillageModule(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0024C7C7 size=56 name=?friend_newModuleInstance@AnnounceBirthAndDeathBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Module *AnnounceBirthAndDeathBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {

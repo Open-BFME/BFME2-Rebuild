@@ -13,6 +13,7 @@ class INI;
 
 class LivingWorldCampaign : public Snapshot
 {
+    friend class LivingWorldCampaignManager; // looks campaigns up by m_name
 public:
     explicit LivingWorldCampaign(const AsciiString &name);
     virtual ~LivingWorldCampaign();

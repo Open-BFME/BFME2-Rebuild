@@ -13,7 +13,7 @@
 #include "WWMath/Vector2.h"
 
 // FUNCTION: BFME2 0x0010410F size=61 name=?Rva0010410FWrap@@YAMM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
-float __cdecl wrapAngle(float angle)
+float __cdecl wrapRadarAngle(float angle)
 {
 	const float twoPi = 6.2831853f;
 	if (angle < 0.0f)
@@ -24,7 +24,7 @@ float __cdecl wrapAngle(float angle)
 // FUNCTION: BFME2 0x0010414C size=34 name=?Rva0010414CGet@@YAMPAM@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 float __cdecl headingOf(float *v)
 {
-	return wrapAngle(atan2(v[1], v[0]));
+	return wrapRadarAngle(atan2(v[1], v[0]));
 }
 // FUNCTION: BFME2 0x0010416E size=39 name=?angleDifference@@YAMMM@Z evidence=N:ledger tier=B hypothesis:K
 float __cdecl angleDifference(float a, float b)

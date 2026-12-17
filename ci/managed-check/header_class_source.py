@@ -15,7 +15,7 @@ IDENT = r"[A-Za-z_]\w*"
 CLASS_KEY = re.compile(r"\b(?P<key>class|struct)\b")
 
 
-DECLSPEC = re.compile(r"__declspec\s*\(")
+DECLSPEC = re.compile(r"_{1,2}declspec\s*\(")
 
 
 NAMESPACE_HEAD = re.compile(r"\bnamespace\s*(?P<name>" + IDENT + r"(?:\s*::\s*" + IDENT + r")*)?\s*\{")
@@ -85,19 +85,6 @@ def _angle_end(code, pos):
                 return i + 1
         elif char in ";{}":
             return None
-    return None
-
-
-def _brace_end(code, pos):
-    """Index just after the `}` closing the `{` at code[pos], or None."""
-    depth = 0
-    for i in range(pos, len(code)):
-        if code[i] == "{":
-            depth += 1
-        elif code[i] == "}":
-            depth -= 1
-            if depth == 0:
-                return i + 1
     return None
 
 

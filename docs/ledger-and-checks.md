@@ -192,6 +192,31 @@ maintainer explains how the pair can be checked. An existing placeholder
 can sometimes receive credit under a supported real name. Document the
 evidence and let the checker and maintainer handle adoption.
 
+## Class L batches (maintainers)
+
+Class L moves owned rows out of `src/unk/` into existing named files, and renames placeholder symbols, in
+generated batches that maintainers land; the progress card counts the result on its clean scoreboard.
+
+- **Placement is anchored in evidence, never a quota.** A row is placed only with a file anchor for its
+  destination (a caller, a slot of the destination class, a parser field, a section neighbour or another
+  emitted-symbol identity), and each batch publishes its eligibility list, the evidence kind of every row, the
+  rows left out and why, and how to reproduce the selection, with the counts of rows unplaced, placed and newly
+  evidenced. There is no weekly target.
+- **`MATCH` and non-`MATCH` rows go in separate batches.** A non-`MATCH` row is never placed into a `VERIFIED`
+  or fully matching file without a file anchor of its own.
+- **Nothing but the declared mapping may change.** Before a batch lands, run
+  `python3 -B tools/local_check/verify_rename_batch.py --repo . --before BASE --after HEAD --mapping batch.json
+  --before-state STATE_BEFORE --after-state STATE_AFTER`. It compares the complete before/after union of the donor
+  file (every row that stays behind included), the destination file and every affected peer (fold groups, EH and
+  thunk parents, name collisions, folded-identity providers) by stable (role, numeric RVA, logical id), and refuses
+  any missing, duplicated, re-paired or changed `(status, tenths, proof)` tuple, any ledger field change outside
+  the declared ownership and symbol mapping, any change of a collision set, fold group or parent link, any
+  `expected/` sidecar row on one side only, and any changed path outside `config/map.json`, `expected/` and the
+  affected source files. A file becoming (or ceasing to be) `VERIFIED` or fully matching is reported separately and
+  is not a refusal. A donor row that slips from 34.5% to 34.4% refuses the batch.
+- **`D:descriptive` names stay off the scoreboard.** The card leaves them out of its clean figures; their
+  `finished` status follows `finished_index.py` unchanged.
+
 ## What a pull-request check covers
 
 The check compiles changed units and units affected by changed headers,

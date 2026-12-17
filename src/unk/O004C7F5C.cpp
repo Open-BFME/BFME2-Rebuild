@@ -25,7 +25,7 @@ void PlayerHealSpecialPower::rva004C7F5C(Object *target)
 		return;
 	if (target->m_id != m_object->m_id && target->getRelationship(m_object) != ALLIES)
 		return;
-	if (target->isKindOf(KINDOF_STRUCTURE) && target->getConstructionPercent() >= 0.0f && target->getConstructionPercent() < 1.0f)
+	if (target->isKindOf(KINDOF_STRUCTURE) && target->getConstructionPercent() >= 0.0f && target->getConstructionPercent() < 99.0f)
 		return;
 	BodyModuleInterface *body = target->getBodyModule();
 	if (body == 0)

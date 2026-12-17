@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from common import read, write
+from common import check_rollout, read, write
 from compact_matrix import make_compact
 from managed_matrix import SIDES, compiler_receipt, make
 from wide_plan import identity
@@ -43,7 +43,7 @@ def narrow(plan, native, tables, work, root):
     atoms = collect(compiler, find_object=lambda side,tu: objects[(side,tu)])
     receipt = make_compact(doc, expected=pin, run=os.environ["GITHUB_RUN_ID"],
                            attempt=os.environ["GITHUB_RUN_ATTEMPT"], compiler=compiler,
-                           native=summaries, inline=atoms)
+                           native=summaries, inline=atoms, rollout=check_rollout(plan))
     shard = root / "shard-0"
     shard.mkdir(mode=0o700, parents=True)
     write(root / "matrix.json",doc)

@@ -146,6 +146,10 @@ void renderStenciledPlayerColor(UnsignedInt color, UnsignedInt stencilRef, Bool 
 }
 
 // FUNCTION: BFME2 0x0006ED29 size=13 name=?rva0006ED29@Rva0006ED29@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void RTS3DScene::destroyLightsIterator(RefMultiListIterator<RenderObjClass> *it)
+{
+	delete it;
+}
 
 // FUNCTION: BFME2 0x0006ED36 size=31 name=?doRender@RTS3DScene@@QAEXPAVCameraClass@@@Z evidence=N:ledger tier=B hypothesis:K
 void RTS3DScene::doRender(CameraClass *camera)
@@ -231,6 +235,11 @@ Bool RTS3DScene::addDynamicLight(RenderObjClass *light)
 	return UpdateList.Add(light, true);
 }
 
+Bool RTS3DScene::removeDynamicLight(RenderObjClass *light)
+{
+	return m_dynamicLightList.Remove(light);
+}
+
 // FUNCTION: BFME2 0x0006F282 size=25 name=?rva0006F282@Rva0006F282@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006F309 size=10 name=?Rva0006F309ClearWord@@YGPAIPAI@Z evidence=?:placeholder tier=A
@@ -261,6 +270,11 @@ void SphereClass::Re_Center(const Vector3 &center)
 }
 
 // FUNCTION: BFME2 0x0006F470 size=806 name=??0RTS3DScene@@QAE@XZ evidence=N:ledger tier=A
+
+RefMultiListIterator<RenderObjClass> *RTS3DScene::createLightsIterator()
+{
+	return new RefMultiListIterator<RenderObjClass>(&LightList);
+}
 
 // FUNCTION: BFME2 0x0006F94A size=140 name=?getADynamicLight@RTS3DScene@@QAEPAVW3DDynamicLight@@XZ evidence=N:ledger tier=A
 W3DDynamicLight *RTS3DScene::getADynamicLight()

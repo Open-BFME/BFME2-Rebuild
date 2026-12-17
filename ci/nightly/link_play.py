@@ -17,7 +17,8 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from checks import TESTS, crc_compare, judge_test, reload_compare, merge_shards  # noqa: E402
+from checks import (TESTS, completeness_problems, crc_compare, expected_scenario, identity_problems, judge_test,  # noqa: E402
+                    load_record, merge_shards, record_name, reload_compare)
 from scrub import scrub  # noqa: E402
 
 IMAGE = Path(os.environ.get("BFME_NIGHTLY_IMAGE", "/opt/bfme2-nightly"))
@@ -60,8 +61,10 @@ def prepare_work(work, sha):
     os.environ.update(NIGHTLY_WORK=str(work), NIGHTLY_GIT_DIR=str(Path.cwd() / ".git"),
                       NIGHTLY_BASELINE=str(Path.cwd() / "baseline/game.dat"),
                       NIGHTLY_VC_ROOT=str(IMAGE / "toolchain/vc71"), VC71_ROOT=str(IMAGE / "toolchain/vc71"),
-                      NIGHTLY_BUILD_TOOLS=str(ROOT.parent / "managed-nt2/engine/reference"),
+                      NIGHTLY_BUILD_TOOLS=str(ROOT.parents[1] / "tools/judge/runner-tools"),
                       NIGHTLY_REMOTE_LINK="0")
+    if not (IMAGE / "ref/index.json").is_file():     # the image is ours and manifest-verified: its legacy index
+        os.environ["NIGHTLY_INDEX_PICKLE"] = "1"
     sys.path.insert(0, str(work / "planner"))
 
 
@@ -72,7 +75,9 @@ def stage_link(work, sha, shards_dir, result):
     results, shard_info = merge_shards(shards_dir, sha, files)
     result["compile"] = shard_info
     obj_dir = rb.tree / "obj"
-    obj_dir.mkdir(exist_ok=True)
+    shutil.rmtree(obj_dir, ignore_errors=True)       # every object and sidecar from this shard set, none from before
+    expect(not obj_dir.exists(), f"{obj_dir} cleared before staging the shards' objects", "it still exists")
+    obj_dir.mkdir(parents=True)
     for d in sorted(Path(shards_dir).iterdir()):
         for f in sorted((d / "obj").glob("*")) if (d / "obj").is_dir() else []:
             shutil.copyfile(f, obj_dir / f.name)
@@ -97,9 +102,27 @@ def stage_link(work, sha, shards_dir, result):
            f"image={bool(link.get('image'))} unresolved={len(link.get('unresolved') or [])} "
            f"duplicates={len(link.get('duplicates') or [])}")
     tier = work / "run/matching"
-    import hashlib
-    result["image_sha256"] = hashlib.sha256((tier / "exit.exe").read_bytes()).hexdigest()
+    result["image_sha256"] = write_receipt(tier, sha, work / "base/ref")["image_sha256"]
     return tier, rb
+
+
+RECEIPT = {"kind": "diagnostic", "hybrid": True, "fixed_no": True, "rsrc": True, "opt": "NOREF,NOICF",
+           "base": "0x2000000", "authoritative": False}
+
+
+def write_receipt(tier, sha, ref):
+    """The receipt the game test tool requires beside a real image (its real_image.receipt_problems and judge):
+    the image's and map's SHA-256, the commit, and the base's inherited names the diagnostic stub object traps."""
+    import hashlib
+    import resolve
+    res = json.loads((tier / "result.json").read_text())
+    rebound = {n for n, v in ((res.get("linkable") or {}).get("rebinds") or {}).items() if not v.get("localized_in")}
+    rec = dict(RECEIPT, commit=sha, stubbed=sorted(set(res.get("base_unresolved") or []) - rebound),
+               exports_requested=len(resolve.def_names(ref / "build/exit_link/retail.def")),
+               image_sha256=hashlib.sha256((tier / "exit.exe").read_bytes()).hexdigest(),
+               map_sha256=hashlib.sha256((tier / "exit.map").read_bytes()).hexdigest())
+    (tier / "image_receipt.json").write_text(json.dumps(rec, indent=1) + "\n")
+    return rec
 
 
 def stage_static(work, sha, tier, rb, result):
@@ -115,12 +138,54 @@ def stage_static(work, sha, tier, rb, result):
     expect(ex["blocking"] == 0, "no blocking size finding in the planned image", f"{ex['blocking']} blocking findings")
 
 
+def read_run(test, jobdir, rc, image_sha):
+    """The exit record and the comparison of one game run, read only from this run's own fresh output directory:
+    nothing when the launcher failed, and the record only by the exact name game_smoke.py gives it, only when it
+    names this image and this test's scenario. Returns (found, done, problem)."""
+    out = jobdir / "out"
+    if rc != 0:
+        return {}, {}, f"expected play.sh to exit 0; found {rc} (see play.log), so no result of it is read"
+    done = json.loads((out / "done.json").read_text()) if (out / "done.json").is_file() else {}
+    perturbed = "perturb" in test
+    path = out / record_name(test, False, perturbed)
+    if not path.is_file():
+        return {}, done, None
+    try:
+        rec = load_record(path)
+    except (OSError, ValueError) as e:
+        return {}, done, f"expected {path.name} to be valid JSON without duplicate keys; found {type(e).__name__}: {e}"
+    receipt = rec.get("receipt") if isinstance(rec.get("receipt"), dict) else {}
+    ident = [] if receipt.get("image_sha256") == image_sha else         [f"image SHA-256 {image_sha}, found {receipt.get('image_sha256')}"]
+    ident += identity_problems(test, rec, perturbed)
+    if ident:
+        return {}, done, f"expected {path.name} to be this image's record of {test['name']}; found: " + "; ".join(ident)
+    try:
+        control = load_record(IMAGE / "records" / test["control"])
+    except (OSError, ValueError) as e:
+        return {}, done, f"expected {test['control']} to be valid JSON without duplicate keys; found {type(e).__name__}: {e}"
+    ctrl_bad = identity_problems(test, control, False) + completeness_problems(test, control)
+    if ctrl_bad:
+        return {}, done, (f"expected {test['control']} to be a complete retail control for {test['name']}; "
+                          f"found: " + "; ".join(ctrl_bad))
+    until = expected_scenario(test, False)["until_frame"]
+    found = crc_compare(control, rec, test["until"]) if test["kind"] == "record" \
+        else reload_compare(control, rec, until=until)
+    missing = completeness_problems(test, rec)
+    if missing:
+        found = dict(found, incomplete="; ".join(missing))
+    return found, done, None
+
+
 def stage_game(tier, result, outdir):
+    import hashlib
     image = tier / "exit.exe"
+    image_sha = hashlib.sha256(image.read_bytes()).hexdigest()
     for test in TESTS:
         t0 = monotonic()
         jobdir = outdir / "games" / test["name"]
-        jobdir.mkdir(parents=True, exist_ok=True)
+        shutil.rmtree(jobdir, ignore_errors=True)        # never an earlier run's done.json or records
+        expect(not jobdir.exists(), f"{jobdir} cleared before the run", "it still exists")
+        jobdir.mkdir(parents=True)
         limit = test["timeout"] + 900
         try:
             r = subprocess.run(["bash", str(ROOT / "play.sh"), str(jobdir), str(image), str(IMAGE), test["tool"]]
@@ -130,20 +195,13 @@ def stage_game(tier, result, outdir):
             subprocess.run(["wineserver", "-k"], capture_output=True, check=False)
             rc, log = -9, f"expected the run to end within {limit} s; found it still running"
         (jobdir / "play.log").write_text(log)
-        found = {}
-        out = jobdir / "out"
-        if test["kind"] == "record":
-            recs = sorted(out.glob("record*.json"))
-            if recs:
-                control = json.loads((IMAGE / "records" / test["control"]).read_text())
-                found = crc_compare(control, json.loads(recs[0].read_text()), test["until"])
+        found, done, problem = read_run(test, jobdir, rc, image_sha)
+        if problem:
+            verdict = {"name": test["name"], "status": "crash", "game_exit": done.get("rc", rc), "detail": problem}
         else:
-            rel = out / "reload_real.json"
-            if rel.is_file():
-                control = json.loads((IMAGE / "records" / test["control"]).read_text())
-                found = reload_compare(control, json.loads(rel.read_text()))
-        done = json.loads((out / "done.json").read_text()) if (out / "done.json").is_file() else {}
-        verdict = judge_test(test, found, rc, done)
+            verdict = judge_test(test, found, rc, done)
+            if verdict["status"] == "pass" and found.get("incomplete"):
+                verdict = dict(verdict, status="crash", detail="expected a complete run; found: " + found["incomplete"])
         verdict["seconds"] = round(monotonic() - t0, 1)
         result["tests"][test["name"]] = verdict
         print(f"Nightly game test {test['name']}: {verdict['status']} - {verdict['detail']}", flush=True)
@@ -155,7 +213,9 @@ def probe():
     """Startup probe of a new image: every check prints one line; exit 1 at the first failure."""
     try:
         print(f"probe: image manifest verified, digest {verify_image(None)}", flush=True)
-        for rel in ("ref/index.pkl", "ref/build/exit_link/retail.def", "inputs/libguard.json", "harness/tools/game_smoke.py",
+        expect((IMAGE / "ref/index.json").is_file() or (IMAGE / "ref/index.pkl").is_file(),
+               f"{IMAGE / 'ref/index.json'} (or the legacy index.pkl) on the image", "neither")
+        for rel in ("ref/build/exit_link/retail.def", "inputs/libguard.json", "harness/tools/game_smoke.py",
                     "toolchain/vc71/Vc7/bin/link.exe", "game", "prefix64/dosdevices", "py64/python.exe", "appdata",
                     *("records/" + t["control"] for t in TESTS)):
             expect((IMAGE / rel).exists(), f"{IMAGE / rel} on the image", "nothing")
