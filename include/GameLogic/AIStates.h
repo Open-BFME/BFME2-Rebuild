@@ -267,6 +267,7 @@ class AIAttackAimAtTargetState : public State
 public:
 	AIAttackAimAtTargetState(StateMachine *machine, Bool unk20, Bool unk23)
 		: State(machine, 0x5C57BD74), m_unk0x20(unk20), m_canTurnInPlace(false), m_setLocomotor(false), m_unk0x23(unk23) {}	// 0x0033F3B6 (map placeholder; CRC-32 0x5C57BD74)
+	StateReturnType updateInternal(Bool entering);
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);
 	virtual StateReturnType onEnter();
