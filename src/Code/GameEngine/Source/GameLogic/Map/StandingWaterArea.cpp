@@ -3,6 +3,7 @@
 #include "Common/File.h"
 #include "Common/FileSystem.h"
 #include "WWLib/targa.h"
+#include "WWMath/Vector4.h"
 #include "debug/Debug.h"
 
 extern bool bfmeRva000387C0();	// the debug-enabled test the Debug macros open with
@@ -16,6 +17,33 @@ extern void _bfme_debugRecordCallsite(int kind);
 // FUNCTION: BFME2 0x003080AA size=25 name=?rva003080AA@Rva003080AA@@QAEPAURva003080AARef@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x003080C3 size=11 name=?rva003080C3@Rva003080C3Owner@@QAEPAURva003080AARef@@H@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x003080CE size=96 name=?rva003080CE@StandingWaterArea@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
+void StandingWaterArea::rva003080CE()
+{
+	if (m_unk0xA8)
+	{
+		delete[] m_unk0xA8;
+		m_unk0xA8 = NULL;
+	}
+	for (int i = 0; i < 3; ++i)
+	{
+		if (m_unk0xAC[i])
+		{
+			delete[] m_unk0xAC[i];
+			m_unk0xAC[i] = NULL;
+		}
+		if (m_unk0xB8[i])
+		{
+			delete[] m_unk0xB8[i];
+			m_unk0xB8[i] = NULL;
+		}
+		if (m_unk0xC4[i])
+		{
+			delete[] m_unk0xC4[i];
+			m_unk0xC4[i] = NULL;
+		}
+	}
+}
+
 // FUNCTION: BFME2 0x0030812E size=11 name=?getTextureName@Rva0030812E@@QAEPAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers+class
 // FUNCTION: BFME2 0x00308139 size=29 name=?rva00308139@Rva00308139@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -115,6 +143,33 @@ unsigned char *StandingWaterArea::getDepthColoringTexturePixels(int *outWidth, i
 // FUNCTION: BFME2 0x003089ED size=37 name=?forEach@Rva003089CFList@@QAEXP8Rva00308AA4Listener@@AEXPAVRva00308AA4Owner@@H@Z0H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00308A12 size=146 name=?rva00308A12@StandingWaterArea@@QAEXMPAH00@Z evidence=?:placeholder tier=A
+void StandingWaterArea::rva00308A12(float depth, int *outRed, int *outGreen, int *outBlue)
+{
+	int width = 0;
+	int height = 0;
+	unsigned char *pixels = getDepthColoringTexturePixels(&width, &height);
+	if (pixels && width >= 2 && height >= 1)
+	{
+		float fraction = depth;
+		if (fraction < 0.0f)
+			fraction = 0.0f;
+		if (fraction > 1.0f)
+			fraction = 1.0f;
+		int column = (int)(width * fraction);
+		if (column > width - 1)
+			column = width - 1;
+		pixels += column * 3;
+		*outRed = pixels[2];
+		*outGreen = pixels[1];
+		*outBlue = pixels[0];
+	}
+	else
+	{
+		*outRed = 255;
+		*outGreen = 255;
+		*outBlue = 255;
+	}
+}
 
 // FUNCTION: BFME2 0x00308AA4 size=24 name=?rva00308AA4@Rva00308AA4Owner@@QAEXXZ evidence=?:placeholder tier=A
 
