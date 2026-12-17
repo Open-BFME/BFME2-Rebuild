@@ -142,6 +142,7 @@ public:
 	AIGuardOuterState(StateMachine *machine);		// 0x00542E62
 	virtual StateReturnType onEnter();
 	virtual StateReturnType update();
+	virtual void onExit(StateExitType status);
 
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00542EAB

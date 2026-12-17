@@ -209,12 +209,19 @@ class GiantBirdGuardIdleState : public State
 {
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00367E8C
+
+public:
+	virtual StateReturnType update();
 };
 
 class GiantBirdGuardInnerState : public State
 {
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00368A0D
+
+public:
+	virtual StateReturnType onEnter();
+	virtual StateReturnType update();
 };
 
 class GiantBirdDieState : public State
