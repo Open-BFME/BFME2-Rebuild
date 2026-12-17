@@ -120,6 +120,13 @@ void PathfinderPosGoalManager::rva004DDD92()
 
 // FUNCTION: BFME2 0x004DDDA4 size=406 name=?IterateCellsInRectangle@Pathfinder@@QAEHPBUICoord2DBase@@0MHPAVRva004DD9E3@@@Z evidence=N:ledger tier=B hypothesis:K
 
+PathfinderPosGoalManager::~PathfinderPosGoalManager()
+{
+	rva004DDD6E();
+	rva004DDD80();
+	rva004DDD92();
+}
+
 // FUNCTION: BFME2 0x004DDF51 size=440 name=?AddObjPtr@PathfinderPosGoalManager@@QAEXPAURva004DD843Slot@@@Z evidence=N:ledger tier=B hypothesis:K
 
 

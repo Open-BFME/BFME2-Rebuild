@@ -27,6 +27,7 @@ struct Rva004DD843Slot
 class PathfinderPosGoalManager
 {
 public:
+	~PathfinderPosGoalManager();
 	Bool rva004DD637();									// (Object::IsAtGoalPosition)
 	void rva004DD658(Xfer *xfer);
 	Bool rva004DD80A(Coord3D *pos);						// (Object::GetGoalPosition)
