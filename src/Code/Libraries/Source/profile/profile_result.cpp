@@ -1,6 +1,7 @@
 // cl: /O2 /G5 /EHsc
 // cl-arch: x87
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "profile/ProfileFastCS.h"
 #include <limits.h>
 #include <new>
 #include <stdio.h>
@@ -78,6 +79,12 @@ bool ProfileResultFileGTT::MarkVisited(unsigned int first, unsigned int second)
 	m_visited[m_visitedCount].second = second;
 	m_visitedCount++;
 	return false;
+}
+
+void ProfileResultFileDOT::Delete()
+{
+	this->~ProfileResultFileDOT();
+	ProfileFreeMemory(this);
 }
 
 // FUNCTION: BFME2 0x006C74D0 size=171 name=??0ProfileResultFileGTT@@QAE@PBD0H@Z evidence=N:ledger tier=B hypothesis:K

@@ -284,6 +284,11 @@ const char *FireLogicSystem::GetSnapshotName() const
 
 // FUNCTION: BFME2 0x00286F8F size=129 name=??1FireLogicSystem@@UAE@XZ evidence=N:ledger tier=A
 
+void FireLogicSystem::reset()
+{
+	rva00286CC4();
+}
+
 // FUNCTION: BFME2 0x00287015 size=399 name=?NewMap@FireLogicSystem@@QAEXXZ evidence=N:ledger tier=A
 void FireLogicSystem::NewMap()
 {

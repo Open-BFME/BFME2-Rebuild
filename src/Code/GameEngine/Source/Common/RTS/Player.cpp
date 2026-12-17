@@ -563,6 +563,11 @@ Int callHandleShroud(Object *obj, void *userData)
 
 // FUNCTION: BFME2 0x002AA21C size=7 name=?get@Rva002AA21CDwordField@@QBEHXZ evidence=?:placeholder tier=A
 
+Bool Player::isPlayerObserver() const
+{
+	return m_observer;
+}
+
 // FUNCTION: BFME2 0x002AA22A size=7 name=?get@Rva002AA22AByteField@@QBEEXZ evidence=?:placeholder tier=A
 bool Player::isPlayerDead() const
 {

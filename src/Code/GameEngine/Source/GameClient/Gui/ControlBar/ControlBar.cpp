@@ -223,6 +223,11 @@ void ControlBar::showPurchaseScience()
 	finishShowPurchaseScience();
 }
 
+void ControlBar::hidePurchaseScience()
+{
+	Rva0043C96FEnable();
+}
+
 // FUNCTION: BFME2 0x0031AD94 size=26 name=?rva0031AD94@ControlBar@@QAEXXZ evidence=?:placeholder tier=A
 void ControlBar::rva0031AD94()
 {

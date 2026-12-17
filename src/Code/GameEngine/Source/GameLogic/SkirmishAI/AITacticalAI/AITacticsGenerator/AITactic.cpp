@@ -7,7 +7,7 @@
 #include "GameLogic/AIGroup.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/Module/AIUpdate.h"
-#include "Common/KindOf.h"
+#include "Common/ModelState.h"
 #include "GameLogic/Object.h"
 #include "Common/TeamFactory.h"
 #include "GameLogic/GameLogic.h"
@@ -155,7 +155,7 @@ void AITactic::updateTeamInfos()
 		{
 			if (hasMarkedMember)
 				break;
-			if (member.cur()->isKindOf(KINDOF_NO_FREEWILL_ENTER))
+			if (member.cur()->testModelConditionState(MODELCONDITION_CAPTURING))
 				hasMarkedMember = true;
 		}
 		if (!moved && !hasMarkedMember && !team->rva0039DAF4())

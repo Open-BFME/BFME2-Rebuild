@@ -68,6 +68,12 @@ enum { MAX_COMMANDS_PER_SET = 32 };
 // The empty kind-of mask (no header declares it).
 extern KindOfMaskType KINDOFMASK_NONE;
 
+// The name of the team's prototype.
+static inline const AsciiString &nameOf(const Team *team)
+{
+	return team->getPrototype() == NULL ? AsciiString::TheEmptyString : team->getPrototype()->getName();
+}
+
 // Two bodies the linker folded away (no row of their own): AIPlayer's slot 26 points at
 // AISkirmishPlayer's identical processTeamBuilding 0x004EF4A1, and slot 15 at the identical
 // "store the argument at +0x30" body 0x00210C87.
@@ -1648,6 +1654,122 @@ Bool AIPlayer::selectTeamToBuild()
 // FUNCTION: BFME2 0x004F37B0 size=1537 name=?queueSupplyTruck@AIPlayer@@IAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004F3DB1 size=985 name=?selectTeamToReinforce@AIPlayer@@MAE_NH@Z evidence=N:ledger tier=A
+// Finds the most important team that has units left but fewer than its template asks for, where a free factory can build
+// the missing one. The team recruits such a unit; if there is none, a player without the skirmish AI trains it.
+Bool AIPlayer::selectTeamToReinforce(Int minPriority)
+{
+	// Find high priority production teams to reinforce.
+	PlayerTeamList::const_iterator t;
+	const ThingTemplate *curThing = NULL;
+	Team *curTeam = NULL;
+	Int curPriority = minPriority;
+	Int curUnit = -1;
+	const ThingTemplate *thing;
+	Int count;
+	for (t = m_player->m_playerTeamPrototypes.begin(); t != m_player->m_playerTeamPrototypes.end(); ++t)
+	{
+		TeamPrototype *proto = (*t);
+		Bool busy = false;
+		for (DLINK_ITERATOR<TeamInQueue> iter = iterate_TeamBuildQueue(); !iter.done(); iter.advance())
+		{
+			TeamInQueue *team = iter.cur();
+			if (team->m_team->getPrototype() == proto)
+				busy = true;
+		}
+		if (busy)
+			continue;
+		if (!proto->getTemplateInfo()->m_automaticallyReinforce)
+			continue; // isn't auto reinforcing
+		if (proto->getTemplateInfo()->m_productionPriority <= curPriority)
+			continue;
+		for (DLINK_ITERATOR<Team> iter = proto->iterate_TeamInstanceList(); !iter.done(); iter.advance())
+		{
+			Team *team = iter.cur();
+			if (!team->hasAnyUnits())
+				continue;
+			const TCreateUnitsInfo *unitInfo = &team->getPrototype()->getTemplateInfo()->m_unitsInfo[0];
+			for (Int i = 0; i < team->getPrototype()->getTemplateInfo()->m_numUnitsInfo; i++)
+			{
+				if (unitInfo[i].m_maxUnits < 1)
+					continue;
+				thing = TheThingFactory->findTemplate(unitInfo[i].m_unitThingName);
+				if (thing == NULL)
+					continue;
+				count = 0;
+				team->countObjectsByThingTemplate(1, &thing, false, &count, true);
+				if (count < unitInfo[i].m_maxUnits)
+				{
+					Object *factory = findFactory(thing, false, NULL);
+					if (factory)
+					{
+						curPriority = proto->getTemplateInfo()->m_productionPriority;
+						curThing = thing;
+						curTeam = team;
+						curUnit = unitInfo[i].m_unk0x14;
+					}
+				}
+			}
+		}
+	}
+	if (curTeam && curThing)
+	{
+		TeamInQueue *teamQ = NULL;
+		WorkOrder *order = NULL;
+		if (!TheSkirmishAIManager->rva002A8AB1(m_player))
+		{
+			TeamInQueue *team = new TeamInQueue;
+			teamQ = team;
+			prependTo_TeamBuildQueue(team);
+			team->m_priorityBuild = false;
+			team->m_reinforcement = true;
+			order = new WorkOrder;
+			order->m_thing = curThing;
+			order->m_factoryID = INVALID_ID;
+			order->m_numRequired = 1;
+			order->m_required = true;
+			order->m_next = NULL;
+			team->m_workOrders = order;
+			team->m_frameStarted = TheGameLogic->getFrame();
+			team->m_team = curTeam;
+			AsciiString teamName = curTeam->getPrototype()->getName();
+			teamName.concat(" - AutoReinforcing one ");
+			teamName.concat(curThing->getName());
+			TheScriptEngine->AppendDebugMessage(teamName, false);
+		}
+		Coord3D origin;
+		origin = curTeam->getPrototype()->getTemplateInfo()->m_homeLocation;
+		Object *first = curTeam->m_dlinkhead_TeamMemberList;
+		if (first)
+			origin = *first->getPosition();
+		Object *unit = curTeam->tryToRecruit(curThing, &origin, TheAI->getAiData()->m_maxRecruitRadius, curUnit, 0, 0);
+		if (unit)
+		{
+			if (order)
+				order->m_numCompleted = 1;
+			AsciiString teamStr = "Team '";
+			teamStr.concat(curTeam->getPrototype()->getName());
+			teamStr.concat("' recruits ");
+			teamStr.concat(curThing->getName());
+			teamStr.concat(" from team '");
+			teamStr.concat(unit->getTeam()->getPrototype()->getName());
+			teamStr.concat("'");
+			TheScriptEngine->AppendDebugMessage(teamStr, false);
+			unit->setTeam(curTeam);
+			if (teamQ)
+				teamQ->m_reinforcementID = unit->getID();
+			AIUpdateInterface *ai = unit->getAIUpdateInterface();
+			if (ai)
+				ai->aiIdle(CMD_FROM_AI);
+		}
+		else if (!TheSkirmishAIManager->rva002A8AB1(m_player))
+		{
+			startTraining(order, teamQ->m_priorityBuild, nameOf(teamQ->m_team));
+		}
+		m_teamDelay = 0;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004F418A size=500 name=?updateBridgeRepair@AIPlayer@@IAEXXZ evidence=N:ledger tier=A
 void AIPlayer::updateBridgeRepair()

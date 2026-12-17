@@ -15,6 +15,12 @@ const char *InstantDeathBehavior::GetSnapshotName() const
 	return "InstantDeathBehavior";
 }
 
+void InstantDeathBehavior::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	DieModule::xfer(xfer);
+}
+
 // FUNCTION: BFME2 0x0045CEA7 size=22 name=?isDieApplicable@DieModule@@IBE_NPBVDamageInfo@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 bool DieModule::isDieApplicable(const DamageInfo *damageInfo) const
 {

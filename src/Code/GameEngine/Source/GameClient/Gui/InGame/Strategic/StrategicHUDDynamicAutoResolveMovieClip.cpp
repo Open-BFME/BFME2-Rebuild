@@ -120,3 +120,10 @@ void StrategicHUD::DynamicAutoResolveMovieClip::Impl::OnEnemyPanelLoaded(const c
 // FUNCTION: BFME2 0x005FC1A6 size=8 name=?rva005FC1A6@Rva005FC1A6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FC1CA size=26 name=?clear@Rva005FC1CA@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+
+StrategicHUD::DynamicAutoResolveMovieClip::DynamicAutoResolveMovieClip(
+	int level, const AsciiString &name, const UnicodeString &regionName, int allyCount, int enemyCount)
+	: m_impl(new Impl(this, level, name, regionName, allyCount, enemyCount))
+{
+}
+

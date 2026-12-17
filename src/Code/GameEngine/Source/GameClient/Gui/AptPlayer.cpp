@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "GameClient/AptPlayer.h"
+#include "GameClient/AptComponents.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GameWindow.h"
 #include "Common/AsciiString.h"
@@ -13,11 +14,9 @@
 #include "Common/Coord2D.h"
 void Rva006CCB80CallFunction(const char *, char *, const char *, int, ...);
 void Rva006CFAB0(int);
-void Rva004114EF(void);
 void Rva006CF1B0(int);
 bool Rva006CD100Get(void);
 extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime(void);
-void Rva00411523(void);
 void Rva006CC880(void);
 void Rva0041154FHide(void);
 void Rva006CC600(const char *, char *);
@@ -59,7 +58,7 @@ void AptPlayer::draw()
 		update();
 		m_refreshPending = false;
 	}
-	Rva00411523();
+	Rva00411523::rva00411523();
 	Rva006CC880();
 	Rva0041154FHide();
 }
@@ -653,7 +652,7 @@ void AptPlayer::update()
 		}
 		m_focusChanged = true;
 	}
-	Rva004114EF();
+	Rva004114EF::rva004114EF();
 	updateFocus();
 	unsigned int now = timeGetTime();
 	unsigned int elapsed = now - m_lastTime;

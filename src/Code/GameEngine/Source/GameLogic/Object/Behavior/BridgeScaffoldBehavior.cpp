@@ -95,6 +95,11 @@ const char *BridgeScaffoldBehavior::GetSnapshotName() const
 	return "BridgeScaffoldBehavior";
 }
 
+void BridgeScaffoldBehavior::setVerticalSpeed(float speed)
+{
+    m_verticalSpeed = speed;
+}
+
 // FUNCTION: BFME2 0x004583BD size=69 name=?rva0004583BD@BridgeScaffoldBehavior@@SA?AW4NameKeyType@@XZ evidence=?:placeholder
 NameKeyType BridgeScaffoldBehavior::getModuleNameKey() const
 {

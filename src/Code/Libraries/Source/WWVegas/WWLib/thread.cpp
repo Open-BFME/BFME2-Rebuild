@@ -73,6 +73,11 @@ void ThreadClass::Switch_Thread()
 	WaitForSingleObject(test_event, 1);
 }
 
+unsigned ThreadClass::_Get_Current_Thread_ID()
+{
+	return GetCurrentThreadId();
+}
+
 // FUNCTION: BFME2 0x006105E0 size=9 name=?Is_Running@ThreadClass@@QAE_NXZ evidence=N:ledger
 bool ThreadClass::Is_Running()
 {

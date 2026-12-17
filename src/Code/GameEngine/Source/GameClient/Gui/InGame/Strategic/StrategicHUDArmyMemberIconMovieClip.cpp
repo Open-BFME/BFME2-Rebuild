@@ -95,6 +95,11 @@ const AsciiString &StrategicHUD::ArmyMemberIconMovieClip::GetMovieName() const
 
 // FUNCTION: BFME2 0x005FC9F0 size=8 name=?rva005FC9F0@Rva005FC9F0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
+void StrategicHUD::ArmyMemberIconMovieClip::DoUpdate()
+{
+	m_impl->Update();
+}
+
 // FUNCTION: BFME2 0x005FCA00 size=109 name=?apply@Rva005FCA6DList@@QAEXABURva005FCA00Call@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005FCA6D size=30 name=?forEach@Rva005FCA6DList@@QAEXP8Rva005FCA6DListener@@AEXPAX@Z0@Z evidence=?:placeholder tier=B hypothesis:K

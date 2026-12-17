@@ -44,6 +44,46 @@ const AsciiString AsciiString::TheEmptyString;
 // both; this is a role name.
 template <class CharT> CriticalSection *getStringCriticalSection();
 
+template char StringBase<char>::getCharAt(int index) const;
+template bool StringBase<unsigned short>::isEmpty() const throw();
+template unsigned short StringBase<unsigned short>::getCharAt(int index) const;
+template bool StringBase<unsigned short>::isNotEmpty() const throw();
+
+template <class CharT>
+void StringBase<CharT>::swap(StringBase<CharT> &other)
+{
+	Header *data = m_data;
+	m_data = other.m_data;
+	other.m_data = data;
+}
+
+template void StringBase<char>::swap(StringBase<char> &other);
+
+static inline bool prefixEqual(const char *p, const char *s, int len);
+static inline bool prefixEqual(const unsigned short *p, const unsigned short *s, int len);
+static inline int compareCharsNoCase(const char *p, const char *s, int len);
+static inline int compareCharsNoCase(const unsigned short *p, const unsigned short *s, int len);
+
+template <class CharT>
+bool StringBase<CharT>::endsWith(const CharT *s, int len) const
+{
+	if (*s == 0)
+		return true;
+	if (getLength() < len)
+		return false;
+	return prefixEqual(peek() + (getLength() - len), s, len);
+}
+
+template <class CharT>
+bool StringBase<CharT>::endsWithNoCase(const CharT *s, int len) const
+{
+	if (*s == 0)
+		return true;
+	if (getLength() < len)
+		return false;
+	return compareCharsNoCase(peek() + (getLength() - len), s, len) == 0;
+}
+
 // FUNCTION: BFME2 0x00035C90 size=93 name=?Rva00035C90Get@@YAPAVRva00041004@@XZ evidence=?:placeholder tier=B hypothesis:name:invented
 template <class CharT> CriticalSection *getStringCriticalSection()
 {
@@ -268,6 +308,72 @@ static inline bool prefixEqual(const char *p, const char *s, int len) { return m
 static inline bool prefixEqual(const unsigned short *p, const unsigned short *s, int len) { WideCharCompare tag; return tag.compare(p, s, len) == 0; }
 static inline int compareCharsNoCase(const char *p, const char *s, int len) { return StringCRT::_memicmp(p, s, len); }
 static inline int compareCharsNoCase(const unsigned short *p, const unsigned short *s, int len) { WideCharCompare tag; return tag.compareNoCase(p, s, len); }
+
+static inline int compareSingle(const StringBase<char> &s, const char *c)
+{
+	int length = s.getLength();
+	const char *data = s.str();
+	int result = memcmp(data, c, length < 1 ? length : 1);
+	return result ? result : length - 1;
+}
+
+static inline int compareSingle(const StringBase<unsigned short> &s, const unsigned short *c)
+{
+	WideCharCompare tag = WideCharCompare();
+	return compareRange(s.str(), s.getLength(), c, 1, tag);
+}
+
+template <class CharT>
+int StringBase<CharT>::compare(CharT c) const
+{
+	return compareSingle(*this, &c);
+}
+
+template int StringBase<char>::compare(char c) const;
+template int StringBase<unsigned short>::compare(unsigned short c) const;
+
+template bool StringBase<char>::endsWith(const char *s, int len) const;
+template bool StringBase<char>::endsWithNoCase(const char *s, int len) const;
+template bool StringBase<unsigned short>::endsWith(const unsigned short *s, int len) const;
+template bool StringBase<unsigned short>::endsWithNoCase(const unsigned short *s, int len) const;
+
+template <class CharT>
+bool StringBase<CharT>::endsWith(const CharT *s) const
+{
+	return endsWith(s, s ? cStringLen(s) : 0);
+}
+
+template <class CharT>
+bool StringBase<CharT>::endsWith(const StringBase<CharT> &s) const
+{
+	return endsWith(s.str(), s.getLength());
+}
+
+template <class CharT>
+bool StringBase<CharT>::endsWithNoCase(const CharT *s) const
+{
+	return endsWithNoCase(s, s ? cStringLen(s) : 0);
+}
+
+template <class CharT>
+bool StringBase<CharT>::endsWithNoCase(const StringBase<CharT> &s) const
+{
+	return endsWithNoCase(s.str(), s.getLength());
+}
+
+template <class CharT>
+bool StringBase<CharT>::startsWith(const CharT *s) const
+{
+	return startsWith(s, s ? cStringLen(s) : 0);
+}
+
+template bool StringBase<char>::endsWith(const StringBase<char> &s) const;
+template bool StringBase<char>::endsWithNoCase(const char *s) const;
+template bool StringBase<char>::endsWithNoCase(const StringBase<char> &s) const;
+template bool StringBase<unsigned short>::endsWith(const unsigned short *s) const;
+template bool StringBase<unsigned short>::endsWith(const StringBase<unsigned short> &s) const;
+template bool StringBase<unsigned short>::endsWithNoCase(const unsigned short *s) const;
+template bool StringBase<unsigned short>::endsWithNoCase(const StringBase<unsigned short> &s) const;
 
 template <class CharT>
 void StringBase<CharT>::toLower()
@@ -642,6 +748,7 @@ const CharT *StringBase<CharT>::reverseFind(CharT c) const
 }
 
 template const char *StringBase<char>::reverseFind(char c) const;
+template const unsigned short *StringBase<unsigned short>::reverseFind(unsigned short c) const;
 
 // General trim definition, instantiated for narrow chars in this TU.
 template <class CharT>
@@ -743,3 +850,87 @@ template bool StringBase<char>::startsWith(const StringBase<char> &s) const;
 template bool StringBase<unsigned short>::startsWith(const unsigned short *s, int len) const;
 template bool StringBase<unsigned short>::startsWithNoCase(const StringBase<unsigned short> &s) const;
 template int StringBase<char>::compareNoCase(const char *s) const throw();
+template bool StringBase<unsigned short>::startsWith(const unsigned short *s) const;
+template bool StringBase<unsigned short>::startsWithNoCase(const unsigned short *s) const;
+template int StringBase<unsigned short>::compareNoCase(const unsigned short *s) const throw();
+
+template <class CharT>
+int StringBase<CharT>::compareNoCase(CharT c) const
+{
+	int length = getLength();
+	const CharT *data = str();
+	int result = compareCharsNoCase(data, &c, length < 1 ? length : 1);
+	return result ? result : length - 1;
+}
+
+template int StringBase<char>::compareNoCase(char c) const;
+
+template <class CharT>
+void StringBase<CharT>::set(const CharT *s, int first, int count)
+{
+	int length = s ? cStringLen(s) : 0;
+	if (first + count < 0 || first >= length)
+	{
+		clear();
+		return;
+	}
+	if (first < 0)
+	{
+		count += first;
+		first = 0;
+	}
+	if (first + count >= length)
+		count = length - first;
+	set(s + first, count);
+}
+
+template <class CharT>
+void StringBase<CharT>::set(const StringBase<CharT> &src, int first, int count)
+{
+	if (first + count < 0 || first >= src.getLength())
+	{
+		clear();
+		return;
+	}
+	if (first < 0)
+	{
+		count += first;
+		first = 0;
+	}
+	if (first + count >= src.getLength())
+		count = src.getLength() - first;
+	set(src.str() + first, count);
+}
+
+template void StringBase<unsigned short>::set(const unsigned short *, int, int);
+template void StringBase<unsigned short>::set(const StringBase<unsigned short> &, int, int);
+
+static inline const char *noneText(const char *) { return "None"; }
+static inline const unsigned short *noneText(const unsigned short *) { return L"None"; }
+
+template <class CharT>
+bool StringBase<CharT>::isNone() const
+{
+	return compareNoCase(noneText(str())) == 0;
+}
+
+template bool StringBase<char>::isNone() const;
+template bool StringBase<unsigned short>::isNone() const;
+
+template <class CharT>
+bool StringBase<CharT>::isNotNone() const
+{
+	return !isNone();
+}
+
+template bool StringBase<char>::isNotNone() const;
+template bool StringBase<unsigned short>::isNotNone() const;
+
+template <class CharT>
+StringBase<CharT>::StringBase(const StringBase<CharT> &src, int first, int count) :
+	m_data(0)
+{
+	set(src, first, count);
+}
+
+template StringBase<unsigned short>::StringBase(const StringBase<unsigned short> &, int, int);

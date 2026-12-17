@@ -1,4 +1,5 @@
 // platformsdk
+#include "Common/ThingFactory.h"
 #include "GameClient/GameWindow.h"
 #include "GameLogic/Object.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
@@ -34,6 +35,10 @@ Object *(Thing::*ObjectGetNextObject)(void) = static_cast<Object *(Thing::*)(voi
 // FUNCTION: BFME2 0x0023C4C7 size=7 name=?get@Rva0023C4C7DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C4CE size=13 name=?setFlags@Rva0023C4CEFields@@QAEXI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C4DB size=8 name=?Rva0023C4DBSet@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva0023C4DBSet()
+{
+	isLoadingMap = 1;
+}
 // FUNCTION: BFME2 0x0023C4E3 size=8 name=?Rva0023C4E3Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C4EB size=13 name=?winSetLayout@GameWindow@@QAEXPAVWindowLayout@@@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 void GameWindow::winSetLayout(WindowLayout *layout)

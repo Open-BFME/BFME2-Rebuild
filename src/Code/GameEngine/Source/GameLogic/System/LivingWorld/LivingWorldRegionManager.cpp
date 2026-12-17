@@ -534,7 +534,7 @@ bool LivingWorldRegionManager::rva0060EF3E(int id)
 			LivingWorldRegion *region = regions[i];
 			if (region->m_ownerPlayerID != -1)
 			{
-				LivingWorldBuildPlot *plot = region->rva003F083A(id);
+				LivingWorldBuildPlot *plot = region->findBuildPlotByBuildingID(id);
 				if (plot && plot->m_building != NULL)
 				{
 					regions[i]->rva003F1CA2(plot, false);

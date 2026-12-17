@@ -33,7 +33,7 @@ float GetGameClientRandomValueReal(float,float,char*,int);
 int GetGameLogicRandomValue(int,int,char*,int);
 float GetGameLogicRandomValueReal(float,float,char*,int);
 #define TheGlobalData ((const GlobalData *)TheWritableGlobalData)
-bool inList(int,int,const int *);
+Bool inList(Int value, Int count, const Int list[]);
 // GameLogic/Object/Update/RubbleRiseUpdate.cpp: retail translation unit (skeleton).
 // cl: 
 

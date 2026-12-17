@@ -101,16 +101,15 @@ Bool LivingWorldAutoResolveCombatChain::getNextHighestPriorityTarget(AutoResolve
 // FUNCTION: BFME2 0x00418F7D size=160 name=?Rva00418F7DParse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
 void parseAutoResolveCombatChainTarget(INI *ini, LivingWorldAutoResolveCombatChain *instance, LivingWorldAutoResolveCombatChain *chain, const LivingWorldAutoResolveCombatChain *userData)
 {
-	Int unitType = ini->scanIndexList(ini->getNextSubToken("Target"), g_Va00DC85C4Names);
+	const char *name = ini->getNextSubToken("Target");
+	Int unitType = ini->scanIndexList(name, g_Va00DC85C4Names);
 	Int priority = ini->scanInt(ini->getNextSubToken("Priority"));
 	if (!chain->m_unprioritizedTypes.test(unitType))
 		throw INIException(3, "Cannot redefine attack priority for unit type %s", getAutoResolveUnitNameFromIndex(unitType));
 	if (priority != 0)
 	{
 		chain->m_unprioritizedTypes.clear(unitType);
-		AutoResolveCombatTarget target;
-		target.unitType = unitType;
-		target.priority = priority;
+		AutoResolveCombatTarget target = { unitType, priority };
 		chain->m_targets.insert(target);
 	}
 }

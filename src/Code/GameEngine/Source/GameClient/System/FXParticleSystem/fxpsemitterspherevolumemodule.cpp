@@ -46,7 +46,9 @@ Coord3D SphereEmissionVolumeModule::getPosition(Real, Real, Real, Real)
 	Coord3D unit;
 	Coord3D direction;
 	direction = *Rva003AFA64FillUnitVector(&unit);
-	direction.scale(radius);
+	direction.x *= radius;
+	direction.y *= radius;
+	direction.z *= radius;
 	return direction;
 }
 

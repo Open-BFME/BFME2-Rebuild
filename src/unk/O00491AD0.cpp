@@ -58,7 +58,7 @@ UpdateSleepTime AttachUpdate::update()
 		{
 			const AttachUpdateModuleData *data = static_cast<const AttachUpdateModuleData *>(m_moduleData);
 			if (data->m_alwaysTeleport)
-				object->rva0029660C(&position, 0);
+				object->teleportTo(&position, false);
 			else
 				object->setPosition(&position);
 		}

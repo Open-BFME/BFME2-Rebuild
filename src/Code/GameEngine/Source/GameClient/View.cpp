@@ -248,6 +248,11 @@ void View::resetState()
 	m_unk0xB0 = 0.0f;
 }
 
+View::~View()
+{
+	m_next = NULL;
+}
+
 // FUNCTION: BFME2 0x0025F00D size=19 name=?bfmeGoBFG@BfmeThingBFG@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void View::init()
 {

@@ -19,6 +19,10 @@ void TransportMessage::clear()
 	m_port = 0;
 }
 
+Transport::SocketEntry::SocketEntry() : m_udp(0)
+{
+}
+
 // FUNCTION: BFME2 0x004D4A8E size=50 name=?encryptBuf@@YAXPAEH@Z evidence=N:ledger
 // XOR each dword with a key that steps down per word, then put it in network order.
 static void encryptBuf(UnsignedByte *buf, Int len)

@@ -509,7 +509,7 @@ SoundFXNugget::SoundFXNugget()
 void SoundFXNugget::doFXPos(const Coord3D *primary, const Matrix3D *primaryMtx, Real primarySpeed,
 	const Coord3D *secondary) const
 {
-	AudioEventRTS sound(m_name, INVALID_ID);
+	AudioEventRTS sound(m_name, 0);
 	if (primary != NULL)
 		sound.setPosition(primary);
 	TheAudio->addAudioEvent(&sound);
@@ -518,7 +518,7 @@ void SoundFXNugget::doFXPos(const Coord3D *primary, const Matrix3D *primaryMtx, 
 // FUNCTION: BFME2 0x001E012E size=132 name=?doFXObj@SoundFXNugget@@UBEXPBVObject@@0@Z evidence=N:ledger tier=A
 void SoundFXNugget::doFXObj(const Object *primary, const Object *secondary) const
 {
-	AudioEventRTS sound(m_name, INVALID_ID);
+	AudioEventRTS sound(m_name, 0);
 	if (primary != NULL)
 	{
 		sound.setPlayerIndex(primary->getControllingPlayer()->getPlayerIndex());
@@ -1272,7 +1272,7 @@ void BuffNuggetFXNugget::doFXObj(const Object *primary, const Object *secondary)
 
 	if ((Int)m_buffLifeTime <= 0)
 	{
-		draw->rva00271BCC(m_buffType, 0);
+		draw->turnOffBuff(m_buffType, false);
 		return;
 	}
 

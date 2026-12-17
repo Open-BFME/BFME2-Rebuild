@@ -16,9 +16,16 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 
 	virtual void setRebuildFromHole(Bool rebuilding);
+	virtual void mapLoadPostProcess(const Dict *);
+	virtual void onDelete();
+	virtual void onObjectCreated();
+	virtual UpdateSleepTime update();
 	Bool isValid();
 
 protected:
+	virtual const char *GetSnapshotName() const;
+	virtual void loadPostProcess();
+	virtual void xfer(Xfer *xfer);
 	UnsignedByte m_unk0x24[0x12];
 	Bool m_rebuildingFromHole;	// 0x36
 };

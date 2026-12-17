@@ -180,6 +180,11 @@ Vector3 PointGroupClass::Get_Point_Color()
 	return DefaultPointColor;
 }
 
+void PointGroupClass::Set_Point_Alpha(float alpha)
+{
+	DefaultPointAlpha = alpha;
+}
+
 // FUNCTION: BFME2 0x00179020 size=10 name=?Set_Point_Orientation@PointGroupClass@@QAEXE@Z evidence=N:ledger tier=B hypothesis:K
 void PointGroupClass::Set_Point_Orientation(unsigned char orientation)
 {
@@ -299,6 +304,55 @@ void PointGroupClass::prepare_shader()
 }
 
 // FUNCTION: BFME2 0x00179950 size=194 name=?Fast_Cos@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:K
+
+void PointGroupClass::Set_Arrays(
+	ShareBufferClass<Vector3> *locs,
+	ShareBufferClass<Vector4> *diffuse,
+	ShareBufferClass<unsigned int> *apt,
+	ShareBufferClass<float> *sizes,
+	ShareBufferClass<unsigned char> *orientations,
+	ShareBufferClass<unsigned char> *frames,
+	int active_point_count,
+	float vpxmin,
+	float vpymin,
+	float vpxmax,
+	float vpymax)
+{
+	if (locs) locs->Add_Ref();
+	if (PointLoc) PointLoc->Release_Ref();
+	PointLoc = locs;
+
+	if (diffuse) diffuse->Add_Ref();
+	if (PointDiffuse) PointDiffuse->Release_Ref();
+	PointDiffuse = diffuse;
+
+	if (apt) apt->Add_Ref();
+	if (APT) APT->Release_Ref();
+	APT = apt;
+
+	if (sizes) sizes->Add_Ref();
+	if (PointSize) PointSize->Release_Ref();
+	PointSize = sizes;
+
+	if (orientations) orientations->Add_Ref();
+	if (PointOrientation) PointOrientation->Release_Ref();
+	PointOrientation = orientations;
+
+	if (frames) frames->Add_Ref();
+	if (PointFrame) PointFrame->Release_Ref();
+	PointFrame = frames;
+
+	if (APT) {
+		PointCount = active_point_count;
+	} else {
+		PointCount = (active_point_count >= 0) ? active_point_count : PointLoc->Get_Count();
+	}
+
+	VPXMin = vpxmin;
+	VPYMin = vpymin;
+	VPXMax = vpxmax;
+	VPYMax = vpymax;
+}
 
 // FUNCTION: BFME2 0x00179B50 size=3377 name=?rva00913AF0@PointGroupClass@@QAEXH_N@Z evidence=?:placeholder tier=A
 

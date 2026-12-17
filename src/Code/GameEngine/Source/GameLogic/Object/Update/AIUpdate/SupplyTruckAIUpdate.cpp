@@ -62,6 +62,38 @@ Bool SupplyTruckAIUpdate::getUnknownPosition(Coord3D *pos) const
 	return m_unk0x3FC;
 }
 
+UpdateSleepTime SupplyTruckAIUpdate::update()
+{
+	StateReturnType state = m_supplyTruckStateMachine->updateStateMachine();
+	UpdateSleepTime mine = state > STATE_CONTINUE ? UPDATE_SLEEP(state) : UPDATE_SLEEP_NONE;
+	UpdateSleepTime ret = AIUpdateInterface::update();
+	return mine < ret ? mine : ret;
+}
+
+void SupplyTruckAIUpdate::privateIdle(CommandSourceType cmdSource)
+{
+	if (cmdSource == CMD_FROM_PLAYER)
+		setForceBusyState(true);
+	AIUpdateInterface::privateIdle(cmdSource);
+}
+
+void SupplyTruckAIUpdate::privateDock(Object *dock, CommandSourceType cmdSource)
+{
+	AIUpdateInterface::privateDock(dock, cmdSource);
+	if (cmdSource == CMD_FROM_PLAYER && dock)
+		m_preferredDock = dock->getID();
+}
+
+void SupplyTruckAIUpdate::privateHarvest(const Coord3D *pos, CommandSourceType cmdSource)
+{
+	AIUpdateInterface::privateHarvest(pos, cmdSource);
+	if (cmdSource == CMD_FROM_PLAYER && pos)
+	{
+		m_unk0x3F0 = *pos;
+		m_unk0x3FC = true;
+	}
+}
+
 // FUNCTION: BFME2 0x004A6B3A size=144 name=?xfer@SupplyTruckAIUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void SupplyTruckAIUpdate::xfer(Xfer *xfer)
 {
