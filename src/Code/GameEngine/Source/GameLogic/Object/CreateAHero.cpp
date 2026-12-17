@@ -1054,6 +1054,12 @@ Int CreateAHeroManager::GetSubClassAttributeDefaultValue(UnsignedInt attribute, 
 // FUNCTION: BFME2 0x0021C3E7 size=16 name=?parseFromINI@Rva0021B7B6@@SAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0021C3F7 size=98 name=??BBFME2WideConcatPair@@QAE?AVUnicodeString@@XZ evidence=N:ledger tier=A
+BFME2WideConcatPair::operator UnicodeString()
+{
+	UnicodeString tmp;
+	copyPayloads(tmp.getBufferForRead(length()));
+	return tmp;
+}
 
 // FUNCTION: BFME2 0x0021C459 size=53 name=?rva0021C459@Rva0021C459@@QAEXPAUNode0021C459@@@Z evidence=?:placeholder tier=A
 
