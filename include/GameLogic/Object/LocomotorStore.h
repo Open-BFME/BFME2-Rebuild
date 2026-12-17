@@ -30,6 +30,8 @@ class LocomotorTemplate;
 class LocomotorStore : public SubsystemInterface
 {
 public:
+	virtual Bool attemptReload(Bool *needsRestart);
+	virtual Bool attemptRefresh();
 	virtual void reset();
 
 	LocomotorTemplate *findLocomotorTemplate(Int namekey);					// 0x001E6FEA; the map row takes an int
