@@ -83,6 +83,13 @@ StateReturnType AIGuardIdleState::onEnter()
 	return STATE_CONTINUE;
 }
 
+void AIGuardOuterState::xfer(Xfer *xfer)
+{
+	xfer->Version1();
+	if (xfer->IsCRC() && m_attackState)
+		*xfer == *m_attackState;
+}
+
 // FUNCTION: BFME2 0x00542E5C size=6 name=?Rva00542E5CGet@@YAHXZ evidence=?:placeholder tier=A
 const char *AIGuardInnerState::GetSnapshotName() const
 {
