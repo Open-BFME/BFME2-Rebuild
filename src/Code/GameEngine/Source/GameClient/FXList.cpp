@@ -1272,7 +1272,7 @@ void BuffNuggetFXNugget::doFXObj(const Object *primary, const Object *secondary)
 
 	if ((Int)m_buffLifeTime <= 0)
 	{
-		draw->rva00271BCC(m_buffType, 0);
+		draw->turnOffBuff(m_buffType, false);
 		return;
 	}
 
