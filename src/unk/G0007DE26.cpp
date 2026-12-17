@@ -2,6 +2,9 @@
 #include "WWMath/Matrix3D.h"
 #include "Apt/AptRef.h"
 #include "GameClient/WaterRenderBox.h"
+
+extern bool bfmeCameraProjectionOverride;
+
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0007DE26 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
@@ -13,6 +16,10 @@ Vector4 &(Matrix3D::*Matrix3DIndex)(int) = &Matrix3D::operator[];
 // FUNCTION: BFME2 0x0007DEAF size=8 name=?enable@Rva0007DEAFByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DEB7 size=7 name=?get@Rva0007DEB7DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007DEBE size=10 name=?rva0007DEBE@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void rva0007DEBE(bool enabled)
+{
+	bfmeCameraProjectionOverride = enabled;
+}
 // FUNCTION: BFME2 0x0007DEEF size=24 name=?Release@AptRefTarget@@QAEXXZ evidence=X:map request tier=B hypothesis:mm1-gap-unit
 void AptRefTarget::Release()
 {
