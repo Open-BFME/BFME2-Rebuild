@@ -15,6 +15,11 @@ void xferUpgradeMask(Xfer *xfer, UpgradeMaskType *mask);
 
 // FUNCTION: BFME2 0x0037DC62 size=34 name=?IterateTemplates@@YAHPAVRva002206F9Sink@@PAXH@Z evidence=N:ledger tier=B hypothesis:K
 
+const char *CarryoverUnit::name() const
+{
+	return "CarryoverUnit";
+}
+
 // FUNCTION: BFME2 0x0037DC8A size=27 name=?Rva0037DC8AEqual@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:K
 Bool operator==(const UpgradeMaskType &left, const UpgradeMaskType &right)
 {
