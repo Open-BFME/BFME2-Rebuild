@@ -27,6 +27,7 @@ class ProjectileStreamUpdate : public UpdateModule
 {
 public:
 	ProjectileStreamUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~ProjectileStreamUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 

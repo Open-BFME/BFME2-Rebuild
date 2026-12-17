@@ -20,6 +20,10 @@ const char *ImmortalBody::GetSnapshotName() const
 	return "ImmortalBody";
 }
 
+ImmortalBody::~ImmortalBody()
+{
+}
+
 // FUNCTION: BFME2 0x004C08B7 size=69 name=?getModuleNameKey@ImmortalBody@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:Z
 NameKeyType ImmortalBody::getModuleNameKey() const
 {
