@@ -104,6 +104,8 @@ public:
 	virtual void startBuildingSound(const OpaqueRefElement4 *sounds, Int constructionSiteID);	// DozerAIInterface slot 23, 0x004A9E3E
 	virtual void vslot0();														// WorkerAIInterface slot 0, 0x004AAD69
 	virtual void finishBuildingSound();											// DozerAIInterface slot 24, 0x004A99F6
+	virtual Int getNumberBoxes() const;
+	virtual Object *construct(const ThingTemplate *, const Coord3D *, Real, Player *, Bool, Int);
 
 protected:
 	virtual void privateDock(Object *obj, CommandSourceType cmdSource);				// 51, 0x004A9774
@@ -123,6 +125,7 @@ private:
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();
 
 public:
 	DozerTaskRecord m_tasks[3];													// +0x3F0, +0x3F8, +0x400 (interface +0xC)
