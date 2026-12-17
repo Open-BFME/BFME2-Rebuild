@@ -2,7 +2,6 @@
 #include "GameLogic/Module/UntamedAllegianceSpecialPower.h"
 #include "GameLogic/Module/UntamedAllegianceSpecialPowerModuleData.h"
 #include "Common/INI/FieldParse.h"
-#include "Common/Xfer.h"
 
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G004C7AEB name-evidence=invented
@@ -25,10 +24,4 @@ void UntamedAllegianceSpecialPowerModuleData::buildFieldParse(MultiIniFieldParse
 UntamedAllegianceSpecialPower::UntamedAllegianceSpecialPower(Thing *thing, const ModuleData *moduleData)
 	: SpecialPowerModule(thing, moduleData)
 {
-}
-
-void UntamedAllegianceSpecialPower::xfer(Xfer *xfer)
-{
-	xfer->Version1();
-	SpecialPowerModule::xfer(xfer);
 }

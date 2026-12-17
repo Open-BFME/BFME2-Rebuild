@@ -32,10 +32,6 @@ AssistedTargetingUpdate::~AssistedTargetingUpdate()
 {
 }
 
-UpdateSleepTime AssistedTargetingUpdate::update()
-{
-	return UPDATE_SLEEP_FOREVER;
-}
 // FUNCTION: BFME2 0x00486E31 size=69 name=?getModuleNameKey@AssistedTargetingUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType AssistedTargetingUpdate::getModuleNameKey() const
 {

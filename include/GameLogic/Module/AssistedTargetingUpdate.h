@@ -25,7 +25,7 @@ public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual ~AssistedTargetingUpdate();
 	virtual NameKeyType getModuleNameKey() const;
-	virtual UpdateSleepTime update();								// +0x10 slot 0, 0x004A6563
+	virtual UpdateSleepTime update() { return UPDATE_SLEEP_FOREVER; }								// +0x10 slot 0, 0x004A6563
 	Bool isFreeToAssist() const;
 	void assistAttack(const Object *victim, Object *target);
 
