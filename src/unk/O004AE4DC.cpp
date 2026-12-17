@@ -34,6 +34,10 @@ NameKeyType ToggleDeploySpecialAbilityUpdate::getModuleNameKey() const
 	return TheToggleDeploySpecialAbilityUpdateNameKey;
 }
 
+ToggleDeploySpecialAbilityUpdateModuleData::ToggleDeploySpecialAbilityUpdateModuleData()
+{
+}
+
 // FUNCTION: BFME2 0x004AE583 size=53 name=?vslot08@ToggleDeploySpecialAbilityUpdate@@UAE_NH@Z evidence=N:ledger
 bool ToggleDeploySpecialAbilityUpdate::vslot08(const Coord3D *location)
 {

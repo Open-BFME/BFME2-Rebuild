@@ -116,6 +116,10 @@ AsciiString EmotionTrackerUpdateEntry::getEventName() const
 	return m_eventName;
 }
 
+EmotionTrackerUpdateEntry::~EmotionTrackerUpdateEntry()
+{
+}
+
 // FUNCTION: BFME2 0x004DCA34 size=158 name=?parseEmotionNuggetCopyFrom@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void parseEmotionNuggetCopyFrom(INI *ini, void *instance, void *store, const void *userData)
 {
