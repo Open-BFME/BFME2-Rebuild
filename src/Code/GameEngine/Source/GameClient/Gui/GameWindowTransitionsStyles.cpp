@@ -1075,7 +1075,7 @@ void FullFadeTransition::draw()
 		alpha = (Int)(m_percent * 255 * m_drawState);
 	if (alpha > 255)
 		alpha = 255;
-	static_cast<W3DDisplay *>(TheDisplay)->W3DDisplay::drawFillRect((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, GameMakeColor(0, 0, 0, alpha));
+	TheDisplay->rva0004263F((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, GameMakeColor(0, 0, 0, alpha));
 	static_cast<W3DDisplay *>(TheDisplay)->rva0008EEF0((float)m_pos.x, (float)m_pos.y, (float)m_size.x, (float)m_size.y, 1.0f, GameMakeColor(255, 190, 0, alpha));
 }
 
