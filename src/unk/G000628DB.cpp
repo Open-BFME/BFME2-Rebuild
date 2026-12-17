@@ -10,3 +10,7 @@ void rva000628DB(bool enabled)
 }
 
 // FUNCTION: BFME2 0x000628E5 size=6 name=?rva000628E5@@YA_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool rva000628E5()
+{
+	return ShaderOverbrightEnabled;
+}
