@@ -1619,7 +1619,7 @@ void Drawable::drawEmoticon()
 			Int iconHeight = getIconInfo()->m_icon[ICON_EMOTICON]->getCurrentFrameHeight();
 			Int x = m_unk0x460.lo.x + boxWidth * 0.5f - iconWidth * 0.5f;
 			Int y = m_unk0x460.hi.y - iconHeight;
-			getIconInfo()->m_icon[ICON_EMOTICON]->drawQueued(x, y, iconWidth, iconHeight);
+			getIconInfo()->m_icon[ICON_EMOTICON]->queue(x, y, iconWidth, iconHeight);
 		}
 		else
 		{
@@ -1650,7 +1650,7 @@ void Drawable::drawBattlePlans()
 			ICoord2D screen;
 			screen.x = m_unk0x460.lo.x;
 			screen.y = m_unk0x460.lo.y + frameHeight;
-			getIconInfo()->m_icon[ICON_BATTLEPLAN_BOMBARD]->drawQueued(screen.x, screen.y, frameWidth, frameHeight);
+			getIconInfo()->m_icon[ICON_BATTLEPLAN_BOMBARD]->queue(screen.x, screen.y, frameWidth, frameHeight);
 		}
 		else if (m_unk0x354)
 		{
@@ -1667,7 +1667,7 @@ void Drawable::drawBattlePlans()
 			ICoord2D screen;
 			screen.x = m_unk0x460.lo.x;
 			screen.y = m_unk0x460.lo.y + frameHeight;
-			getIconInfo()->m_icon[ICON_BATTLEPLAN_HOLDTHELINE]->drawQueued(screen.x + frameWidth, screen.y, frameWidth, frameHeight);
+			getIconInfo()->m_icon[ICON_BATTLEPLAN_HOLDTHELINE]->queue(screen.x + frameWidth, screen.y, frameWidth, frameHeight);
 		}
 		else if (m_unk0x354)
 		{
@@ -1684,7 +1684,7 @@ void Drawable::drawBattlePlans()
 			ICoord2D screen;
 			screen.x = m_unk0x460.lo.x;
 			screen.y = m_unk0x460.lo.y + frameHeight;
-			getIconInfo()->m_icon[ICON_BATTLEPLAN_SEEKANDDESTROY]->drawQueued(screen.x + (frameWidth * 2), screen.y, frameWidth, frameHeight);
+			getIconInfo()->m_icon[ICON_BATTLEPLAN_SEEKANDDESTROY]->queue(screen.x + (frameWidth * 2), screen.y, frameWidth, frameHeight);
 		}
 		else if (m_unk0x354)
 		{
@@ -1788,7 +1788,7 @@ void Drawable::drawEnthusiastic()
 			ICoord2D screen;
 			screen.x = (Int)(m_unk0x460.lo.x + (barWidth * 0.25f) - (frameWidth * 0.5f));
 			screen.y = m_unk0x460.hi.y;
-			getIconInfo()->m_icon[iconIndex]->drawQueued(screen.x, screen.y, frameWidth, frameHeight);
+			getIconInfo()->m_icon[iconIndex]->queue(screen.x, screen.y, frameWidth, frameHeight);
 		}
 	}
 	else

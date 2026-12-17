@@ -18,9 +18,16 @@ public:
 
 	virtual void vslot5();
 	virtual void setRebuildFromHole(Bool rebuilding);
+	virtual void mapLoadPostProcess(const Dict *);
+	virtual void onDelete();
+	virtual void onObjectCreated();
+	virtual UpdateSleepTime update();
 	Bool isValid();
 
 protected:
+	virtual const char *GetSnapshotName() const;
+	virtual void loadPostProcess();
+	virtual void xfer(Xfer *xfer);
 	AudioHandle m_unk0x24;
 	UnsignedByte m_unk0x28[0xA];
 	Bool m_unk0x32;

@@ -124,6 +124,7 @@ public:
 	Int get() const;
 	// Retail slot 32 (+0x0) -> 0x0047E344: clears both out-parameters and returns false.
 	virtual Bool getContainerPipsToShow(Int &numPips, Int &numMax);
+	virtual void onRemoving(Object *obj);
 
 protected:
 	const RiderChangeContainModuleData *getRiderModuleData() const
