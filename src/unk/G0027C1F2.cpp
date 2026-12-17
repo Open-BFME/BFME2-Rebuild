@@ -8,6 +8,10 @@ extern int TheNextWaypointID;
 // FUNCTION: BFME2 0x0027C208 size=16 name=?rva0027C208@Rva0027C208@@QAEPAXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0027C218 size=8 name=?rva0027C218@Rva0027C218Host@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0027C220 size=6 name=?Rva0027C220Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva0027C220Get()
+{
+	return TheNextWaypointID;
+}
 // FUNCTION: BFME2 0x0027C226 size=10 name=?Rva0027C226@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void Rva0027C226(int nextID)
 {
