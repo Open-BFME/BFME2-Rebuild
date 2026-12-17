@@ -1072,6 +1072,46 @@ void HLodClass::Get_Snap_Point(int index, Vector3 *set)
 }
 
 // FUNCTION: BFME2 0x0019D640 size=1283 name=?Update_Sub_Object_Transforms@HLodClass@@MAEXXZ evidence=N:ledger tier=A
+void HLodClass::Update_Sub_Object_Transforms(void)
+{
+	// Update the animation transforms, recursing up to the top of the tree.
+	Animatable3DObjClass::Update_Sub_Object_Transforms();
+
+	// Put the computed transforms into our sub objects.
+	int lod, model;
+
+	for (lod = 0; lod < LodCount; lod++) {
+		for (model = 0; model < Lod[lod].Count(); model++) {
+			RenderObjClass *robj = Lod[lod][model].Model;
+			int bone = Lod[lod][model].BoneIndex;
+
+			Matrix3D transform;
+			HTree->Peek_Pivot(bone).Current.Get_Matrix3D(transform);
+			robj->Set_Transform(transform);
+			robj->Set_Animation_Hidden(!HTree->Get_Visibility(bone));
+			robj->_bfme_set_indexed_factor(0, HTree->Peek_Pivot(bone).Fade);
+			robj->Update_Sub_Object_Transforms();
+		}
+	}
+
+	for (model = 0; model < AdditionalModels.Count(); model++) {
+		RenderObjClass *robj = AdditionalModels[model].Model;
+		int bone = AdditionalModels[model].BoneIndex;
+		const Vector3 &offset = AdditionalModels[model].Offset;
+
+		Matrix3D transform;
+		HTree->Peek_Pivot(bone).Current.Get_Matrix3D(transform);
+		if (offset.X != 0.0f || offset.Y != 0.0f || offset.Z != 0.0f) {
+			transform.Translate(offset);
+		}
+		robj->Set_Transform(transform);
+		robj->_bfme_set_indexed_factor(0, HTree->Peek_Pivot(bone).Fade);
+		robj->Set_Animation_Hidden(!HTree->Get_Visibility(bone));
+		robj->Update_Sub_Object_Transforms();
+	}
+
+	Set_Sub_Object_Transforms_Dirty(false);
+}
 
 // FUNCTION: BFME2 0x0019DB50 size=2501 name=?Update_Obj_Space_Bounding_Volumes@HLodClass@@MAEXXZ evidence=N:ledger tier=A
 

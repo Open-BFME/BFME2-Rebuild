@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
@@ -6,6 +7,8 @@
 #include "GameLogic/AIStates.h"
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
+#include "Common/Team.h"
+#include "Common/TeamFactory.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Weapon.h"
@@ -18,6 +21,8 @@
 #include "GameLogic/Module/GiantBirdAIUpdateModuleData.h"
 #include "Common/INI.h"
 #include "GameLogic/Object/Locomotor.h"
+#include "GameLogic/Map/PolygonTrigger.h"
+#include "GameLogic/AIGroup.h"
 
 // The locomotor set names the two locomotor-type fields scan, through the terminating null.
 static const char *TheLocomotorSetNames[] =
@@ -694,8 +699,72 @@ StateReturnType AIGiantBirdAttackState::update()
 // FUNCTION: BFME2 0x0036A524 size=151 name=?update@GiantBirdGuardInnerState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x0036A5BB size=417 name=?onEnter@GiantBirdGuardOuterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
+StateReturnType GiantBirdGuardOuterState::onEnter()
+{
+	if (getGuardMachine()->getGuardMode() == GUARDMODE_GUARD_WITHOUT_PURSUIT)
+		return STATE_SUCCESS;
+
+	AIGuardMachine *guard = getGuardMachine();
+	Object *targetToGuard = TheGameLogic->findObjectByID(guard->getTargetToGuardID());
+	Team *teamToGuard = TheTeamFactory->findTeamByID(guard->getTeamToGuardID());
+	Coord3D pos;
+	if (targetToGuard)
+		pos = *targetToGuard->getPosition();
+	else if (teamToGuard)
+		teamToGuard->rva0039E5B9(&pos);
+	else
+		pos = *getGuardMachine()->getPositionToGuard();
+
+	AIGuardMachine *machine = getGuardMachine();
+	Object *nemesis = TheGameLogic->findObjectByID(machine->getNemesisID());
+	if (nemesis == NULL)
+		return STATE_SUCCESS;
+
+	Object *obj = machine->getOwner();
+	Real range = TheAI->getAdjustedVisionRangeForObject(obj, 3);
+	const PolygonTrigger *area = getGuardMachine()->getAreaToGuard();
+	if (area)
+	{
+		if (getGuardMachine()->hasBfmeAreaCenter())
+			pos = *getGuardMachine()->getBfmeAreaCenter();
+		else
+			area->getCenterPoint(&pos);
+	}
+	m_exitConditions.m_center = pos;
+	m_exitConditions.m_radiusSqr = range * range;
+	m_exitConditions.m_attackGiveUpFrame = static_cast<UnsignedInt>(TheGameLogic->getFrame() + (8.0f > static_cast<Real>(TheAI->getAiData()->m_guardChaseUnitsDuration) ? 8.0f : static_cast<Real>(TheAI->getAiData()->m_guardChaseUnitsDuration)));
+	m_exitConditions.m_conditionsToConsider = ExitConditions::ATTACK_ExitIfExpiredDuration | ExitConditions::ATTACK_ExitIfOutsideRadius | ExitConditions::ATTACK_ExitIfNoUnitFound;
+
+	m_attackState = new AIAttackState(getMachine(), false, true, false, &m_exitConditions);
+	m_attackState->getMachine()->setGoalObject(nemesis);
+	return m_attackState->onEnter() ? STATE_SUCCESS : STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x0036A75C size=127 name=?update@GiantBirdGuardOuterState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
+StateReturnType GiantBirdGuardOuterState::update()
+{
+	if (m_unk0x40)
+	{
+		m_unk0x40 = false;
+		return onEnter();
+	}
+	if (m_attackState == NULL)
+		return STATE_SUCCESS;
+
+	// If the guarded object or team has moved, move the guard centre with it.
+	AIGuardMachine *machine = getGuardMachine();
+	Object *targetToGuard = TheGameLogic->findObjectByID(machine->getTargetToGuardID());
+	Team *teamToGuard = TheTeamFactory->findTeamByID(machine->getTeamToGuardID());
+	if (targetToGuard)
+		m_exitConditions.m_center = *targetToGuard->getPosition();
+	else if (teamToGuard)
+		teamToGuard->rva0039E5B9(&m_exitConditions.m_center);
+
+	StateReturnType ret = m_attackState->update();
+	if (attackStateQuery())
+		return STATE_SUCCESS;
+	return ret;
+}
 
 // FUNCTION: BFME2 0x0036A7DB size=175 name=?onEnter@GiantBirdGuardReturnState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger
 

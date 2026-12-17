@@ -5,5 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/Module/DestroyEnvironmentUpdate.h"
 // FUNCTION: BFME2 0x004AC767 size=70 name=??1DestroyEnvironmentUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
+DestroyEnvironmentUpdate::~DestroyEnvironmentUpdate()
+{
+	rva004AC722();
+}
 

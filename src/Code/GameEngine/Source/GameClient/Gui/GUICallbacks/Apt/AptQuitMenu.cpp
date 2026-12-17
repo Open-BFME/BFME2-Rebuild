@@ -14,7 +14,6 @@
 #include "GameClient/Mouse.h"
 #include "Common/UnicodeString.h"
 extern LivingWorldLogic *TheLivingWorldLogic;
-extern int g_Va00A04908;
 
 // The quit menu singleton (retail VA 0x00E04910).
 AptQuitMenu *TheAptQuitMenu = 0;
@@ -174,7 +173,7 @@ int AptQuitMenu::rva0051B125(int message, unsigned char key, int state)
 	switch (key)
 	{
 	case 1:
-		if (AptSaveLoad::s_instance == 0 && g_Va00A04908 == 0)
+		if (AptSaveLoad::s_instance == 0 && AptOptions::s_instance == 0)
 		{
 			if (state & 1)
 				Rva0051AF0BEnable(0);

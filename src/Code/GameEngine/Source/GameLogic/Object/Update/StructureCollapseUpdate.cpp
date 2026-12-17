@@ -41,9 +41,6 @@ static const char *TheStructureCollapsePhaseNames[] =
 	"INITIAL", "DELAY", "BURST", "ALMOST_FINAL", "FINAL",
 	NULL
 };
-#define GameClientRandomValueReal(lo, hi) GetGameClientRandomValueReal((lo), (hi), __FILE__, __LINE__)
-#define GameLogicRandomValue(lo, hi) GetGameLogicRandomValue((lo), (hi), __FILE__, __LINE__)
-#define GameLogicRandomValueReal(lo, hi) GetGameLogicRandomValueReal((lo), (hi), __FILE__, __LINE__)
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C52790), read back
 // entry by entry from the image.
@@ -270,8 +267,10 @@ UpdateSleepTime StructureCollapseUpdate::update()
 
 		const Coord3D *currentPosition = building->getPosition();
 		Vector3 shudder;
-#line 202 "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp"
-		shudder.Set(GameClientRandomValueReal(-(d->m_maxShudder), d->m_maxShudder), GameClientRandomValueReal(-(d->m_maxShudder), d->m_maxShudder), 0);
+		shudder.Set(
+			GetGameClientRandomValueReal(-(d->m_maxShudder), d->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp", 202),
+			GetGameClientRandomValueReal(-(d->m_maxShudder), d->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp", 202),
+			0);
 
 		const Matrix3D *instMatrix = building->getDrawable()->getInstanceMatrix();
 		Matrix3D newInstMatrix;
@@ -284,8 +283,7 @@ UpdateSleepTime StructureCollapseUpdate::update()
 		{
 			m_collapseState = STRUCTURE_COLLAPSE_STATE_COLLAPSING;
 			doPhaseStuff(STRUCTURE_COLLAPSE_PHASE_BURST, currentPosition);
-#line 216
-			m_burstFrame = now + GameLogicRandomValue(d->m_minBurstDelay, d->m_maxBurstDelay);
+			m_burstFrame = now + GetGameLogicRandomValue(d->m_minBurstDelay, d->m_maxBurstDelay, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp", 216);
 		}
 	}
 
@@ -297,8 +295,10 @@ UpdateSleepTime StructureCollapseUpdate::update()
 		m_collapseVelocity -= TheGlobalData->m_gravity * (1.0 - d->m_collapseDamping);
 
 		Vector3 shudder;
-#line 238
-		shudder.Set(GameLogicRandomValueReal(-(d->m_maxShudder), d->m_maxShudder), GameLogicRandomValueReal(-(d->m_maxShudder), d->m_maxShudder), m_currentHeight);
+		shudder.Set(
+			GetGameLogicRandomValueReal(-(d->m_maxShudder), d->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp", 238),
+			GetGameLogicRandomValueReal(-(d->m_maxShudder), d->m_maxShudder, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp", 238),
+			m_currentHeight);
 		Coord3D newPos;
 		newPos.x = m_collapsePosition.x + shudder.X;
 		newPos.y = m_collapsePosition.y + shudder.Y;
@@ -307,13 +307,11 @@ UpdateSleepTime StructureCollapseUpdate::update()
 
 		if (now >= m_burstFrame)
 		{
-#line 247
-			if (GameLogicRandomValue(1, d->m_bigBurstFrequency) == 1)
+			if (GetGameLogicRandomValue(1, d->m_bigBurstFrequency, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp", 247) == 1)
 				doPhaseStuff(STRUCTURE_COLLAPSE_PHASE_BURST, building->getPosition());
 			else
 				doPhaseStuff(STRUCTURE_COLLAPSE_PHASE_DELAY, building->getPosition());
-#line 256
-			m_burstFrame += GameLogicRandomValue(d->m_minBurstDelay, d->m_maxBurstDelay);
+			m_burstFrame += GetGameLogicRandomValue(d->m_minBurstDelay, d->m_maxBurstDelay, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\StructureCollapseUpdate.cpp", 256);
 		}
 
 		Real collapseHeight = getCollapseHeight();
@@ -326,7 +324,7 @@ UpdateSleepTime StructureCollapseUpdate::update()
 			doCollapseDoneStuff();
 
 			building->clearModelConditionFlags(ModelConditionFlags(ModelConditionFlags::kInit, 0x43, 0x44, 0x45, 5));
-			building->setModelConditionState(MODELCONDITION_RUBBLE_RISE_START);
+			building->setModelConditionState(MODELCONDITION_POST_RUBBLE);
 			building->setOrientation(building->getOrientation());
 
 			BodyModuleInterface *body = building->getBodyModule();

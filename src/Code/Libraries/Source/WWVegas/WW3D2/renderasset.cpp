@@ -46,6 +46,21 @@ void RenderAsset::ModifiedRenderFactory::PostUnload(void)
 }
 
 // FUNCTION: BFME2 0x00135E86 size=134 name=?rva00135E86@Rva00136001@@QAEAAV1@ABVHierarchyPrototype@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+RenderAsset &RenderAsset::operator=(const HierarchyPrototypeRef &ref)
+{
+	if (!ref.Peek_Factory()
+		|| ref.Peek_Factory()->GetTypeId() == 'PART'
+		|| ref.Peek_Factory()->GetTypeId() == 'BOX'
+		|| ref.Peek_Factory()->GetTypeId() == 'MESH'
+		|| ref.Peek_Factory()->GetTypeId() == 'AGGR'
+		|| ref.Peek_Factory()->GetTypeId() == 'HLOD'
+		|| ref.Peek_Factory()->GetTypeId() == 'NULL'
+		|| ref.Peek_Factory()->GetTypeId() == 'modr')
+		AssetHandle::operator=(ref);
+	else
+		Clear();
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00135F0C size=13 name=?GetItem@Rva00135F0C@@QAEPAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

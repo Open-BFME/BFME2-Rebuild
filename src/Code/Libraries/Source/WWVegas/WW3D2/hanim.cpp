@@ -34,6 +34,10 @@ PivotMapClass *HAnimComboDataClass::Get_Pivot_Map() const
 }
 
 // FUNCTION: BFME2 0x00196140 size=4 name=?get@Rva00196140ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:Z
+unsigned char HAnimComboDataClass::get() const
+{
+	return Shared;
+}
 
 HAnimClass::~HAnimClass(void)
 {

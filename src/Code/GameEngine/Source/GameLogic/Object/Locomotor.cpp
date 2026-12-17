@@ -35,6 +35,7 @@
 #include "GameLogic/Path.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/AIPathfind.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -144,6 +145,10 @@ Overridable::~Overridable()
 // FUNCTION: BFME2 0x001E3647 size=50 name=?rva001E3647Pos@Pathfinder@@QAEPAXHPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x001E3679 size=21 name=?Rva001E3679@@YA_NH@Z evidence=?:placeholder tier=A
+Bool Rva001E3679(Int layer)
+{
+	return layer >= 2 && layer <= LAYER_LAST;
+}
 
 // FUNCTION: BFME2 0x001E368E size=11 name=?Rva001E368E@@YA_NH@Z evidence=?:placeholder tier=A
 
@@ -406,6 +411,14 @@ Real Locomotor::getMaxLift(Object *obj, Int damageState)
 }
 
 // FUNCTION: BFME2 0x001E3FAD size=80 name=?Rva001E3FADGet@@YAMPBVCoord3D@@0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Real Rva001E3FADGet(const Coord3D *from, const Coord3D *to)
+{
+	Coord3D dir;
+	dir.set(to);
+	dir.sub(from);
+	dir.normalize();
+	return dir.x * 0.0f + dir.y * 0.0f + dir.z;
+}
 
 // FUNCTION: BFME2 0x001E3FFD size=24 name=?Rva001E3FFDGet@@YAPAXPAURva001E3FFDOuter@@@Z evidence=?:placeholder tier=A
 Path *getObjectPath(Object *obj)
@@ -692,6 +705,9 @@ Rva001E4912 *Rva001E4912::rva001E4912(Int unused, UnsignedInt first, UnsignedInt
 // FUNCTION: BFME2 0x001E4981 size=51 name=?clearModelConditionState@Object@@QAEXI@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001E49B4 size=49 name=?setModelConditionState@Object@@QAEXI@Z evidence=N:ledger tier=A
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+void (Thing::*ObjectSetModelConditionState)(UnsignedInt) = static_cast<void (Thing::*)(UnsignedInt)>(&Object::setModelConditionState);
 
 // FUNCTION: BFME2 0x001E49E5 size=105 name=?clearAndSetModelConditionState@Object@@QAEXII@Z evidence=N:ledger tier=A
 
@@ -1309,6 +1325,67 @@ void Locomotor::rotateTowardsPosition(Object *obj, const Coord3D *pos, Real *out
 }
 
 // FUNCTION: BFME2 0x001E68D7 size=692 name=?rva001E68D7@Locomotor@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// How hard the ship mover slows for a turn; a non-const static that nothing changes.
+static Real s_reverseTurnScale = 3.5f;
+
+void Locomotor::moveTowardsPositionShip(Object *obj, const Coord3D *goalPos, Real onPathDistToGoal, Real desiredSpeed)
+{
+	Real maxSpeed = getMaxSpeed(obj);
+	if (desiredSpeed > maxSpeed)
+		desiredSpeed = maxSpeed;
+
+	Real angle = obj->getOrientation();
+	Real desiredAngle = atan2(goalPos->y - obj->getPosition()->y, goalPos->x - obj->getPosition()->x);
+	Real relAngle = normalizeAngle(desiredAngle - angle);
+
+	Bool backUp = m_template->m_canMoveBackwards != 0;
+	if (backUp)
+	{
+		Coord3D toPoint = m_unk0x14;
+		toPoint.sub(obj->getPosition());
+		Real distance = toPoint.GetLengthEstimate2D();
+		if (distance > m_template->m_backingUpDistanceMin && onPathDistToGoal > m_template->m_backingUpDistanceMax)
+			backUp = false;
+	}
+
+	Real currentSpeed = m_currentSpeed;
+	if (backUp && fabs(relAngle) > m_template->m_backingUpAngle * 3.1415927f)
+	{
+		obj->setModelConditionState((ModelConditionFlagType)156);
+		m_flags |= (1 << MOVING_BACKWARDS);
+	}
+	else
+	{
+		obj->clearModelConditionState((UnsignedInt)156);
+		m_flags &= ~(1 << MOVING_BACKWARDS);
+	}
+
+	if (getFlag(MOVING_BACKWARDS))
+		desiredAngle = normalizeAngle(desiredAngle - 3.1415927f);
+
+	Coord3D target = *obj->getPosition();
+	target.x += Cos(desiredAngle) * 1000.0f;
+	target.y += Sin(desiredAngle) * 1000.0f;
+	rotateTowardsPosition(obj, &target, NULL);
+
+	if (getMaxAcceleration(obj) >= currentSpeed)
+		relAngle *= 2.0f;
+
+	if (maxSpeed > 0.0f)
+	{
+		Real maxTurnRate = getMaxTurnRate(obj);
+		Real angleCoeff = fabs(relAngle) / (s_reverseTurnScale * maxTurnRate);
+		if (angleCoeff > 0.9f)
+			angleCoeff = 0.9f;
+		desiredSpeed = (1.0f - angleCoeff) * desiredSpeed;
+		if (m_template->m_backingUpStopWhenTurning && getFlag(MOVING_BACKWARDS))
+		{
+			if (obj->getModelConditionFlags().testShifted((ModelConditionFlagType)133) || obj->getModelConditionFlags().testShifted((ModelConditionFlagType)134))
+				desiredSpeed = 0.0f;
+		}
+		moveTowardsPositionStep(obj, goalPos, onPathDistToGoal, desiredSpeed);
+	}
+}
 
 // FUNCTION: BFME2 0x001E6B8B size=919 name=?rva001E6B8B@Locomotor@@QAEXPAVObject@@PBVCoord3D@@MM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
@@ -1551,6 +1628,56 @@ Bool Locomotor::locoUpdate_maintainCurrentPosition(Object *obj)
 }
 
 // FUNCTION: BFME2 0x001E8730 size=413 name=?DoXfer@LocomotorSet@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
+// Zero Hour's LocomotorSet::xfer: the count, then each locomotor as its template name and its own
+// snapshot; on load the set must be empty and every name must be a known template. Version 2 adds
+// the scales-walls flag after the surfaces mask and the downhill flag.
+void LocomotorSet::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+
+	Xfer::Version version(1, 2);
+	*xfer == version;
+
+	UnsignedShort count = m_locomotors.size();
+	*xfer == count;
+
+	if (xfer->IsStoring())
+	{
+		for (_STL::vector<Locomotor *>::iterator it = m_locomotors.begin(); it != m_locomotors.end(); ++it)
+		{
+			Locomotor *loco = *it;
+			AsciiString name = loco->getTemplateName();
+			*xfer == name;
+			*xfer == *loco;
+		}
+	}
+	else
+	{
+		if (m_locomotors.empty() == FALSE)
+			throw XferException(4, 0);
+
+		for (UnsignedShort i = 0; i < count; ++i)
+		{
+			AsciiString name;
+			*xfer == name;
+
+			const LocomotorTemplate *lt = TheLocomotorStore->findLocomotorTemplate(TheNameKeyGenerator->nameToKey(name));
+			if (lt == NULL)
+				throw XferException(5, 0);
+
+			Locomotor *loco = TheLocomotorStore->newLocomotor(lt, false);
+			*xfer == *loco;
+			m_locomotors.push_back(loco);
+		}
+	}
+
+	*xfer == m_validLocomotorSurfaces;
+	*xfer == m_downhillOnly;
+	if (version.m_minimum >= 2)
+		*xfer == m_scalesWalls;
+}
+
 // FUNCTION: BFME2 0x001E88CE size=92 name=?addLocomotor@LocomotorSet@@QAEXPBVLocomotorTemplate@@_N@Z evidence=N:ledger tier=A
 void LocomotorSet::addLocomotor(const LocomotorTemplate *lt, Bool flag)
 {

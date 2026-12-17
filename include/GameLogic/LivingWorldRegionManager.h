@@ -94,6 +94,7 @@ public:
 	bool rva0020E4C8();
 	bool rva0060EF3E(int id);
 	bool rva0020F27E(int regionID, Coord2D *out);
+	bool GetRegionUiPopupPoint(int regionID, void *out); // the ledger signature takes an untyped out pointer
 	void rva0020F2F1(LivingWorldRegion *region, LivingWorldPlayer *player);
 	void rva0020F309(LivingWorldRegion *region, LivingWorldPlayer *player);
 	RegionOwnershipTable *rva0020F442(const AsciiString &name);

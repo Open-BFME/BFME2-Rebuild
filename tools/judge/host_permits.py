@@ -1,7 +1,9 @@
 """Host-wide local checker capacity. Cache lookups need no permit."""
-import os,time,fcntl,errno
+import os,sys,time
 from pathlib import Path
-from checker_configuration import STATE
+from checker_configuration import STATE,RUNNER_MODULES
+if str(RUNNER_MODULES) not in sys.path:sys.path.append(str(RUNNER_MODULES))
+import portable_lock
 
 def host_slots():
  value=os.environ.get('JUDGE_HOST_SLOTS',os.environ.get('LAND_JUDGE_SLOTS','20'))
@@ -18,12 +20,12 @@ class Permit:
   while True:
    for k in range(count):
     f=(self.root/('host-judge-'+self.kind+'-'+str((offset+k)%count))).open('a+')
-    try:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    except OSError as error:
-     f.close()
-     if error.errno not in (errno.EACCES,errno.EAGAIN):raise
-    else:
+    try:held=portable_lock.try_lock(f)
+    except OSError:
+     f.close();raise
+    if held:
      self.file=f;self.wait_s=round(time.perf_counter()-start,4);return self
+    f.close()
    time.sleep(.1)
  def __exit__(self,*exc):
   if self.file:self.file.close();self.file=None

@@ -1,8 +1,12 @@
+// platformsdk
 #include "GameClient/GameWindow.h"
+#include "GameLogic/Object.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0023C3E9 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameClient/AptSaveLoad.h"
+#include <windows.h>
+extern HWND ApplicationHWnd;
 // FUNCTION: BFME2 0x0023C3E9 size=17 name=?set@Rva003826C0@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C3FA size=10 name=?set@Rva0023C3FAFlag@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C404 size=13 name=?set@Rva0023C404ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -11,6 +15,9 @@
 // FUNCTION: BFME2 0x0023C41C size=4 name=?rva0023C41C@Rva0023C41C@@QAEPAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C420 size=20 name=?rva0023C420@Rva0023C420@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C434 size=7 name=?getNextObject@Object@@QAEPAV1@XZ evidence=X:map request tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+Object *(Thing::*ObjectGetNextObject)(void) = static_cast<Object *(Thing::*)(void)>(&Object::getNextObject);
 // FUNCTION: BFME2 0x0023C43B size=13 name=?set@Rva0023C43BDwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C448 size=7 name=?get@Rva0023C448LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C44F size=7 name=?get@Rva0023C44FDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -63,4 +70,9 @@ int Rva0023C54CGet()
 // FUNCTION: BFME2 0x0023C7D2 size=35 name=?rva0023C7D2@GameLogic@@QAEXXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C83B size=35 name=?rva0023C83B@Rva0023C83B@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C85E size=29 name=?Rva0023C85EDisable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void Rva0023C85EDisable()
+{
+	HMENU menu = GetSystemMenu(ApplicationHWnd, FALSE);
+	EnableMenuItem(menu, SC_CLOSE, MF_BYCOMMAND);
+}
 // FUNCTION: BFME2 0x0023C87B size=95 name=?rva0023C87B@Rva0023C87BLogic@@QAEPAVGameInfo@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

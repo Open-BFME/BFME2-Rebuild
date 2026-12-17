@@ -269,6 +269,7 @@ public:
 		: State(machine, 0x5C57BD74), m_unk0x20(unk20), m_canTurnInPlace(false), m_setLocomotor(false), m_unk0x23(unk23) {}	// 0x0033F3B6 (map placeholder; CRC-32 0x5C57BD74)
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;		// slot 2
@@ -285,6 +286,7 @@ class AIAttackPositionAimAtTargetState : public State
 {
 public:
 	StateReturnType updateInternal(Bool unk);			// Update 0x0034A871 passes false
+	virtual StateReturnType onEnter();
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);
 
@@ -789,7 +791,7 @@ public:
 protected:
 	virtual Bool computePath();
 
-	UnsignedInt m_unk0x54;									// +0x54
+	Bool m_isCowering;
 	UnsignedInt m_unk0x58;									// +0x58
 };
 // SIZE 0x5C
@@ -839,6 +841,7 @@ public:
 	AIFollowWaypointPathState(StateMachine *machine, Bool asGroup, Bool unk);	// 0x00342BFC
 	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 	const Waypoint *getNextWaypoint();
 	Real calcExtraPathDistance();
 	void computeGoal(Bool useGroupOffsets);
@@ -854,7 +857,9 @@ public:
 	const Waypoint *m_currentWaypoint;						// +0x5C (by ID through TerrainLogic slot 35)
 	const Waypoint *m_priorWaypoint;						// +0x60
 	Bool m_appendGoalPosition;								// +0x64
-	UnsignedByte m_unk0x65[3];								// +0x65
+	Bool m_moveAsGroup;
+	Bool m_isFollowWaypointPathState;
+	UnsignedByte m_unk0x67;
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342BF6
@@ -919,12 +924,13 @@ class AIFollowWaypointPathExactState : public AIInternalMoveToState
 {
 public:
 	AIFollowWaypointPathExactState(StateMachine *machine, Bool asGroup);	// 0x00342C69
+	virtual StateReturnType onEnter();
 	virtual StateReturnType update();
 	virtual void onExit(StateExitType status);				// (slot 5: base onExit, then the AI's completed waypoint, path-through-units off, locomotor flag bit 1 cleared)
 	virtual void xfer(Xfer *xfer);
 
 	const Waypoint *m_lastWaypoint;							// +0x4C (Zero Hour name; the xfer transfers its ID)
-	UnsignedInt m_unk0x50;									// +0x50
+	Bool m_moveAsGroup;
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342C91
@@ -940,6 +946,7 @@ public:
 	virtual StateReturnType onEnter();						// (AIFollowPathAndEvacuateState::onEnter 0x0035014D tail-calls it)
 	AIFollowPathState(StateMachine *machine, UnsignedInt name);	// 0x00342D41
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 
 protected:
 	virtual Bool computePath();
@@ -979,8 +986,11 @@ class AIFollowPathAsTeamState : public AIInternalMoveToState
 {
 public:
 	AIFollowPathAsTeamState(StateMachine *machine, Bool unk, UnsignedInt name);
+	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 	virtual Bool isGuardIdle() const;						// slot 9, 0x00340E39
+	virtual Bool unknownQuery14() const;
 
 	Int m_unk0x4C;											// +0x4C (the constructor 0x0034E307 zeroes it)
 	Int m_unk0x50;											// +0x50 (the constructor stores 5)
@@ -1008,6 +1018,7 @@ public:
 	AIAttackMoveToState(StateMachine *machine);
 	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 	virtual Bool isGuardIdle() const;						// slot 9, 0x00340F25 (true while the attack-move machine is not in an attack state)
 
 	Int m_unk0x50;											// +0x50 (the command source: onEnter stores AIUpdateInterface slot 143's value; version 2 transfers it with XferCommandSourceType 0x00305C02)
@@ -1032,6 +1043,7 @@ public:
 	AIAttackFollowWaypointPathState(StateMachine *machine, Bool asGroup);
 	virtual StateReturnType onEnter();
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType update();
 
 protected:
 	virtual void xfer(Xfer *xfer);							// 0x0034117C: version 1, the waypoint state's xfer, the machine's snapshot
@@ -1335,6 +1347,7 @@ class AIMeleeReAcquireState : public State
 {
 public:
 	AIMeleeReAcquireState(StateMachine *machine);			// 0x0033F627 (CRC-32 0x16D9EC7E)
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x0033F648
@@ -1393,10 +1406,12 @@ class AIAttackMeleeHordeApproachTargetState : public AIInternalMoveToState
 public:
 	AIAttackMeleeHordeApproachTargetState(StateMachine *machine);	// 0x003429B9 (CRC-32 0xFA014ECE)
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x003429F4
 	virtual void xfer(Xfer *xfer);							// 0x003406A5: version 3; Coord3D +0x4C, UnsignedInt +0x58, (v2) Bool +0x5C, (v3) Bool +0x5D
+	virtual Bool computePath();
 
 	Coord3D m_unk0x4C;										// +0x4C
 	UnsignedInt m_unk0x58;									// +0x58
@@ -1447,9 +1462,12 @@ class AIAttackMeleeEngageState : public AIInternalMoveToState
 public:
 	AIAttackMeleeEngageState(StateMachine *machine, Int unk);	// 0x00342B1A (CRC-32 0x26AB28F6)
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00340C27
+	virtual Bool computePath();
+	virtual void xfer(Xfer *xfer);
 };
 
 // Built on AIMoveAndTightenState's named ctor 0x0034286E, like the move-away states.

@@ -1,8 +1,7 @@
 import unittest
 
-from header_inventory import FileIdentity, FileText
+from header_inventory import FileIdentity, FileText, check_removals
 from header_lexical_inventory import inventory, compare_inventories
-from header_removal import check_removals
 
 
 HEADER = "include/Foo.h"

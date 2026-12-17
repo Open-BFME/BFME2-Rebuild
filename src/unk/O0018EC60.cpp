@@ -5,9 +5,89 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "WW3D2/motchan.h"
+
 // FUNCTION: BFME2 0x0018EC60 size=230 name=?get_index@TimeCodedMotionChannelClass@@AAEKKAAK@Z evidence=N:ledger tier=B hypothesis:name:invented
+unsigned long TimeCodedMotionChannelClass::get_index(unsigned long timecode, unsigned long &cachedIdx)
+{
+	const unsigned long mask = 0x7FFFFFFF;
+	unsigned long idx = cachedIdx;
+	if (idx + PacketSize * 2 <= LastTimeCodeIdx)
+	{
+		unsigned long *ptr = &Data[idx];
+		if (timecode >= (ptr[0] & mask))
+		{
+			if (timecode < (ptr[PacketSize] & mask))
+				return idx;
+			if (timecode < (ptr[PacketSize * 2] & mask))
+			{
+				idx += PacketSize;
+				cachedIdx = idx;
+				return idx;
+			}
+		}
+	}
+	unsigned long *data = Data;
+	if (timecode >= (data[LastTimeCodeIdx] & mask))
+	{
+		cachedIdx = LastTimeCodeIdx;
+		return LastTimeCodeIdx;
+	}
+	int lo = 0;
+	int hi = NumTimeCodes - 2;
+	for (;;)
+	{
+		int mid = (lo + hi) / 2;
+		unsigned long *ptr = &data[PacketSize * mid];
+		if (timecode < (ptr[0] & mask))
+		{
+			hi = mid;
+			continue;
+		}
+		if (timecode < (ptr[PacketSize] & mask))
+		{
+			cachedIdx = ptr - data;
+			return cachedIdx;
+		}
+		if (mid ^ lo)
+			lo = mid;
+		else
+			lo = lo + 1;
+	}
+}
 
 // FUNCTION: BFME2 0x0018ED50 size=408 name=?Get_Vector@TimeCodedMotionChannelClass@@QAEXMPAMAAK@Z evidence=N:ledger tier=B hypothesis:Z
+void TimeCodedMotionChannelClass::Get_Vector(float frame, float *setvec, unsigned long &cachedIdx)
+{
+	unsigned long tc0 = (int)frame;
+	unsigned long pidx = get_index(tc0, cachedIdx);
+	TimeCodedKey key1;
+	TimeCodedKey key2;
+	if (pidx == (unsigned long)((NumTimeCodes - 1) * PacketSize))
+	{
+		key1.Word = &Data[pidx + 1];
+		setvec[0] = key1.Value[0];
+		return;
+	}
+	unsigned long p2idx = pidx + PacketSize;
+	unsigned long time = Data[p2idx];
+
+	// Top bit marks a binary (step) key: hold the first key, no blend.
+	if (time & 0x80000000)
+	{
+		key1.Word = &Data[pidx + 1];
+		setvec[0] = key1.Value[0];
+		return;
+	}
+	float time1 = (float)(Data[pidx] & 0x7FFFFFFF);
+	key1.Word = &Data[pidx + 1];
+	float value1 = key1.Value[0];
+	float time2 = (float)(time & 0x7FFFFFFF);
+	float ratio = (frame - time1) / (time2 - time1);
+	key2.Word = &Data[p2idx + 1];
+	setvec[0] = value1 + (key2.Value[0] - value1) * ratio;
+}
 
 // FUNCTION: BFME2 0x0018EEF0 size=484 name=?Get_QuatVector@TimeCodedMotionChannelClass@@QAEXMAAVQuaternion@@AAK@Z evidence=N:ledger tier=B hypothesis:Z
 

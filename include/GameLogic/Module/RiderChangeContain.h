@@ -115,6 +115,7 @@ public:
 	virtual Bool containSlot09() { return true; }
 	virtual NameKeyType getModuleNameKey() const;
 	virtual Object *containSlot10();
+	virtual void onContaining(Object *obj, Bool wasSelected);
 	virtual const char *GetSnapshotName() const;
 	virtual const Object *friend_getRider() const;
 	const char *name() const;						// (non-virtual, the literal)
@@ -123,6 +124,7 @@ public:
 	Int get() const;
 	// Retail slot 32 (+0x0) -> 0x0047E344: clears both out-parameters and returns false.
 	virtual Bool getContainerPipsToShow(Int &numPips, Int &numMax);
+	virtual void onRemoving(Object *obj);
 
 protected:
 	const RiderChangeContainModuleData *getRiderModuleData() const

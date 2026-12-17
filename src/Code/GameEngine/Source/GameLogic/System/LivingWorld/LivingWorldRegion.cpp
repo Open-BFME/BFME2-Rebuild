@@ -656,8 +656,22 @@ LivingWorldRegionConnection::LivingWorldRegionConnection()
 // FUNCTION: BFME2 0x003F2968 size=24 name=?SetValue@Gen_00528EC0@@QAEXF@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x003F29AD size=37 name=?Rva003F29AD_FillRange@@YAPAVLivingWorldRegionConnection@@PAV1@IABV1@@Z evidence=?:placeholder
+LivingWorldRegionConnection *Rva003F29AD_FillRange(LivingWorldRegionConnection *first, unsigned int count, const LivingWorldRegionConnection &value)
+{
+	LivingWorldRegionConnection *cur = first;
+	for (; count > 0; --count, ++cur)
+		_STL::_Construct(cur, value);
+	return cur;
+}
 
 // FUNCTION: BFME2 0x003F29D2 size=38 name=?Rva003F29D2_CopyRange@@YAPAVLivingWorldRegionConnection@@PAV1@00@Z evidence=?:placeholder
+LivingWorldRegionConnection *Rva003F29D2_CopyRange(LivingWorldRegionConnection *first, LivingWorldRegionConnection *last, LivingWorldRegionConnection *result)
+{
+	LivingWorldRegionConnection *cur = result;
+	for (LivingWorldRegionConnection *src = first; src != last; ++src, ++cur)
+		_STL::_Construct(cur, *src);
+	return cur;
+}
 
 // FUNCTION: BFME2 0x003F2A11 size=45 name=?rva003F2A11@Rva003F2A11@@QAEAAV1@ABV1@@Z evidence=?:placeholder
 

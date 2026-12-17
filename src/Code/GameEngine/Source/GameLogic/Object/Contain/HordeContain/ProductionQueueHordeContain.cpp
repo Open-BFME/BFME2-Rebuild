@@ -74,7 +74,6 @@ void ProductionQueueHordeContain::CreateTemplate(ObjectID container, Object *rid
 		return;
 	const ModuleData *moduleData = getModuleData();
 	const ProductionQueueHordeContainModuleData *data = static_cast<const ProductionQueueHordeContainModuleData *>(moduleData);
-	const AsciiString *noString = 0;
 	ProductionID id = production->requestUniqueUnitID();
 	const ProductionQueueDestinationEntry *entry = data->m_destinationTemplate.begin();
 	for (; entry != data->m_destinationTemplate.end(); ++entry)
@@ -82,7 +81,7 @@ void ProductionQueueHordeContain::CreateTemplate(ObjectID container, Object *rid
 		if (entry->m_filter.accepts(rider, 0))
 		{
 			const ThingTemplate *tmpl = TheThingFactory->findTemplate(entry->m_templateName);
-			production->queueCreateUnit(tmpl, -1, id, -1, false, AsciiString::TheEmptyString, *noString);
+			production->queueCreateUnit(tmpl, -1, id, -1, false, AsciiString::TheEmptyString, false);
 			production->rva0049CC15(id, container);
 			return;
 		}

@@ -2,7 +2,7 @@
 // DRAFT: X:vptr-store and retail slot targets
 #pragma once
 #include <stddef.h>
-#include "EmissionVolumeInfo.h"
+#include "GameClient/FXParticleSystem/EmissionVolumeInfo.h"
 #include "Common/RandomValue.h"
 class Xfer;
 namespace FXParticleSystem {
@@ -12,7 +12,6 @@ public:
   TerrainFireEmissionInfo();
   TerrainFireEmissionInfo &operator=(const TerrainFireEmissionInfo &);
   virtual ~TerrainFireEmissionInfo(); // slot=0x0 target=0x003A6E82 mangled=??_ETerrainFireEmissionInfo@FXParticleSystem@@UAEPAXI@Z
-  virtual void vfunc_0x04(); // slot=0x4 target=0x000B3FD0 mangled=??1Region2D@@QAE@XZ
   virtual char const * GetSnapshotName(void); // slot=0x8 target=0x001F354A mangled=?GetSnapshotName@EmissionVolumeInfo@FXParticleSystem@@UAEPBDXZ
   virtual void DoXfer(Xfer &); // slot=0xC target=0x0047A69C mangled=?DoXfer@EmissionVelocityInfo@FXParticleSystem@@UAEXAAVXfer@@@Z
   GameClientRandomVariable m_first;

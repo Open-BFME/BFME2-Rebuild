@@ -5,6 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "WWMath/CollisionMath.h"
+#include "WWMath/BTIntersectStruct.h"
+#include "WWMath/wwmath.h"
+
+static const float COLLISION_EPSILON = 0.001f;
+static const float AXISLEN_EPSILON2 = 0.0001f * 0.0001f;
+
 // FUNCTION: BFME2 0x0071F2D0 size=598 name=?eval_A0_point@@YAXABUBTCollisionStruct@@PAMH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0071F530 size=602 name=?eval_A1_point@@YAXABUBTCollisionStruct@@PAMH@Z evidence=N:ledger tier=B hypothesis:K
@@ -28,12 +37,187 @@
 // FUNCTION: BFME2 0x007209C0 size=5127 name=?Collide@CollisionMath@@SA_NABVOBBoxClass@@ABVVector3@@ABVTriClass@@1PAUCastResultStruct@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00721DD0 size=119 name=?obbtri_intersection_separation_test@@YA_NAAUBTIntersectStruct@@MM@Z evidence=N:ledger tier=B hypothesis:K
+// Axis checks return true when the projected intervals are separated.
+static inline bool obbtri_intersection_separation_test(BTIntersectStruct &context, float lp, float leb0)
+{
+	float eps = 0.0f;
+	if (lp - leb0 <= 0.0f) {
+		eps = COLLISION_EPSILON * context.TestAxis.Length();
+	}
+
+	return (lp - leb0 > -eps);
+}
 
 // FUNCTION: BFME2 0x00721E50 size=268 name=?obbtri_check_intersection_cross_axis@@YA_NAAUBTIntersectStruct@@MM@Z evidence=N:ledger tier=B hypothesis:K
+static inline bool obbtri_check_intersection_cross_axis(BTIntersectStruct &context, float dp, float leb0)
+{
+	float p0;
+	float lp;
+
+	p0 = Vector3::Dot_Product(context.D, context.TestAxis);
+
+	if (p0 < 0) {
+		context.TestAxis = -context.TestAxis;
+		p0 = -p0;
+		dp = -dp;
+	}
+
+	lp = 0;
+	if (dp < 0) { lp = dp; }
+	lp = p0 + lp;
+
+	return obbtri_intersection_separation_test(context, lp, leb0);
+}
 
 // FUNCTION: BFME2 0x00721F60 size=288 name=?obbtri_check_intersection_basis_axis@@YA_NAAUBTIntersectStruct@@MMM@Z evidence=N:ledger tier=B hypothesis:K
+static inline bool obbtri_check_intersection_basis_axis(BTIntersectStruct &context, float leb0, float dp1, float dp2)
+{
+	float dist;
+	float lp;
+
+	dist = Vector3::Dot_Product(context.D, context.TestAxis);
+
+	if (dist < 0) {
+		context.TestAxis = -context.TestAxis;
+		dist = -dist;
+		dp1 = -dp1;
+		dp2 = -dp2;
+	}
+
+	lp = 0;
+	if (dp1 < lp) { lp = dp1; }
+	if (dp2 < lp) { lp = dp2; }
+	lp = dist + lp;
+
+	return obbtri_intersection_separation_test(context, lp, leb0);
+}
 
 // FUNCTION: BFME2 0x00722080 size=334 name=?obbtri_check_intersection_normal_axis@@YA_NAAUBTIntersectStruct@@@Z evidence=N:ledger tier=B hypothesis:K
+static inline bool obbtri_check_intersection_normal_axis(BTIntersectStruct &context)
+{
+	float dist;
+	float leb0;
+	float lp;
+
+	dist = Vector3::Dot_Product(context.D, context.TestAxis);
+
+	if (dist < 0) {
+		context.TestAxis = -context.TestAxis;
+		dist = -dist;
+	}
+
+	leb0 =	context.Box.Extent.X * WWMath::Fabs(context.AN[0]) +
+				context.Box.Extent.Y * WWMath::Fabs(context.AN[1]) +
+				context.Box.Extent.Z * WWMath::Fabs(context.AN[2]);
+	lp = dist;
+
+	return obbtri_intersection_separation_test(context, lp, leb0);
+}
 
 // FUNCTION: BFME2 0x007221D0 size=3813 name=?Intersection_Test@CollisionMath@@SA_NABVOBBoxClass@@ABVTriClass@@@Z evidence=N:ledger tier=B hypothesis:K
+bool CollisionMath::Intersection_Test(const OBBoxClass &box, const TriClass &tri)
+{
+	float dp, leb0;
+	BTIntersectStruct context(box, tri);
+
+	// Test the triangle normal and the three box face normals.
+	context.TestAxis = context.N;
+	context.AN[0] = Vector3::Dot_Product(context.A[0],context.N);
+	context.AN[1] = Vector3::Dot_Product(context.A[1],context.N);
+	context.AN[2] = Vector3::Dot_Product(context.A[2],context.N);
+	if (obbtri_check_intersection_normal_axis(context)) return false;
+
+	context.TestAxis = context.A[0];
+	context.AE[0][0] = Vector3::Dot_Product(context.A[0],context.E[0]);
+	context.AE[0][1] = Vector3::Dot_Product(context.A[0],context.E[1]);
+	if (obbtri_check_intersection_basis_axis(context, box.Extent.X, context.AE[0][0],context.AE[0][1])) return false;
+
+	context.TestAxis = context.A[1];
+	context.AE[1][0] = Vector3::Dot_Product(context.A[1],context.E[0]);
+	context.AE[1][1] = Vector3::Dot_Product(context.A[1],context.E[1]);
+	if (obbtri_check_intersection_basis_axis(context, box.Extent.Y, context.AE[1][0],context.AE[1][1])) return false;
+
+	context.TestAxis = context.A[2];
+	context.AE[2][0] = Vector3::Dot_Product(context.A[2],context.E[0]);
+	context.AE[2][1] = Vector3::Dot_Product(context.A[2],context.E[1]);
+	if (obbtri_check_intersection_basis_axis(context, box.Extent.Z, context.AE[2][0],context.AE[2][1])) return false;
+
+	// The remaining candidate axes cross a box edge with a triangle edge.
+	Vector3::Cross_Product(context.A[0],context.E[0],&context.AxE[0][0]);
+	context.TestAxis = context.AxE[0][0];
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = context.AN[0];
+		leb0 = box.Extent[1]*WWMath::Fabs(context.AE[2][0]) + box.Extent[2]*WWMath::Fabs(context.AE[1][0]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[0],context.E[1],&context.AxE[0][1]);
+	context.TestAxis = context.AxE[0][1];
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = -context.AN[0];
+		leb0 = box.Extent[1]*WWMath::Fabs(context.AE[2][1]) + box.Extent[2]*WWMath::Fabs(context.AE[1][1]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[0],context.E[2],&context.AxE[0][2]);
+	context.TestAxis = context.AxE[0][2];
+	context.AE[1][2] = Vector3::Dot_Product(context.A[1],context.E[2]);
+	context.AE[2][2] = Vector3::Dot_Product(context.A[2],context.E[2]);
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = -context.AN[0];
+		leb0 = box.Extent[1]*WWMath::Fabs(context.AE[2][2]) + box.Extent[2]*WWMath::Fabs(context.AE[1][2]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[1],context.E[0],&context.AxE[1][0]);
+	context.TestAxis = context.AxE[1][0];
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = context.AN[1];
+		leb0 = box.Extent[0]*WWMath::Fabs(context.AE[2][0]) + box.Extent[2]*WWMath::Fabs(context.AE[0][0]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[1],context.E[1],&context.AxE[1][1]);
+	context.TestAxis = context.AxE[1][1];
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = -context.AN[1];
+		leb0 = box.Extent[0]*WWMath::Fabs(context.AE[2][1]) + box.Extent[2]*WWMath::Fabs(context.AE[0][1]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[1],context.E[2],&context.AxE[1][2]);
+	context.TestAxis = context.AxE[1][2];
+	context.AE[0][2] = Vector3::Dot_Product(context.A[0],context.E[2]);
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = -context.AN[1];
+		leb0 = box.Extent[0]*WWMath::Fabs(context.AE[2][2]) + box.Extent[2]*WWMath::Fabs(context.AE[0][2]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[2],context.E[0],&context.AxE[2][0]);
+	context.TestAxis = context.AxE[2][0];
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = context.AN[2];
+		leb0 = box.Extent[0]*WWMath::Fabs(context.AE[1][0]) + box.Extent[1]*WWMath::Fabs(context.AE[0][0]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[2],context.E[1],&context.AxE[2][1]);
+	context.TestAxis = context.AxE[2][1];
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = -context.AN[2];
+		leb0 = box.Extent[0]*WWMath::Fabs(context.AE[1][1]) + box.Extent[1]*WWMath::Fabs(context.AE[0][1]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	Vector3::Cross_Product(context.A[2],context.E[2],&context.AxE[2][2]);
+	context.TestAxis = context.AxE[2][2];
+	if (context.TestAxis.Length2() > AXISLEN_EPSILON2) {
+		dp = -context.AN[2];
+		leb0 = box.Extent[0]*WWMath::Fabs(context.AE[1][2]) + box.Extent[1]*WWMath::Fabs(context.AE[0][2]);
+		if (obbtri_check_intersection_cross_axis(context, dp, leb0)) return false;
+	}
+
+	return true;
+}
 

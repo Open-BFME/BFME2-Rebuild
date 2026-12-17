@@ -157,6 +157,9 @@ enum CustomScenePassModes
 enum FilterModes
 {
 	FM_NULL_MODE = 0,
+	FM_VIEW_BW_BLACK_AND_WHITE,
+	FM_VIEW_BW_RED_AND_WHITE,
+	FM_VIEW_BW_GREEN_AND_WHITE,
 	FM_VIEW_CROSSFADE_CIRCLE = 4,
 	FM_VIEW_MB_IN_AND_OUT_ALPHA = 7,
 	FM_VIEW_MB_IN_AND_OUT_SATURATE,
@@ -187,17 +190,28 @@ extern W3DFilterInterface *W3DFilters[];
 class ScreenBWFilter : public W3DFilterInterface
 {
 public:
+	virtual Int init(void);
 	virtual Int shutdown(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
-	static void setFadeParameters(Int fadeFrames, Int direction);
+	static void setFadeParameters(Int fadeFrames, Int direction)
+	{
+		m_curFadeFrame = 0;
+		m_fadeFrames = fadeFrames;
+		m_fadeDirection = direction;
+	}
 
 	static Int m_fadeDirection;
 	static Int m_fadeFrames;
 	static Int m_curFadeFrame;
+	static Real m_curFadeValue;
 
 protected:
+	virtual Int set(FilterModes mode);
+	virtual void reset(void);
 	IDirect3DPixelShader9 *m_pixelShader;
 };
+
+extern ScreenBWFilter screenBWFilter;
 
 class ScreenMotionBlurFilter : public W3DFilterInterface
 {
@@ -206,6 +220,7 @@ class ScreenMotionBlurFilter : public W3DFilterInterface
 public:
 	virtual Int init(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *displaySize);
 	virtual Bool setup(FilterModes mode);
 	virtual Int set(FilterModes mode);
 	virtual void reset(void);
@@ -213,6 +228,19 @@ public:
 	static void setZoomToPos(const Coord3D *pos);
 
 protected:
+	struct TransLitTexVertex
+	{
+		TransLitTexVertex();
+		struct Position
+		{
+			float x, y, z, rhw;
+			Position() {}
+			Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
+		} p;
+		unsigned long color;
+		float u, v;
+	};
+
 	enum
 	{
 		MAX_COUNT = 60,
@@ -230,6 +258,8 @@ protected:
 	static Bool m_zoomToValid;
 };
 
+inline ScreenMotionBlurFilter::TransLitTexVertex::TransLitTexVertex() {}
+
 // Fades from the previous view to the current one through a mask texture. All state is static.
 class ScreenCrossFadeFilter : public W3DFilterInterface
 {
@@ -239,7 +269,12 @@ public:
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
 	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *zoomDelta);
 	virtual void reset(void);
-	static void setFadeParameters(Int fadeFrames, Int direction);
+	static void setFadeParameters(Int fadeFrames, Int direction)
+	{
+		m_curFadeFrame = 0;
+		m_fadeFrames = fadeFrames;
+		m_fadeDirection = direction;
+	}
 
 	static Int m_fadeDirection;
 	static Int m_fadeFrames;

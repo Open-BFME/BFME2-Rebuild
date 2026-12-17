@@ -1,5 +1,14 @@
 #pragma once
 
+#include <memory>
+
+class INI;
+struct FieldParse;
+class ArmySummaryDescriptionConfig;
+extern _STL::auto_ptr<ArmySummaryDescriptionConfig> TheArmySummaryDescriptionConfig;
+extern const FieldParse ArmySummaryDescriptionFields[];
+void parseArmySummaryDescriptionDefinition(INI *ini);
+
 class ThingTemplate;
 
 class Rva002206F9Sink

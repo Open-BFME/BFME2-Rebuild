@@ -6,6 +6,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameLogic/SkirmishAI/AITargetHeuristicExpansionBase.h"
 #include "GameLogic/ArmySwapView.h"
 #include "GameLogic/LivingWorldRegionManager.h"
 #include "GameLogic/LivingWorldRegionBonusRule.h"
@@ -52,6 +53,11 @@ bool LivingWorldPlayer::rva0020E312(const LivingWorldPlayer *other) const
 
 // FUNCTION: BFME2 0x0020E323 size=7 name=?get@Rva0020E323DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x0020E34F size=5 name=?clear@AITargetHeuristicExpansionBase@@UAEXXZ evidence=X:proven (vtable) tier=B hypothesis:mm1-contiguity-shared-data
+void AITargetHeuristicExpansionBase::clear()
+{
+	m_expansionChecks = 0;
+}
+
 // FUNCTION: BFME2 0x0020E354 size=32 name=?rva0020E354@LivingWorldRegionManager@@QAE_NPAVRenderObjClass@@ABVVector3@@1@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
 bool LivingWorldRegionManager::rva0020E354(RenderObjClass *robj, const Vector3 &origin, const Vector3 &direction)
 {
@@ -560,6 +566,19 @@ bool LivingWorldRegionManager::rva0020F27E(int regionID, Coord2D *out)
 
 
 // FUNCTION: BFME2 0x0020F2A2 size=79 name=?GetRegionUiPopupPoint@LivingWorldRegionManager@@QAE_NHPAX@Z evidence=N:ledger tier=A
+bool LivingWorldRegionManager::GetRegionUiPopupPoint(int regionID, void *out)
+{
+	Coord2D *point = static_cast<Coord2D *>(out);
+	LivingWorldRegion *region = rva0020EAF6(regionID);
+	if (!region)
+		return false;
+	if (region->hasUiPopupPoint())
+	{
+		*point = region->rva0020E493();
+		return true;
+	}
+	return rva0020F27E(regionID, point);
+}
 
 // FUNCTION: BFME2 0x0020F2F1 size=24 name=?rva0020F2F1@@YGXPAXH@Z evidence=?:placeholder tier=A
 void LivingWorldRegionManager::rva0020F2F1(LivingWorldRegion *region, LivingWorldPlayer *player)

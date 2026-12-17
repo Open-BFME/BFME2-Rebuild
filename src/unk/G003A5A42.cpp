@@ -4,7 +4,7 @@
 #include "Draft/FXParticleSystem/DefaultAlphaModuleInfo.h"
 #include "Draft/FXParticleSystem/DefaultColorModuleInfo.h"
 #include "Draft/FXParticleSystem/DefaultDrawModuleInfo.h"
-#include "Draft/FXParticleSystem/DefaultPhysicsModuleInfo.h"
+#include "GameClient/FXParticleSystem/DefaultPhysicsModuleInfo.h"
 #include "Draft/FXParticleSystem/DefaultUpdateModuleInfo.h"
 #include "Draft/FXParticleSystem/LifeEventModuleInfo.h"
 #include "Draft/FXParticleSystem/QuadDrawModuleInfo.h"

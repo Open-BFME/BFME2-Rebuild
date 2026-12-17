@@ -38,6 +38,11 @@ void AudioEventInfo::setMaxRange(float range)
 // FUNCTION: BFME2 0x00210D68 size=78 name=?SetUpRegionEffectsManager@LivingWorldManager@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00210DB6 size=19 name=?rva00210DB6@@YAHM_N@Z evidence=?:placeholder tier=A
+Int rva00210DB6(Real, Bool)
+{
+	TheGameLogic->clearGameData(true, false);
+	return 3;
+}
 
 // FUNCTION: BFME2 0x00210DC9 size=12 name=?rva00210DC9@Rva00DFE1C8Host@@QAE_NXZ evidence=?:placeholder tier=A
 

@@ -12,6 +12,13 @@
 class Matrix3D;
 class Coord3D;
 
+// The interface a client behavior module hands out from slot 16 when it wants a call as its drawable is created.
+class ClientCreateModuleInterface
+{
+public:
+	virtual void onClientCreate() = 0;													// slot 0
+};
+
 class ClientBehaviorModule : public DrawableModule
 {
 public:
@@ -21,7 +28,7 @@ public:
 	virtual void vslot13() {}
 	virtual void vslot14() {}
 	virtual void vslot15() {}
-	virtual void vslot16() {}
+	virtual ClientCreateModuleInterface *getClientCreate() { return 0; }								// slot 16, ThingFactory::newDrawable's per-module call
 	virtual void vslot17() {}
 	virtual void vslot18() {}																			// slot 18
 };

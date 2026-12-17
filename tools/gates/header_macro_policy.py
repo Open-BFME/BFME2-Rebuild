@@ -6,7 +6,7 @@ import re
 
 from cpp import Source, matching
 from header_lexical_inventory import ordinary_header_guard
-from rules import Finding
+from rules import DECLSPEC_SPECIFIER_NAMES, PRAGMA_MACRO_NAMES, Finding
 
 RULE = "H8"
 MACROS = {"define", "undef", "push_macro", "pop_macro"}
@@ -14,14 +14,20 @@ INCLUDES = {"include", "include_next", "import", "using"}
 OPEN = {"if", "ifdef", "ifndef"}
 ARMS = {"elif", "elifdef", "elifndef", "else"}
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
-# A macro named like one of these rewrites declarations wherever it is defined.
+# A macro named like one of these rewrites declarations wherever it is defined. The
+# __declspec specifier and #pragma names rewrite every attribute or pragma operand.
 KEYWORDS = frozenset("""
     alignof asm auto bool break case catch char class const const_cast continue default delete do double
     dynamic_cast else enum explicit export extern false float for friend goto if inline int long mutable namespace
     new operator private protected public register reinterpret_cast return short signed sizeof static static_cast
     struct switch template this throw true try typedef typeid typename union unsigned using virtual void volatile
     wchar_t while __int8 __int16 __int32 __int64 __declspec __stdcall __cdecl __fastcall __thiscall
-""".split())
+    _declspec _asm __asm _assume __assume _inline __inline _forceinline __forceinline
+    _single_inheritance __single_inheritance _multiple_inheritance __multiple_inheritance
+    _virtual_inheritance __virtual_inheritance _stdcall _cdecl _fastcall _thiscall _int8 _int16 _int32 _int64
+    _based __based _alignof __alignof _try __try _except __except _finally __finally _leave __leave
+    _uuidof __uuidof __noop __super __interface __restrict __unaligned
+""".split()) | DECLSPEC_SPECIFIER_NAMES | PRAGMA_MACRO_NAMES
 MOVE = re.compile(r"[-/](?:[DU](?:[A-Za-z_]\S*)?|FI\S*)\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 OID = re.compile(r"[0-9a-f]{40}\Z")
@@ -199,7 +205,7 @@ def shape_key(record):
 
 def change_in(path, before, after):
     """Isolate local macro changes or changes in where they precede a shared include."""
-    prior, candidate = Source(before), Source(after)
+    prior, candidate = Source(before, raw_strings=False), Source(after, raw_strings=False)
     old_guard, new_guard = (
         (guard_definition(prior), guard_definition(candidate))
         if path.startswith("include/") else (None, None)

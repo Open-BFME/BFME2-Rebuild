@@ -216,7 +216,7 @@ void BoxRenderObjClass::render_box(RenderInfoClass &rinfo, const Vector3 &center
 		// Apply the shader and material
 		DXWrapper::Set_Material_Inline(_BoxMaterial);
 		DXWrapper::Set_Shader_Inline(_BoxShader);
-		DXWrapper::Set_Texture(0, TextureBaseClass());
+		DXWrapper::Set_Texture(0, TextureClass());
 
 		DXWrapper::Set_Index_Buffer(ibaccess, 0);
 		DXWrapper::Set_Vertex_Buffer(vbaccess);
@@ -307,7 +307,9 @@ OBBoxClass &OBBoxRenderObjClass::Get_Box()
 BoxRenderObjClass::BoxRenderObjClass(const W3dBoxStruct &def)
 {
 	Set_Name(def.Name);
-	W3dUtilityClass::Convert_Color(def.Color, &Color);
+	Color.X = def.Color.R * (1.0f / 255.0f);
+	Color.Y = def.Color.G * (1.0f / 255.0f);
+	Color.Z = def.Color.B * (1.0f / 255.0f);
 	W3dUtilityClass::Convert_Vector(def.Center, &ObjSpaceCenter);
 	W3dUtilityClass::Convert_Vector(def.Extent, &ObjSpaceExtent);
 	int col_bits = (def.Attributes & W3D_BOX_ATTRIBUTE_COLLISION_TYPE_MASK) >> W3D_BOX_ATTRIBUTE_COLLISION_TYPE_SHIFT;

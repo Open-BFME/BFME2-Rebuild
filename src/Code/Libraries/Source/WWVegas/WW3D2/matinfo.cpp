@@ -61,6 +61,15 @@ void MaterialInfoClass::Free(void)
 }
 
 // FUNCTION: BFME2 0x0016EEE0 size=63 name=?bfmeTotalVNQ@BfmeThingVNQ@@QAEHXZ evidence=N:ledger tier=B hypothesis:Z
+int MaterialInfoClass::bfmeTotalVNQ(void)
+{
+	int size = sizeof(MaterialInfoClass) + (Textures.Count() + VertexMaterials.Count()) * 4;
+	for (int i = 0; i < VertexMaterials.Count(); i++) {
+		if (VertexMaterials[i] != NULL)
+			size += VertexMaterials[i]->Compute_Ram_Size();
+	}
+	return size;
+}
 
 // FUNCTION: BFME2 0x0016EF20 size=484 name=??0MaterialRemapperClass@@QAE@PAVMaterialInfoClass@@0@Z evidence=N:ledger tier=B hypothesis:Z
 MaterialRemapperClass::MaterialRemapperClass(MaterialInfoClass *src, MaterialInfoClass *dest) :

@@ -219,10 +219,120 @@ int XmlNameSlotList::scanElement()
 }
 
 // FUNCTION: BFME2 0x005426DB size=96 name=?rva005426DB@Rva005426DB@@QAE_NPAE@Z evidence=?:placeholder tier=B hypothesis:K
+bool BfmeLexEAN::scanEntity(char *character)
+{
+    ++m_cursor;
+    if (*m_cursor == '\0')
+    {
+        return false;
+    }
+    static const Entity entities[] =
+    {
+        {"lt", '<'},
+        {"gt", '>'},
+        {"amp", '&'},
+        {"quot", '"'},
+        {"apos", '\''}
+    };
+    for (unsigned int index = 0; index < 5; ++index)
+    {
+        int length = strlen(entities[index].name);
+        if (strncmp(m_cursor, entities[index].name, length) == 0)
+        {
+            m_cursor += length;
+            if (*m_cursor != ';')
+            {
+                return false;
+            }
+            *character = entities[index].character;
+            return true;
+        }
+    }
+    return false;
+}
 
 // FUNCTION: BFME2 0x0054273B size=86 name=?rva0054273B@Rva0054273B@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool XmlNameSlotList::skipComment()
+{
+    m_cursor += 2;
+    if (*m_cursor != '-')
+    {
+        return false;
+    }
+    ++m_cursor;
+    if (*m_cursor != '-')
+    {
+        return false;
+    }
+    ++m_cursor;
+    if (*m_cursor == '\0')
+    {
+        return false;
+    }
+    for (;;)
+    {
+        m_cursor = findChar(m_cursor, '-');
+        if (*m_cursor == '\0')
+        {
+            return false;
+        }
+        ++m_cursor;
+        if (*m_cursor == '\0')
+        {
+            return false;
+        }
+        if (*m_cursor == '-')
+        {
+            ++m_cursor;
+            if (*m_cursor == '\0')
+            {
+                return false;
+            }
+            if (*m_cursor == '>')
+            {
+                ++m_cursor;
+                return true;
+            }
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x00542791 size=96 name=?bfmeScanEAN@BfmeLexEAN@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
+int BfmeLexEAN::bfmeScanEAN()
+{
+    int length = 0;
+    for (;;)
+    {
+        if (*m_cursor == '&')
+        {
+            if (!scanEntity(m_buffer + length))
+            {
+            error:
+                return bfmeFailEAN(-1);
+            }
+        }
+        else
+        {
+            m_buffer[length] = *m_cursor;
+        }
+        if (*m_cursor == '<' || *m_cursor == '\0')
+        {
+            break;
+        }
+        ++m_cursor;
+        if (*m_cursor == '\0')
+        {
+            goto error;
+        }
+        if (length <= m_bufferCapacity)
+        {
+            ++length;
+        }
+    }
+    m_buffer[length] = '\0';
+    m_text = m_buffer;
+    return 3;
+}
 
 // FUNCTION: BFME2 0x005427F1 size=21 name=?rva005427F1@Rva005427F1@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 // Puts back the character that ended the element name.
@@ -241,7 +351,49 @@ void XmlNameSlotList::rva005427F1()
 // FUNCTION: BFME2 0x0054287A size=17 name=?set@Rva0035EE30PairSlot@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00542890 size=121 name=?finish@XmlNameSlotList@@QAEHXZ evidence=N:ledger tier=B hypothesis:K
-
+int XmlNameSlotList::finish()
+{
+    if (m_closing && *m_cursor == '/')
+    {
+        ++m_cursor;
+        if (*m_cursor != '>')
+        {
+            return bfmeFailEAN(-1);
+        }
+        ++m_cursor;
+        return 2;
+    }
+    rva005427F1();
+    if (m_cursor == 0)
+    {
+        return bfmeFailEAN(-1);
+    }
+    for (;;)
+    {
+        m_cursor = rva005423F0(m_cursor);
+        if (*m_cursor == '\0')
+        {
+            m_text = 0;
+            m_slotCount = 0;
+            return 0;
+        }
+        if (*m_cursor == '<')
+        {
+            if (m_cursor[1] != '!')
+            {
+                return scanElement();
+            }
+            if (!skipComment())
+            {
+                return bfmeFailEAN(-1);
+            }
+        }
+        else
+        {
+            return bfmeScanEAN();
+        }
+    }
+}
 
 // FUNCTION: BFME2 0x00542909 size=27 name=?tagAt@XmlNameSlotList@@QAEPBDH@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 const char *XmlNameSlotList::tagAt(int index)

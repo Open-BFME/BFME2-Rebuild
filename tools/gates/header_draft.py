@@ -1,7 +1,7 @@
 """Check Draft promotions from protected base and candidate Git objects."""
 from collections import defaultdict
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 import re
@@ -54,7 +54,7 @@ def check_drafts(repo, policy, base, head):
     @lru_cache(maxsize=5000)
     def parse(oid):
         try:
-            return Source(decode(read(oid)))
+            return Source(decode(read(oid)), raw_strings=False)
         except UnicodeDecodeError as exc:
             raise ObjectError("A source file is not UTF-8 during the Draft check.") from exc
 
@@ -115,25 +115,50 @@ def check_drafts(repo, policy, base, head):
     return sorted(set(findings))
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("repo")
-    parser.add_argument("base")
-    parser.add_argument("head")
-    options = parser.parse_args(argv)
-    config = Path(__file__).with_name("config.json")
-    try:
-        with Git(options.repo) as repo:
-            base, head = repo.tree_oid(options.base), repo.tree_oid(options.head)
-            findings = check_drafts(repo, policy_at(config), base, head)
-    except (ObjectError, OSError, ValueError) as exc:
-        print(encode({"rule": RULE, "status": "error", "message": str(exc)}), end="")
-        return 2
-    print(encode({"rule": RULE, "status": "fail" if findings else "pass",
-                  "base_tree": base, "head_tree": head,
-                  "findings": [asdict(item) for item in findings]}), end="")
-    return int(bool(findings))
+@dataclass(frozen=True, order=True)
+class Dependency:
+    translation_unit: str
+    includer: str
+    line: int
+    retired_draft: str
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@dataclass(frozen=True)
+class VerifiedDraftScope:
+    binding: object
+    translation_units: tuple[str, ...]
+    dependencies: tuple[Dependency, ...]
+    complete: bool
+
+
+def deleted_drafts(repo, policy, base, tree):
+    return tuple(sorted(d.path for d in repo.diff(base, tree)
+                        if d.path.startswith(DRAFT) and policy.kind(d.path) == "header" and d.old and not d.new))
+
+
+def complete_scope(proof, binding, required_units, removed):
+    return (
+        isinstance(proof, VerifiedDraftScope) and proof.binding == binding and proof.complete is True
+        and required_units is not None and required_units == tuple(sorted(set(required_units)))
+        and proof.translation_units == required_units
+        and proof.dependencies == tuple(sorted(set(proof.dependencies)))
+        and all(e.translation_unit in required_units and e.includer.startswith(("include/", "src/"))
+                and type(e.line) is int and e.line > 0 and e.retired_draft in removed for e in proof.dependencies)
+    )
+
+
+def check_draft_scope(repo, policy, binding, *, required_units=None, proof=None):
+    from header_inventory import Result
+    issues = check_drafts(repo, policy, binding.base, binding.tree)
+    if issues:
+        return Result(RULE, "fail", tuple(issues))
+    removed = deleted_drafts(repo, policy, binding.base, binding.tree)
+    if not removed:
+        return Result(RULE, "pass")
+    if not complete_scope(proof, binding, required_units, removed):
+        return Result(RULE, "held", tuple(Finding(p, 1, RULE, "This Draft deletion needs a complete check of its former includers.",
+                                                  "Wait for the dependency check to finish on this revision.") for p in removed))
+    findings = tuple(sorted({Finding(i.includer, i.line, RULE, f"This include still depends on the deleted Draft {i.retired_draft}.",
+                                     "Point this include at the permanent header or remove the include if it is unused.")
+                             for i in proof.dependencies}))
+    return Result(RULE, "fail" if findings else "pass", findings)

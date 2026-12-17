@@ -6,7 +6,10 @@
 // Edges: left=unknown-rows right=rests-on:name+veto; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <math.h>
 #include "GameLogic/AISkirmishPlayer.h"
+#include "GameLogic/BuildListInfo.h"
+#include "Common/ThingFactory.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Object.h"
@@ -16,6 +19,7 @@
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/Region2D.h"
+#include "Common/Region3D.h"
 #include "Common/Coord2D.h"
 #include "Common/SpecialPowerTemplate.h"
 #include "Common/RandomValue.h"
@@ -32,6 +36,8 @@
 #include "Common/ThingTemplate.h"
 #include "GameLogic/TeamInQueue.h"
 #include "Common/TeamFactory.h"
+
+#define PI 3.14159265359f
 
 // FUNCTION: BFME2 0x004EF3A3 size=116 name=??0AISkirmishPlayer@@QAE@PAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:Z
 AISkirmishPlayer::AISkirmishPlayer(Player *p) : AIPlayer(p),
@@ -263,6 +269,107 @@ Bool AISkirmishPlayer::isAGoodIdeaToBuildTeam(TeamPrototype *proto)
 }
 
 // FUNCTION: BFME2 0x004EF87D size=668 name=?adjustBuildList@AISkirmishPlayer@@IAEXPAVBuildListInfo@@@Z evidence=N:ledger tier=A
+void AISkirmishPlayer::adjustBuildList(BuildListInfo *list)
+{
+	Bool foundStart = false;
+	Coord3D startPos;
+
+	Object *obj;
+	for (obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
+	{
+		Player *owner = obj->getControllingPlayer();
+		if (owner == m_player)
+		{
+			if (obj->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+			{
+				foundStart = true;
+				startPos = *obj->getPosition();
+				m_player->onStructureUndone(obj);
+				TheAI->pathfinder()->RemoveObjectFromPathfindMap(obj);
+				TheGameLogic->destroyObject(obj);
+				break;
+			}
+		}
+	}
+	if (!foundStart)
+		return;
+
+	Bool foundInBuildList = false;
+	Coord3D buildPos;
+	BuildListInfo *cur = list;
+	while (cur)
+	{
+		const ThingTemplate *tTemplate = TheThingFactory->findTemplate(cur->getTemplateName());
+		if (tTemplate && tTemplate->isKindOf(KINDOF_COMMANDCENTER))
+		{
+			foundInBuildList = true;
+			buildPos = cur->m_location;
+			cur->m_isInitiallyBuilt = true;
+		}
+		cur = cur->m_next;
+	}
+	Region3D bounds;
+	TheTerrainLogic->getMaximumPathfindExtent(&bounds);
+	/* calculate section of 3x3 grid:
+		6 7 8
+		3 4 5
+		0 1 2 */
+
+	Int gridIndex = 0;
+	if (startPos.x > bounds.lo.x + bounds.width() / 3)
+		gridIndex++;
+	if (startPos.x > bounds.lo.x + 2 * bounds.width() / 3)
+		gridIndex++;
+
+	if (startPos.y > bounds.lo.y + bounds.height() / 3)
+		gridIndex += 3;
+	if (startPos.y > bounds.lo.y + 2 * bounds.height() / 3)
+		gridIndex += 3;
+
+	Real angle = 0;
+	if (TheAI->getAiData()->m_rotateSkirmishBases)
+	{
+		switch (gridIndex)
+		{
+			case 0: angle = 0; break;
+			case 1: angle = PI / 4; break;
+			case 2: angle = PI / 2; break;
+			case 3: angle = -PI / 4; break;
+			case 4: angle = 0; break;
+			case 5: angle = 3 * PI / 4; break;
+			case 6: angle = -PI / 2; break;
+			case 7: angle = -3 * PI / 4; break;
+			case 8: angle = PI; break;
+		}
+	}
+
+	angle += 3 * PI / 4;
+
+	Real s = sin(angle);
+	Real c = cos(angle);
+
+	// As in Zero Hour, this pass tests the head of the list rather than cur, so
+	// it moves every entry about the command center found above if the first
+	// entry is a command center, and none otherwise.
+	cur = list;
+	while (cur)
+	{
+		const ThingTemplate *tTemplate = TheThingFactory->findTemplate(list->getTemplateName());
+		if (tTemplate && tTemplate->isKindOf(KINDOF_COMMANDCENTER))
+		{
+			foundInBuildList = true;
+			Coord3D curPos = cur->m_location;
+			curPos.x -= buildPos.x;
+			curPos.y -= buildPos.y;
+			Real newX = curPos.x * c - curPos.y * s;
+			Real newY = curPos.y * c + curPos.x * s;
+			curPos.x = newX + startPos.x;
+			curPos.y = newY + startPos.y;
+			cur->setLocation(curPos);
+		}
+		cur = cur->m_next;
+	}
+}
 
 // FUNCTION: BFME2 0x004EFB3D size=622 name=?acquireEnemy@AISkirmishPlayer@@IAEXXZ evidence=N:ledger tier=A
 void AISkirmishPlayer::acquireEnemy()

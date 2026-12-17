@@ -32,6 +32,7 @@ extern "C" char *__cdecl _mbscpy(char *,const char *);
 #include "GameClient/FontLibrary.h"
 #include "GameClient/Image.h"
 #include "Common/Color.h"
+#include <string.h>
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char *,const char *,...);
 int scanInt(const char *,int &);
 int scanBool(const char *,bool &);
@@ -588,6 +589,24 @@ WindowScriptData getDataTemplate(char *type, Int *dataSize)
 }
 // FUNCTION: BFME2 0x0031553A size=644 name=?parseData@@YA_NPAPAXPAD1@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 // FUNCTION: BFME2 0x003157BE size=128 name=?copyGadgetDrawData_Rva003157BE@@YAXPAVGameWindow@@0PAX11@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+void copyGadgetDrawData(GameWindow *window, GameWindow *source,
+                        WinDrawData *enabled, WinDrawData *disabled, WinDrawData *hilite)
+{
+    if (window)
+    {
+        WinInstanceData *instance = window->winGetInstanceData();
+        WinInstanceData *sourceInstance = source ? source->winGetInstanceData() : NULL;
+        memcpy(instance->m_enabledDrawData,
+               sourceInstance ? sourceInstance->m_enabledDrawData : enabled,
+               sizeof(instance->m_enabledDrawData));
+        memcpy(instance->m_disabledDrawData,
+               sourceInstance ? sourceInstance->m_disabledDrawData : disabled,
+               sizeof(instance->m_disabledDrawData));
+        memcpy(instance->m_hiliteDrawData,
+               sourceInstance ? sourceInstance->m_hiliteDrawData : hilite,
+               sizeof(instance->m_hiliteDrawData));
+    }
+}
 // FUNCTION: BFME2 0x0031583E size=342 name=?parseScreenRect@@YA_NPAD0PAH111@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 Bool parseScreenRect(Int *x, Int *y, Int *width, Int *height)
 {

@@ -29,6 +29,7 @@
 #include <math.h>
 
 extern LivingWorldLogic *TheLivingWorldLogic;
+extern const StaticNameKey TheKey_playerFaction;
 #include "GameClient/ControlBar.h"
 #include "GameClient/Eva.h"
 #include "Common/GameAudio.h"
@@ -61,6 +62,12 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 #include "GameLogic/AICommandInterface.h"
 #include "GameLogic/VictoryConditions.h"
 #include "GameLogic/AICommandParms.h"
+#include "GameLogic/SidesList.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/SpecialPowerModule.h"
+#include "GameClient/CommandSet.h"
+#include "GameClient/CommandButton.h"
+#include "Common/ThingFactory.h"
 
 Int localApplyBattlePlanBonusesToObject(Object *obj, void *userData);	// 0x002AC7E6, below
 
@@ -617,6 +624,15 @@ int Rva002AA2C9Get()
 template const char *BitFlags<218>::getBitNameIfSet(UnsignedInt bit) const;
 
 // FUNCTION: BFME2 0x002AA32F size=45 name=?Rva002AA32FEqual@@YA_NPBM00@Z evidence=?:placeholder tier=A
+bool Rva002AA32FEqual(const float *first1, const float *last1, const float *first2)
+{
+	for (; first1 != last1; ++first1, ++first2)
+	{
+		if (!(*first1 == *first2))
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002AA35C size=63 name=?init@FreelistPool@@QAE_NHHHP6APAXHH@ZHH@Z evidence=N:ledger tier=A
 
@@ -650,8 +666,34 @@ int Rva002AA41A(Object *obj, void *userData)
 }
 
 // FUNCTION: BFME2 0x002AA45A size=61 name=?doFindRva002AC629@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=A
+int doFindRva002AC629(Object *obj, void *userData)
+{
+	if (!obj)
+		return 1;
+	_STL::pair<Player *, Object *> *search = static_cast<_STL::pair<Player *, Object *> *>(userData);
+	if (search->second == NULL && obj->getTemplate()->isKindOf(KINDOF_SPELL_BOOK) && obj->getControllingPlayer() == search->first)
+	{
+		search->second = obj;
+		return 0;
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002AA497 size=132 name=?Rva002AA497Compare@@YAHPBVObject@@0@Z evidence=?:placeholder tier=A
+int Rva002AA497Compare(const Object *a, const Object *b)
+{
+	if (a->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+	{
+		if (b->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+			return b->getID() - a->getID();
+		return 1;
+	}
+	if (b->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+		return -1;
+	Int costA = a->getTemplate() ? a->getTemplate()->calcCostToBuild(a->getControllingPlayer(), 0, -1) : 0;
+	Int costB = b->getTemplate() ? b->getTemplate()->calcCostToBuild(b->getControllingPlayer(), 0, -1) : 0;
+	return costA - costB;
+}
 
 // FUNCTION: BFME2 0x002AA51B size=22 name=?set@Rva000CBDA0@@QAEAAV1@H@Z evidence=?:placeholder tier=A
 
@@ -693,6 +735,16 @@ void Player::deleteUpgradeList()
 // FUNCTION: BFME2 0x002AA842 size=21 name=?rva002AA842@Rva002AA842@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002AA857 size=104 name=?rva002AA857@Player@@QAEPBVThingTemplate@@H@Z evidence=?:placeholder tier=A
+const ThingTemplate *Player::rva002AA857(Int index)
+{
+	UnsignedInt slot = index;
+	if (slot < m_playerTemplate->m_buildableRingHeroesMP.size())
+		return TheThingFactory->findTemplate(m_playerTemplate->m_buildableRingHeroesMP[slot]);
+	slot -= m_playerTemplate->m_buildableRingHeroesMP.size();
+	if (slot < m_playerTemplate->m_buildableHeroesMP.size())
+		return TheThingFactory->findTemplate(m_playerTemplate->m_buildableHeroesMP[slot]);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x002AA8BF size=37 name=?testBit@Rva002AA8BF@@QBE_NH@Z evidence=?:placeholder tier=A
 Bool Player::testBit(Int maskIndex) const
@@ -826,10 +878,45 @@ template Bool BitFlags<218>::setBitByName(const char *token);
 // FUNCTION: BFME2 0x002AAEB5 size=16 name=?rva002AAEB5@Rva002AAEB5@@QAEPAURva002AAEB5Record@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002AAEC5 size=173 name=?addToBuildList@Player@@QAEXPAVObject@@@Z evidence=N:ledger tier=A
+void Player::addToBuildList(Object *obj)
+{
+	BuildListInfo *newInfo = new BuildListInfo;
+	newInfo->m_unk0x48 = obj->getID();
+	newInfo->setTemplateName(obj->getTemplate()->getName());
+	newInfo->setLocation(*obj->getPosition());
+	newInfo->m_angle = obj->getOrientation();
+	newInfo->m_numRebuilds = 0;	// Can't rebuild, as it is just here for selling purposes.
+	newInfo->m_next = m_buildList;
+	m_buildList = newInfo;
+}
 
 // FUNCTION: BFME2 0x002AAF72 size=170 name=?addToPriorityBuildList@Player@@QAEXABVAsciiString@@PAVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Player::addToPriorityBuildList(const AsciiString &templateName, Coord3D *pos, Real angle)
+{
+	BuildListInfo *newInfo = new BuildListInfo;
+	newInfo->setTemplateName(templateName);
+	newInfo->setLocation(*pos);
+	newInfo->m_angle = angle;
+	newInfo->m_unk0x47 = true;
+	newInfo->m_numRebuilds = 1;
+	newInfo->m_next = m_buildList;
+	m_buildList = newInfo;
+}
 
 // FUNCTION: BFME2 0x002AB01C size=78 name=?Rva002AB01C@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=A
+int Rva002AB01C(Object *obj, void *userData)
+{
+	if (obj)
+	{
+		_STL::pair<UnsignedByte, Object *> *search = static_cast<_STL::pair<UnsignedByte, Object *> *>(userData);
+		if ((!search->first || !obj->isOffMap()) && obj->getTemplate()->isKindOf(KINDOF_STRUCTURE) && !obj->isEffectivelyDead())
+		{
+			if (!search->second || Rva002AA497Compare(obj, search->second) > 0)
+				search->second = obj;
+		}
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002AB06A size=33 name=?healAllObjects@Player@@QAEXXZ evidence=N:ledger tier=A
 void Player::healAllObjects()
@@ -974,6 +1061,16 @@ Bool Player::hasScience(ScienceType sci) const
 	return _STL::find(m_sciences.begin(), m_sciences.end(), sci) != m_sciences.end();
 }
 
+bool Player::hasAnyRequiredSciences(const _STL::vector<ScienceType> &sciences) const
+{
+	for (_STL::vector<ScienceType>::const_iterator it = sciences.begin(); it != sciences.end(); ++it)
+	{
+		if (hasScience(*it))
+			return true;
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x002AB82D size=40 name=?rva002AB82D@Player@@QBE_NPAVCreateAHeroData@@@Z evidence=?:placeholder tier=A
 Bool Player::isScienceDisabled(ScienceType science) const
 {
@@ -1010,6 +1107,57 @@ void Player::onPowerBrownOutChange(Bool lowPower)
 }
 
 // FUNCTION: BFME2 0x002AB8FB size=322 name=?rva002AB8FB@Player@@QAEXPAVObject@@_N@Z evidence=?:placeholder tier=A
+void Player::rva002AB8FB(Object *obj, Bool flag)
+{
+	if (!flag || obj == NULL || obj->rva0028AFBB())
+		return;
+	if (obj->getControllingPlayer() == NULL
+			|| obj->getControllingPlayer()->m_playerTemplate == NULL
+			|| !obj->getControllingPlayer()->m_playerTemplate->m_playableSide)
+		return;
+
+	AsciiString upgradeName;
+	if (TheGameLogic->rva0023C6FD() && m_ai)
+	{
+		switch (m_ai->getAIDifficulty())
+		{
+			case 0:
+				upgradeName.set("Upgrade_EasyAIMultiPlayer");
+				break;
+			case 1:
+				upgradeName.set("Upgrade_MediumAIMultiPlayer");
+				break;
+			case 2:
+				upgradeName.set("Upgrade_HardAIMultiPlayer");
+				break;
+			case 3:
+				upgradeName.set("Upgrade_BrutalAIMultiPlayer");
+				break;
+		}
+	}
+	else
+	{
+		switch (TheGameLogic->m_unk0xA4)
+		{
+			case 0:
+				upgradeName.set("Upgrade_EasyAISinglePlayer");
+				break;
+			case 1:
+				upgradeName.set("Upgrade_MediumAISinglePlayer");
+				break;
+			case 2:
+				upgradeName.set("Upgrade_HardAISinglePlayer");
+				break;
+			case 3:
+				upgradeName.set("Upgrade_BrutalAISinglePlayer");
+				break;
+		}
+	}
+
+	const UpgradeTemplate *upgradeTemplate = TheUpgradeCenter->findUpgradeByKey(TheNameKeyGenerator->nameToKey(upgradeName.str()));
+	if (upgradeTemplate)
+		obj->giveUpgrade(upgradeTemplate);
+}
 
 // FUNCTION: BFME2 0x002ABA3D size=94 name=?setUnitsVisionSpied@Player@@QAEX_NH@Z evidence=N:ledger tier=A
 // Command & Conquer Generals' text (Zero Hour moved vision spying onto the units).
@@ -1102,6 +1250,14 @@ void Player::setDefaultTeam()
 }
 
 // FUNCTION: BFME2 0x002ABCF0 size=45 name=?rva002ABCF0@Player@@QAEHEPAH@Z evidence=?:placeholder tier=A
+int Player::rva002ABCF0(unsigned char flag, int *result)
+{
+	_STL::pair<UnsignedByte, Object *> search(flag, NULL);
+	iterateObjects(Rva002AB01C, &search);
+	if (result)
+		*result = (int)search.second;
+	return (int)search.second;
+}
 
 // FUNCTION: BFME2 0x002ABD1D size=43 name=?rva002ABD1D@Player@@QAEHHH@Z evidence=?:placeholder tier=A
 Int Player::rva002ABD1D(Int kindOf, Int limit)
@@ -1241,8 +1397,41 @@ Relationship Player::getRelationship(const Player *other) const
 }
 
 // FUNCTION: BFME2 0x002AC43F size=149 name=?rva002AC43F@Player@@QAE_NPAH@Z evidence=?:placeholder tier=A
+Bool Player::rva002AC43F(Int *index)
+{
+	Int count = TheSidesList->m_numSkirmishSides;
+	*index = 0;
+	for (Int i = 0; i < count; i++)
+	{
+		Dict *dict = &TheSidesList->getSkirmishSideInfo(i)->m_dict;
+		AsciiString name = dict->getAsciiString(TheKey_playerName.key());
+		if (name == m_playerName)
+		{
+			*index = i;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002AC4D4 size=216 name=?rva002AC4D4@Player@@QAE_NPAH@Z evidence=?:placeholder tier=A
+Bool Player::rva002AC4D4(Int *index)
+{
+	Int count = TheSidesList->m_numSkirmishSides;
+	AsciiString side = m_side;
+	for (Int i = 0; i < count; i++)
+	{
+		Dict *dict = &TheSidesList->getSkirmishSideInfo(i)->m_dict;
+		AsciiString faction = dict->getAsciiString(TheKey_playerFaction.key());
+		const PlayerTemplate *pt = ThePlayerTemplateStore->findPlayerTemplate(TheNameKeyGenerator->nameToKey(faction));
+		if (pt && pt->m_side == side)
+		{
+			*index = i;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002AC5AC size=94 name=?doFindCommandCenter@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=A
 // iterateObjects callback for findNaturalCommandCenter: userData is { Player *, Object *found }.
@@ -1346,6 +1535,54 @@ UnsignedInt Player::getOrStartSpecialPowerReadyFrame(const SpecialPowerTemplate 
 
 
 // FUNCTION: BFME2 0x002AC7E6 size=305 name=?localApplyBattlePlanBonusesToObject@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=A
+int localApplyBattlePlanBonusesToObject(Object *obj, void *userData)
+{
+	const BattlePlanBonuses *bonus = static_cast<const BattlePlanBonuses *>(userData);
+	Object *objectToValidate = obj;
+	Object *objectToModify = obj;
+
+	// If the object is a projectile, then validate the producer.
+	Bool isProjectile = obj->getTemplate()->isKindOf(KINDOF_PROJECTILE);
+	if (isProjectile)
+		objectToValidate = TheGameLogic->findObjectByID(obj->getProducerID());
+
+	if (objectToValidate && objectToValidate->isAnyKindOf(bonus->m_validMemberKindOf))
+	{
+		if (!objectToValidate->isAnyKindOf(bonus->m_invalidMemberKindOf))
+		{
+			// Projectiles only take the weapon bonuses.
+			if (!isProjectile)
+			{
+				if (bonus->m_armorDamageFactor != 1.0f)
+				{
+					BodyModuleInterface *body = objectToModify->getBodyModule();
+					UnicodeString unused;
+					body->applyDamageScalar(bonus->m_armorDamageFactor);
+				}
+				if (bonus->m_sightRangeFactor != 1.0f)
+				{
+					objectToModify->setVisionRange(obj->getVisionRange() * bonus->m_sightRangeFactor);
+					objectToModify->setShroudClearingRange(obj->getShroudClearingRange() * bonus->m_sightRangeFactor);
+				}
+			}
+
+			// The battle plan bits of the weapon bonus condition: bombardment 12, hold the line 13, search and destroy 14.
+			if (bonus->m_bombardmentActive > 0)
+				objectToModify->setWeaponBonusCondition(12);
+			else
+				objectToModify->clearWeaponBonusCondition(12);
+			if (bonus->m_holdLineActive > 0)
+				objectToModify->setWeaponBonusCondition(13);
+			else
+				objectToModify->clearWeaponBonusCondition(13);
+			if (bonus->m_searchActive > 0)
+				objectToModify->setWeaponBonusCondition(14);
+			else
+				objectToModify->clearWeaponBonusCondition(14);
+		}
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002AC917 size=20 name=?applyBattlePlanBonusesForObject@Player@@QBEXPAVObject@@@Z evidence=N:ledger tier=A
 void Player::applyBattlePlanBonusesForObject(Object *unit) const
@@ -1606,6 +1843,24 @@ Bool Player::removeTeamRelationship(const Team *that)
 }
 
 // FUNCTION: BFME2 0x002AD1FD size=94 name=?rva002AD1FD@Player@@QAEXXZ evidence=?:placeholder tier=A
+void Player::rva002AD1FD()
+{
+	Object *obj = rva002AC629();
+	if (obj && TheControlBar)
+	{
+		const CommandSet *commandSet = TheControlBar->findCommandSet(*obj->rva00290E67());
+		for (Int i = 0; i < 32; ++i)
+		{
+			const CommandButton *button = commandSet->getCommandButton(i);
+			if (button && button->getSpecialPowerTemplate())
+			{
+				SpecialPowerModuleInterface *module = obj->getSpecialPowerModule(button->getSpecialPowerTemplate());
+				if (module)
+					module->specialPowerSlot22();
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002AD25B size=657 name=?rva002AD25B@Player@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
 

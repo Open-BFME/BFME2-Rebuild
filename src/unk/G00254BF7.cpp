@@ -7,7 +7,12 @@
 #include "GameLogic/Module/TemporarilyDefectUpdateModuleData.h"
 #include "Common/INI.h"
 #include "GameLogic/Module/TerrainResourceClientBehavior.h"
+#include "GameLogic/Module/UpgradeSoundSelectorClientBehavior.h"
 // FUNCTION: BFME2 0x00254BF7 size=56 name=?friend_newModuleInstance@UpgradeSoundSelectorClientBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Module *UpgradeSoundSelectorClientBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new UpgradeSoundSelectorClientBehavior(thing, moduleData);
+}
 // FUNCTION: BFME2 0x00254C56 size=56 name=?friend_newModuleInstance@TerrainResourceClientBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Module *TerrainResourceClientBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {

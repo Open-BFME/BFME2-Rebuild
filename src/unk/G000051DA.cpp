@@ -6,6 +6,7 @@
 #include <wctype.h>
 #include "Common/RGBAColorReal.h"
 #include "Common/RGBAColorInt.h"
+#include <string.h>
 // FUNCTION: BFME2 0x000051DA size=125 name=??6@YAAAVDebug@@AAV0@ABURGBAColorReal@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Debug &operator<<(Debug &debug, const RGBAColorReal &color)
 {
@@ -19,8 +20,26 @@ Debug &operator<<(Debug &debug, const RGBAColorInt &color)
 	return debug;
 }
 // FUNCTION: BFME2 0x000052C4 size=14 name=?Rva000052C4LengthOrZero@@YAIPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+unsigned int Rva000052C4LengthOrZero(const char *text)
+{
+	unsigned int length = 0;
+	if (text)
+		length = strlen(text);
+	return length;
+}
 // FUNCTION: BFME2 0x000052D2 size=15 name=?Rva000052D2WideLengthOrZero@@YAIPBG@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+unsigned int Rva000052D2WideLengthOrZero(const unsigned short *text)
+{
+	unsigned int length = 0;
+	if (text)
+		length = wcslen(text);
+	return length;
+}
 // FUNCTION: BFME2 0x000052E1 size=23 name=?rva000052E1CompareBytes@@YGHPBX0I@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int __stdcall rva000052E1CompareBytes(const void *a, const void *b, unsigned int count)
+{
+	return memcmp(a, b, count);
+}
 // FUNCTION: BFME2 0x000052F8 size=52 name=?compare@WideCharCompare@@QBEHPBG0H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int WideCharCompare::compare(const unsigned short *a, const unsigned short *b, int count) const
 {
@@ -32,6 +51,10 @@ int WideCharCompare::compare(const unsigned short *a, const unsigned short *b, i
 	return 0;
 }
 // FUNCTION: BFME2 0x0000532C size=24 name=?rva0000532CCompareBytes@@YGHPBX0I@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int __stdcall rva0000532CCompareBytes(const void *a, const void *b, unsigned int count)
+{
+	return _memicmp(a, b, count);
+}
 // FUNCTION: BFME2 0x00005344 size=80 name=?compareNoCase@WideCharCompare@@QBEHPBG0H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int WideCharCompare::compareNoCase(const unsigned short *a, const unsigned short *b, int count) const
 {

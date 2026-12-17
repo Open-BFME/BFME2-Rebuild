@@ -28,6 +28,10 @@ public:
     unsigned __int64 GetAllocationCount() const;
     unsigned int GetUsableSize(const void *data);
 
+protected:
+    bool VerifyDelayedFreeFill(const Chunk *chunk);
+    int CheckDelayedFreeChunk(const Chunk *chunk);
+
 private:
     bool mbDebugInitialized;
     unsigned int mnDebugDataFlags;

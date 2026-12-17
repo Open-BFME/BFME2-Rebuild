@@ -40,6 +40,9 @@ public:
 	void rva0046094C();								// called by the siege deploy special power
 	// Creates the portal waypoints.
 	void createWaypoints();
+	void rva00460CBA(Coord3D *out);
+	Bool IsEndPortalAboveWall(Coord3D *pos);
+	Real get() const;
 
 protected:
 	virtual const char *GetSnapshotName() const;

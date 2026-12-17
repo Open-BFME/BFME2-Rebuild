@@ -8,6 +8,7 @@
 #include "Common/Team.h"
 #include "Common/TeamFactory.h"
 #include "GameLogic/AIPlayer.h"
+#include "GameLogic/AISkirmishPlayer.h"
 #include "GameLogic/BuildListInfo.h"
 #include "GameLogic/AI.h"
 #include "Common/GlobalData.h"
@@ -84,6 +85,104 @@ void AIPlayer::selectSkillset(Int skillset)
 }
 
 // FUNCTION: BFME2 0x004EFFC9 size=830 name=?recruitSpecificAITeam@AISkirmishPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AISkirmishPlayer::recruitSpecificAITeam(TeamPrototype *teamProto, Real recruitRadius, const Coord3D *pos)
+{
+	if (recruitRadius < 1)
+		recruitRadius = 99999.0f;
+	if (teamProto)
+	{
+		if (teamProto->getIsSingleton())
+		{
+			Team *singletonTeam = TheTeamFactory->findTeam(teamProto->m_ownerName, teamProto->getName());
+			if (singletonTeam && singletonTeam->hasAnyObjects(false))
+			{
+				AsciiString teamStr = "Unable to recruit singleton team '";
+				teamStr.concat("' because team already exists.");
+				TheScriptEngine->AppendDebugMessage(teamStr, false);
+				return;
+			}
+		}
+		if (!teamProto->m_teamTemplate.m_hasHomeLocation)
+		{
+			AsciiString teamStr = "Error : team '";
+			teamStr.concat(teamProto->getName());
+			teamStr.concat("' has no Home Position (or Origin).");
+			TheScriptEngine->AppendDebugMessage(teamStr, false);
+		}
+		Team *theTeam = TheTeamFactory->createInactiveTeam(teamProto->m_ownerName, teamProto->getName());
+		AsciiString teamName = teamProto->getName();
+		teamName.concat(" - Recruiting.");
+		TheScriptEngine->AppendDebugMessage(teamName, false);
+		const TCreateUnitsInfo *unitInfo = &teamProto->m_teamTemplate.m_unitsInfo[0];
+		Int i;
+		Int unitsRecruited = 0;
+		for (i = 0; i < teamProto->m_teamTemplate.m_numUnitsInfo; i++)
+		{
+			const ThingTemplate *thing = TheThingFactory->findTemplate(unitInfo[i].m_unitThingName);
+			if (thing)
+			{
+				Int count = unitInfo[i].m_maxUnits;
+				while (count > 0)
+				{
+					Object *unit;
+					if (pos)
+						unit = theTeam->tryToRecruit(thing, pos, recruitRadius, unitInfo[i].m_unk0x14, 0, 0);
+					else
+						unit = theTeam->tryToRecruit(thing, &teamProto->m_teamTemplate.m_homeLocation, recruitRadius, unitInfo[i].m_unk0x14, 0, 0);
+					if (unit)
+					{
+						unitsRecruited++;
+
+						AsciiString teamStr = "Team '";
+						teamStr.concat(theTeam->getPrototype()->getName());
+						teamStr.concat("' recruits ");
+						teamStr.concat(thing->getName());
+						teamStr.concat(" from team '");
+						teamStr.concat(unit->getTeam()->getPrototype()->getName());
+						teamStr.concat("'");
+						TheScriptEngine->AppendDebugMessage(teamStr, false);
+
+						unit->setTeam(theTeam);
+
+						AIUpdateInterface *ai = unit->getAI();
+						if (ai)
+							ai->aiMoveToPosition(&teamProto->m_teamTemplate.m_homeLocation, CMD_FROM_AI);
+					}
+					else
+					{
+						break;
+					}
+					count--;
+				}
+			}
+		}
+		if (unitsRecruited > 0)
+		{
+			TeamInQueue *team = new TeamInQueue;
+			prependTo_TeamReadyQueue(team);
+			team->m_priorityBuild = false;
+			team->m_workOrders = NULL;
+			team->m_frameStarted = TheGameLogic->getFrame();
+			team->m_team = theTeam;
+			teamName = teamProto->getName();
+			teamName.concat(" - Finished recruiting.");
+			TheScriptEngine->AppendDebugMessage(teamName, false);
+		}
+		else
+		{
+			if (!theTeam->getPrototype()->getIsSingleton())
+			{
+				// Team's destructor is protected; delete it through its public Snapshot base.
+				Snapshot *teamSnapshot = theTeam;
+				::delete teamSnapshot;
+				theTeam = NULL;
+			}
+			teamName = teamProto->getName();
+			teamName.concat(" - Recruited 0 units, disbanding.");
+			TheScriptEngine->AppendDebugMessage(teamName, false);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004F0307 size=7 name=?get@Rva004F0307ByteField@@QBEEXZ evidence=?:placeholder tier=A
 
@@ -1128,6 +1227,43 @@ Object *AIPlayer::findSupplyCenter(Int minimumCash)
 // FUNCTION: BFME2 0x004F2464 size=1064 name=?buildSpecificAITeam@AIPlayer@@UAEXPAVTeamPrototype@@_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004F288C size=349 name=?queueDozer@AIPlayer@@MAEXXZ evidence=N:ledger tier=A
+void AIPlayer::queueDozer()
+{
+	if (dozerInQueue()) return;
+
+	Player *player = m_player;
+	Bool canBuildUnits = player->m_canBuildUnits;
+	m_player->m_canBuildUnits = true;
+	const ThingTemplate *tTemplate = TheThingFactory->firstTemplate();
+	while (tTemplate) {
+		if (tTemplate->isKindOf(KINDOF_DOZER)) {
+			Object *factory = findFactory(tTemplate, true, NULL);
+			if (factory) {
+				WorkOrder *order = new WorkOrder;
+				order->m_thing = tTemplate;
+				order->m_factoryID = INVALID_ID;
+				order->m_numRequired = 1;
+				order->m_required = true;
+				order->m_isResourceGatherer = false;
+				order->m_next = NULL;
+				TeamInQueue *team = new TeamInQueue;
+				prependTo_TeamBuildQueue(team);
+				team->m_priorityBuild = true;
+				team->m_workOrders = order;
+				team->m_frameStarted = TheGameLogic->getFrame();
+				team->m_team = m_player->getDefaultTeam();
+				AsciiString teamName = "DOZER - building one at the ";
+				teamName.concat(factory->getTemplate()->getName());
+				TheScriptEngine->AppendDebugMessage(teamName, false);
+				m_teamDelay = 0;
+				startTraining(order, team->m_priorityBuild, team->m_team->getPrototype() == NULL ? AsciiString::TheEmptyString : team->m_team->getPrototype()->getName());
+				break;
+			}
+		}
+		tTemplate = tTemplate->friend_getNextTemplate();
+	}
+	m_player->m_canBuildUnits = canBuildUnits;
+}
 
 // FUNCTION: BFME2 0x004F29E9 size=211 name=?checkForSupplyCenter@AIPlayer@@IAEXPAVBuildListInfo@@PAVObject@@@Z evidence=N:ledger tier=A
 void AIPlayer::checkForSupplyCenter(BuildListInfo *info, Object *bldg)
@@ -1605,6 +1741,108 @@ void AIPlayer::updateBridgeRepair()
 }
 
 // FUNCTION: BFME2 0x004F437E size=811 name=?recruitSpecificAITeam@AIPlayer@@UAEXPAVTeamPrototype@@MPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AIPlayer::recruitSpecificAITeam(TeamPrototype *teamProto, Real recruitRadius, const Coord3D *pos)
+{
+	if (recruitRadius < 1)
+		recruitRadius = 99999.0f;
+	if (teamProto)
+	{
+		if (teamProto->getIsSingleton())
+		{
+			Team *singletonTeam = TheTeamFactory->findTeam(teamProto->m_ownerName, teamProto->getName());
+			if (singletonTeam && singletonTeam->hasAnyObjects(false))
+			{
+				AsciiString teamStr = "Unable to recruit singleton team '";
+				teamStr.concat("' because team already exists.");
+				TheScriptEngine->AppendDebugMessage(teamStr, false);
+				return;
+			}
+		}
+		Team *theTeam = TheTeamFactory->createInactiveTeam(teamProto->m_ownerName, teamProto->getName());
+		AsciiString teamName = teamProto->getName();
+		teamName.concat(" - Recruiting.");
+		TheScriptEngine->AppendDebugMessage(teamName, false);
+		const TCreateUnitsInfo *unitInfo = &teamProto->m_teamTemplate.m_unitsInfo[0];
+		Int i;
+		Int unitsRecruited = 0;
+		for (i = 0; i < teamProto->m_teamTemplate.m_numUnitsInfo; i++)
+		{
+			const ThingTemplate *thing = TheThingFactory->findTemplate(unitInfo[i].m_unitThingName);
+			if (thing)
+			{
+				Int count = unitInfo[i].m_maxUnits;
+				while (count > 0)
+				{
+					Object *unit;
+					if (pos)
+						unit = theTeam->tryToRecruit(thing, pos, recruitRadius, unitInfo[i].m_unk0x14, 0, 0);
+					else
+						unit = theTeam->tryToRecruit(thing, &teamProto->m_teamTemplate.m_homeLocation, recruitRadius, unitInfo[i].m_unk0x14, 0, 0);
+					if (unit)
+					{
+						unitsRecruited++;
+
+						AsciiString teamStr = "Team '";
+						teamStr.concat(theTeam->getPrototype()->getName());
+						teamStr.concat("' recruits ");
+						teamStr.concat(thing->getName());
+						teamStr.concat(" from team '");
+						teamStr.concat(unit->getTeam()->getPrototype()->getName());
+						teamStr.concat("'");
+						TheScriptEngine->AppendDebugMessage(teamStr, false);
+
+						unit->setTeam(theTeam);
+
+						AIUpdateInterface *ai = unit->getAI();
+						if (ai)
+						{
+							const Coord3D *dest = pos;
+							Coord3D center;
+							theTeam->rva0039DA2A(&center);
+							if (pos == NULL)
+							{
+								if (teamProto->m_teamTemplate.m_hasHomeLocation)
+									center = teamProto->m_teamTemplate.m_homeLocation;
+								dest = &center;
+							}
+							ai->aiMoveToPosition(dest, CMD_FROM_AI);
+						}
+					}
+					else
+					{
+						break;
+					}
+					count--;
+				}
+			}
+		}
+		if (unitsRecruited > 0)
+		{
+			TeamInQueue *team = new TeamInQueue;
+			prependTo_TeamReadyQueue(team);
+			team->m_workOrders = NULL;
+			team->m_priorityBuild = false;
+			team->m_frameStarted = TheGameLogic->getFrame();
+			team->m_team = theTeam;
+			teamName = teamProto->getName();
+			teamName.concat(" - Finished recruiting.");
+			TheScriptEngine->AppendDebugMessage(teamName, false);
+		}
+		else
+		{
+			if (!theTeam->getPrototype()->getIsSingleton())
+			{
+				// Team's destructor is protected; delete it through its public Snapshot base.
+				Snapshot *teamSnapshot = theTeam;
+				::delete teamSnapshot;
+				theTeam = NULL;
+			}
+			teamName = teamProto->getName();
+			teamName.concat(" - Recruited 0 units, disbanding.");
+			TheScriptEngine->AppendDebugMessage(teamName, false);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004F46A9 size=559 name=?queueUnits@AIPlayer@@IAEXXZ evidence=N:ledger tier=A
 

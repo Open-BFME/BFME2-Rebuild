@@ -36,6 +36,7 @@ class Xfer;
 class INI;
 class AttackPriorityInfo;
 class PartitionFilter;
+class PolygonTrigger;
 
 enum { MAX_AI_UPGRADES = 20 };
 // Native parseScience indexes twenty 4-byte sciences after the count;
@@ -198,6 +199,7 @@ public:
 	Object *findClosestEnemy(const Object *me, const Coord3D *pos, Real range, UnsignedInt qualifiers, const AttackPriorityInfo *info, PartitionFilter *optionalFilter, Int arg);
 	Object *findClosestAlly(const Object *me, Real range, UnsignedInt flags);	// 0x002FDBC4
 	Object *findClosestRepulsor(const Object *me, Real range);	// 0x002FDC9A
+	Object *rva002FF8DD(const PolygonTrigger *area, Object *me, const AttackPriorityInfo *info);
 	static Real getAdjustedVisionRangeForObject(const Object *obj, Int flags);	// 0x002FDD0A
 	static Bool isTargetInWeaponRange(Object *source, Object *target);	// 0x002FE193 (map ?rva002FE193@AI@@SA_NPAVObject@@0@Z, ?:placeholder; AIGuardOuterState::onEnter 0x005439F2)
 

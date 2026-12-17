@@ -22,6 +22,19 @@ bool __cdecl Rva004128F0GetParam(const char *input, const char *key, AsciiString
 // FUNCTION: BFME2 0x005F1896 size=43 name=?RegionBonusTooltip@@YA?AVUnicodeString@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x005F191E size=123 name=?rva005F191E@Impl@RegionDetailsTerritoryMovieClip@StrategicHUD@@QAEXPBVImage@@@Z evidence=?:placeholder tier=A
+void StrategicHUD::RegionDetailsTerritoryMovieClip::Impl::rva005F191E(const Image *image)
+{
+	if (image != m_territoryImage)
+	{
+		AsciiString target;
+		target.format("_level%u.%s_MapPreview", m_level, m_name.str());
+		if (image)
+			m_images.rva00524725(target, image);
+		else
+			m_images.rva00524306(target);
+		m_territoryImage = image;
+	}
+}
 
 // FUNCTION: BFME2 0x005F1999 size=148 name=?rva005F1999@Impl@RegionDetailsTerritoryMovieClip@StrategicHUD@@QAEXHH@Z evidence=?:placeholder tier=A
 

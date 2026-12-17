@@ -12,9 +12,6 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 
-// Model condition 73 (ACTIVELY_CONSTRUCTING in the model-condition name table).
-static const ModelConditionFlagType MODELCONDITION_ACTIVELY_CONSTRUCTING = (ModelConditionFlagType)73;
-
 // FUNCTION: BFME2 0x0030F14C size=351 name=?Rva0030F14CSelect@@YAHPAVDrawable@@PAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 Int addDrawableToPriorityList(Drawable *draw, PriorityPickDrawableStruct *pick)
 {

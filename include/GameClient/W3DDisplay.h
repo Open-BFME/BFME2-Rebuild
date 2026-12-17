@@ -7,6 +7,8 @@
 // The 0x0004D6B3 row (W3DDisplayDrawImageMode.cpp) is the image draw with a blend mode that the window transitions call.
 #include "GameClient/Display.h"
 #include "Common/IRegion2D.h"
+#include "Common/BitFlags.h"
+#include "Common/RGBColor.h"
 
 class Image;
 class DisplayString;
@@ -38,11 +40,23 @@ public:
 	void rva0004387E();
 	void rva000438CB();
 	void drawAnimStats();																			// 0x00043BF9
+	void rva00043CE9();
 	void drawSkirmishAIStats();																		// 0x0004A1B8
 	void rva00043FB9();		// the dynamic level from the frame rate (the highest one while it is off), then the automatic terrain level
+	int rva00043F94();
 
 protected:
 	void calculateTerrainLOD();																		// 0x00043DC3
+
+private:
+	struct AnimDebugConditionFlags : public BitFlags<591>
+	{
+		void buildDescription(AsciiString *str, Int maxPerLine) const;
+		void buildDescription(AsciiString *str, const BitFlags<591> &oldFlags, Bool showUnchanged, Int maxPerLine) const;
+	};
+
+	void rva00045213(char *buffer, unsigned int rowBytes);
+	void rva00047BC0(char *buffer, unsigned int width, unsigned int height, const char *filename);
 
 public:
 
@@ -66,10 +80,10 @@ public:
 	virtual void slot52(float);
 	virtual void slot53();
 	virtual void slot54(float, float, float, float, float, int, int);
-	virtual void drawLine(float, float, float, float, float, unsigned int);
+	virtual void drawLine(float, float, float, float, float, unsigned long);
 	virtual void drawOpenRect(float, float, float, float, float, unsigned int);
 	virtual void drawFillRect(float, float, float, float, unsigned int);
-	virtual void slot58();
+	virtual void slot58(float, float, float, float, unsigned int);
 	virtual void drawRectClock(float, float, float, float, float, unsigned int);
 	virtual void drawRemainingRectClock(float, float, float, float, float, unsigned int);
 	virtual void slot61();
@@ -90,15 +104,27 @@ public:
 	virtual void enableLetterBox(Int enable);
 	virtual float getAverageFPS();
 	virtual void slot93();
-	virtual void slot94();
+	virtual void slot94(int *);
 	virtual Render2DClass *slot95();
 	virtual void slot96();
+	virtual void slot98();
 	virtual void slot99(int);
 
 protected:
 	void drawCurrentDebugDisplay();
 
 public:
+	struct LightTransition
+	{
+		LightTransition();
+		void reset();
+
+		Int m_mode;
+		UnsignedInt m_startFrame;
+		Real m_duration;
+		RGBColor m_targetColor;
+		RGBColor m_savedColor;
+	};
 
 	// The members W3DDisplay adds after Display's 0x144 bytes (retail constructor 0x00049DEA, destructor 0x00049FCB, drawAnimStats
 	// 0x00043BF9, drawLine 0x00044928; names are Zero Hour's where its W3DDisplay has the member):
@@ -117,9 +143,10 @@ public:
 	DisplayString *m_benchmarkDisplayString;									// +0x1CC
 	DisplayString *m_animDebugStrings[25];										// +0x1D0..0x234 (drawAnimStats 0x00043BF9 walks 0x19 of them; the destructor releases 25)
 	DisplayString *m_unk0x234[17];												// +0x234..0x278 (the destructor releases 17)
-	unsigned int m_unk0x278;													// +0x278
+	DisplayString *m_unk0x278;
 	unsigned int m_unk0x27C;													// +0x27C
-	unsigned char m_unk0x280[0x30];												// +0x280..0x2B0 (a 0x24-byte object constructed by 0x00045984 and a 12-byte vector)
+	LightTransition m_lightTransition;
+	unsigned char m_unk0x2A4[0x0C];
 
 	static RTS2DScene *m_2DScene;		// (W3DView::draw renders it last)
 	static RTS3DInterfaceScene *m_3DInterfaceScene;	// VA 0x00DE1B3C (W3DMouse::freeW3DAssets removes the cursor models through it)

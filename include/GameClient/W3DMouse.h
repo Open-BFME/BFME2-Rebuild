@@ -11,6 +11,11 @@
 
 class CameraClass;
 
+// The ledger spells the D3D texture helpers' cursor parameter with this file-scope enum, not Mouse::MouseCursor.
+enum MouseCursor
+{
+};
+
 class W3DMouse : public Win32Mouse
 {
 public:
@@ -25,10 +30,15 @@ public:
 	virtual void setRedrawMode(RedrawMode mode);
 
 private:
+	void initD3DAssets();
 	void initPolygonAssets();
 	void freeD3DAssets();
 	void freePolygonAssets();
 	void freeW3DAssets();
+	void initW3DAssets();
+	void setCursorDirection(MouseCursor cursor);
+	bool releaseD3DCursorTextures(::MouseCursor cursor);
+	bool loadD3DCursorTextures(::MouseCursor cursor);
 
 	// One texture handle per cursor and animation frame, shared by every W3DMouse.
 	static BfmeResetTextureRef cursorTextures[NUM_MOUSE_CURSORS][MAX_2D_CURSOR_ANIM_FRAMES];

@@ -16,6 +16,8 @@
 #include "Common/ICoord2D.h"
 #include "WW3D2/WW3D.h"
 #include "WWMath/Vector2.h"
+#include "WWMath/Vector3.h"
+#include "WWMath/Vector4.h"
 
 // Apt hands its matrices in movie units. The host keeps the movie-to-device scale, recomputed whenever the movie
 // size or the device resolution changes, and the current matrix converted to device pixels.
@@ -28,6 +30,9 @@ ICoord2D g_aptLastDeviceSize;
 int g_aptDeviceMatrixKind = 3;
 Vector2 g_aptScale(1.0f, 1.0f);
 Vector2 g_aptInvScale(1.0f, 1.0f);
+Vector3 g_aptBackgroundColor;
+Vector4 g_aptColorMultiply;
+Vector4 g_aptColorAdd;
 
 // Apt matrices carry float noise; within this tolerance an element counts as its exact value.
 static __forceinline bool isFarFromZero(float value)
@@ -125,7 +130,23 @@ AptBlockRef::~AptBlockRef()
 }
 // FUNCTION: BFME2 0x000A98BA size=34 name=?Rva000A98BACleanup@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A98DC size=112 name=?Rva00783F90StorePackedColor@@YAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void setAptBackgroundColor(unsigned int color)
+{
+	unsigned int red = (color >> 16) & 255;
+	g_aptBackgroundColor.X = (float)red * (1.0f / 255.0f);
+	unsigned int green = (color >> 8) & 255;
+	g_aptBackgroundColor.Y = (float)green * (1.0f / 255.0f);
+	unsigned int blue = color & 255;
+	g_aptBackgroundColor.Z = (float)blue * (1.0f / 255.0f);
+}
+
 // FUNCTION: BFME2 0x000A994C size=108 name=?Rva000A994CSetColor@@YAXPBM@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void setAptColorTransform(const float *value)
+{
+	g_aptColorMultiply.Set(value[0], value[1], value[2], value[3]);
+	g_aptColorAdd.Set(value[4], value[5], value[6], value[7]);
+}
+
 // FUNCTION: BFME2 0x000A99B8 size=641 name=?getRenderRegion@AptShapeContainer@@QAEXAAVCoord2D@@0@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x000A9C39 size=142 name=?scaleTransformToTexture@AptTexturedShape@@QAEXPBVTextureBaseClass@@@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 // Rescales the shape's texture coordinate transform from texel units to normalized units, once.

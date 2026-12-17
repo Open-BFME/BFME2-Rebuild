@@ -7,15 +7,43 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <algorithm>
 #include "WWMath/FloatToLong.h"
+#include "Common/Errors.h"
 #include "Common/GlobalData.h"
 #include "GameClient/WorldHeightMap.h"
 #include "Common/TerrainType.h"
+#include "Common/TerrainTypeCollection.h"
 #include "Common/DataChunk.h"
+#include "Common/File.h"
+#include "Common/FileSystem.h"
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/GDIFileStream.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "WW3D2/WW3D.h"
 #include "Common/Dict.h"
+#include "Common/MapObject.h"
 #include "Common/StaticNameKey.h"
+
+#define TERRAIN_TGA_DIR_PATH "Art/Terrain/"
+
+enum { TILE_PIXEL_EXTENT = 64, TEXTURE_WIDTH = 2048, NORMAL_DRAW_WIDTH = 129, NORMAL_DRAW_HEIGHT = 129, DATA_LEN_BYTES = 0x2000 };
+enum { INVERTED_MASK = 1, FLIPPED_MASK = 2 };
+
+// Scratch pixel buffers for tile compositing in getPointerToTileData / blendTile.
+static UnsignedByte s_blendBuffer[DATA_LEN_BYTES];
+static UnsignedByte s_buffer[DATA_LEN_BYTES];
+
+extern void blendPixels(UnsignedByte *src, UnsignedByte *dst, UnsignedByte *alpha, Int count);
+
+// One row of a flat normal map (x and y at the midpoint), filled on first use.
+static UnsignedByte s_defaultNormalRow[TILE_PIXEL_EXTENT * 4];
+
+// Height-difference threshold and scale used by shouldFlipForCliff.
+static Real s_cliffFlipThreshold = 0.5f;
+static Real s_cliffHeightScale = 1.0f / 256.0f;
 
 // Three colour triples the GlobalLighting chunk saves after the overbright flag
 // (the fourth word of each entry is not saved).
@@ -23,14 +51,37 @@ extern Real GlobalLightingChunkVectors[3][4];
 extern Dict TheWorldDict;
 extern const StaticNameKey TheKey_weather;
 // FUNCTION: BFME2 0x000ABD00 size=25 name=?rva000ABD00@Rva000ABD00@@QAEHI@Z evidence=?:placeholder tier=B hypothesis:K
+TileData *WorldHeightMap::getSourceTile(UnsignedInt ndx)
+{
+	if (ndx < NUM_SOURCE_TILES)
+		return m_sourceTiles[ndx];
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x000ABD19 size=54 name=?rva000ABD19@Rva000ABD19@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
+Bool WorldHeightMap::isCliffMappedTexture(Int x, Int y)
+{
+	Int ndx = x + m_drawOriginX + m_width * (y + m_drawOriginY);
+	if (ndx >= 0 && ndx < m_dataSize) {
+		return m_cliffInfoNdxes[ndx] != 0;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000ABD4F size=7 name=?get@Rva000ABD4FFloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD68 size=8 name=?rva000ABD68@Rva000ABD56@@UAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000ABD70 size=42 name=?Rva000ABD70Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
+// Zero Hour's WorldHeightMap::freeListOfMapObjects.
+void freeListOfMapObjects()
+{
+	if (*MapObject::TheMapObjectListPtr) {
+		::delete *MapObject::TheMapObjectListPtr;
+		*MapObject::TheMapObjectListPtr = NULL;
+	}
+	TheWorldDict.clear();
+}
 
 // FUNCTION: BFME2 0x000ABD9A size=112 name=?ParseWorldDictDataChunk@WorldHeightMap@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 bool WorldHeightMap::ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
@@ -53,8 +104,8 @@ Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 	if (stream->read(&header.idLength, sizeof(header)) != sizeof(header))
 		return 0;
 
-	Int tileWidth = static_cast<short>(header.width) / 64;
-	Int tileHeight = static_cast<short>(header.height) / 64;
+	Int tileWidth = header.width / TILE_PIXEL_EXTENT;
+	Int tileHeight = header.height / TILE_PIXEL_EXTENT;
 
 	if (header.colorMapType != 0 || (header.imageType != 2 && header.imageType != 10))
 		return 0;
@@ -77,11 +128,164 @@ Int WorldHeightMap::countTiles(InputStream *stream, Bool *halfTile)
 }
 
 // FUNCTION: BFME2 0x000ABEA0 size=1014 name=?readTiles@WorldHeightMap@@SA_NPAVInputStream@@0PAPAVTileData@@H@Z evidence=N:ledger tier=B hypothesis:K
+Bool WorldHeightMap::readTiles(InputStream *pStr, InputStream *pNormalStr, TileData **tiles, Int numRows)
+{
+	TargaHeader hdr;
+	pStr->read(&hdr.idLength, sizeof(hdr));
+	Int tileWidth = hdr.width / TILE_PIXEL_EXTENT;
+	Int tileHeight = hdr.height / TILE_PIXEL_EXTENT;
+
+	if (hdr.height == TILE_PIXEL_EXTENT / 2) {
+		tileHeight = 1;
+	}
+	if (hdr.width == TILE_PIXEL_EXTENT / 2) {
+		tileWidth = 1;
+	}
+
+	if (tileWidth < numRows && tileHeight < numRows) {
+		return false;
+	}
+	if (hdr.imageType & 0x08) {
+		return false;
+	}
+	if (hdr.width > 1024) {
+		return false;
+	}
+	Int bytesPerPixel = (hdr.pixelDepth + 7) / 8;
+	if (bytesPerPixel < 3 || bytesPerPixel > 4) {
+		return false;
+	}
+	Int normalBytesPerPixel = 0;
+	if (pNormalStr) {
+		TargaHeader normalHdr;
+		pNormalStr->read(&normalHdr.idLength, sizeof(normalHdr));
+		if (normalHdr.height != hdr.height || normalHdr.width != hdr.width) {
+			return false;
+		}
+		if (normalHdr.imageType & 0x08) {
+			return false;
+		}
+		normalBytesPerPixel = (normalHdr.pixelDepth + 7) / 8;
+		if (normalBytesPerPixel < 3 || normalBytesPerPixel > 4) {
+			return false;
+		}
+	}
+	Int i;
+	for (i = 0; i < numRows * numRows; i++) {
+		if (tiles[i] == NULL) {
+			tiles[i] = new TileData;
+		}
+		if (TheWritableGlobalData->m_unk0x49[0] && tiles[i]->getGapCounted() == NULL) {
+			TileData *normalTile = new TileData;
+			tiles[i]->setGapCounted(normalTile);
+			if (normalTile) {
+				normalTile->Release_Ref();
+			}
+		}
+	}
+	UnsignedByte *buf = new UnsignedByte[hdr.width * 4 * TILE_PIXEL_EXTENT];
+	UnsignedByte *normalBuf = NULL;
+	if (pNormalStr) {
+		normalBuf = new UnsignedByte[hdr.width * 4 * TILE_PIXEL_EXTENT];
+	}
+	for (Int tileRow = 0; tileRow < numRows; tileRow++) {
+		for (Int row = 0; row < TILE_PIXEL_EXTENT; row++) {
+			if (tileRow * TILE_PIXEL_EXTENT + row < hdr.height) {
+				pStr->read(buf + hdr.width * row * 4, hdr.width * bytesPerPixel);
+				if (bytesPerPixel == 3) {
+					// Widen BGR to BGRA in place, last pixel first.
+					UnsignedByte *src = buf + hdr.width * row * 4;
+					UnsignedByte *dst = src;
+					src += hdr.width * 3;
+					dst += hdr.width * 4;
+					for (Int col = hdr.width; col > 0; col--) {
+						src -= 3;
+						dst -= 4;
+						dst[3] = 0;
+						dst[2] = src[2];
+						dst[1] = src[1];
+						dst[0] = src[0];
+					}
+				}
+				if (pNormalStr) {
+					pNormalStr->read(normalBuf + hdr.width * row * 4, hdr.width * normalBytesPerPixel);
+					if (normalBytesPerPixel == 3) {
+						UnsignedByte *src = normalBuf + hdr.width * row * 4;
+						UnsignedByte *dst = src;
+						src += hdr.width * 3;
+						dst += hdr.width * 4;
+						for (Int col = hdr.width; col > 0; col--) {
+							src -= 3;
+							dst -= 4;
+							dst[2] = src[2];
+							dst[1] = src[1];
+							dst[0] = src[0];
+						}
+					}
+					// The normal map carries the colour map's alpha.
+					UnsignedByte *srcAlpha = buf + hdr.width * row * 4;
+					UnsignedByte *dstAlpha = normalBuf + hdr.width * row * 4;
+					for (Int col = hdr.width; col > 0; col--, srcAlpha += 4, dstAlpha += 4) {
+						*dstAlpha = srcAlpha[3];
+					}
+				}
+			} else {
+				memset(buf + hdr.width * row * 4, 0, hdr.width * 4);
+				if (pNormalStr) {
+					UnsignedByte *dst = normalBuf + hdr.width * row * 4;
+					for (Int col = 0; col < hdr.width; col++, dst += 4) {
+						dst[3] = 0;
+						dst[0] = 0;
+						dst[2] = 0x7F;
+						dst[1] = 0x7F;
+					}
+				}
+			}
+		}
+		for (i = 0; i < numRows; i++) {
+			if ((i + 1) * TILE_PIXEL_EXTENT > hdr.width) {
+				break;
+			}
+			tiles[i]->setFromRgba(buf + i * TILE_PIXEL_EXTENT * 4, hdr.width * 4);
+			if (tiles[i]->getGapCounted()) {
+				if (normalBuf) {
+					static_cast<TileData *>(tiles[i]->getGapCounted())->setFromRgba(normalBuf + i * TILE_PIXEL_EXTENT * 4, hdr.width * 4);
+				} else {
+					if (s_defaultNormalRow[1] == 0) {
+						for (Int j = 0; j < TILE_PIXEL_EXTENT; j++) {
+							s_defaultNormalRow[j * 4 + 2] = 0x7F;
+							s_defaultNormalRow[j * 4 + 1] = 0x7F;
+						}
+					}
+					static_cast<TileData *>(tiles[i]->getGapCounted())->setFromRgba(s_defaultNormalRow, 0);
+				}
+			}
+		}
+		tiles += numRows;
+	}
+	delete[] normalBuf;
+	delete[] buf;
+	return true;
+}
 
 // FUNCTION: BFME2 0x000AC296 size=96 name=?rva000AC296@Rva000AC296@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
+Int WorldHeightMap::updateTileTexturePositions(Int *edgeHeight)
+{
+	Int i;
+	for (i = 0; i < m_numBitmapTiles; i++) {
+		if (m_sourceTiles[i]) {
+			m_sourceTiles[i]->m_tileLocationInTexture.x = 2;
+			m_sourceTiles[i]->m_tileLocationInTexture.y = 2;
+		}
+	}
+	for (i = 0; i < m_numTextureClasses; i++) {
+		m_textureClasses[i].m_positionInTexture.x = 2;
+		m_textureClasses[i].m_positionInTexture.y = 2;
+	}
+	return TEXTURE_WIDTH;
+}
 
 // FUNCTION: BFME2 0x000AC2F6 size=279 name=?getUVForNdx@WorldHeightMap@@QAEXHPAM000_N@Z evidence=N:ledger tier=B hypothesis:K
-enum { TILE_PIXEL_EXTENT = 64, TEXTURE_WIDTH = 2048 };
 
 void WorldHeightMap::getUVForNdx(Int tileNdx, Real *minU, Real *minV, Real *maxU, Real *maxV, Bool fullTile)
 {
@@ -183,7 +387,8 @@ enum
 	ALPHA_TILE_RDIAG = 3,
 	ALPHA_TILE_LLDIAG = 4,
 	ALPHA_TILE_LRDIAG = 5,
-	ALPHA_TILE_INVERTED = 6
+	ALPHA_TILE_INVERTED = 6,
+	NUM_ALPHA_TILES = 12
 };
 
 UnsignedByte *WorldHeightMap::getRGBAlphaDataForWidth(Int width, TBlendTileInfo *pBlend)
@@ -207,6 +412,69 @@ UnsignedByte *WorldHeightMap::getRGBAlphaDataForWidth(Int width, TBlendTileInfo 
 }
 
 // FUNCTION: BFME2 0x000AC6F9 size=405 name=?Rva000AC6F9SetupAlphaTiles@@YAXXZ evidence=?:placeholder tier=A
+// Zero Hour's WorldHeightMap::setupAlphaTiles: build the shared blend masks (six edge shapes, each also
+// inverted), one 16-bit value per pixel.
+void setupAlphaTiles()
+{
+	TBlendTileInfo blendInfo;
+	if (WorldHeightMap::m_alphaTiles[0] != NULL)
+		return;
+	Int k;
+	for (k = 0; k < NUM_ALPHA_TILES; k++) {
+		memset(&blendInfo, 0, sizeof(blendInfo));
+		Int baseK = k;
+		if (k >= ALPHA_TILE_INVERTED) {
+			blendInfo.inverted = true;
+			baseK -= ALPHA_TILE_INVERTED;
+		}
+		switch (baseK) {
+			case ALPHA_TILE_HORIZ: blendInfo.horiz = true; break;
+			case ALPHA_TILE_VERT: blendInfo.vert = true; break;
+			case ALPHA_TILE_LDIAG: blendInfo.leftDiagonal = true; break;
+			case ALPHA_TILE_RDIAG: blendInfo.rightDiagonal = true; break;
+			case ALPHA_TILE_LLDIAG: blendInfo.leftDiagonal = true; blendInfo.longDiagonal = true; break;
+			case ALPHA_TILE_LRDIAG: blendInfo.rightDiagonal = true; blendInfo.longDiagonal = true; break;
+		}
+		WorldHeightMap::m_alphaTiles[k] = new TileData;
+		TileData *pTile = WorldHeightMap::m_alphaTiles[k];
+
+		Int i, j;
+		UnsignedShort *pDest = pTile->getDataPtr();
+		for (j = 0; j < TILE_PIXEL_EXTENT; j++) {
+			for (i = 0; i < TILE_PIXEL_EXTENT; i++) {
+				Int h = i;
+				Int v = j;
+				Int alpha = 255;
+				if (blendInfo.horiz) {
+					if (!blendInfo.inverted) h = TILE_PIXEL_EXTENT - h - 1;
+					alpha = (alpha * h) / (TILE_PIXEL_EXTENT - 1);
+				} else if (blendInfo.vert) {
+					if (!blendInfo.inverted) v = TILE_PIXEL_EXTENT - v - 1;
+					alpha = (alpha * v) / (TILE_PIXEL_EXTENT - 1);
+				} else if (blendInfo.rightDiagonal) {
+					h = TILE_PIXEL_EXTENT - h - 1;
+					if (!blendInfo.inverted) v = TILE_PIXEL_EXTENT - v - 1;
+					v += h;
+					if (blendInfo.longDiagonal) {
+						v -= TILE_PIXEL_EXTENT;
+					}
+					alpha = (alpha * v) / (TILE_PIXEL_EXTENT - 1);
+				} else if (blendInfo.leftDiagonal) {
+					if (!blendInfo.inverted) v = TILE_PIXEL_EXTENT - v - 1;
+					v += h;
+					if (blendInfo.longDiagonal) {
+						v -= TILE_PIXEL_EXTENT;
+					}
+					alpha = (alpha * v) / (TILE_PIXEL_EXTENT - 1);
+				}
+				if (alpha > 255) alpha = 255;
+				if (alpha < 0) alpha = 0;
+				*pDest++ = 255 - alpha;
+			}
+		}
+		pTile->updateMips();
+	}
+}
 
 // FUNCTION: BFME2 0x000AC88E size=332 name=?rawTile@Rva000ADDCEWorldHeightMapView@@QAE_NFHPAEHH@Z evidence=?:placeholder tier=A
 
@@ -442,34 +710,253 @@ void WriteGlobalLighting_Rva000AD112(DataChunkOutput &chunkWriter)
 // FUNCTION: BFME2 0x000AD770 size=11 name=?invoke@Rva000AD770Binding@@QAEEPAX0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000AD8EB size=41 name=?Rva000AD8EBCopy@@YAPAHPAF0PAH@Z evidence=?:placeholder tier=A
+int *Rva000AD8EBCopy(short *first, short *last, int *result)
+{
+	for (int count = last - first; count > 0; --count)
+	{
+		*result = *first;
+		++result;
+		++first;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x000AD958 size=83 name=?setBit@Rva007497A0@@QAEXHH_N@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setFlipState(Int xIndex, Int yIndex, Bool value)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellFlipState.size())
+		return;
+	if (value) {
+		m_cellFlipState[index] |= (1 << (xIndex & 7));
+	} else {
+		m_cellFlipState[index] &= ~(1 << (xIndex & 7));
+	}
+}
 
 // FUNCTION: BFME2 0x000AD9AB size=83 name=?rva000AD9AB@Rva000AD9AB@@QAEXHH_N@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setTessellationState(Int xIndex, Int yIndex, Bool value)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellTessellationState.size())
+		return;
+	UnsignedByte *curVal = &m_cellTessellationState[index];
+	if (value) {
+		*curVal |= (1 << (xIndex & 7));
+	} else {
+		*curVal &= ~(1 << (xIndex & 7));
+	}
+}
 
 // FUNCTION: BFME2 0x000AD9FE size=28 name=?rva000AD9FE@Rva000AD9AB@@QAEXXZ evidence=?:placeholder tier=A
+void WorldHeightMap::clearTessellationState()
+{
+	std::fill(m_cellTessellationState.begin(), m_cellTessellationState.end(), (UnsignedByte)0);
+}
 
 // FUNCTION: BFME2 0x000ADA1A size=83 name=?markBit@Rva000ADA1AMask@@QAEXHHE@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setVisibilityState(Int xIndex, Int yIndex, UnsignedByte value)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellVisibilityState.size())
+		return;
+	UnsignedByte *curVal = &m_cellVisibilityState[index];
+	if (value) {
+		*curVal |= (1 << (xIndex & 7));
+	} else {
+		*curVal &= ~(1 << (xIndex & 7));
+	}
+}
 
 // FUNCTION: BFME2 0x000ADA6D size=28 name=?rva000ADA6D@Rva000ADA6D@@QAEXXZ evidence=?:placeholder tier=A
+void WorldHeightMap::clearVisibilityState()
+{
+	std::fill(m_cellVisibilityState.begin(), m_cellVisibilityState.end(), (UnsignedByte)0xFF);
+}
 
 // FUNCTION: BFME2 0x000ADA89 size=83 name=?bfmeMarkAX@Rva00749990MaskAX@@QAEXHHE@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setPassableState(Int xIndex, Int yIndex, UnsignedByte value)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellPassableState.size())
+		return;
+	UnsignedByte *curVal = &m_cellPassableState[index];
+	if (value) {
+		*curVal |= (1 << (xIndex & 7));
+	} else {
+		*curVal &= ~(1 << (xIndex & 7));
+	}
+}
 
 // FUNCTION: BFME2 0x000ADADC size=83 name=?bfmeMarkAX@Rva00749A10MaskAX@@QAEXHHE@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setPassageWidthState(Int xIndex, Int yIndex, UnsignedByte value)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellPassageWidthState.size())
+		return;
+	UnsignedByte *curVal = &m_cellPassageWidthState[index];
+	if (value) {
+		*curVal |= (1 << (xIndex & 7));
+	} else {
+		*curVal &= ~(1 << (xIndex & 7));
+	}
+}
 
 // FUNCTION: BFME2 0x000ADB2F size=90 name=?rva000ADB2F@Rva000AD9AB@@QAEXHH_N@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setCliffState(Int xIndex, Int yIndex, Bool state)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellCliffState.size())
+		return;
+	UnsignedByte flagByte = m_cellCliffState[index];
+	UnsignedByte flagMask = (1 << (xIndex & 7));
+	if (state) {
+		flagByte |= flagMask;
+	} else {
+		flagByte &= ~flagMask;
+	}
+	m_cellCliffState[index] = flagByte;
+}
 
 // FUNCTION: BFME2 0x000ADB89 size=90 name=?rva000ADB89@Rva000AD9AB@@QAEXHH_N@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setImpassableToPlayersState(Int xIndex, Int yIndex, Bool state)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellImpassableToPlayersState.size())
+		return;
+	UnsignedByte flagByte = m_cellImpassableToPlayersState[index];
+	UnsignedByte flagMask = (1 << (xIndex & 7));
+	if (state) {
+		flagByte |= flagMask;
+	} else {
+		flagByte &= ~flagMask;
+	}
+	m_cellImpassableToPlayersState[index] = flagByte;
+}
 
 // FUNCTION: BFME2 0x000ADBE3 size=94 name=?rva000ADBE3@Rva000AD9AB@@QAEXHH_N@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setExtraPassableState(Int xIndex, Int yIndex, Bool state)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellExtraPassableState.size())
+		return;
+	UnsignedByte flagByte = m_cellExtraPassableState[index];
+	UnsignedByte flagMask = (1 << (xIndex & 7));
+	if (state) {
+		flagByte |= flagMask;
+	} else {
+		flagByte &= ~flagMask;
+	}
+	m_cellExtraPassableState[index] = flagByte;
+}
 
 // FUNCTION: BFME2 0x000ADC41 size=64 name=?rva000ADC41@Rva000AD9AB@@QAEXHHE@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setTerrainClassState(Int xIndex, Int yIndex, UnsignedByte value)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return;
+	if (yIndex >= m_height)
+		return;
+	if (xIndex >= m_width)
+		return;
+	UnsignedInt index = yIndex * m_width + xIndex;
+	if (index >= m_cellTerrainClassState.size())
+		return;
+	m_cellTerrainClassState[index] = value;
+}
 
 // FUNCTION: BFME2 0x000ADC93 size=80 name=?rva000ADC93@WorldHeightMap@@QAEHHH_N@Z evidence=?:placeholder tier=A
+// Zero Hour's getTextureClass: a cell's texture class, or -1 off the map or (unless baseClass) on a blended cell.
+Int WorldHeightMap::rva000ADC93(Int xIndex, Int yIndex, Bool baseClass)
+{
+	Int ndx = m_width * yIndex + xIndex;
+	if (ndx >= 0 && ndx < m_dataSize) {
+		Int textureNdx = m_tileNdxes[ndx];
+		if (baseClass || (m_blendTileNdxes[ndx] == 0 && m_extraBlendTileNdxes[ndx] == 0))
+			return rva000AC4C6(textureNdx);
+	}
+	return -1;
+}
 
 // FUNCTION: BFME2 0x000ADCE3 size=235 name=?rva000ADCE3@Rva000AD9AB@@QAEXHH@Z evidence=?:placeholder tier=A
+void WorldHeightMap::setCellCliffFlagFromHeights(Int xIndex, Int yIndex)
+{
+	Real height1 = getHeight(xIndex, yIndex);
+	Real minZ = height1;
+	Real maxZ = height1;
+	Real height2 = getHeight(xIndex + 1, yIndex);
+	if (minZ > height2) minZ = height2;
+	else if (maxZ < height2) maxZ = height2;
+	Real height3 = getHeight(xIndex, yIndex + 1);
+	if (minZ > height3) minZ = height3;
+	else if (maxZ < height3) maxZ = height3;
+	Real height4 = getHeight(xIndex + 1, yIndex + 1);
+	if (minZ > height4) minZ = height4;
+	else if (maxZ < height4) maxZ = height4;
+	const Real cliffRange = 250.88f;
+	Bool isCliff = (maxZ - minZ > cliffRange);
+	setCliffState(xIndex, yIndex, isCliff);
+}
 
 // FUNCTION: BFME2 0x000ADDCE size=91 name=?blendTile@Rva000ADDCEWorldHeightMapView@@QAEXPAUTBlendTileInfo@@HH@Z evidence=?:placeholder tier=A
+void WorldHeightMap::blendTile(TBlendTileInfo *pBlend, Int width, Int channel)
+{
+	if (getRawTileData(pBlend->blendNdx, width, s_blendBuffer, DATA_LEN_BYTES, channel)) {
+		setupAlphaTiles();
+		UnsignedByte *pAlpha = getRGBAlphaDataForWidth(width, pBlend);
+		if (pAlpha) {
+			blendPixels(s_blendBuffer, s_buffer, pAlpha, width * width);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000ADF1B size=29 name=?Rva000ADF1BRangeForward@@YAPAURva000ADF1BOutput@@PAURva000ADF1BInput@@0PAU1@ABURva000ADF1BIteratorTag@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -490,6 +977,44 @@ Bool WorldHeightMap::getFlipState(Int xIndex, Int yIndex) const
 }
 
 // FUNCTION: BFME2 0x000ADF90 size=430 name=?rva000ADF90@Rva000ADA1AMask@@QAEXPBUMaskCirclePoint@@ME@Z evidence=?:placeholder tier=B hypothesis:K
+void WorldHeightMap::setVisibilityCircle(const Coord3D *center, Real radius, UnsignedByte value)
+{
+	Int minX = Float_To_Long(floor((center->x - radius) / MAP_XY_FACTOR)) + m_borderSize;
+	Int minY = Float_To_Long(floor((center->y - radius) / MAP_XY_FACTOR)) + m_borderSize;
+	if (minX < 0)
+		minX = 0;
+	if (minY < 0)
+		minY = 0;
+	Int maxX = Float_To_Long(ceil((center->x + radius) / MAP_XY_FACTOR)) + m_borderSize;
+	Int maxY = Float_To_Long(ceil((center->y + radius) / MAP_XY_FACTOR)) + m_borderSize;
+	if (maxX > m_width)
+		maxX = m_width;
+	if (maxY > m_height)
+		maxY = m_height;
+	Real radSqr = radius * radius;
+	Coord2D adjCenter;
+	adjCenter.x = center->x;
+	adjCenter.y = center->y;
+	adjCenter.x += m_borderSize * MAP_XY_FACTOR;
+	adjCenter.y += m_borderSize * MAP_XY_FACTOR;
+	for (Int x = minX; x < maxX; x++) {
+		for (Int y = minY; y < maxY; y++) {
+			Real dx = (x + 0.5f) * MAP_XY_FACTOR - adjCenter.x;
+			Real dy = (y + 0.5f) * MAP_XY_FACTOR - adjCenter.y;
+			if (dx * dx + dy * dy < radSqr) {
+				setVisibilityState(x, y, value);
+			}
+		}
+	}
+	IRegion2D region;
+	region.lo.x = minX;
+	region.lo.y = minY;
+	region.hi.x = maxX;
+	region.hi.y = maxY;
+	if (TheTerrainRenderObject) {
+		TheTerrainRenderObject->doPartialUpdate(region, this, NULL);
+	}
+}
 
 // FUNCTION: BFME2 0x000AE13E size=79 name=?bfmeBitA@Gen_0074BA50@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:K
 Bool Gen_0074BA50::bfmeBitA(Int xIndex, Int yIndex) const
@@ -507,6 +1032,19 @@ Bool Gen_0074BA50::bfmeBitA(Int xIndex, Int yIndex) const
 }
 
 // FUNCTION: BFME2 0x000AE18D size=79 name=?rva000AE18D@BfmeGridWM@@QAEEHH@Z evidence=?:placeholder tier=B hypothesis:K
+UnsignedByte WorldHeightMap::getImpassableToPlayersState(Int xIndex, Int yIndex)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return false;
+	if (yIndex >= m_height)
+		return false;
+	if (xIndex >= m_width)
+		return false;
+	UnsignedInt index = yIndex * m_flipStateWidth + (xIndex >> 3);
+	if (index >= m_cellImpassableToPlayersState.size())
+		return false;
+	return (m_cellImpassableToPlayersState[index] & (1 << (xIndex & 7))) != 0;
+}
 
 // FUNCTION: BFME2 0x000AE1DC size=88 name=?bfmeBitA@Gen_0074BB30@@QBE_NHH@Z evidence=N:ledger tier=B hypothesis:K
 Bool Gen_0074BB30::bfmeBitA(Int xIndex, Int yIndex) const
@@ -524,20 +1062,270 @@ Bool Gen_0074BB30::bfmeBitA(Int xIndex, Int yIndex) const
 }
 
 // FUNCTION: BFME2 0x000AE234 size=65 name=?rva000AE234@Rva000AE234@@QAEDHH@Z evidence=?:placeholder tier=B hypothesis:K
+Byte WorldHeightMap::getTerrainClassState(Int xIndex, Int yIndex)
+{
+	if (xIndex < 0 || yIndex < 0)
+		return 0;
+	if (yIndex >= m_height)
+		return 0;
+	if (xIndex >= m_width)
+		return 0;
+	UnsignedInt index = yIndex * m_width + xIndex;
+	if (index >= m_cellTerrainClassState.size())
+		return 0;
+	return m_cellTerrainClassState[index];
+}
 
 // FUNCTION: BFME2 0x000AE275 size=265 name=?ParseEnvironmentDataChunk@WorldHeightMap@@SA_NAAVDataChunkInput@@PAUDataChunkInfo@@PAX@Z evidence=N:ledger tier=B hypothesis:K
+bool WorldHeightMap::ParseEnvironmentDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
+{
+	Real transparentWaterDepth = TheTerrainRenderObject->getTransparentWaterDepth();
+	Real minWaterOpacity = TheTerrainRenderObject->getMinWaterOpacity();
+	Bool flag = false;
+	if (info->m_version >= 3) {
+		transparentWaterDepth = file.readReal();
+		minWaterOpacity = file.readReal();
+	}
+	TheTerrainRenderObject->setTransparentWaterDepth(transparentWaterDepth);
+	TheTerrainRenderObject->setMinWaterOpacity(minWaterOpacity);
+	if (info->m_version >= 2)
+		flag = file.readByte() != 0;
+	AsciiString textureName = file.readAsciiString();
+	TheTerrainRenderObject->rva0006ABE7(textureName, flag);
+	textureName = file.readAsciiString();
+	TheTerrainRenderObject->rva0006ACBD(textureName);
+	return true;
+}
 
 // FUNCTION: BFME2 0x000AE37E size=205 name=?rva000AE37E@WorldHeightMap@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
+// True unless the cell's cliff mapping uses a tile of the same texture class as the cell's own tile.
+Bool WorldHeightMap::rva000AE37E(Int xIndex, Int yIndex)
+{
+	Bool tilesMatch = false;
+	Int ndx = (m_drawOriginY + yIndex) * m_width + m_drawOriginX + xIndex;
+	if (ndx >= 0 && ndx < m_dataSize) {
+		TCliffInfo info = m_cliffInfo[m_cliffInfoNdxes[ndx]];
+		Int ndx1 = m_tileNdxes[ndx] >> 2;
+		Int ndx2 = info.tileIndex >> 2;
+		Int i;
+		for (i = 0; i < m_numTextureClasses; i++) {
+			if (ndx1 >= m_textureClasses[i].m_firstTile && ndx1 < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles) {
+				tilesMatch = ndx2 >= m_textureClasses[i].m_firstTile && ndx2 < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles;
+				break;
+			}
+		}
+	}
+	return !tilesMatch;
+}
 
 // FUNCTION: BFME2 0x000AE44B size=69 name=?rva000AE44B@WorldHeightMap@@QAEXHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+// Copy out a drawn cell's cliff mapping record.
+void WorldHeightMap::rva000AE44B(Int xIndex, Int yIndex, TCliffInfo *info)
+{
+	Int ndx = (m_drawOriginY + yIndex) * m_width + m_drawOriginX + xIndex;
+	if (ndx < 0 || ndx >= m_dataSize)
+		return;
+	Int cliffNdx = m_cliffInfoNdxes[ndx];
+	*info = m_cliffInfo[cliffNdx];
+}
 
 // FUNCTION: BFME2 0x000AE490 size=541 name=?getUVForTileIndex@Rva000AE490@@QAE_NHFQAM0_N@Z evidence=?:placeholder tier=B hypothesis:K
+Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, Real U[4], Real V[4], Bool fullTile)
+{
+	Real nU, nV, xU, xV;
+	nU = nV = xU = xV = 0.0f;
+	if (ndx < m_dataSize && m_tileNdxes) {
+		getUVForNdx(tileNdx, &nU, &nV, &xU, &xV, fullTile);
+		U[0] = nU; U[1] = xU; U[2] = xU; U[3] = nU;
+		V[0] = xV; V[1] = xV; V[2] = nV; V[3] = nV;
+		if (TheWritableGlobalData && !TheWritableGlobalData->m_adjustCliffTextures) {
+			return false;
+		}
+		if (nU == 0.0) {
+			return false;
+		}
+		if (fullTile) {
+			return false;
+		}
+		if (m_cliffInfoNdxes[ndx]) {
+			TCliffInfo info = m_cliffInfo[m_cliffInfoNdxes[ndx]];
+			Bool tilesMatch = false;
+			Int ndx1 = tileNdx >> 2;
+			Int ndx2 = info.tileIndex >> 2;
+			Int i;
+			for (i = 0; i < m_numTextureClasses; i++) {
+				if (ndx1 >= m_textureClasses[i].m_firstTile && ndx1 < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles) {
+					tilesMatch = ndx2 >= m_textureClasses[i].m_firstTile && ndx2 < m_textureClasses[i].m_firstTile + m_textureClasses[i].m_numTiles;
+					break;
+				}
+			}
+			if (tilesMatch) {
+				Real minU = m_textureClasses[i].m_positionInTexture.x;
+				Real maxV = m_textureClasses[i].m_positionInTexture.y + m_textureClasses[i].m_width * TILE_PIXEL_EXTENT;
+				minU /= TEXTURE_WIDTH;
+				maxV /= m_terrainTexHeight;
+				Real vFactor = TEXTURE_WIDTH / m_terrainTexHeight;
+				U[0] = info.u0 + minU;
+				U[1] = info.u1 + minU;
+				U[2] = info.u2 + minU;
+				U[3] = info.u3 + minU;
+				V[0] = info.v0 * vFactor + maxV;
+				V[1] = info.v1 * vFactor + maxV;
+				V[2] = info.v2 * vFactor + maxV;
+				V[3] = info.v3 * vFactor + maxV;
+				return info.flip;
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000AE6AD size=413 name=?rva000AE6AD@Rva000AE490@@QAE_NHHQAM0QAEPA_N2@Z evidence=?:placeholder tier=B hypothesis:K
+Bool WorldHeightMap::getExtraAlphaUVData(Int xIndex, Int yIndex, Real U[4], Real V[4], UnsignedByte alpha[4], Bool *needFlip, Bool *cliff)
+{
+	Int ndx = yIndex * m_width + xIndex;
+	*needFlip = false;
+	*cliff = false;
+	if (ndx >= 0 && ndx < m_dataSize && m_tileNdxes) {
+		Int blendNdx = m_extraBlendTileNdxes[ndx];
+		if (blendNdx == 0) {
+			return false;
+		} else {
+			*cliff = getUVForTileIndex(ndx, m_blendedTiles[blendNdx].blendNdx, U, V, false);
+			alpha[0] = alpha[1] = alpha[2] = alpha[3] = 0;
+			if (m_blendedTiles[blendNdx].horiz) {
+				*needFlip = (m_blendedTiles[blendNdx].inverted & FLIPPED_MASK) != 0;
+				if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+					alpha[0] = alpha[3] = 255;
+				} else {
+					alpha[1] = alpha[2] = 255;
+				}
+			}
+			if (m_blendedTiles[blendNdx].vert) {
+				*needFlip = (m_blendedTiles[blendNdx].inverted & FLIPPED_MASK) != 0;
+				if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+					alpha[0] = alpha[1] = 255;
+				} else {
+					alpha[2] = alpha[3] = 255;
+				}
+			}
+			if (m_blendedTiles[blendNdx].rightDiagonal) {
+				if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+					alpha[1] = 255;
+					if (m_blendedTiles[blendNdx].longDiagonal) {
+						alpha[0] = 255;
+						alpha[2] = 255;
+					}
+				} else {
+					*needFlip = true;
+					alpha[2] = 255;
+					if (m_blendedTiles[blendNdx].longDiagonal) {
+						alpha[1] = 255;
+						alpha[3] = 255;
+					}
+				}
+			}
+			if (m_blendedTiles[blendNdx].leftDiagonal) {
+				if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+					*needFlip = true;
+					alpha[0] = 255;
+					if (m_blendedTiles[blendNdx].longDiagonal) {
+						alpha[1] = 255;
+						alpha[3] = 255;
+					}
+				} else {
+					alpha[3] = 255;
+					if (m_blendedTiles[blendNdx].longDiagonal) {
+						alpha[0] = 255;
+						alpha[2] = 255;
+					}
+				}
+			}
+			if (m_blendedTiles[blendNdx].customBlendEdgeClass >= 0) {
+				alpha[0] = alpha[1] = alpha[2] = alpha[3] = 0;
+				*needFlip = false;
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x000AE84A size=319 name=?rva000AE84A@Rva000AE84A@@QAEXHHPAEH@Z evidence=?:placeholder tier=B hypothesis:K
+void WorldHeightMap::getAlphaUVData(Int xIndex, Int yIndex, UnsignedByte alpha[4], Int unused)
+{
+	xIndex += m_drawOriginX;
+	yIndex += m_drawOriginY;
+	Int ndx = yIndex * m_width + xIndex;
+	if (ndx < m_dataSize && m_tileNdxes) {
+		Int blendNdx = m_blendTileNdxes[ndx];
+		alpha[0] = 0;
+		alpha[1] = 0;
+		alpha[2] = 0;
+		alpha[3] = 0;
+		if (blendNdx == 0) {
+			return;
+		}
+		if (m_blendedTiles[blendNdx].horiz) {
+			if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+				alpha[0] = alpha[3] = 255;
+			} else {
+				alpha[1] = alpha[2] = 255;
+			}
+		}
+		if (m_blendedTiles[blendNdx].vert) {
+			if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+				alpha[0] = alpha[1] = 255;
+			} else {
+				alpha[2] = alpha[3] = 255;
+			}
+		}
+		if (m_blendedTiles[blendNdx].rightDiagonal) {
+			if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+				alpha[1] = 255;
+				if (m_blendedTiles[blendNdx].longDiagonal) {
+					alpha[0] = 255;
+					alpha[2] = 255;
+				}
+			} else {
+				alpha[2] = 255;
+				if (m_blendedTiles[blendNdx].longDiagonal) {
+					alpha[1] = 255;
+					alpha[3] = 255;
+				}
+			}
+		}
+		if (m_blendedTiles[blendNdx].leftDiagonal) {
+			if (m_blendedTiles[blendNdx].inverted & INVERTED_MASK) {
+				alpha[0] = 255;
+				if (m_blendedTiles[blendNdx].longDiagonal) {
+					alpha[1] = 255;
+					alpha[3] = 255;
+				}
+			} else {
+				alpha[3] = 255;
+				if (m_blendedTiles[blendNdx].longDiagonal) {
+					alpha[0] = 255;
+					alpha[2] = 255;
+				}
+			}
+		}
+		if (m_blendedTiles[blendNdx].customBlendEdgeClass >= 0) {
+			alpha[0] = alpha[1] = alpha[2] = alpha[3] = 0;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000AEBC7 size=56 name=?walk@BfmeGridWM@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+// Zero Hour's initCliffFlagsFromHeights: derive every cell's cliff flag from its corner heights.
+void WorldHeightMap::walk()
+{
+	Int xIndex, yIndex;
+	for (xIndex = 0; xIndex < m_width - 1; xIndex++) {
+		for (yIndex = 0; yIndex < m_height - 1; yIndex++) {
+			setCellCliffFlagFromHeights(xIndex, yIndex);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000AEC4E size=224 name=?getTerrainNameAt@WorldHeightMap@@QAE?AVAsciiString@@MM@Z evidence=N:ledger tier=B hypothesis:K
 AsciiString WorldHeightMap::getTerrainNameAt(Real x, Real y)
@@ -568,6 +1356,57 @@ AsciiString WorldHeightMap::getTerrainNameAt(Real x, Real y)
 }
 
 // FUNCTION: BFME2 0x000AED2E size=428 name=?rva000AED2E@Rva000AED2EWorldHeightMapView@@QAEPAEHHHHHH@Z evidence=?:placeholder tier=B hypothesis:K
+UnsignedByte *WorldHeightMap::getPointerToTileData(Int xIndex, Int yIndex, Int width, Int lodBias, UnsignedByte *dest, Int destPitch)
+{
+	Int ndx = yIndex * m_width + xIndex;
+	if (yIndex < 0 || xIndex < 0 || xIndex >= m_width || yIndex >= m_height) {
+		return NULL;
+	}
+	if (ndx < 0 || ndx >= m_dataSize) {
+		return NULL;
+	}
+	Short tileNdx = m_tileNdxes[ndx];
+	Int blendTileNdx = m_blendTileNdxes[ndx];
+	Int extraBlendTileNdx = m_extraBlendTileNdxes[ndx];
+	if (isCliffMappedTexture(xIndex, yIndex)) {
+		blendTileNdx = 0;
+	}
+	if (blendTileNdx <= 0 && dest != NULL) {
+		if (tileNdx / 4 >= NUM_SOURCE_TILES) {
+			return NULL;
+		}
+		TileData *pSrc = m_sourceTiles[tileNdx / 4];
+		if (lodBias == 1) {
+			if (!pSrc)
+				return NULL;
+			RefCountClass *gap = pSrc->getGapCounted();
+			pSrc = static_cast<TileData *>(gap);
+		}
+		if (pSrc && pSrc->hasRGBDataForWidth(2 * width)) {
+			UnsignedByte *pSrcData = pSrc->getRGBDataForWidth(2 * width);
+			if (tileNdx & 1)
+				pSrcData += 2 * width;
+			if (tileNdx & 2)
+				pSrcData += 4 * width * width;
+			for (Int j = 0; j < width; j++) {
+				memcpy(dest, pSrcData, 2 * width);
+				dest += destPitch * 2;
+				pSrcData += 4 * width;
+			}
+		}
+		return NULL;
+	}
+	if (getRawTileData(tileNdx, width, s_buffer, DATA_LEN_BYTES, lodBias)) {
+		if (blendTileNdx > 0 && (UnsignedInt)blendTileNdx < m_blendedTiles.size()) {
+			blendTile(&m_blendedTiles[blendTileNdx], width, lodBias);
+		}
+		if (TheWritableGlobalData->m_use3WayTerrainBlends && extraBlendTileNdx > 0 && (UnsignedInt)extraBlendTileNdx < m_blendedTiles.size()) {
+			blendTile(&m_blendedTiles[extraBlendTileNdx], width, lodBias);
+		}
+		return s_buffer;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x000AF012 size=8 name=?rva000AF012@Rva000AF012Forwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
@@ -586,10 +1425,82 @@ AsciiString TerrainType::getNrmTexture() const
 // FUNCTION: BFME2 0x000AF238 size=1545 name=?parse@WorldHeightMap@@QAEXAAVDataChunkInput@@PAX11@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000AF841 size=214 name=?rva000AF841@Rva000ABD19@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:K
+Bool WorldHeightMap::shouldFlipForCliff(Int xIndex, Int yIndex)
+{
+	Bool flip;
+	if (isCliffMappedTexture(xIndex, yIndex) && rva000AE37E(xIndex, yIndex)) {
+		return flip;
+	}
+	Int ndx = yIndex * m_width + xIndex;
+	if (ndx < 0 || ndx >= m_dataSize || !m_data || ndx >= m_dataSize - m_width - 1) {
+		return false;
+	}
+	Int p0 = m_data[ndx];
+	Int p1 = m_data[ndx + 1];
+	Int p2 = m_data[ndx + m_width + 1];
+	Int p3 = m_data[ndx + m_width];
+	Int minH = p0;
+	Int maxH = p0;
+	if (minH > p1) minH = p1;
+	if (maxH < p1) maxH = p1;
+	if (minH > p2) minH = p2;
+	if (maxH < p2) maxH = p2;
+	if (minH > p3) minH = p3;
+	if (maxH < p3) maxH = p3;
+	if ((maxH - minH) * s_cliffHeightScale > s_cliffFlipThreshold) {
+		Int dz1 = abs(p0 - p2);
+		Int dz2 = abs(p1 - p3);
+		return dz1 > dz2;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000AF917 size=379 name=?readTexClass@WorldHeightMap@@IAEXPAUTXTextureClass@@PAPAVTileData@@@Z evidence=N:ledger tier=B hypothesis:K
+void WorldHeightMap::readTexClass(TXTextureClass *texClass, TileData **tileData)
+{
+	File *normalFile = NULL;
+	TerrainType *terrain = TheTerrainTypes->findTerrain(texClass->m_name);
+	if (!terrain) return;
+	char texturePath[_MAX_PATH];
+	sprintf(texturePath, "%s%s", TERRAIN_TGA_DIR_PATH, terrain->getTexture().str());
+	File *theFile = TheFileSystem->openFile(texturePath, File::READ | File::BINARY);
+	if (TheWritableGlobalData->m_unk0x49[0]) {
+		sprintf(texturePath, "%s%s", TERRAIN_TGA_DIR_PATH, terrain->getNrmTexture().str());
+		normalFile = TheFileSystem->openFile(texturePath, File::READ | File::BINARY);
+	}
+	if (theFile != NULL) {
+		GDIFileStream theStream(theFile), normalStream(normalFile);
+		Int numTiles = WorldHeightMap::countTiles(&theStream);
+		theFile->seek(0, File::START);
+		if (numTiles >= texClass->m_numTiles) {
+			numTiles = texClass->m_numTiles;
+			Int width;
+			for (width = 16; width >= 1; width--) {
+				if (numTiles >= width * width) {
+					numTiles = width * width;
+					break;
+				}
+			}
+			WorldHeightMap::readTiles(&theStream, normalFile ? &normalStream : NULL, tileData + texClass->m_firstTile, width);
+		}
+		theFile->close();
+	}
+	if (normalFile)
+		normalFile->close();
+}
 
 // FUNCTION: BFME2 0x000AFA92 size=68 name=?rva000AFA92@Rva000AFA92@@QAE_NHHHHH@Z evidence=?:placeholder tier=B hypothesis:K
+Bool WorldHeightMap::getUVData(Int xIndex, Int yIndex, Real U[4], Real V[4], Bool fullTile)
+{
+	xIndex += m_drawOriginX;
+	yIndex += m_drawOriginY;
+	Int ndx = yIndex * m_width + xIndex;
+	if (ndx < m_dataSize && m_tileNdxes) {
+		Short tileNdx = m_tileNdxes[ndx];
+		return getUVForTileIndex(ndx, tileNdx, U, V, fullTile);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000AFAD6 size=37 name=?rva000AFAD6@Rva000AFAD6@@QAE?AVOpen2Rec74A060@@H@Z evidence=?:placeholder tier=B hypothesis:K
 

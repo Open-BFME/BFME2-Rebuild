@@ -59,6 +59,16 @@ void HordeTransportContain::rva0047727E(Thing *thing)
 
 // FUNCTION: BFME2 0x004772D1 size=52 name=?rva004772D1@@YAXPAVObject@@ABURva004772D1RangePrefix@@@Z evidence=?:placeholder
 
+void applyTransportUpgrades(Object *object, const std::vector<UpgradeTemplate *> &upgrades)
+{
+	for (std::vector<UpgradeTemplate *>::const_iterator it = upgrades.begin(); it != upgrades.end(); ++it)
+	{
+		UpgradeTemplate *upgrade = *it;
+		if (object->affectedByUpgrade(upgrade))
+			object->giveUpgrade(upgrade);
+	}
+}
+
 // FUNCTION: BFME2 0x00477305 size=96 name=?rva00477305@Rva00477305Owner@@QAEXPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00477365 size=113 name=?rva00477365@Rva00477432Outer@@QAEXPAVObject@@@Z evidence=?:placeholder

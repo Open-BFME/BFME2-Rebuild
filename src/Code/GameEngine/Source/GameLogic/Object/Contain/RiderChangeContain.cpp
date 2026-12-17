@@ -12,6 +12,16 @@
 #include "Common/ThingTemplate.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/TransportContainModuleData.h"
+#include "Common/MessageStream.h"
+#include "GameClient/ControlBar.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/InGameUI.h"
+#include "GameLogic/ExperienceTracker.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/InvisibilityManager.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/Rva00373EC6.h"
+#include "GameLogic/Module/RebuildHoleStatusMask.h"
 
 static inline const char **getModelConditionBitNames()
 {
@@ -152,6 +162,58 @@ Bool RiderChangeContain::isValidContainerFor(Object *rider, Bool checkCapacity, 
 // FUNCTION: BFME2 0x0047E59E size=54 name=?rva047E59E@Rva047E59E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0047E5D4 size=507 name=?onContaining@RiderChangeContain@@UAEXPAVObject@@_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+void RiderChangeContain::onContaining(Object *rider, Bool wasSelected)
+{
+	Object *obj = getObject();
+	if (obj->getRelationship(rider) != ALLIES)
+	{
+		SiegeEngineContain::onContaining(rider, wasSelected);
+		return;
+	}
+
+	m_unk0x144 = true;
+	Drawable *containDraw = getObject()->getDrawable();
+	if (containDraw && wasSelected && !containDraw->m_selected)
+	{
+		GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_CREATE_SELECTED_GROUP);
+		message->appendBooleanArgument(false);
+		message->appendObjectIDArgument(getObject()->getID());
+		TheInGameUI->selectDrawable(containDraw);
+		TheInGameUI->setDisplayedMaxWarning(false);
+	}
+
+	const RiderChangeContainModuleData *data = getRiderModuleData();
+	for (Int i = 0; i < RiderChangeContainModuleData::MAX_RIDERS; ++i)
+	{
+		const ThingTemplate *thing = TheThingFactory->findTemplate(data->m_riders[i].m_riderTemplateName);
+		if (thing->isEquivalentTo(rider->getTemplate()))
+		{
+			obj->setModelConditionState(data->m_riders[i].m_modelCondition);
+			obj->setWeaponSetFlag(data->m_riders[i].m_weaponSet);
+			obj->rva0028CDEB(Rva00346BC0(0, data->m_riders[i].m_objectStatus), true);
+			rider->setStatus(OBJECT_STATUS_RIDER_IS_PILOT, true);
+			obj->setCommandSetStringOverride(data->m_riders[i].m_commandSetOverride);
+			TheControlBar->markUIDirty();
+			AIUpdateInterface *ai = obj->getAI();
+			if (ai)
+				ai->chooseLocomotorSet(data->m_riders[i].m_locomotorSet);
+			if (obj->rva002943B2(NULL))
+			{
+				Rva00373EC6 *stealth = obj->rva0028F4BC();
+				if (stealth)
+					stealth->markAsDetected(0, 1, NULL, true);
+			}
+			TheGameLogic->getManager178()->detected(obj, NULL, 0, 1);
+			ExperienceTracker *bikeTracker = obj->getExperienceTracker();
+			ExperienceTracker *riderTracker = rider->getExperienceTracker();
+			bikeTracker->copyExperienceFrom(rider);
+			riderTracker->rva0039B3D1(0.0f, true);
+			break;
+		}
+	}
+	SiegeEngineContain::onContaining(rider, wasSelected);
+	m_unk0x144 = false;
+}
 
 // FUNCTION: BFME2 0x0047E7CF size=599 name=?onRemoving@RiderChangeContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 

@@ -39,6 +39,7 @@ public:
 	GameStatsTable(UnsignedInt rowCount);
 	virtual ~GameStatsTable();
 	Bool isRowDirty(UnsignedInt index) const;
+	void SetFocusedPlayers(const std::vector<Int> *players);
 
 protected:
 	std::vector<GameStats::Row> m_rows;

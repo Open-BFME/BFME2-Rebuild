@@ -101,4 +101,15 @@ private:
 };
 typedef char PSPlayerStatsSize[(sizeof(PSPlayerStats) == 0x548) ? 1 : -1];
 
+// The statistics record a player's saved online counters are added to: the per-category tables, then the two running totals,
+// the five counters and the profile id (the layout of GameSpy's statistics core).
+struct OnlineMiscProfileStats
+{
+	unsigned char m_tables[0x13C];
+	UnsignedInt m_totals[2];
+	unsigned short m_counts[5];
+	Int m_profileID;
+};
+typedef char OnlineMiscProfileStatsSize[(sizeof(OnlineMiscProfileStats) == 0x154) ? 1 : -1];
+
 #endif

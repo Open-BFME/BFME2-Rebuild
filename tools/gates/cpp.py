@@ -2,6 +2,7 @@
 
 from bisect import bisect_right
 from dataclasses import dataclass
+from functools import cached_property
 import re
 
 
@@ -14,8 +15,10 @@ TOKEN = re.compile(
     r'|(?P<operator>::|->\*|->|\.\*|\.\.\.|<<=|>>=|<<|>>|<=|>=|==|!=|'
     r'\+=|-=|\*=|/=|%=|&=|\|=|\^=|\+\+|--|&&|\|\||##|%:%:|%:|<:|:>|<%|%>|[^\s])'
 )
-SPLICE = re.compile(r'\\[ \t]*\n')
-BLANK = re.compile(r'[^\n]')
+# VC++ 7.1 splices only a backslash immediately followed by a newline; a backslash
+# followed by blanks is not a splice (the compiler reads the next line on its own).
+SPLICE = re.compile(r'\\\n')
+BLANK = re.compile(r'[^\n]+')
 DIGRAPH = {'%:': '#', '%:%:': '##', '<:': '[', ':>': ']', '<%': '{', '%>': '}'}
 TRIGRAPH = {'=': '#', '/': '\\', "'": '^', '(': '[', ')': ']',
             '!': '|', '<': '{', '>': '}', '-': '~'}
@@ -32,7 +35,7 @@ class Token:
 
 
 class Source:
-    def __init__(self, text, *, translate_trigraphs=True, raw_strings=True):
+    def __init__(self, text, *, translate_trigraphs=True, raw_strings=False):
         self.text = text
         self.lines = text.split('\n')
         # Translation phases 1 and 2. Keep a map to physical Git line numbers.
@@ -44,7 +47,7 @@ class Source:
         self.tokens = []
         self.comments = []
         pieces = []
-        pos = 0
+        pos = unmasked = 0
         while match := TOKEN.search(text, pos):
             kind = match.lastgroup
             start, end = match.span()
@@ -57,18 +60,21 @@ class Source:
                 end = len(text) if closing == -1 else closing + len(delimiter)
                 kind = 'literal'
             value = text[start:end]
-            line, end_line = self.line(start), self.line(max(start, end - 1))
+            line = end_line = self.line(start)
+            if line <= len(self.breaks) and self.breaks[line-1] < end:
+                end_line = self.line(end - 1)
             token = Token(DIGRAPH.get(value, value), kind, line, end_line, start, end)
             if kind in ('line', 'block'):
                 self.comments.append(token)
             else:
                 self.tokens.append(token)
             if kind in ('line', 'block', 'literal'):
-                pieces.extend((text[pos:start], BLANK.sub(' ', value)))
-            else:
-                pieces.append(text[pos:end])
+                blank = (' ' * len(value) if '\n' not in value else
+                         BLANK.sub(lambda m: ' ' * len(m[0]), value))
+                pieces.extend((text[unmasked:start], blank))
+                unmasked = end
             pos = end
-        pieces.append(text[pos:])
+        pieces.append(text[unmasked:])
         self.code = ''.join(pieces)
         self.ordered = tuple(t.value for t in self.tokens)
 
@@ -77,17 +83,39 @@ class Source:
 
     def directives(self):
         """Yield [start,end) token intervals for logical preprocessor directives."""
+        return iter(self._directives)
+
+    @cached_property
+    def _directives(self):
+        # Translation phase 3: a comment is one space, so a newline inside a
+        # /* ... */ comment never ends a logical preprocessor directive.
+        if '#' not in self.ordered:
+            return ()
+        code = self.code
+        blocks = [(c.offset, c.stop) for c in self.comments if c.kind == 'block']
+        spans = []
         start = 0
+        b = 0
         for end, token in enumerate(self.tokens):
-            if (
-                end and '\n' in self.code[
-                    self.tokens[end-1].stop:token.offset]
-            ):
+            if not end:
+                continue
+            lo, hi = self.tokens[end-1].stop, token.offset
+            pos = code.find('\n', lo, hi)
+            newline = False
+            while pos >= 0:
+                while b < len(blocks) and blocks[b][1] <= pos:
+                    b += 1
+                if b >= len(blocks) or pos < blocks[b][0]:
+                    newline = True
+                    break
+                pos = code.find('\n', blocks[b][1], hi)
+            if newline:
                 if self.tokens[start].value == '#':
-                    yield start, end
+                    spans.append((start, end))
                 start = end
         if self.tokens and self.tokens[start].value == '#':
-            yield start, len(self.tokens)
+            spans.append((start, len(self.tokens)))
+        return tuple(spans)
 
 
 def splice(text):

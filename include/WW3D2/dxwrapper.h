@@ -447,11 +447,14 @@ protected:
 	friend void bfmeStepTDB(void);
 	friend class WW3D;
 	friend class W3DGlowOutlineMaterialPassClass;
+	friend class BfmeB1137;
 	friend class Render2DClass;
 	friend bool SaveRenderDeviceRegistrySettings(const char *sub_key, int device, int width, int height, int depth, bool windowed, int texture_depth);
 
 	friend class TextureFilterClass;
 	friend class TextureAsset::Impl;
+	friend class ScreenBWFilter;
+	friend class TerrainTracksRenderObjClassSystem;
 	friend class ScreenCrossFadeFilter;		// reset clears texture stage 0 through Set_Texture in place
 	friend class W3DShaderManager;			// endRenderToTexture sets six sampler states in place
 	friend class BaseHeightMapRenderObjClass;	// drawScorches reads FogEnable and clamps two sampler states in place

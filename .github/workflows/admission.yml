@@ -1,18 +1,11 @@
 name: BFME II admission
 
-# Admits pull requests from forks to the compiler check by rule, one exact commit at a time
-# (ci/admission/admit.py). It runs main's code on a GitHub-hosted runner and reads the pull request through
-# the API only: the pull request's files are never checked out here, and nothing from them runs.
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
-  # The landing workflow asks for a new admission before re-measuring a fork pull request on a newer main.
+    types: [opened, reopened, synchronize, ready_for_review, labeled]
   repository_dispatch:
     types: [bfme-admit-request]
-  # A person's push to main starts the retry through .github/workflows/admission-push.yml (workflow_dispatch):
-  # GitHub refused a push trigger in this file (startup_failure). A landing by the Actions bot starts no push run;
-  # the landing workflow's own bfme-land-next / bfme-admit-request chain covers that case.
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
@@ -21,12 +14,14 @@ permissions: {}
 
 jobs:
   admit:
-    if: github.repository == 'Open-BFME/BFME2-Rebuild'
+    if: >-
+      github.repository == 'Open-BFME/BFME2-Rebuild' &&
+      (github.event_name != 'pull_request_target' || github.event.action != 'labeled' ||
+       (github.event.label.name == 'trusted-batch' && vars.BFME_TRUSTED_BATCH_LANE == 'yes' &&
+        github.event.pull_request.head.repo.id == 1464323350 &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # One retry at a time (schedule, by hand, or after a push via admission-push.yml). A newer retry waits and replaces any older waiting one; a running
-    # retry is never cancelled, and one whose main has moved stops at once (admit.py: superseded). Events and
-    # landing requests for single pull requests are not grouped.
     concurrency:
       group: >-
         ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
@@ -37,12 +32,12 @@ jobs:
       pull-requests: read
       actions: read
       statuses: write
-    # Live only with BFME_AUTO_ADMISSION=yes; the daily limits must be set, or every source-only commit is held.
     env:
       BFME_AUTO_ADMISSION: ${{ vars.BFME_AUTO_ADMISSION }}
       BFME_ADMISSION_DAILY_TOTAL: ${{ vars.BFME_ADMISSION_DAILY_TOTAL }}
       BFME_ADMISSION_DAILY_PER_AUTHOR: ${{ vars.BFME_ADMISSION_DAILY_PER_AUTHOR }}
       BFME_AUTO_HEADERS: ${{ vars.BFME_AUTO_HEADERS }}
+      BFME_TRUSTED_BATCH_LANE: ${{ vars.BFME_TRUSTED_BATCH_LANE }}
       BFME_ADMISSION_WIDE_DAILY_TOTAL: ${{ vars.BFME_ADMISSION_WIDE_DAILY_TOTAL }}
       BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR: ${{ vars.BFME_ADMISSION_WIDE_DAILY_PER_AUTHOR }}
       BFME_ADMISSION_RETRY_MAX_DISPATCHES: ${{ vars.BFME_ADMISSION_RETRY_MAX_DISPATCHES }}
@@ -57,12 +52,13 @@ jobs:
             ci/landing
             ci/managed-check
             ci/managed-nt2
+            tools/judge
             tools/gates
       - name: Verify the admission tools
         shell: bash
         run: |
           set -euo pipefail
-          for dir in ci/admission ci/landing ci/managed-check; do
+          for dir in ci/admission ci/landing ci/managed-check ci/managed-nt2 tools/judge; do
             if ! (cd "$dir" && sha256sum -c --quiet bundle.sha256); then
               echo "Expected every file listed in $dir/bundle.sha256 to match. Found a difference." >&2
               exit 1

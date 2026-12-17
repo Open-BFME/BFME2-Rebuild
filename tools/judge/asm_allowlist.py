@@ -22,6 +22,20 @@ ENTRIES = [
   "kind": "macro",
   "name": "APT_ASSERT_BREAK",
   "body": "{ __asm int 3 }",
+  "allowed_prefixes": [
+   "src/Code/Libraries/Source/Apt/",
+   "include/Apt/"
+  ],
+  "allowed_tus": [
+   "src/unk/G006D2D90.cpp",
+   "src/unk/G006D3230.cpp",
+   "src/unk/G006DBB20.cpp",
+   "src/unk/G006DFDF0.cpp",
+   "src/unk/G006E03A0.cpp",
+   "src/unk/G006E6C00.cpp",
+   "src/unk/O006D8A50.cpp",
+   "src/unk/O006E01A0.cpp"
+  ],
   "approved": "coordinator 2026-11-17: retail's Apt assert breaks with an inline int 3 that the compiler treats as an opaque statement; __debugbreak() places it differently. Shown byte-equal on 0x006E6CF0, 0x006F4120, 0x0070A740"
  },
  {

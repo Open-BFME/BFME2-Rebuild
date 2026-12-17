@@ -19,6 +19,7 @@
 class Thing;
 class ModuleData;
 class Xfer;
+class Coord3D;
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char AttachUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -31,6 +32,8 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00491D2F)
+	void rva00491AD0();
+	void rva00491C84(Coord3D *position, const Object *parent);
 
 protected:
 	virtual void xfer(Xfer *xfer);

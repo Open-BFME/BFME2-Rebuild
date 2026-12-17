@@ -11,6 +11,15 @@
 
 int Rva0054C83FAptCall(AptPlayer *player, int level, const char *target, const char *method, const char **arg, bool *flag);
 
+int ParsePageSlot(const char *params);
+bool Rva004128F0GetParam(const char *input, const char *key, AsciiString &value);
+
+namespace AptUtils
+{
+const char *SkipLevelN(const char *path);
+int LevelIndexFromTarget(const char *path);
+}
+
 using StrategicHUD::PageNameEntry;
 using StrategicHUD::s_pageNames;
 
@@ -80,6 +89,23 @@ void StrategicHUD::RegionDetailsMovieClip::Impl::HidePage(int page)
 }
 
 // FUNCTION: BFME2 0x005E2F49 size=256 name=?OnPageLoaded@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=A
+void StrategicHUD::RegionDetailsMovieClip::Impl::OnPageLoaded(const char *params)
+{
+	int page = ParsePageSlot(params);
+	if (m_pages[page].m_ptr != 0 || !m_pageEnabled[page])
+		return;
+
+	AsciiString pageName;
+	if (!Rva004128F0GetParam(params, "name", pageName))
+		return;
+
+	{
+		AsciiString name(AptUtils::SkipLevelN(pageName.str()));
+		m_pages[page] = m_owner->CreatePage(page, AptUtils::LevelIndexFromTarget(pageName.str()), name);
+	}
+	if (page == m_firstPage && m_currentPage == -1 && m_requestedPage == -1)
+		m_requestedPage = m_firstPage;
+}
 
 // FUNCTION: BFME2 0x005E3049 size=8 name=?rva005E3049@Rva005E3049@@QAEXH_N@Z evidence=?:placeholder tier=A
 
@@ -109,6 +135,19 @@ void StrategicHUD::RegionDetailsMovieClip::Impl::SetCurrentPage(int page)
 // FUNCTION: BFME2 0x005E31EE size=48 name=?rva005E31EE@Rva005E31EE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005E321E size=58 name=?OnPageUnloaded@Impl@RegionDetailsMovieClip@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void StrategicHUD::RegionDetailsMovieClip::Impl::OnPageUnloaded(const char *params)
+{
+	int slot = ParsePageSlot(params);
+	AptRef<Page> &page = m_pages[slot];
+	if (!page.get())
+	{
+		page.clear();
+		if (m_currentPage == slot)
+			SetCurrentPage(-1);
+		if (m_requestedPage == slot)
+			m_requestedPage = -1;
+	}
+}
 
 // FUNCTION: BFME2 0x005E3266 size=8 name=?rva005E3266@Rva005E3266@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 

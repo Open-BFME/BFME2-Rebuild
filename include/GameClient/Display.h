@@ -77,10 +77,10 @@ public:
     virtual void slot52(float) = 0;
     virtual void slot53() = 0;
     virtual void slot54(float, float, float, float, float, int, int) = 0;
-    virtual void drawLine(float, float, float, float, float, unsigned int) = 0;
+    virtual void drawLine(float, float, float, float, float, unsigned long) = 0;
     virtual void drawOpenRect(float, float, float, float, float, unsigned int) = 0;
     virtual void drawFillRect(float, float, float, float, unsigned int) = 0;
-    virtual void slot58() = 0;
+    virtual void slot58(float, float, float, float, unsigned int) = 0;
     virtual void drawRectClock(float, float, float, float, float, unsigned int) = 0;
     virtual void drawRemainingRectClock(float, float, float, float, float, unsigned int) = 0;
     virtual void slot61() = 0;
@@ -117,7 +117,7 @@ public:
     virtual void setCinematicTextFrames(int);
     virtual float getAverageFPS() = 0;
     virtual void slot93() = 0;
-    virtual void slot94() = 0;
+    virtual void slot94(int *) = 0;
     virtual Render2DClass *slot95() = 0;
     virtual void slot96() = 0;
     virtual void rva0025C0FF();

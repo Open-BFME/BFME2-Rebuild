@@ -6,7 +6,17 @@
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "WWMath/Vector3.h"
+#include <math.h>
+
+#include "Common/GapIPair.h"
+
 // FUNCTION: BFME2 0x0009AA2D size=27 name=?subtractPoints@@YA?AUGapIPair@@U1@ABU1@@Z evidence=N:ledger tier=B hypothesis:K
+GapIPair subtractPoints(GapIPair a, const GapIPair &b)
+{
+	a.x -= b.x;
+	a.y -= b.y;
+	return a;
+}
 
 // FUNCTION: BFME2 0x0009AA48 size=85 name=?Lerp@Vector3@@SAXABV1@0MPAV1@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -20,6 +30,11 @@ void Vector3::Lerp(const Vector3 &a, const Vector3 &b, Real alpha, Vector3 *set_
 // FUNCTION: BFME2 0x0009AA9D size=7 name=?get@Rva0009AA9DDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0009AAA8 size=39 name=?Rva0009AAA8Get@@YAMM@Z evidence=?:placeholder tier=B hypothesis:K
+float Rva0009AAA8Get(float value)
+{
+	float square = value * value;
+	return ((float)sqrt(value) - square) * value + square;
+}
 
 // FUNCTION: BFME2 0x0009AACF size=44 name=?rva0009AACF@Rva0009C134Host@@QAEXHM@Z evidence=?:placeholder tier=B hypothesis:K
 

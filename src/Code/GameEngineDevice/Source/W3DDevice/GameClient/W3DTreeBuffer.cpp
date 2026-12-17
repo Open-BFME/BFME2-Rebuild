@@ -19,6 +19,7 @@
 #include "WW3D2/RenderObjClass.h"
 #include "WWMath/Matrix3D.h"
 #include "Common/GlobalData.h"
+#include "Common/RandomValue.h"
 #include "GameLogic/TerrainLogic.h"
 #include "WW3D2/DX8DeviceLock.h"
 #include "WW3D2/MeshClass.h"
@@ -45,6 +46,8 @@ static inline void copyLocation(Coord3D *dst, const Vector3 &src)
 	dst->y = src.Y;
 	dst->z = src.Z;
 }
+
+#define REF_PTR_RELEASE(x) { if (x) { (x)->Release_Ref(); (x) = NULL; } }
 
 enum
 {
@@ -103,6 +106,26 @@ void W3DTreeBuffer::rva000EA2C0(DrawableID drawableID)
 }
 
 // FUNCTION: BFME2 0x000EA327 size=358 name=?rva000EA327@W3DTreeBuffer@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=A
+Bool W3DTreeBuffer::updateTreePosition(DrawableID drawableID, Vector3 position, const Matrix3D *transform)
+{
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].drawableID == drawableID) {
+			m_trees[i].location = position;
+			m_trees[i].transform = *transform;
+
+			TTreeType *type = &m_treeTypes[m_trees[i].treeType];
+			m_trees[i].bounds = type->m_bounds;
+			Real scale = m_trees[i].scale;
+			m_trees[i].bounds.Center *= scale;
+			m_trees[i].bounds.Radius *= m_trees[i].scale;
+			m_trees[i].bounds.Center += m_trees[i].location;
+
+			m_anythingChanged = true;
+			return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000EA48D size=439 name=?rva000EA48D@W3DTreeBuffer@@QAE_NPAXPBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 bool W3DTreeBuffer::rva000EA48D(DrawableID drawableID, const Coord3D *direction, float speed)
@@ -279,6 +302,14 @@ void W3DTreeBuffer::updateTopplingTree(TTree *tree)
 }
 
 // FUNCTION: BFME2 0x000EAF80 size=36 name=?rva000EAF80@Rva000EAF80@@QAEXXZ evidence=?:placeholder tier=A
+void W3DTreeBuffer::loadPostProcess()
+{
+	m_needToUpdateTexture = true;
+	m_unk0x45C5C = true;
+	m_anythingChanged = true;
+	m_needToRefreshVertices = true;
+	m_updateAllKeys = true;
+}
 
 // FUNCTION: BFME2 0x000EAFA4 size=232 name=?rva000EAFA4@W3DTreeBuffer@@QAE_NHPAURva000EAFA4Coord3@@PAMPAURva000EAFA4Coord2@@2@Z evidence=?:placeholder tier=A
 Bool W3DTreeBuffer::rva000EAFA4(Int treeIndex, Coord3D *outPos, Real *outRadius,
@@ -328,6 +359,48 @@ void W3DTreeBuffer::rva000EB08C(Int treeIndex, Bool fade)
 }
 
 // FUNCTION: BFME2 0x000EB0E6 size=311 name=?rva000EB0E6@W3DTreeBuffer@@QAEXH@Z evidence=?:placeholder tier=A
+void W3DTreeBuffer::rva000EB0E6(Int treeIndex)
+{
+	if (treeIndex >= m_numTrees) {
+		return;
+	}
+	if (m_trees[treeIndex].treeType < 0) {
+		return;
+	}
+
+	if (!m_trees[treeIndex].m_sinking && m_trees[treeIndex].m_toppleState == TOPPLE_UPRIGHT) {
+		if (m_trees[treeIndex].m_morphState == 1) {
+			if (m_trees[treeIndex].m_morphToRobj) {
+				m_trees[treeIndex].treeType = m_trees[treeIndex].m_morphTreeType;
+			}
+		} else {
+			m_trees[treeIndex].treeType = m_trees[treeIndex].m_originalTreeType;
+		}
+		if (m_trees[treeIndex].m_morphFromRobj) {
+			m_trees[treeIndex].m_morphFromRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphFromRobj);
+			m_trees[treeIndex].m_morphFromRobj = NULL;
+		}
+		if (m_trees[treeIndex].m_morphToRobj) {
+			m_trees[treeIndex].m_morphToRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphToRobj);
+			m_trees[treeIndex].m_morphToRobj = NULL;
+		} else {
+			TheTerrainLogic->rva00283CE7(m_trees[treeIndex].drawableID);
+		}
+	} else {
+		if (m_trees[treeIndex].m_morphFromRobj) {
+			m_trees[treeIndex].m_morphFromRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphFromRobj);
+		}
+		if (m_trees[treeIndex].m_morphToRobj) {
+			m_trees[treeIndex].m_morphToRobj->Remove();
+			REF_PTR_RELEASE(m_trees[treeIndex].m_morphToRobj);
+		}
+	}
+	m_trees[treeIndex].m_morphState = 0;
+	m_anythingChanged = true;
+}
 
 // FUNCTION: BFME2 0x000EB21D size=98 name=?rva000EB21D@Rva000EB08C@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -376,6 +449,14 @@ void W3DTreeBuffer::rva000EB2EF(Int treeIndex)
 }
 
 // FUNCTION: BFME2 0x000EB3D1 size=62 name=?rva000EB3D1@Rva000EB3D1@@QAEXXZ evidence=?:placeholder tier=A
+void W3DTreeBuffer::updateMorphs()
+{
+	for (Int i = 0; i < m_numTrees; ++i) {
+		if (m_trees[i].treeType >= 0 && m_trees[i].m_morphState != 0) {
+			rva000EB2EF(i);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x000EB40F size=684 name=?updateTexture@W3DTreeBuffer@@IAEXXZ evidence=N:ledger tier=A
 
@@ -409,12 +490,92 @@ Bool W3DTreeBuffer::rva000ECF2A(DrawableID drawableID, Int morphMode)
 }
 
 // FUNCTION: BFME2 0x000ECF79 size=1284 name=?addTree@W3DTreeBuffer@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=N:ledger tier=A
+void W3DTreeBuffer::addTree(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+	Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+	const AsciiString &shadowTextureName, const AsciiString &templateName)
+{
+	if (m_numTrees >= MAX_TREES) {
+		return;
+	}
+	if (!m_initialized) {
+		return;
+	}
+
+	Int treeType = -2;
+	for (Int i = 0; i < m_numTreeTypes; ++i) {
+		if (m_treeTypes[i].m_modelName.compareNoCase(data->m_modelName) == 0 &&
+			m_treeTypes[i].m_textureName.compareNoCase(data->m_textureName) == 0) {
+			treeType = i;
+			break;
+		}
+	}
+	if (treeType < 0) {
+		treeType = addTreeType(data->m_modelName, data->m_textureName, data,
+			shadowType, shadowTextureName, templateName);
+		if (treeType < 0) {
+			return;
+		}
+		m_needToUpdateTexture = true;
+	}
+
+	m_treeTypes[treeType].m_morphTreeType = addMorphTreeType(data->m_morphTree, shadowType, shadowTextureName);
+
+	Real randomScale = GetGameClientRandomValueReal(1.0f - randomScaleAmount, 1.0f + randomScaleAmount,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngineDevice\\Source\\W3DDevice\\GameClient\\W3DTreeBuffer.cpp", 679);
+	m_trees[m_numTrees].transform = *transform;
+	if (randomScaleAmount > 0.0f) {
+		m_trees[m_numTrees].scale = scale * randomScale;
+	} else {
+		m_trees[m_numTrees].scale = scale;
+	}
+	m_trees[m_numTrees].location = Vector3(location.x, location.y, location.z);
+	m_trees[m_numTrees].treeType = treeType;
+	m_trees[m_numTrees].m_originalTreeType = treeType;
+	m_trees[m_numTrees].m_morphTreeType = m_treeTypes[treeType].m_morphTreeType;
+	m_trees[m_numTrees].bounds = m_treeTypes[treeType].m_bounds;
+	m_trees[m_numTrees].bounds.Center *= m_trees[m_numTrees].scale;
+	m_trees[m_numTrees].bounds.Radius *= m_trees[m_numTrees].scale;
+	m_trees[m_numTrees].bounds.Center += m_trees[m_numTrees].location;
+	m_trees[m_numTrees].visible = false;
+	m_trees[m_numTrees].drawableID = id;
+	m_trees[m_numTrees].firstIndex = 0;
+	m_trees[m_numTrees].bufferNdx = -1;
+	m_trees[m_numTrees].swayType = data->m_taintedTree ? 0 : GetGameClientRandomValue(1, MAX_SWAY_TYPES,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngineDevice\\Source\\W3DDevice\\GameClient\\W3DTreeBuffer.cpp", 707);
+	m_trees[m_numTrees].pushAside = 0;
+	m_trees[m_numTrees].m_toppleState = TOPPLE_UPRIGHT;
+	m_trees[m_numTrees].m_morphState = 0;
+	m_trees[m_numTrees].m_alpha = 255;
+	m_trees[m_numTrees].m_targetAlpha = 255;
+	m_trees[m_numTrees].m_sinking = false;
+	m_trees[m_numTrees].m_morphFromRobj = NULL;
+	m_trees[m_numTrees].m_morphToRobj = NULL;
+	m_trees[m_numTrees].m_morphFramesLeft = 0;
+	m_trees[m_numTrees].m_angularVelocity = 0.0f;
+	m_trees[m_numTrees].m_angularAcceleration = 0.0f;
+	m_trees[m_numTrees].m_toppleDirection.zero();
+	m_trees[m_numTrees].m_angularAccumulation = 0.0f;
+	m_trees[m_numTrees].m_unk0x88 = false;
+	m_trees[m_numTrees].m_options = 0;
+	m_trees[m_numTrees].m_mtx.Make_Identity();
+	m_trees[m_numTrees].m_sinkFramesLeft = 0;
+	m_numTrees++;
+	m_needToCull = true;
+}
 
 // FUNCTION: BFME2 0x000ED47D size=1559 name=?xfer@W3DTreeBuffer@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000EDB39 size=6 name=?name@Rva000EDB39Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *W3DTreeBuffer::GetSnapshotName() const
+{
+	return "W3DTreeBuffer";
+}
 
 // FUNCTION: BFME2 0x000EDB3F size=8 name=?enable@Rva000EDB3FByteOneSetter@@QAEXXZ evidence=?:placeholder tier=A
+void W3DTreeBuffer::enable()
+{
+	m_anythingChanged = true;
+}
 
 // FUNCTION: BFME2 0x000EDB47 size=750 name=?rva000EDB47@Rva000EDB47@@QAEXXZ evidence=?:placeholder tier=A
 

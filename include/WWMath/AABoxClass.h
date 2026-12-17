@@ -24,6 +24,7 @@ public:
 
 	// 0x0071AFA0: whether a point lies inside the box (gridcull.cpp's leaf test).
 	bool Contains(const Vector3 &point) const;
+	float Project_To_Axis(const Vector3 &axis) const;
 	AABoxClass(const Vector3 &center, const Vector3 &extent) : Center(center), Extent(extent) {}
 
 	void Init(const Vector3 &center, const Vector3 &extent)
@@ -32,6 +33,7 @@ public:
 		Extent = extent;
 	}
 
+	void Init(Vector3 *points, int num);
 	void Init(const MinMaxAABoxClass &minmaxbox);
 	void Init_Min_Max(const Vector3 &min, const Vector3 &max);	// 0x0007E561
 	void Init_Random(float min_center, float max_center, float min_extent, float max_extent);	// 0x00719730

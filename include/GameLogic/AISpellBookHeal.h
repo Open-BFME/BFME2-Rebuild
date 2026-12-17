@@ -18,6 +18,7 @@ struct CombatRangeStats {
 class AISpellBookBase {
 public:
 	Object *findUnitInCombat(Player *player, Bool ownUnits, Bool needsHealing);
+	Bool findDenseStructureCenter(Player *player, Player *viewer, Coord3D *center);
 	void getStatsInCombatRange(CombatRangeStats *stats, Object *unit, Real range);
 };
 

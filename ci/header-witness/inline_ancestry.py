@@ -45,7 +45,7 @@ from h5_witness import _mask
 SOURCE = re.compile(r"(?:include|src)/.+\.(?:h|hpp|inl|cpp)\Z", re.I)
 HEADER_FILE = re.compile(r".+\.(?:h|hpp|inl)\Z", re.I)
 QUALIFIED = r"[A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*"
-DECLSPEC = r"(?:\s*__declspec\s*\((?:[^()]|\([^()]*\))*\))*"
+DECLSPEC = r"(?:\s*_?_declspec\s*\((?:[^()]|\([^()]*\))*\))*"
 HEAD = re.compile(r"\b(class|struct|union|namespace)\b" + DECLSPEC + r"\s*(" + QUALIFIED + r")?")
 MEMBER_DEF = re.compile(r"(" + QUALIFIED + r")\s*::\s*(~?\s*[A-Za-z_]\w*|operator\s*[^\s(]+)\s*\(")
 DIRECTIVE = re.compile(r"^[ \t]*#.*(?:\\\n.*)*", re.M)

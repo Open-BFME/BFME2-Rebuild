@@ -49,13 +49,33 @@ void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID)
 	xfer->XferEnum("LivingWorldSpawnArmyID", spawnArmyID, sizeof(*spawnArmyID));
 }
 
+static const FieldParse s_armyScriptingNameRegionFields[] =
+{
+	{ "ArmyScriptingName", INI::parseAsciiString, 0, 4 },
+	{ "TargetRegionName", INI::parseAsciiString, 0, 8 },
+	{ 0, 0, 0, 0 }
+};
 // FUNCTION: BFME2 0x004E12EF size=19 name=?rva004E12EF@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
+void rva004E12EF(INI *ini, void *, void *store, const void *)
+{
+	ini->initFromINI(store, s_armyScriptingNameRegionFields);
+}
 
 // FUNCTION: BFME2 0x004E1302 size=58 name=?DoXfer@Rva004E1B00@@UAEXAAVXfer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E133C size=6 name=?GetSnapshotName@Rva004E1B00@@UAEPBDXZ evidence=?:placeholder tier=A
 
+static const FieldParse s_armyScriptingNameControllableFields[] =
+{
+	{ "ArmyScriptingName", INI::parseAsciiString, 0, 4 },
+	{ "IsControllableByOwner", INI::parseBool, 0, 8 },
+	{ 0, 0, 0, 0 }
+};
 // FUNCTION: BFME2 0x004E1342 size=19 name=?rva004E1342@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
+void rva004E1342(INI *ini, void *, void *store, const void *)
+{
+	ini->initFromINI(store, s_armyScriptingNameControllableFields);
+}
 
 // FUNCTION: BFME2 0x004E1355 size=61 name=?DoXfer@Rva004E1B72@@UAEXAAVXfer@@@Z evidence=?:placeholder tier=A
 
@@ -90,6 +110,11 @@ void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID)
 // FUNCTION: BFME2 0x004E1A33 size=134 name=?Rva004E1A33Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E1AD5 size=26 name=?Rva004E1AD5Get@@YAXPAURva004E1AD5Item@@0PAX@Z evidence=?:placeholder tier=A
+void destroySpawnArmyRange(SpawnArmy *first, SpawnArmy *last, char *)
+{
+	for (; first != last; ++first)
+		first->~SpawnArmy();
+}
 
 // FUNCTION: BFME2 0x004E1BFC size=126 name=?Rva004E1BFCParse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
 
@@ -102,6 +127,11 @@ void XferLivingWorldSpawnArmyID(Xfer *xfer, Int *spawnArmyID)
 // FUNCTION: BFME2 0x004E1F97 size=53 name=?rva004E1F97@Rva004E1F97@@QAEXPAURva004E1F97Node@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E1FCC size=24 name=?Rva004E1FCCGet@@YAXPAURva004E1AD5Item@@0@Z evidence=?:placeholder tier=A
+void destroySpawnArmies(SpawnArmy *first, SpawnArmy *last)
+{
+	char tag;
+	destroySpawnArmyRange(first, last, &tag);
+}
 
 // FUNCTION: BFME2 0x004E20AB size=76 name=?rva004E20AB@@YA_NPBURva004E20ABRec@@0@Z evidence=?:placeholder tier=A
 

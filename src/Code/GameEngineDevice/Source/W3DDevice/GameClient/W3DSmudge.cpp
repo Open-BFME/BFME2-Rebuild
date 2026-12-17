@@ -189,7 +189,7 @@ bool W3DSmudgeManager::testHardwareSupport()
 		bits = (bits & ~ShaderClass::MASK_DEPTHCOMPARE) | (ShaderClass::PASS_ALWAYS << ShaderClass::SHIFT_DEPTHCOMPARE);
 		ShaderClass shader(bits);
 		DXWrapper::Set_Shader_Inline(shader);
-		DXWrapper::Set_Texture(0, TextureBaseClass());
+		DXWrapper::Set_Texture(0, TextureClass());
 		DXWrapper::Apply_Render_State_Changes();
 
 		SmudgeTestVertex v[4];

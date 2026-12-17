@@ -7,6 +7,11 @@
 #include "GameLogic/Module/ElvenWoodSpecialPower.h"
 #include "GameLogic/Module/DarknessSpecialPower.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Module/DarknessSpecialPowerModuleData.h"
+#include "Common/Region3D.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/GlobalWeatherSystem.h"
+#include "GameLogic/FXList.h"
 #include "GameLogic/FireLogicSystem.h"
 
 extern FireLogicSystem *TheFireLogicSystem;
@@ -21,6 +26,22 @@ void ElvenWoodSpecialPower::doSpecialPowerAtObject(Object *object, unsigned int 
 	doSpecialPowerAtLocation(object->getPosition(), commandOptions);
 }
 // FUNCTION: BFME2 0x004C4E93 size=137 name=?rva004C4E93@DarknessSpecialPower@@QAEXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:name:invented
+void DarknessSpecialPower::rva004C4E93(const Coord3D *location)
+{
+	if (TheGlobalWeatherSystem->getCurrentWeather() == 1)
+		return;
+	const DarknessSpecialPowerModuleData *data = static_cast<const DarknessSpecialPowerModuleData *>(m_moduleData);
+	if (data->m_darknessFX)
+	{
+		Region3D extent;
+		TheTerrainLogic->activeBoundaryExtent(&extent);
+		Coord3D center;
+		center.x = (extent.lo.x + extent.hi.x) * 0.5f;
+		center.y = (extent.lo.y + extent.hi.y) * 0.5f;
+		center.z = location->z;
+		FXList::doFXPos(data->m_darknessFX, &center, 0, 0.0f, 0);
+	}
+}
 
 // FUNCTION: BFME2 0x004C4F1C size=71 name=?doSpecialPowerAtLocation@DarknessSpecialPower@@UAEXPBVCoord3D@@I@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 void DarknessSpecialPower::doSpecialPowerAtLocation(const Coord3D *location, unsigned int commandOptions)

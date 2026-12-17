@@ -82,7 +82,7 @@ void BloodthirstyUpdate::addSacrifice(Object *victim)
 
 	++m_kills;
 	if (m_kills == 1)
-		resolved->setModelConditionStateForHorde(MODELCONDITION_40);
+		resolved->setModelConditionStateForHorde(MODELCONDITION_EMOTION_AFRAID);
 
 	self->rva002931F5(false)->rva00294C1A(victim, true, getBloodthirstyUpdateModuleData()->m_experienceModifier);
 
@@ -124,7 +124,7 @@ void BloodthirstyUpdate::cancelSacrifice()
 			m_sacrificeID = INVALID_ID;
 			m_kills = 0;
 			me->rva00346C53(OBJECT_STATUS_41, false);
-			victim->clearModelConditionStateForHorde(MODELCONDITION_40);
+			victim->clearModelConditionStateForHorde(MODELCONDITION_EMOTION_AFRAID);
 			victim->setStatus(OBJECT_STATUS_4A, false);
 			victim->rva00346C53(OBJECT_STATUS_4A, false);
 			victim->getAI()->aiIdle(CMD_FROM_AI);

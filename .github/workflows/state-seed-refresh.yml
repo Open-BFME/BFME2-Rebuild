@@ -16,7 +16,6 @@ jobs:
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.conclusion == 'success' &&
       startsWith(github.event.workflow_run.display_title, 'Seed protected main state ')
-    # Only reads GitHub and may request one state refresh: no compiler, so a hosted runner.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -32,6 +31,5 @@ jobs:
           BFME_READ_TOKEN: '${{ github.token }}'
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; printf "Expected a completed exact protected seed. Found exit %s at line %s.\n" "$rc" "$LINENO" >&2' ERR
           (cd ci/managed-state && sha256sum -c --quiet bundle.sha256)
           python3 -B ci/managed-state/state_origin.py catch-up

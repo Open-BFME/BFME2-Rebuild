@@ -4,10 +4,10 @@ from pathlib import Path
 import re
 import sys
 
-from state_snapshot import MAX_PLAN_BYTES, MAX_SHARD_BYTES, assemble, authoritative_units, canonical, digest, load, make_plan, validate_plan
-from state_compact import compact
+from state_snapshot import MAX_PLAN_BYTES, MAX_SHARD_BYTES, assemble, authoritative_units, canonical, compact, digest, load, make_plan, validate_plan
 
 sys.path.append(str(Path(__file__).resolve().parent.parent / "managed-check"))
+sys.path.append(str(Path(__file__).resolve().parent.parent / "managed-nt2"))
 from common import HEX40, PIN, REPO, REPO_ID, read
 from gitrepo import Git
 from state_evidence import LIMIT, cached_pairs, header
@@ -46,8 +46,8 @@ def plan_budget(env):
 def skip_over_budget(error, env, output):
     """A routine refresh that needs more runners than the cap cannot finish here: it measures nothing (active=no),
     reports over_budget=yes so the workflow starts one seed run, and succeeds. An explicit seed must finish its
-    baseline, so it still fails."""
-    if env.get("BFME_STATE_SEED") == "true":
+    baseline. A bounded manual refresh must stay within its routine cap. Both fail without dispatch."""
+    if env.get("BFME_STATE_SEED") == "true" or env.get("BFME_STATE_INCREMENTAL_ONLY") == "true":
         return False
     print(f"::notice title=Protected main state not measured::{error} "
           "A seed run is started automatically to refresh the protected baseline.")
@@ -141,12 +141,18 @@ def main(mode, *args):
             if (checkout.rev(main + "^") != record["parent"]
                     or checkout.value("rev-parse", main + "^{tree}") != record["tree"]):
                 raise ValueError("Expected the landed parent and tree from the repository. Found different Git objects.")
+        incremental = os.environ.get("BFME_STATE_INCREMENTAL_ONLY") == "true"
+        if incremental and (os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+                            or os.environ.get("BFME_STATE_SEED") == "true"):
+            raise ValueError("An incremental refresh must be a manual dispatch with seed disabled.")
         units = authoritative_units(root, main)
         carried = inherited(root, main, Path(args[2])) if len(args) == 3 else {}
         measured = sorted(set(units) - set(carried))
         if not measured:
             measured.append(units[0])
             del carried[units[0]]
+        if incremental and len(measured) >= len(units):
+            raise ValueError("Incremental refresh needs reusable ancestor evidence. No measurement started.")
         try:
             result = make_checked_plan(root, main, plan_budget(os.environ), measured=measured)
         except OverBudget as error:

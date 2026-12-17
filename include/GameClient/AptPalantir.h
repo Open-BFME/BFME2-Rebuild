@@ -8,8 +8,15 @@
 #include "GameClient/AptCallbackHost.h"
 
 class GameWindow;
+class InGameHeroSelectInterface;
 class RadarWindowOverrideSource;
 class Xfer;
+
+struct PalantirPoint
+{
+	float x;
+	float y;
+};
 
 class AptPalantir : public AptCallbackHost
 {
@@ -53,13 +60,15 @@ private:
 	int m_unk0x80;
 	int m_unk0x84;
 	int m_unk0x88;
-	unsigned char m_unrecovered8C[0x58];
+	unsigned char m_unrecovered8C[0x38];
+	InGameHeroSelectInterface *m_heroSelect;
+	unsigned char m_unrecoveredC8[0x1C];
 	bool m_unk0xE4;
 	bool m_unk0xE5;
 	int m_frameState;  // +0xE8, compared with ComputeFrameState
 	unsigned char m_unrecoveredEC[0x0C];
 	AsciiString m_displayedResourceText;  // +0xF8, lifetime and comparison at 0x2D6A03
-	unsigned char m_unrecoveredFC[0x20];
+	PalantirPoint m_radarViewBox[4];
 	_STL::map<int, bool> m_flashStates;  // +0x11C, snapshot records are integer/boolean pairs
 	struct ButtonFlash
 	{
@@ -81,6 +90,8 @@ struct AptPalantirLayout
 {
 	typedef char Owner[offsetof(AptPalantir, m_owner) == 0x58 ? 1 : -1];
 	typedef char Windows[offsetof(AptPalantir, m_radarWindow) == 0x78 ? 1 : -1];
+	typedef char HeroSelect[offsetof(AptPalantir, m_heroSelect) == 0xC4 ? 1 : -1];
+	typedef char Corners[offsetof(AptPalantir, m_radarViewBox) == 0xFC ? 1 : -1];
 	typedef char Flash[offsetof(AptPalantir, m_flashStates) == 0x11C ? 1 : -1];
 	typedef char ButtonFlashes[offsetof(AptPalantir, m_buttonFlashes) == 0x12C ? 1 : -1];
 	typedef char Size[sizeof(AptPalantir) == 0x154 ? 1 : -1];

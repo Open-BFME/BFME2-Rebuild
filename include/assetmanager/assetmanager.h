@@ -12,16 +12,9 @@ struct BfmeR1025
 	AsciiString name;
 };
 
-class AssetRegistry
-{
-public:
-	bool Render_Obj_Exists_Impl(const char *name);
-	void Begin(unsigned int flags);
-	void Enable(int flag);
-	void Disable(int flag);
-};
-
-extern AssetRegistry *TheQ1Receiver;
+// The asset manager object; AssetManagerImpl.h holds its classes.
+class Q1Receiver0134FAAC;
+extern Q1Receiver0134FAAC *TheQ1Receiver;
 
 bool Render_Obj_Exists(const char *name);
 char bfmeGo1025F(BfmeR1025 *asset);

@@ -36,6 +36,10 @@ bool getFormationPreviewUseDecals()
 // FUNCTION: BFME2 0x0029A354 size=14 name=?rva0029A354@Rva0029A347@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A378 size=12 name=?get@Rva0029A378CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0029A389 size=19 name=?Rva0029A389@@YAIII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+UnsignedInt Rva0029A389(UnsignedInt hash, UnsignedInt value)
+{
+	return ((value >> 27) ^ (value << 5)) ^ hash;
+}
 // FUNCTION: BFME2 0x0029A39C size=32 name=?showReplayControls@@YAXXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void showReplayControls()
 {

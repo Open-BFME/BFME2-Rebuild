@@ -41,6 +41,8 @@ public:
 
 	typedef std::map<Int, Rva004FA168Storage> ReinforcementMap;
 
+	void determineWinner();
+
 	void enumerateCurrentUnits(Int side, Pred004F6234 *visitor);
 	void enumerateReinforcementUnits(Int side, Int round, Rva004F76EAPred *visitor);
 
@@ -49,4 +51,7 @@ public:
 	Int m_unknown8;
 	std::vector<LivingWorldAutoResolveUnit *> m_currentUnits[SIDE_COUNT];
 	ReinforcementMap m_reinforcements[SIDE_COUNT];
+	UnsignedByte m_unresolvedResults[60];
+	Int m_winner;
+	Int m_roundNumber;
 };

@@ -20,6 +20,10 @@ static const unsigned FVFTypeIndexList[W3DBufferManager::MAX_FVF] =
 #define DEFAULT_VERTEX_BUFFER_SIZE 16384
 
 // FUNCTION: BFME2 0x00115DE8 size=12 name=?Rva00115DE8Get@@YAHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+int Rva00115DE8Get(int index)
+{
+	return FVFTypeIndexList[index];
+}
 // FUNCTION: BFME2 0x00115DF4 size=215 name=??0W3DBufferManager@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 W3DBufferManager::W3DBufferManager(void)
 {

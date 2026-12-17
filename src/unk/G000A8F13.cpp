@@ -2,6 +2,12 @@
 // object=G000A8F13 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x000A8F13 size=15 name=?rva000A8F13@@YAXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "WW3D2/Render2DClass.h"
+
+void rva000A8F13(float z)
+{
+	Render2DClass::ZValue = z;
+}
 // FUNCTION: BFME2 0x000A8F22 size=10 name=?rva000A8F22@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000A8F2C size=10 name=?rva000A8F2C@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000A8F36 size=6 name=?Rva000A8F36Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

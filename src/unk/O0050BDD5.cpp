@@ -6,6 +6,12 @@
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/WeaponEffects/FireLogicNugget.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include <math.h>
+
+extern FireLogicSystem *TheFireLogicSystem;
 
 // FUNCTION: BFME2 0x0050BDD5 size=24 name=?doEffectObject@FireLogicNugget@@QAEXHPAURva0050BDD5Arg@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 void FireLogicNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
@@ -19,3 +25,47 @@ void FireLogicNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Objec
 
 // FUNCTION: BFME2 0x0050BE34 size=347 name=?doEffectPosition@FireLogicNugget@@UAEXPBUFireLogicNuggetSource@@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
+void FireLogicNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	if (pos == NULL)
+		return;
+
+	switch (m_logicType)
+	{
+	case 0:
+		if (m_damageArc >= 0.0f && m_damageArc < 3.1415927f)
+		{
+			Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+			Coord3D dir;
+			dir.x = 1.0f;
+			dir.y = 0.0f;
+			dir.z = 0.0f;
+			Real threshold = 1.0f;
+			if (source != NULL)
+			{
+				source->getUnitDirectionVector2D(dir);
+				threshold = (float)cos((double)m_damageArc);
+			}
+			TheFireLogicSystem->ChangeBurnRateInArea(pos, m_radius, &dir, threshold, (Int)m_amount, false);
+		}
+		else
+		{
+			TheFireLogicSystem->ChangeBurnRateInArea(pos, m_radius, (Int)m_amount, false);
+		}
+		break;
+	case 1:
+		TheFireLogicSystem->ChangeBurnRateInArea(pos, m_radius, (Int)-m_amount, false);
+		break;
+	case 2:
+		TheFireLogicSystem->ChangeFuelInArea(const_cast<Real *>(&pos->x), m_radius, (Int)m_amount,
+			m_minMaxBurnRate, m_minDecay, m_maxResistance, false);
+		break;
+	case 3:
+		TheFireLogicSystem->ChangeBurnRateInArea(pos, m_radius, (Int)m_amount, true);
+		break;
+	case 4:
+		TheFireLogicSystem->ChangeFuelInArea(const_cast<Real *>(&pos->x), m_radius, (Int)m_amount,
+			m_minMaxBurnRate, m_minDecay, m_maxResistance, true);
+		break;
+	}
+}

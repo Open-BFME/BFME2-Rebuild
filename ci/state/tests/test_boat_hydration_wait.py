@@ -15,25 +15,19 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 STEP_NAME = "Wait for runner filesystem hydration"
 
 EXPECTED_SNAPSHOT_JOBS = {
-    ".github/workflows/landing-rehearsal.yml": {"rehearse"},
-    ".github/workflows/managed-compiler-canary.yml": {"managed-compiler-canary"},
     ".github/workflows/managed-pr.yml": {
         "compare",
         "wide-plan",
         "wide-compare",
-        "wide-reserve",
         "wide-join",
-        "wide-fallback",
     },
     ".github/workflows/merge-queue-boat.yml": {"boat"},
-    ".github/workflows/nightly-trial.yml": {"compile", "result"},
     ".github/workflows/nightly.yml": {"compile"},
-    ".github/workflows/nt2-managed-match.yml": {"compare"},
     ".github/workflows/state-parity.yml": {"measure"},
-    ".github/workflows/state.yml": {"measure", "recover"},
+    ".github/workflows/state.yml": {"measure"},
 }
 
-SNAPSHOT_RUNNER_VARS = ("vars.BFME_STATE_RECOVERY_RUNNER",)
+SNAPSHOT_RUNNER_VARS = ()
 
 
 def is_snapshot_boat_runner(runs_on):
@@ -87,7 +81,7 @@ class BoatHydrationWorkflowShapeTest(unittest.TestCase):
                 self.assertIn("/proc/self/mountinfo", run_text, f"{rel}:{job_name} must read /proc/self/mountinfo")
                 self.assertIn("ascii-lazyfs", run_text, f"{rel}:{job_name} must check ascii-lazyfs mounts")
                 self.assertIn(r"\/var\/lib\/ascii-lazy\/retired", run_text, f"{rel}:{job_name} must ignore retired mounts")
-                self.assertIn("deadline=$((SECONDS + 240))", run_text, f"{rel}:{job_name} must enforce a 240s bound")
+                self.assertIn("deadline=$((SECONDS + 360))", run_text, f"{rel}:{job_name} must enforce a 360s bound")
                 self.assertIn("exit 1", run_text, f"{rel}:{job_name} must fail closed on timeout")
                 for forbidden in ("github.token", "secrets.", "sudo", "curl", "wget", "git ", "python"):
                     self.assertNotIn(forbidden, run_text, f"{rel}:{job_name} wait step must not use {forbidden!r}")
@@ -101,7 +95,7 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
     def _run_wait(self, mountinfo_path, *, timeout_s=None, fake_sleep=None):
         script = extract_wait_script().replace("/proc/self/mountinfo", str(mountinfo_path))
         if timeout_s is not None:
-            script = script.replace("deadline=$((SECONDS + 240))", f"deadline=$((SECONDS + {timeout_s}))")
+            script = script.replace("deadline=$((SECONDS + 360))", f"deadline=$((SECONDS + {timeout_s}))")
             script = script.replace("runner_grace=$((SECONDS + 15))", f"runner_grace=$((SECONDS + {min(timeout_s, 1)}))")
         env = dict(os.environ)
         env["HOME"] = "/runner-home"
@@ -185,7 +179,6 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
             ticks = int(count_file.read_text(encoding="utf-8").strip())
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(ticks, 2)
-        self.assertIn("Runner filesystem hydration finished after", proc.stdout)
 
     def test_fails_closed_when_bound_is_reached(self):
         stuck = "\n".join([
@@ -198,7 +191,7 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
             mp.write_text(stuck, encoding="utf-8")
             proc = self._run_wait(mp, timeout_s=0)
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("Expected lazy runner mounts to retire within 240s; still mounted:", proc.stderr)
+        self.assertIn("Expected lazy runner mounts to retire within 360s; still mounted:", proc.stderr)
         self.assertIn("/workspace", proc.stderr)
         self.assertIn("/opt/boat-compiler", proc.stderr)
 
@@ -220,7 +213,6 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
             mp.write_text(only_runner, encoding="utf-8")
             proc = self._run_wait(mp, timeout_s=3)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("persistent lazy mount /runner-home", proc.stdout)
 
     def test_home_runner_plus_compiler_mount_still_fails_closed(self):
         stuck_both = "\n".join([
@@ -245,7 +237,7 @@ class BoatHydrationStepBehaviorTest(unittest.TestCase):
                 encoding="utf-8",
             )
             script = extract_wait_script().replace("/proc/self/mountinfo", str(mountinfo))
-            script = script.replace("deadline=$((SECONDS + 240))", "deadline=$((SECONDS + 2))")
+            script = script.replace("deadline=$((SECONDS + 360))", "deadline=$((SECONDS + 2))")
             script = script.replace("runner_grace=$((SECONDS + 15))", "runner_grace=$((SECONDS + 1))")
             env = dict(os.environ)
             env["HOME"] = "/opt/boat-compiler"

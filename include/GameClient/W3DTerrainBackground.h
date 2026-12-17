@@ -26,18 +26,22 @@ public:
 	Bool updateTexture();
 	Bool isEdgeAligned(Int x, Int y, Int step);
 	void rva00112153();
-	Bool advanceYThenX(ICoord2D &pos, Int xMin, Int yMin, Int xMax, Int yMax);
-	Bool advanceScan(ICoord2D &pos, Int xMin, Int yMin, Int xMax, Int yMax);
+	Bool advanceYThenX(ICoord2D &pos, Int xMin, Int yMin, Int width, Int height);
+	Bool advanceScan(ICoord2D &pos, Int xMin, Int yMin, Int width, Int height);
 	void setFlipRecursive(Int x, Int y, Int step);
 	void setFlipRecursive(Int x, Int y, Int step, Real threshold);
 	Int countUnsetCorners(Int x, Int y, Int step, Bool *c0, Bool *c1, Bool *c2, Bool *c3);
 	void checkUnsetEdges(Int x, Int y, Int step, Bool *e0, Bool *e1, Bool *e2, Bool *e3);
+	void setFlip(WorldHeightMap *htMap);
+	void setFlip(WorldHeightMap *htMap, Real threshold);
 	Bool castTriangle(RayCollisionTestClass &raytest, const Vector3 &p0, const Vector3 &p1, const Vector3 &p2);
 	void getTriangleIntersection(Vector3 *out, Int x, Int y, Int step, Int corner, const Vector3 &p0, const Vector3 &p1, const Vector3 &p2);
 	void rva00113399(unsigned short *ib, void *aux, int x, int y, int width, int height, unsigned short *ndx, int &curIndex);
 	void rva00113C07(unsigned short *ib, void *aux, int x, int y, int width, bool *done0, bool *done1, bool *done2, bool *done3, unsigned short *ndx, int &curIndex);
 	void doTesselatedUpdate(const IRegion2D &partialRange, WorldHeightMap *htMap, Bool doTextures);
 	void doPartialUpdate(const IRegion2D &partialRange, WorldHeightMap *htMap, Bool doTextures, Bool force);
+	void setBaseDivisor(Int divisor);
+	void resetBlendState();
 	void rva00115791(Bool flat, Real height);
 	void calcBlendHeight(Real t, Int count, Real *out);
 	void rva00115DA7(Int a, Int b, Int c, Int d, Int e);
@@ -65,9 +69,10 @@ public:
 	Int m_numCliffIndices;
 	UnsignedByte m_unk0x80[0x08];
 	Int m_baseDivisor;
-	void *m_prevFilter;
+	Int m_prevBaseDivisor;
 	Int m_state;
-	UnsignedByte m_unk0x94[0x14];
+	Int m_altDivisor;
+	UnsignedByte m_unk0x98[0x10];
 	Int m_borderA;
 	Int m_unk0xAC;
 	Int m_borderB;
@@ -77,7 +82,7 @@ public:
 	Int m_borderD;
 	Int m_borderDAlt;
 	Int m_mode;
-	UnsignedByte m_unk0xCC[0x04];
+	Real m_blendFactor;
 	UnsignedByte *m_scratchBuffer;
 };
 

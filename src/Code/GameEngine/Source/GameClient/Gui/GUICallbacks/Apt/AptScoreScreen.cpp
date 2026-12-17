@@ -19,6 +19,7 @@
 #include "GameClient/AptTimeLine.h"
 #include "Common/Rva0051C05CDwordField.h"
 #include "Common/GlobalData.h"
+#include "GameClient/GameText.h"
 extern int g_00DD16C4;
 void Rva0051BF47Run(void);
 extern LivingWorldLogic *TheLivingWorldLogic;
@@ -150,6 +151,23 @@ void AptScoreScreen::OnButtonRenameAccept(int)
 // FUNCTION: BFME2 0x0051C241 size=161 name=?PreCollectGameData@AptScoreScreen@@SAXPAURva0051C0E7@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0051C2E2 size=201 name=?rva0051C2E2@Rva0051C2E2@@QAEXPAHABVAsciiString@@H@Z evidence=?:placeholder tier=A
+void AptScoreScreen::setRegionBonusText(int *row, const AsciiString &label, int bonus)
+{
+	AsciiString key;
+	key.format("APT:ScoreRegionBonus%d", *row);
+	if (bonus > 0)
+	{
+		UnicodeString text;
+		text.format(TheGameText->fetchPtr(label), bonus);
+		g_bfmeAptWindowManager->bfmeSetText(key, text, false);
+		++*row;
+	}
+	else if (bonus < 0)
+	{
+		g_bfmeAptWindowManager->bfmeSetText(key, UnicodeString(L" "), false);
+		++*row;
+	}
+}
 
 // FUNCTION: BFME2 0x0051C452 size=890 name=?OnSystemMsg@AptScoreScreen@@QAEHHII@Z evidence=N:ledger tier=A
 
@@ -252,6 +270,12 @@ void AptScoreScreen::Externs(int query, char *value, bool set)
 }
 
 // FUNCTION: BFME2 0x0051D009 size=107 name=?rva0051D009@Rva0051D009@@QAE?AVAsciiString@@H@Z evidence=?:placeholder tier=A
+AsciiString AptScoreScreen::formatInteger(int value)
+{
+	AsciiString text;
+	text.format("%d", value);
+	return formatNumber(text);
+}
 
 // FUNCTION: BFME2 0x0051D1E6 size=1184 name=??0AptScoreScreen@@QAE@PAX@Z evidence=N:ledger tier=A
 

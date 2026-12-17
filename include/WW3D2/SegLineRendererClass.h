@@ -66,37 +66,35 @@ public:
 	void Set_Texture_Tile_Factor(float factor);
 	void Set_UV_Offset_Rate(const Vector2 &rate);
 
+	// Getters before setters, and the mapping-mode/UV accessors defined after the class, as in
+	// seglinerenderer.h: retail's out-of-line copies 0x0015DF60-0x0015E0A0 follow this order.
 	TextureAsset Get_Texture() const;					// 0x00191210
 	ShaderClass Get_Shader() const { return Shader; }
-	void Set_Shader(ShaderClass shader) { Shader = shader; }
 	float Get_Width() const { return Width; }
-	void Set_Width(float width) { Width = width; }
 	const Vector3 &Get_Color() const { return Color; }
-	void Set_Color(const Vector3 &color) { Color = color; }
 	float Get_Opacity() const { return Opacity; }
-	void Set_Opacity(float opacity) { Opacity = opacity; }
-	unsigned int Get_Current_Subdivision_Level() const { return SubdivisionLevel; }
-	void Set_Current_Subdivision_Level(unsigned int level) { SubdivisionLevel = level; }
 	float Get_Noise_Amplitude() const { return NoiseAmplitude; }
-	void Set_Noise_Amplitude(float amplitude) { NoiseAmplitude = amplitude; }
 	float Get_Merge_Abort_Factor() const { return MergeAbortFactor; }
-	void Set_Merge_Abort_Factor(float factor) { MergeAbortFactor = factor; }
+	unsigned int Get_Current_Subdivision_Level() const { return SubdivisionLevel; }
+	TextureMapMode Get_Texture_Mapping_Mode() const;
 	float Get_Texture_Tile_Factor() const { return TextureTileFactor; }
-	Vector2 Get_UV_Offset_Rate() const { return Vector2(UVOffsetDeltaPerMS.X * 1000.0f, UVOffsetDeltaPerMS.Y * 1000.0f); }
-
-	TextureMapMode Get_Texture_Mapping_Mode() const { return (TextureMapMode)((Bits & TEXTURE_MAP_MODE_MASK) >> TEXTURE_MAP_MODE_OFFSET); }
-	void Set_Texture_Mapping_Mode(TextureMapMode mode)
-	{
-		Bits &= ~TEXTURE_MAP_MODE_MASK;
-		Bits |= (mode << TEXTURE_MAP_MODE_OFFSET);
-	}
+	Vector2 Get_UV_Offset_Rate() const;
 	int Is_Merge_Intersections() const { return Bits & MERGE_INTERSECTIONS; }
-	void Set_Merge_Intersections(int onoff) { if (onoff) Bits |= MERGE_INTERSECTIONS; else Bits &= ~MERGE_INTERSECTIONS; }
 	int Is_Freeze_Random() const { return Bits & FREEZE_RANDOM; }
-	void Set_Freeze_Random(int onoff) { if (onoff) Bits |= FREEZE_RANDOM; else Bits &= ~FREEZE_RANDOM; }
 	int Is_Sorting_Disabled() const { return Bits & DISABLE_SORTING; }
-	void Set_Disable_Sorting(int onoff) { if (onoff) Bits |= DISABLE_SORTING; else Bits &= ~DISABLE_SORTING; }
 	int Are_End_Caps_Enabled() const { return Bits & END_CAPS; }
+
+	void Set_Shader(ShaderClass shader) { Shader = shader; }
+	void Set_Width(float width) { Width = width; }
+	void Set_Color(const Vector3 &color) { Color = color; }
+	void Set_Opacity(float opacity) { Opacity = opacity; }
+	void Set_Noise_Amplitude(float amplitude) { NoiseAmplitude = amplitude; }
+	void Set_Merge_Abort_Factor(float factor) { MergeAbortFactor = factor; }
+	void Set_Current_Subdivision_Level(unsigned int level) { SubdivisionLevel = level; }
+	void Set_Texture_Mapping_Mode(TextureMapMode mode);
+	void Set_Merge_Intersections(int onoff) { if (onoff) Bits |= MERGE_INTERSECTIONS; else Bits &= ~MERGE_INTERSECTIONS; }
+	void Set_Freeze_Random(int onoff) { if (onoff) Bits |= FREEZE_RANDOM; else Bits &= ~FREEZE_RANDOM; }
+	void Set_Disable_Sorting(int onoff) { if (onoff) Bits |= DISABLE_SORTING; else Bits &= ~DISABLE_SORTING; }
 	void Set_End_Caps(int onoff) { if (onoff) Bits |= END_CAPS; else Bits &= ~END_CAPS; }
 
 	friend class SegmentedLineClass;
@@ -138,5 +136,21 @@ private:
 };
 // SIZE 0x50
 typedef char SegLineRendererClassSize[(sizeof(SegLineRendererClass) == 0x50) ? 1 : -1];
+
+inline SegLineRendererClass::TextureMapMode SegLineRendererClass::Get_Texture_Mapping_Mode() const
+{
+	return (TextureMapMode)((Bits & TEXTURE_MAP_MODE_MASK) >> TEXTURE_MAP_MODE_OFFSET);
+}
+
+inline void SegLineRendererClass::Set_Texture_Mapping_Mode(TextureMapMode mode)
+{
+	Bits &= ~TEXTURE_MAP_MODE_MASK;
+	Bits |= (mode << TEXTURE_MAP_MODE_OFFSET);
+}
+
+inline Vector2 SegLineRendererClass::Get_UV_Offset_Rate() const
+{
+	return Vector2(UVOffsetDeltaPerMS.X * 1000.0f, UVOffsetDeltaPerMS.Y * 1000.0f);
+}
 
 #endif

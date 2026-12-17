@@ -461,17 +461,8 @@ int VertexMaterialClass::Compute_Ram_Size(void) const
 }
 
 // FUNCTION: BFME2 0x0013D2B0 size=60 name=?Clone@WSEnvironmentMapperClass@@UBEPAVTextureMapperClass@@XZ evidence=N:ledger tier=A
-TextureMapperClass *WSEnvironmentMapperClass::Clone(void) const
-{
-	return new WSEnvironmentMapperClass(*this);
-}
 
 // FUNCTION: BFME2 0x0013D2F0 size=37 name=??0GridClassicEnvironmentMapperClass@@QAE@ABVINIClass@@PBDI@Z evidence=N:ledger tier=A
-GridClassicEnvironmentMapperClass::GridClassicEnvironmentMapperClass(const INIClass &ini, const char *section, unsigned int stage) :
-	GridTextureMapperClass(ini, section, stage)
-{
-}
-
 
 // FUNCTION: BFME2 0x0013D330 size=85 name=?Clone@GridClassicEnvironmentMapperClass@@UBEPAVTextureMapperClass@@XZ evidence=N:ledger tier=A
 TextureMapperClass *GridClassicEnvironmentMapperClass::Clone(void) const
@@ -566,11 +557,6 @@ void VertexMaterialClass::Init(void)
 }
 
 // FUNCTION: BFME2 0x0013DA40 size=37 name=??0ScreenMapperClass@@QAE@ABVINIClass@@PBDI@Z evidence=N:ledger tier=A
-ScreenMapperClass::ScreenMapperClass(const INIClass &ini, const char *section, unsigned int stage) :
-	LinearOffsetTextureMapperClass(ini, section, stage)
-{
-}
-
 
 // FUNCTION: BFME2 0x0013DA80 size=85 name=?Clone@ScreenMapperClass@@UBEPAVTextureMapperClass@@XZ evidence=N:ledger tier=A
 TextureMapperClass *ScreenMapperClass::Clone(void) const

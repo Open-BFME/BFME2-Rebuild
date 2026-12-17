@@ -22,10 +22,27 @@
 #include "GameClient/W3DShaderManager.h"
 #include "WW3D2/VertexMaterialClass.h"
 #include "WWMath/Vector2.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "GameClient/DrawableInfo.h"
+#include "GameClient/GlowEffect.h"
+#include "GameClient/ParticleSys.h"
+#include "GameLogic/TerrainLogic.h"
+#include "WW3D2/CameraClass.h"
+#include "WW3D2/RenderInfoClass.h"
+#include "WWLib/multilist.h"
 
 extern bool bfmeCameraProjectionOverride;
 extern int LODTextureReduction;
+extern bool SceneModeOverride;
+extern bool bfmeOnlyEmissiveDraws;
 static const ShaderClass PlayerColorShader(0x00105817);
+
+template <class T>
+static inline DrawableInfo *drawableInfoFromUserData(T *userData)
+{
+	return static_cast<DrawableInfo *>(userData);
+}
 
 // Three reference bodies in this address range also serve network, object
 // and subsystem calls. They remain here pending evidence of the compiler
@@ -129,6 +146,10 @@ void renderStenciledPlayerColor(UnsignedInt color, UnsignedInt stencilRef, Bool 
 }
 
 // FUNCTION: BFME2 0x0006ED29 size=13 name=?rva0006ED29@Rva0006ED29@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void RTS3DScene::destroyLightsIterator(RefMultiListIterator<RenderObjClass> *it)
+{
+	delete it;
+}
 
 // FUNCTION: BFME2 0x0006ED36 size=31 name=?doRender@RTS3DScene@@QAEXPAVCameraClass@@@Z evidence=N:ledger tier=B hypothesis:K
 void RTS3DScene::doRender(CameraClass *camera)
@@ -214,6 +235,11 @@ Bool RTS3DScene::addDynamicLight(RenderObjClass *light)
 	return UpdateList.Add(light, true);
 }
 
+Bool RTS3DScene::removeDynamicLight(RenderObjClass *light)
+{
+	return m_dynamicLightList.Remove(light);
+}
+
 // FUNCTION: BFME2 0x0006F282 size=25 name=?rva0006F282@Rva0006F282@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006F309 size=10 name=?Rva0006F309ClearWord@@YGPAIPAI@Z evidence=?:placeholder tier=A
@@ -245,6 +271,11 @@ void SphereClass::Re_Center(const Vector3 &center)
 
 // FUNCTION: BFME2 0x0006F470 size=806 name=??0RTS3DScene@@QAE@XZ evidence=N:ledger tier=A
 
+RefMultiListIterator<RenderObjClass> *RTS3DScene::createLightsIterator()
+{
+	return new RefMultiListIterator<RenderObjClass>(&LightList);
+}
+
 // FUNCTION: BFME2 0x0006F94A size=140 name=?getADynamicLight@RTS3DScene@@QAEPAVW3DDynamicLight@@XZ evidence=N:ledger tier=A
 W3DDynamicLight *RTS3DScene::getADynamicLight()
 {
@@ -269,6 +300,128 @@ W3DDynamicLight *RTS3DScene::getADynamicLight()
 // FUNCTION: BFME2 0x0006FB59 size=2550 name=?renderOneObject@RTS3DScene@@IAEXAAVRenderInfoClass@@PAVRenderObjClass@@HH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0007054F size=754 name=?Customized_Render@RTS3DScene@@UAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
+// Pass modes 3 to 7 are BFME additions; 0 is the normal pass.
+void RTS3DScene::Customized_Render(RenderInfoClass &rinfo)
+{
+	enum { CLASSID_TILEMAP = 0x04 };
+	RenderObjClass *terrainObject = NULL;
+	m_translucentObjectsCount = 0;
+	m_occludedObjectsCount = 0;
+
+	Int localPlayerIndex = ThePlayerList ? ThePlayerList->getLocalPlayer()->getPlayerIndex() : 0;
+
+	if (DXWrapper::Get_Fog_Enable())
+	{
+		rinfo.fog_start = FogColor.X;
+		rinfo.fog_end = FogColor.Y;
+		rinfo.unknown_10 = FogColor.Z;
+	}
+
+	if (m_customPassMode == 0)
+		Visibility_Check(&rinfo.Camera);
+
+	Int terrainHidden = 0;
+	if (TheTerrainLogic)
+		terrainHidden = TheTerrainLogic->m_unk0x1914;
+
+	if (m_customPassMode == 0)
+	{
+		RefMultiListIterator<RenderObjClass> it(&UpdateList);
+		for (it.First(); !it.Is_Done(); it.Next())
+		{
+			RenderObjClass *robj = it.Peek_Obj();
+			if (robj->Class_ID() == CLASSID_TILEMAP)
+			{
+				terrainObject = robj;
+				if (terrainHidden)
+					continue;
+			}
+			if (!bfmeCameraProjectionOverride && !WW3D::Is_Currently_Rendering_Shadow_Map())
+				it.Peek_Obj()->On_Frame_Update();
+		}
+
+		// The terrain is self lit and always visible.
+		if (terrainObject && !TheWritableGlobalData->m_unk0xD35[0xF] && !terrainHidden)
+		{
+			rinfo.light_environment = NULL;
+			rinfo.Camera.Set_User_Data(this);
+			if (m_customPassMode == 3 || m_customPassMode == 4)
+			{
+				if (terrainObject->_bfme_ro_flag111() || GetGlowEffect()->m_terrainGlow)
+					terrainObject->Render(rinfo);
+			}
+			else if (m_customPassMode != 5 && m_customPassMode != 7 && m_customPassMode != 6)
+			{
+				terrainObject->Render(rinfo);
+			}
+		}
+	}
+
+	if (m_drawTerrainOnly || m_customPassMode == 4)
+		return;
+
+	RefMultiListIterator<RenderObjClass> it(&TrackedList);
+	for (it.First(); !it.Is_Done();)
+	{
+		RenderObjClass *robj = it.Peek_Obj();
+		// Advance first: renderOneObject may delete this object.
+		it.Next();
+
+		if (robj->Class_ID() == CLASSID_TILEMAP)
+			continue;
+		if (!robj->Is_Really_Visible())
+			continue;
+
+		if (m_customPassMode == 3 || m_customPassMode == 5 || m_customPassMode == 6)
+		{
+			if (TheWritableGlobalData->m_unk0xD34)
+			{
+				Bool flagged = robj->_bfme_ro_flag109() != 0;
+				if (m_customPassMode == 6 && !flagged)
+					continue;
+				if (m_customPassMode == 5 && flagged)
+					continue;
+				renderOneObject(rinfo, robj, localPlayerIndex, 0);
+			}
+			else if (robj->_bfme_ro_flag111())
+			{
+				bfmeOnlyEmissiveDraws = robj->_bfme_ro_flag113() != 0;
+				renderOneObject(rinfo, robj, localPlayerIndex, 0);
+				bfmeOnlyEmissiveDraws = false;
+			}
+		}
+		else
+		{
+			if (m_customPassMode == 7)
+			{
+				Bool flagged = robj->_bfme_ro_flag109() != 0;
+				if (SceneModeOverride)
+					flagged = true;
+				if (!flagged)
+					continue;
+			}
+			else if (m_customPassMode == 0)
+			{
+				// Delayed, occluder and non-occluder objects render later, sorted with the stencil.
+				DrawableInfo *drawInfo = drawableInfoFromUserData(robj->Get_User_Data());
+				if (drawInfo && drawInfo->m_drawable && (drawInfo->m_flags & (DrawableInfo::ERF_DELAYED_RENDER | DrawableInfo::ERF_POTENTIAL_OCCLUDER | DrawableInfo::ERF_IS_NON_OCCLUDER_OR_OCCLUDEE)))
+					continue;
+			}
+			else
+			{
+				robj->Render(rinfo);
+				continue;
+			}
+			renderOneObject(rinfo, robj, localPlayerIndex, 0);
+		}
+	}
+
+	if (TheW3DShadowManager && terrainObject && !bfmeCameraProjectionOverride && ExtraPassPolyRenderMode == 0 && m_customPassMode == 0)
+		TheW3DShadowManager->queueShadows(TRUE);
+
+	if (terrainObject && TheParticleSystemManager && ExtraPassPolyRenderMode == 0 && m_customPassMode == 0)
+		TheParticleSystemManager->markDirty();
+}
 
 // FUNCTION: BFME2 0x00070841 size=1855 name=?flushOccludedObjectsIntoStencil@RTS3DScene@@IAEXAAVRenderInfoClass@@@Z evidence=N:ledger tier=A
 

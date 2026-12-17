@@ -87,6 +87,29 @@ static inline bool Equal_Material(const VertexMaterialClass *first, const Vertex
 }
 
 // FUNCTION: BFME2 0x00143970 size=155 name=?Rva00143970Find@@YAPAVRva00143970Node@@PAV1@PAX@Z evidence=?:placeholder tier=B hypothesis:Z
+MeshClass *Find_Mesh_For_Model(RenderObjClass *robj, MeshModelClass *model)
+{
+	if (!robj || !model) {
+		return NULL;
+	}
+	if (robj->Class_ID() == 0) {
+		MeshClass *mesh = robj->_bfme_ro_v3();
+		if (mesh->Peek_Model() == model) {
+			return mesh;
+		}
+	}
+	for (int i = 0; i < robj->Get_Num_Sub_Objects(); ++i) {
+		RenderObjClass *sub = robj->Get_Sub_Object(i);
+		MeshClass *found = Find_Mesh_For_Model(sub, model);
+		if (sub) {
+			sub->Release_Ref();
+		}
+		if (found) {
+			return found;
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00143A20 size=75 name=?Check_If_Mesh_Fits@DX8RigidFVFCategoryContainer@@UAE_NPAVMeshModelClass@@@Z evidence=N:ledger tier=A
 bool DX8RigidFVFCategoryContainer::Check_If_Mesh_Fits(MeshModelClass *mmc)
@@ -480,6 +503,29 @@ DX8FVFCategoryContainer::~DX8FVFCategoryContainer()
 }
 
 // FUNCTION: BFME2 0x001450E0 size=419 name=?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVBfmeHandleCX@@IIPAV2@@Z evidence=N:ledger tier=A
+DX8TextureCategoryClass *DX8FVFCategoryContainer::Find_Matching_Texture_Category(
+	const TextureAsset &texture, unsigned int pass, unsigned int stage, DX8TextureCategoryClass *ref_category)
+{
+	MultiListIterator<DX8TextureCategoryClass> dest_it(&TextureCategoryList[pass]);
+	while (!dest_it.Is_Done()) {
+		if (dest_it.Peek_Obj()->Get_Texture(stage) == texture) {
+			DX8TextureCategoryClass *dest_tex_category = dest_it.Peek_Obj();
+			bool all_textures_same = true;
+			for (unsigned int s = 0; s < 2; ++s) {
+				if (stage != s) {
+					all_textures_same = all_textures_same &&
+						dest_tex_category->Get_Texture(s) == ref_category->Get_Texture(s);
+				}
+			}
+			if (all_textures_same &&
+				Equal_Material(dest_tex_category->Peek_Material(), ref_category->Peek_Material()) &&
+				dest_tex_category->Get_Shader_Bits() == ref_category->Get_Shader_Bits())
+				return dest_tex_category;
+		}
+		dest_it.Next();
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00145290 size=387 name=?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@PAVVertexMaterialClass@@IPAV2@@Z evidence=N:ledger tier=A
 

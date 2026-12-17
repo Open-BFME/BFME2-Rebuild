@@ -11,6 +11,21 @@
 class CreateAHeroCamera
 {
 public:
+	// 0x002195E6: the default views (the first, second and third start sets are equal, as are the ends of all but the first)
+	CreateAHeroCamera()
+	{
+		setView(m_start, 0.3f, 0.2f, 50.0f, 30.0f, 0.0f);
+		setView(m_end, 0.4f, 0.3f, 70.0f, 50.0f, 0.0f);
+		setView(m_start2, 0.3f, 0.2f, 50.0f, 30.0f, 0.0f);
+		setView(m_start3, 0.3f, 0.2f, 50.0f, 30.0f, 0.0f);
+		m_locationIndex = 0;
+		m_defaultFraction = 0.5f;
+		m_gap0x64 = 0.0f;
+	}
+	static void setView(float *view, float a, float b, float c, float d, float e)
+	{
+		view[0] = a; view[1] = b; view[2] = c; view[3] = d; view[4] = e;
+	}
 	float lerp(float startValue, float endValue, float fraction);	// 0x005B01D3 (no source row of its own): fraction below zero becomes m_defaultFraction
 	float lerpParameter0(float fraction);	// 0x005B0569
 	float lerpParameter1(float fraction);	// 0x005B0588 (the zoom)
@@ -21,9 +36,13 @@ public:
 	float m_start[5];						// +0x00
 	unsigned char m_gap0x14[0x4];			// +0x14
 	float m_end[5];							// +0x18
-	unsigned char m_gap0x2C[0x34];			// +0x2C
+	unsigned char m_gap0x2C[0x4];			// +0x2C
+	float m_start2[5];						// +0x30 (a second start set; the constructor fills it like m_start)
+	unsigned char m_gap0x44[0x4];			// +0x44
+	float m_start3[5];						// +0x48 (a third start set)
+	unsigned char m_gap0x5C[0x4];			// +0x5C
 	float m_defaultFraction;				// +0x60
-	unsigned char m_gap0x64[0x4];			// +0x64
+	float m_gap0x64;						// +0x64
 	int m_locationIndex;					// +0x68 (AptMyHero::SwitchToPendingHero looks up its object-info record)
 };
 

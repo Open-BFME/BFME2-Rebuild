@@ -11,16 +11,16 @@ void Rva002152BDCompute(float *out, float yaw, float pitch)
 {
 	Vector3 v;
 	float a = pitch * 0.017453292f;
-	float sa = sin(a);
-	float b = yaw * 0.017453292f + 1.5707964f;
-	v.X = -(cos(b) * sa);
 	float ca = cos(a);
-	v.Y = -(cos(b) * ca);
-	v.Z = -sin(b);
+	float b = yaw * 0.017453292f + 1.5707964f;
+	v.X = -(sin(b) * ca);
+	float sa = sin(a);
+	v.Y = -(sin(b) * sa);
+	v.Z = -cos(b);
 	v.Normalize();
-	out[0] = v.X * 0.5f;
-	out[1] = v.Y * 0.5f;
-	out[2] = v.Z * 0.5f;
+	out[0] = v.X * 10000.0f;
+	out[1] = v.Y * 10000.0f;
+	out[2] = v.Z * 10000.0f;
 }
 
 // FUNCTION: BFME2 0x002153C7 size=149 name=?rva002153C7@Rva002153C7@@QAEPAVCoord3D@@PAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K

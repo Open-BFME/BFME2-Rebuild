@@ -48,6 +48,7 @@ public:
 	bool Has_Time_Variant_Texture_Mappers(void);
 	void Make_Vertex_Materials_Unique(void);
 	int Get_Texture_Index(const char *name);					// 0x0016FC10
+	int bfmeTotalVNQ(void);								// 0x0016EEE0 (this object, both vectors' entries and each vertex material's size)
 	void Reset(void) { Free(); }
 
 protected:

@@ -4,6 +4,7 @@
 #include "Common/AsciiString.h"
 #include "GameClient/AptLoadMovieFrame.h"
 
+class LivingWorldBuildingTemplate;
 class StrategicButtonName;
 extern StrategicButtonName DestroyBuildingButtonName;
 extern StrategicButtonName CancelBuildingConstructionButtonName;
@@ -62,8 +63,9 @@ public:
 	BuildingQueueEntry *m_entry;
 };
 
-struct BuildingSiteRegion
+class Rva003F1C22
 {
+public:
 	char m_pad0[0x12C];
 	Int m_regionID;
 };
@@ -72,7 +74,7 @@ struct BuildingSite
 {
 	char m_pad0[0x18];
 	Int m_buildingID;
-	BuildingSiteRegion *m_region;
+	Rva003F1C22 *m_region;
 };
 
 struct Rva005E1753Result
@@ -156,10 +158,10 @@ public:
 	virtual void slot10();
 	virtual void slot14();
 	virtual void slot18();
-	virtual Rva005E1753Result CreateHelp();
+	virtual TreeHintRef00217D4C CreateHelp();
 
 	char m_pad4[0x14];
 	BuildingSite *m_site;
-	BuildingTemplateEntry *m_template;
+	LivingWorldBuildingTemplate *m_template;
 };
 }

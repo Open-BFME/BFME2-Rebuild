@@ -19,8 +19,10 @@ class Object;
 class AITarget
 {
 public:
+	int getNumberOfRunningAI();
 	void setNumberOfRunningAI(int count);
 	void rva002C5843(bool value);
+	float checkThreatInArea(const Coord3D *position);
 	void setTarget(Object *target, float radius);
 	void rva002C5CF7(const Coord3D *position, float radius, int targetId);
 	Object *rva002C5DA6();

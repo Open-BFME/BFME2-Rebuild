@@ -12,6 +12,7 @@
 Bool pickAndPlayUnitVoiceResponse(const DrawableList *list, GameMessage::Type msgType, PickAndPlayInfo *info);
 
 class CommandButton;
+class Object;
 enum CommandEvaluateType;
 // Target constructor4296C2 clears these members, in this initializer order.
 // The translator inherits the two real GameMessageTranslator slots.
@@ -38,6 +39,7 @@ private:
     int issueFireWeaponCommand(const CommandButton *command, int commandType, Drawable *target, const Coord3D *pos);	// 0x00429471
     int issueMoveToLocationCommand(const Coord3D *pos, Drawable *drawableInWay, int commandType);	// 0x004292F6
     int issueAttackCommand(Drawable *target, const Coord3D *pos, int commandType, int command);	// 0x004297F0
+    int issueSpecialPowerCommand(const CommandButton *command, int commandType, Drawable *target, const Coord3D *pos, Object *ignoreSelObj);
     int issueCombatDropCommand(const CommandButton *command, int commandType, Drawable *target, const Coord3D *pos);
     Int m_objective; // +04, Zero Hour CommandXlat.h spelling
     Bool m_teamExists; // +08

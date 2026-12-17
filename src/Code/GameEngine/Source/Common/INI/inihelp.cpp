@@ -21,11 +21,7 @@ extern "C" __declspec(dllimport) double __cdecl ceil(double);
 
 extern SpecialPowerStore *TheSpecialPowerStore;
 
-// The engine error code the INI parsers throw (retail stores 0xDEAD0001 in the thrown value).
-enum ErrorCode
-{
-	ERROR_BUG = 0xDEAD0001
-};
+#include "Common/Errors.h"
 extern FXListStore *TheFXListStore;
 extern float g_parseDurationMsecScale;
 extern float g_secondsPerLogicFrame;

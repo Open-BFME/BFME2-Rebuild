@@ -20,6 +20,7 @@
 // Hypothesis rules: hypothesis:K
 // Frames a tactic waits between its first update and its run; retail never writes it.
 static UnsignedInt s_tacticStartDelay;
+UnsignedInt TheNextAITacticID;
 
 static Bool operator==(const AITacticTeamRecord &record, const Int &teamID)
 {
@@ -39,6 +40,10 @@ void AITacticTeamRecord::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x004ECE0A size=10 name=?Rva004ECE0AEqual@@YAHPBH0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004ECE14 size=8 name=?Rva004ECE14Clear@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
+void ResetAITacticIDs()
+{
+	TheNextAITacticID = 0;
+}
 
 // FUNCTION: BFME2 0x004ECE1C size=69 name=?rva004ECE1C@AITactic@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void AITactic::startOrUpdate()
@@ -74,6 +79,12 @@ bool AITactic::initializeTeamTemplate(void *team, Int)
 }
 
 // FUNCTION: BFME2 0x004ECE93 size=21 name=?rva004ECE93@Rva004ECE93@@QAEMH@Z evidence=?:placeholder tier=A
+Real AITactic::rva004ECE93(const Coord3D *position)
+{
+	if (m_owner20 != NULL)
+		return m_owner20->checkThreatInArea(position);
+	return 0.0f;
+}
 
 // FUNCTION: BFME2 0x004ECECD size=56 name=?rva004ECECD@AITactic@@QAEPAVTeam@@H@Z evidence=?:placeholder tier=A
 Team *AITactic::rva004ECECD(Int teamID)
@@ -334,6 +345,11 @@ void AITactic::NotifyTeamCancelled(Team *team)
 }
 
 // FUNCTION: BFME2 0x004EDDAA size=41 name=?rva004EDDAA@AITactic@@QAEXXZ evidence=?:placeholder tier=A
+void AITactic::vslot08()
+{
+	if (!anyTeamMembersInCombat() && rva004ECE93(&m_pos38) < 0.0f)
+		rva004EDA60();
+}
 
 // FUNCTION: BFME2 0x004EDDD3 size=276 name=?calcLastTeamPos@AITactic@@QAEXXZ evidence=N:ledger tier=A
 

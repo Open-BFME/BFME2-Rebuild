@@ -271131,7 +271131,8 @@
       "object_id": "retained:O00129470",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?Get_Texture_Name@BFME2ParticleTextureHandle@@QBE?AVStringClass@@XZ"
+        "?Get_Texture_Name@BFME2ParticleTextureHandle@@QBE?AVStringClass@@XZ",
+        "?Get_Texture_Name@TextureAsset@@QBE?AVStringClass@@XZ"
       ],
       "parent": null,
       "object": "retained:O00129470",
@@ -321799,7 +321800,8 @@
       "parent": null,
       "object": "O001542D0",
       "accepted_names": [
-        "?Add@?$DynamicVectorClassWide@UTextureStatisticsStructWide@@@@QAE_NABUTextureStatisticsStructWide@@@Z"
+        "?Add@?$DynamicVectorClassWide@UTextureStatisticsStructWide@@@@QAE_NABUTextureStatisticsStructWide@@@Z",
+        "?Add@?$DynamicVectorClass@USentenceDataStruct@Render2DSentenceClass@@@@QAE_NABUSentenceDataStruct@Render2DSentenceClass@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -324518,7 +324520,8 @@
       "parent": null,
       "object": "O001542D0",
       "accepted_names": [
-        "??A?$map@GHU?$less@G@_STL@@V?$allocator@U?$pair@$$CBGH@_STL@@@2@@_STL@@QAEAAHABG@Z"
+        "??A?$map@GHU?$less@G@_STL@@V?$allocator@U?$pair@$$CBGH@_STL@@@2@@_STL@@QAEAAHABG@Z",
+        "??A?$map@GPAUFontCharsClassCharDataStruct@@U?$less@G@_STL@@V?$allocator@U?$pair@$$CBGPAUFontCharsClassCharDataStruct@@@_STL@@@3@@_STL@@QAEAAPAUFontCharsClassCharDataStruct@@ABG@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -324687,7 +324690,8 @@
       "parent": null,
       "object": "O001542D0",
       "accepted_names": [
-        "?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z"
+        "?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z",
+        "?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBUFontCharsClassCharDataStruct@@G@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -346850,7 +346854,8 @@
       "parent": null,
       "object": "O0016EBA0",
       "accepted_names": [
-        "?Add_Texture@MaterialInfoClass@@QAEPAXPAX@Z"
+        "?Add_Texture@MaterialInfoClass@@QAEPAXPAX@Z",
+        "?Add_Texture@MaterialInfoClass@@QAEHABVTextureAsset@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -378173,7 +378178,8 @@
       "parent": null,
       "object": "O0018F0E0",
       "accepted_names": [
-        "?add_channel@HCompressedAnimClass@@AAEXPAVTimeCodedMotionChannelClass@@@Z"
+        "?add_channel@HCompressedAnimClass@@AAEXPAVTimeCodedMotionChannelClass@@@Z",
+        "?add_channel@HCompressedAnimClass@@AAEXPAVAdaptiveDeltaMotionChannelClass@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:cohesion"
@@ -394606,7 +394612,8 @@
       "parent": null,
       "object": "O001A0C30",
       "accepted_names": [
-        "?Get_Texture@ParticleEmitterClass@@QBE?AVBFME2ParticleTextureHandle@@XZ"
+        "?Get_Texture@ParticleEmitterClass@@QBE?AVBFME2ParticleTextureHandle@@XZ",
+        "?Get_Texture@ParticleEmitterClass@@QBE?AVTextureAsset@@XZ"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -433571,7 +433578,8 @@
       "object": "O001DBACA",
       "accepted_names": [
         "?unlock@Transition@@QAEXXZ",
-        "?unlock@Rva001DBAA4@@QAEXXZ"
+        "?unlock@Rva001DBAA4@@QAEXXZ",
+        "?unlock@GameWindowTransitionsHandler@@QAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -713305,7 +713313,8 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAVCoord3D@@PBU5@MPAHH@Z",
-        "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAUCoord3D@@PBU5@MPAHH@Z"
+        "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAUCoord3D@@PBU5@MPAHH@Z",
+        "?CheckForAdjust@Pathfinder@@QAE_NPAVObject@@ABVLocomotorSet@@_NHHW4PathfindLayerEnum@@H2PAVCoord3D@@PBV5@MPAHH@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -845741,7 +845750,8 @@
       "object_evidence": "X:closure",
       "accepted_names": [
         "?onTriggerEntered@CastleSystem@@QAEXPAVObject@@@Z",
-        "?onTriggerEntered@Rva00396E4A@@QAEXPAVObject@@@Z"
+        "?onTriggerEntered@Rva00396E4A@@QAEXPAVObject@@@Z",
+        "?onTriggerEntered@CastleBehavior@@QAEXPAVObject@@@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846187,7 +846197,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva003979FB@Rva003979FB@@QAEXPBH0@Z"
+        "?rva003979FB@Rva003979FB@@QAEXPBH0@Z",
+        "?setModelConditionStateOnCastle@CastleBehavior@@QAEXABVModelConditionFlags@@0@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -846426,7 +846437,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "?rva00397FEB@@YAPAXPAXI0H@Z"
+        "?rva00397FEB@@YAPAXPAXI0H@Z",
+        "?buildOnFoundation@CastleBehavior@@SAPAVObject@@W4ObjectID@@0PBVThingTemplate@@_N@Z"
       ],
       "parent": null,
       "object": "retained:O003956E8",
@@ -1920022,7 +1920034,8 @@
       "object": "O00143890",
       "accepted_names": [
         "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVBfmeHandleCX@@IIPAV2@@Z",
-        "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVTextureAsset@@IIPAV2@@Z"
+        "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@ABVTextureAsset@@IIPAV2@@Z",
+        "__ehhandler$?Find_Matching_Texture_Category@DX8FVFCategoryContainer@@IAEPAVDX8TextureCategoryClass@@PAVVertexMaterialClass@@IPAV2@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null
@@ -1928419,7 +1928432,8 @@
       "parent": "0x00157FF0",
       "object": "O001542D0",
       "accepted_names": [
-        "__ehhandler$?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z"
+        "__ehhandler$?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBVFontCharsClassCharDataStruct@@G@Z",
+        "__ehhandler$?Store_Thai_GDI_Glyph@FontCharsClass@@AAEPBUFontCharsClassCharDataStruct@@G@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:K"
@@ -1931123,7 +1931137,10 @@
       "parent": null,
       "object": "O00168F30",
       "accepted_names": [
-        "__ehhandler$??4MeshGeometryClass@@QAEAAV0@ABV0@@Z"
+        "__ehhandler$??4MeshGeometryClass@@QAEAAV0@ABV0@@Z",
+        "__ehhandler$?get_vert_normals@MeshGeometryClass@@IAEPAVVector3@@_N@Z",
+        "__ehhandler$?get_planes@MeshGeometryClass@@IAEPAVVector4@@_N@Z",
+        "__ehhandler$?Scale@MeshGeometryClass@@QAEXABVVector3@@@Z"
       ],
       "seed_tier": "B",
       "membership_hypothesis": "hypothesis:Z"
@@ -2099697,7 +2099714,10 @@
       "object": "O002E6BE2",
       "accepted_names": [
         "__ehhandler$?BuildActualPath@Pathfinder@@QAEPAVPath@@PAVObject@@HPBVCoord3D@@PAVPathfindCell@@_N33@Z",
-        "__ehhandler$?BuildActualPath@Pathfinder@@QAEPAVPath@@PAVObject@@HPBUCoord3D@@PAVPathfindCell@@_N33@Z"
+        "__ehhandler$?BuildActualPath@Pathfinder@@QAEPAVPath@@PAVObject@@HPBUCoord3D@@PAVPathfindCell@@_N33@Z",
+        "__ehhandler$?SetDebugPath@Pathfinder@@QAEXPAVPath@@@Z",
+        "__ehhandler$?BuildGroundPath@Pathfinder@@QAEPAVPath@@PBVCoord3D@@PAVPathfindCell@@_NH@Z",
+        "__ehhandler$?GetAircraftPath@Pathfinder@@QAEPAVPath@@PBVObject@@PBVCoord3D@@@Z"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null,
@@ -2178462,7 +2178482,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "__ehhandler$?rva003979FB@Rva003979FB@@QAEXPBH0@Z"
+        "__ehhandler$?rva003979FB@Rva003979FB@@QAEXPBH0@Z",
+        "__ehhandler$?setModelConditionStateOnCastle@CastleBehavior@@QAEXABVModelConditionFlags@@0@Z"
       ],
       "parent": "0x003979FB",
       "object": "retained:O003956E8",
@@ -2178611,7 +2178632,8 @@
       "object_id": "retained:O003956E8",
       "object_evidence": "X:closure",
       "accepted_names": [
-        "__ehhandler$?rva00397FEB@@YAPAXPAXI0H@Z"
+        "__ehhandler$?rva00397FEB@@YAPAXPAXI0H@Z",
+        "__ehhandler$?buildOnFoundation@CastleBehavior@@SAPAVObject@@W4ObjectID@@0PBVThingTemplate@@_N@Z"
       ],
       "parent": "0x00397FEB",
       "object": "retained:O003956E8",
@@ -2358484,7 +2358506,10 @@
       "parent": null,
       "object": "O004EFFC9",
       "accepted_names": [
-        "__ehhandler$?checkQueuedTeams@AIPlayer@@MAEXXZ"
+        "__ehhandler$?checkQueuedTeams@AIPlayer@@MAEXXZ",
+        "__ehhandler$?queueDozer@AIPlayer@@MAEXXZ",
+        "__ehhandler$?checkReadyTeams@AIPlayer@@MAEXXZ",
+        "__ehhandler$?queueUnits@AIPlayer@@IAEXXZ"
       ],
       "seed_tier": "A",
       "membership_hypothesis": null

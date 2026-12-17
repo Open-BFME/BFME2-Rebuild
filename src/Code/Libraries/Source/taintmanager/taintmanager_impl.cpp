@@ -50,6 +50,10 @@ BfmeTaintManager::BfmeTaintManager()
 }
 
 // FUNCTION: BFME2 0x006C0990 size=6 name=?name@Rva006C0990Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
+const char *BfmeTaintManager::GetSnapshotName() const
+{
+	return "TaintManager";
+}
 
 // FUNCTION: BFME2 0x006C09A0 size=115 name=??1BfmeTaintManager@@UAE@XZ evidence=N:ledger tier=B hypothesis:K
 BfmeTaintManager::~BfmeTaintManager()

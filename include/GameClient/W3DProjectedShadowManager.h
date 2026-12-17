@@ -43,6 +43,11 @@ public:
 	void flushDecals(ShadowType type, W3DShadowTexture *texture, W3DShadowTexture *secondTexture, Int stencilMode);
 	Bool recycleShadow(W3DProjectedShadow *shadow, W3DProjectedShadow **list);
 	void removeShadow(W3DProjectedShadow *shadow);
+	void removeDualShadow(W3DDualProjectedShadow *shadow);
+	W3DShadowTexture *getTexture(const char *name);
+	W3DProjectedShadow *addShadow(RenderObjClass *robj, Shadow::ShadowTypeInfo *info, Drawable *draw);
+	W3DProjectedShadow *create(W3DShadowTexture *texture, RenderObjClass *robj, int type, unsigned char allowWorldAlign, float sizeX, float sizeY,
+		float scale, float offsetX, float offsetY, void *list, unsigned char isDirectional, int secondTextureHandle, unsigned char allowUpdates);
 
 	W3DProjectedShadow *m_shadowList;
 	W3DProjectedShadow *m_decalList;
@@ -64,6 +69,8 @@ public:
 	Int m_numDecalPolysInBatch;
 	Int m_numDecalVertsInBatch;
 };
+extern W3DProjectedShadowManager *TheW3DProjectedDecalManager;
+
 typedef char W3DProjectedShadowManagerSize[(sizeof(W3DProjectedShadowManager) == 0x274) ? 1 : -1];
 typedef char W3DProjectedShadowManagerVbOffset[(offsetof(W3DProjectedShadowManager, m_shadowVertexBuffer) == 0x254) ? 1 : -1];
 typedef char W3DProjectedShadowManagerIndicesOffset[(offsetof(W3DProjectedShadowManager, m_numDecalVertsInBatch) == 0x270) ? 1 : -1];

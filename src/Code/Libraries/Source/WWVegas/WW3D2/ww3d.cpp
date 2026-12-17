@@ -23,14 +23,25 @@
 #include "WW3D2/StaticSortListClass.h"
 #include "WW3D2/RenderInfoClass.h"
 #include "WW3D2/SortingRendererClass.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/statistics.h"
 #include "WW3D2/CameraClass.h"
 #include "WW3D2/FXShaderRenderer.h"
 #include <mmsystem.h>
+#include "WWLib/targa.h"
+#include <stdio.h>
+#include <math.h>
 
 // The render window handle (the data ledger's g_WW3D_Hwnd, 0x009EC408).
 void *g_WW3D_Hwnd = 0;	// .bss 0x009EC408, this unit (data_rows C: only WW3D code reads it)
 int getTextureBitDepth(void);
+
+// Zero Hour's per-frame texture loader pump; retail keeps only an empty stub taking a flag.
+namespace TextureLoader
+{
+	void Update(bool);
+}
 
 // WW3D's statics in retail address order (each on the standalone link's unresolved list).
 // .data 0x00DB5F7C..9C, values from game.dat:
@@ -187,6 +198,11 @@ void WW3D::Set_Texture_Filter(int texture_filter)
 // FUNCTION: BFME2 0x001172B0 size=317 name=?Prepare_Render_New_Frame@WW3D@@SA_NXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x001173F0 size=22 name=?rva001173f0@@YAXI@Z evidence=?:placeholder tier=A
+void rva001173f0(unsigned int)
+{
+	TheDX8MeshRenderer->Flush();
+	TheFXShaderRenderer->Flush();
+}
 
 // FUNCTION: BFME2 0x00117410 size=72 name=?End_Render@WW3D@@SA_N_N@Z evidence=N:ledger tier=A
 bool WW3D::End_Render(bool flip_frame)
@@ -225,6 +241,153 @@ void WW3D::Sync(unsigned int sync_time)
 }
 
 // FUNCTION: BFME2 0x001174F0 size=1312 name=?Make_Screen_Shot@WW3D@@SAXPBDMW4ScreenShotFormatEnum@1@@Z evidence=N:ledger tier=A
+void WW3D::Make_Screen_Shot(const char *filename_base, float gamma, ScreenShotFormatEnum format)
+{
+	char filename[80];
+
+	char ext[4];
+	switch (format) {
+		case TGA:
+			sprintf(ext, "tga");
+			break;
+		case BMP:
+			sprintf(ext, "bmp");
+			break;
+		default:
+			return;
+	}
+
+	static int frame_number = 1;
+
+	bool done = false;
+	while (!done) {
+		sprintf(filename, "%s%.2d.%s", filename_base, frame_number++, ext);
+		FileClass *file = _TheFileFactory->Get_File(filename);
+		if (file) {
+			file->Open();
+			done = !file->Is_Available();
+			_TheFileFactory->Return_File(file);
+		} else {
+			done = true;
+		}
+	}
+
+	int i;
+	unsigned char gamma_lut[256];
+	float recip = 1.0f;
+	if (gamma > 0.0001f) {
+		recip = 1.0f / gamma;
+	}
+	for (i = 0; i < 256; i++) {
+		gamma_lut[i] = (unsigned char) (256.0f * powf(i / 256.0f, recip));
+	}
+
+	IDirect3DSurface9 *fb;
+	fb = DXWrapper::_Get_DX8_Front_Buffer();
+	D3DSURFACE_DESC desc;
+	fb->GetDesc(&desc);
+
+	RECT bounds;
+	GetWindowRect(static_cast<HWND>(g_WW3D_Hwnd), &bounds);
+
+	D3DLOCKED_RECT lrect;
+
+	HRESULT hr = fb->LockRect(&lrect, &bounds, D3DLOCK_READONLY);
+	if (hr) Log_DX8_ErrorCode(hr);
+
+	unsigned int x, y, index, index2, width, height;
+
+	width = bounds.right - bounds.left;
+	height = bounds.bottom - bounds.top;
+
+	char *image = new char[3 * width * height];
+
+	for (y = 0; y < height; y++) {
+		for (x = 0; x < width; x++) {
+
+			index = 3 * (x + y * width);
+
+			index2 = y * lrect.Pitch + 4 * x;
+
+			image[index]   = gamma_lut[*(static_cast<unsigned char *>(lrect.pBits) + index2 + 2)];
+			image[index + 1] = gamma_lut[*(static_cast<unsigned char *>(lrect.pBits) + index2 + 1)];
+			image[index + 2] = gamma_lut[*(static_cast<unsigned char *>(lrect.pBits) + index2 + 0)];
+		}
+	}
+
+	fb->Release();
+
+	switch (format) {
+		case TGA:
+			{
+				Targa targ;
+				memset(&targ.Header, 0, sizeof(targ.Header));
+				targ.Header.width = width;
+				targ.Header.height = height;
+				targ.Header.pixelDepth = 24;
+				targ.Header.imageType = TGA_TRUECOLOR;
+				targ.SetImage(image);
+				targ.YFlip();
+
+				FileClass *file = _TheWritingFileFactory->Get_File(filename);
+				if (file) {
+					file->Create();
+					file->Close();
+					_TheWritingFileFactory->Return_File(file);
+				}
+
+				targ.Save(filename, TGAF_IMAGE, false);
+			}
+		break;
+		case BMP:
+			{
+				BITMAPFILEHEADER fileheader;
+				BITMAPINFOHEADER header;
+				memset(&header, 0, sizeof(BITMAPINFOHEADER));
+				header.biSize = sizeof(BITMAPINFOHEADER);
+				header.biWidth = width;
+				header.biHeight = height;
+				header.biPlanes = 1;
+				header.biBitCount = 24;
+				header.biCompression = BI_RGB;
+				header.biXPelsPerMeter = 0xB12;
+				header.biYPelsPerMeter = 0xB12;
+				int len = ((width * 24 + 31) & ~31) / 8;
+
+				memset(&fileheader, 0, sizeof(BITMAPFILEHEADER));
+				fileheader.bfType = 19778;
+				fileheader.bfOffBits = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
+				fileheader.bfSize = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER) + 3 * len * height * sizeof(char);
+
+				FileClass *file = _TheWritingFileFactory->Get_File(filename);
+				if (file) {
+					file->Create();
+					file->Open(FileClass::WRITE);
+					int num;
+					num = file->Write(&fileheader, sizeof(BITMAPFILEHEADER));
+					num = file->Write(&header, sizeof(BITMAPINFOHEADER));
+					char *temp = new char[3 * len];
+					memset(temp, 0, 3 * len * sizeof(char));
+
+					for (y = 0; y < (int) height; y++) {
+						memcpy(&temp[0], &image[3 * width * (height - y - 1)], 3 * width * sizeof(char));
+						for (x = 0; x < width; x++) {
+							char t2 = temp[3 * x];
+							temp[3 * x] = temp[3 * x + 2];
+							temp[3 * x + 2] = t2;
+						}
+						num = file->Write(&temp[0], len * sizeof(char));
+					}
+					delete[] temp;
+					file->Close();
+					_TheWritingFileFactory->Return_File(file);
+				}
+			}
+			break;
+	}
+
+	delete[] image;
+}
 
 // FUNCTION: BFME2 0x00117A10 size=74 name=?Stop_Movie_Capture@WW3D@@SAXXZ evidence=N:ledger tier=A
 void WW3D::Stop_Movie_Capture()
@@ -412,6 +575,57 @@ bool WW3D::Shutdown(void)
 }
 
 // FUNCTION: BFME2 0x00118170 size=294 name=?Begin_Render@WW3D@@SA_N_N0ABVVector3@@M@Z evidence=N:ledger tier=B hypothesis:K
+bool WW3D::Begin_Render(bool clear, bool clearz, const Vector3 &color, float dest_alpha)
+{
+	if (!IsInitted) {
+		return true;
+	}
+	if (IsRendering) {
+		return false;
+	}
+
+	HRESULT hr;
+	if (DXWrapper::_Get_D3D_Device8() && (hr = DXWrapper::_Get_D3D_Device8()->TestCooperativeLevel()) != D3D_OK) {
+		// A lost device renders nothing until it comes back; a device that needs a reset gets one first.
+		if (hr == D3DERR_DEVICELOST) {
+			return false;
+		}
+		if (hr == D3DERR_DEVICENOTRESET) {
+			DXWrapper::Reset_Device();
+		}
+		return false;
+	}
+
+	DynamicVBAccessClass::_Reset(true);
+	DynamicIBAccessClass::_Reset(true);
+	TextureLoader::Update(true);
+
+	if (IsCapturing && (!PauseRecord || RecordNextFrame)) {
+		Update_Movie_Capture();
+		RecordNextFrame = false;
+	}
+
+	IsRendering = true;
+
+	// Clearing covers the whole render target, so widen the viewport first.
+	if (clear || clearz) {
+		D3DVIEWPORT9 vp;
+		int width, height, bits;
+		bool windowed;
+		DXWrapper::Get_Render_Target_Resolution(width, height, bits, windowed);
+		vp.X = 0;
+		vp.Y = 0;
+		vp.Width = width;
+		vp.Height = height;
+		vp.MinZ = 0.0f;
+		vp.MaxZ = 1.0f;
+		DXWrapper::Set_Viewport(&vp);
+		DXWrapper::Clear(clear, clearz, clearz, color, dest_alpha);
+	}
+
+	DXWrapper::Begin_Scene_Inner();
+	return true;
+}
 
 // FUNCTION: BFME2 0x001182A0 size=399 name=?Rva001182A0@@YA_NPAXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:Z
 

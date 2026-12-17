@@ -6,20 +6,132 @@ on:
     paths:
       - 'ci/**'
       - 'tools/gates/**'
-      - '.github/workflows/ci-tests.yml'
+      - 'tools/judge/**'
+      - 'tools/local_check/**'
+      - '.github/workflows/**'
+      - 'config/member_names.tsv'
+      - 'config/enum_names.tsv'
+      - 'src/**'
+      - 'include/**'
   pull_request:
     branches: [main]
     paths:
       - 'ci/**'
       - 'tools/gates/**'
-      - '.github/workflows/ci-tests.yml'
+      - 'tools/judge/**'
+      - 'tools/local_check/**'
+      - '.github/workflows/**'
+      - 'config/member_names.tsv'
+      - 'config/enum_names.tsv'
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
-  unit-tests:
+  classify:
+    # Which jobs a main push needs, from the full before/after diff: the unit tests for CI code, the one-definition
+    # census for src/ and include/, both for a mixed push. Without an established diff, both run.
     if: github.repository == 'Open-BFME/BFME2-Rebuild'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      units: '${{ steps.diff.outputs.units }}'
+      odr: '${{ steps.diff.outputs.odr }}'
+      base: '${{ steps.diff.outputs.base }}'
+    steps:
+      - name: Check out the pushed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Classify the pushed paths
+        id: diff
+        shell: bash
+        env:
+          EVENT: '${{ github.event_name }}'
+          BEFORE: '${{ github.event.before }}'
+        run: |
+          set -uo pipefail
+          units=true; odr=false; base=""
+          if [ "$EVENT" = push ]; then
+            odr=true
+            if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+              && { git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$BEFORE"; } \
+              && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              base="$BEFORE"
+            fi
+            if [ -n "$base" ] && paths=$(git diff --no-renames --name-only "$base" HEAD --); then
+              grep -qE '^(src|include)/' <<< "$paths" || odr=false
+              grep -qE '^(ci/|tools/(gates|judge|local_check)/|\.github/workflows/|config/(member_names|enum_names)\.tsv$)' <<< "$paths" || units=false
+              echo "Diff $base..HEAD: unit tests $units, one-definition census $odr."
+            else
+              units=true; odr=true
+              echo "::warning::expected the pushed diff from $BEFORE; unavailable, so every job runs"
+            fi
+          elif [ "$EVENT" = workflow_dispatch ]; then
+            odr=true
+          fi
+          { echo "units=$units"; echo "odr=$odr"; echo "base=$base"; } >> "$GITHUB_OUTPUT"
+
+  odr-census:
+    needs: [classify]
+    if: >-
+      !cancelled() && github.repository == 'Open-BFME/BFME2-Rebuild' && github.event_name != 'pull_request' &&
+      (needs.classify.result != 'success' || needs.classify.outputs.odr != 'false')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the pushed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the nightly package
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! out=$(cd ci/nightly && sha256sum -c --quiet files.sha256 2>&1); then
+            echo "::error::expected every file in ci/nightly to match files.sha256; found: $out"; exit 1
+          fi
+      - name: Compare the one-definition census with the base
+        shell: bash
+        env:
+          EVENT: '${{ github.event_name }}'
+          BEFORE: '${{ github.event.before }}'
+          BASE: '${{ needs.classify.outputs.base }}'
+        run: |
+          set -uo pipefail
+          base=""
+          if [ "$EVENT" = push ]; then
+            candidate="$BASE"
+            if ! [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]; then
+              candidate="$BEFORE"
+            fi
+            if [[ "$candidate" =~ ^[0-9a-f]{40}$ ]] && [ "$candidate" != 0000000000000000000000000000000000000000 ]; then
+              if git cat-file -e "$candidate^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$candidate"; then
+                git cat-file -e "$candidate^{commit}" 2>/dev/null && base="$candidate"
+              fi
+            fi
+            if [ -z "$base" ]; then
+              echo "::error::expected push base $BEFORE for the one-definition census; unavailable (not substituting HEAD^1)"; exit 1
+            fi
+          else
+            if git cat-file -e "HEAD^1^{commit}" 2>/dev/null; then base=$(git rev-parse HEAD^1); fi
+            if [ -z "$base" ]; then
+              echo "::error::expected a base commit to compare the one-definition census with; found none"; exit 1
+            fi
+          fi
+          python3 -B ci/nightly/odr_census.py diff "$base" "$GITHUB_SHA" --out "$RUNNER_TEMP/odr-diff.json"
+
+  unit-tests:
+    needs: [classify]
+    if: >-
+      !cancelled() && github.repository == 'Open-BFME/BFME2-Rebuild' &&
+      (needs.classify.result != 'success' || needs.classify.outputs.units != 'false')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -29,25 +141,115 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Use Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Ensure PyYAML is available for workflow tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --no-cache-dir --quiet PyYAML
       - name: Verify bundle manifests
         shell: bash
         run: |
           set -euo pipefail
-          for dir in ci/admission ci/alarms ci/header ci/header-witness ci/landing ci/managed-check ci/managed-nt2 ci/managed-state ci/progress ci/queue ci/state; do
-            test -f "$dir/bundle.sha256"
-            (cd "$dir" && sha256sum -c --quiet bundle.sha256)
-          done
-          for manifest in ci/*/bundle.sha256; do
+          for manifest in \
+            ci/admission/bundle.sha256 ci/alarms/bundle.sha256 ci/header/bundle.sha256 \
+            ci/header-witness/bundle.sha256 ci/landing/bundle.sha256 ci/managed-check/bundle.sha256 \
+            ci/managed-nt2/bundle.sha256 ci/managed-state/bundle.sha256 ci/progress/bundle.sha256 \
+            ci/queue/bundle.sha256 ci/state/bundle.sha256 tools/judge/bundle.sha256; do
+            test -f "$manifest"
             dir=$(dirname "$manifest")
             (cd "$dir" && sha256sum -c --quiet bundle.sha256)
           done
+          test -f ci/nightly/files.sha256
+          (cd ci/nightly && sha256sum -c --quiet files.sha256)
+      - name: Validate the G8 name tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/gates/name_table.py --members config/member_names.tsv --enums config/enum_names.tsv
+          python3 -B -m unittest discover -s tools/gates -p test_ratchets_v4.py -k NameTables
       - name: Run all CI test suites
         shell: bash
         run: |
           set -euo pipefail
-          for suite in tools/gates ci/control-plane/tests ci/landing/tests ci/admission/tests ci/managed-check/tests ci/queue/tests ci/state/tests ci/nightly/tests ci/header/tests ci/header-witness/tests ci/progress/tests ci/maint/tests; do
-            if [ -d "$suite" ]; then
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          run_suites() {
+            local suite
+            for suite in "$@"; do
+              if [ ! -d "$suite" ]; then
+                echo "Missing required test suite directory: $suite" >&2
+                return 1
+              fi
               echo "=== $suite ==="
-              python3 -m unittest discover -s "$suite"
-            fi
+              python3 -B -m unittest discover -s "$suite" || return "$?"
+            done
+          }
+
+          # Run three groups on this runner. Print logs in the original suite order.
+          logs=$(mktemp -d)
+          run_suites ci/admission/tests ci/managed-check/tests ci/queue/tests >"$logs/checks" 2>&1 &
+          checks_pid=$!
+          run_suites ci/state/tests ci/nightly/tests ci/header/tests ci/header-witness/tests ci/progress/tests ci/alarms/tests tools/local_check >"$logs/state" 2>&1 &
+          state_pid=$!
+
+          # Join both groups even if a suite fails. A later pass must not mask a failure.
+          result=0
+          run_suites tools/gates || result=$?
+          wait "$checks_pid" || result=$?
+          wait "$state_pid" || result=$?
+          cat "$logs/checks" "$logs/state"
+          exit "$result"
+
+  header-witness:
+    if: github.repository == 'Open-BFME/BFME2-Rebuild'
+    name: Header witness (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13']
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Use Python ${{ matrix.python }}
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '${{ matrix.python }}'
+      - name: Verify the header, witness and worker manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in ci/header ci/header-witness ci/managed-nt2 ci/managed-check; do
+            (cd "$dir" && sha256sum -c --quiet bundle.sha256)
           done
+      - name: Run the header and header-witness suites with no skipped test
+        shell: bash
+        env:
+          WANT: '${{ matrix.python }}'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          python3 -B - ci/header-witness/tests ci/header/tests <<'EOF'
+          import os
+          import sys
+          import unittest
+
+          if "%d.%d" % sys.version_info[:2] != os.environ["WANT"]:
+              raise SystemExit(f"Expected Python {os.environ['WANT']}, found {sys.version}")
+          ok = True
+          for suite in sys.argv[1:]:
+              print(f"=== {suite} (Python {sys.version.split()[0]})", flush=True)
+              result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover(suite))
+              if result.skipped:
+                  print(f"{suite}: {len(result.skipped)} skipped test(s) count as a failure here", file=sys.stderr)
+              ok = ok and result.wasSuccessful() and not result.skipped
+          sys.exit(0 if ok else 1)
+          EOF

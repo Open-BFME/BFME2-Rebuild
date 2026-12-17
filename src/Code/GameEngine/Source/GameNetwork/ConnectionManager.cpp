@@ -481,6 +481,10 @@ UnsignedInt ConnectionManager::getNextPacketRouterSlot(UnsignedInt playerID)
 }
 
 // FUNCTION: BFME2 0x004CFAE5 size=6 name=?Rva004CFAE5Get@@YAHXZ evidence=?:placeholder
+int Rva004CFAE5Get()
+{
+	return 65536;
+}
 
 // FUNCTION: BFME2 0x004CFAEB size=17 name=?rva004CFAEB@Rva004CFAEB@@QAEXXZ evidence=?:placeholder
 

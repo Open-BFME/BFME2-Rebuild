@@ -135,7 +135,7 @@ Coord3D cellToWorld(Bool centerInCell, const PathfindCell *cell);
 struct ZoneChangeStruct				// cellCallback 0x002E7261; the walk 0x002F4AC1 (QuickDoesPathExistToStructure's): stops on the first cell whose obstacle is not m_obstacleID and records it
 {
 	Int cellCallback(PathfindCell *from, PathfindCell *to, Int toX, Int toY);
-	Int m_unk0x00;					// +0x00
+	Pathfinder *m_unk0x00;
 	ObjectID m_obstacleID;				// +0x04 the obstacle the walk may cross
 	Int m_zone;					// +0x08 the stopping cell's +0x08 word
 	Int m_cellX;					// +0x0C
@@ -165,6 +165,8 @@ struct GroundLineOnlyStruct
 // and LineBlockedStruct's init 0x002E931F builds one at +0x40).
 struct PathfindMoveCheck
 {
+	PathfindMoveCheck() {}
+	PathfindMoveCheck(const LocomotorSet *locomotorSet, Bool cantPathThroughGates, Int maxSlopeGrade, Bool checkFlag18);
 	UnsignedInt m_acceptableSurfaces;	// +0x00 tested against the cell type's surface bit (table 0x00DBD33C)
 	Bool m_unk0x04;				// +0x04 when set, cells with bit 17 are refused
 	Bool m_unk0x05;				// +0x05 when set, cells with bit 18 are refused
@@ -172,6 +174,59 @@ struct PathfindMoveCheck
 	Bool m_unk0x0C;				// +0x0C when set, obstacle cells without bit 22 are refused
 };
 typedef char PathfindMoveCheckSize[(sizeof(PathfindMoveCheck) == 0x10) ? 1 : -1];
+
+struct Pathfinder_IsCheckForAdjust
+{
+	Pathfinder_IsCheckForAdjust(Pathfinder *pf, Object *obj, const LocomotorSet &locomotorSet, const Coord3D &dest, const Coord3D *groupDest, Real originalZ, Int onlyIfLayer);
+	Bool test(Int cellX, Int cellY);
+	Pathfinder *m_pathfinder;
+	Object *m_obj;
+	const LocomotorSet *m_locoSet;
+	Bool m_isHuman;
+	Bool m_centerInCell;
+	Int m_iRadius;
+	const Coord3D *m_groupDest;
+	PathfindLayerEnum m_layer;
+	Real m_originalZ;
+	ICoord2D m_foundWithAlliesCell;
+	Int m_foundWithAllies;
+	Int m_onlyIfLayer;
+	Coord3D m_dest;
+};
+typedef char Pathfinder_IsCheckForAdjustSize[(sizeof(Pathfinder_IsCheckForAdjust) == 0x3C) ? 1 : -1];
+
+struct Pathfinder_IsCheckForTarget
+{
+	Pathfinder_IsCheckForTarget(Pathfinder *pf, Object *obj, Object *victim, const Coord3D *victimPos, Weapon *weapon, Coord3D *dest);
+	Bool test(Int cellX, Int cellY);
+	Pathfinder *m_pathfinder;
+	Object *m_obj;
+	Bool m_centerInCell;
+	Int m_iRadius;
+	Coord3D *m_dest;
+	Object *m_victim;
+	const Coord3D *m_victimPos;
+	Weapon *m_weapon;
+};
+typedef char Pathfinder_IsCheckForTargetSize[(sizeof(Pathfinder_IsCheckForTarget) == 0x20) ? 1 : -1];
+
+struct Pathfinder_IsCheckForMeleeHordeAdjust
+{
+	Pathfinder_IsCheckForMeleeHordeAdjust(Pathfinder *pf, Object *obj, const LocomotorSet &locomotorSet, const Coord3D &dest, Real originalZ);
+	Bool test(Int cellX, Int cellY);
+	Pathfinder *m_pathfinder;
+	Object *m_obj;
+	const LocomotorSet *m_locoSet;
+	Bool m_isHuman;
+	Bool m_centerInCell;
+	Int m_iRadius;
+	PathfindLayerEnum m_layer;
+	Real m_originalZ;
+	ICoord2D m_foundWithAlliesCell;
+	Int m_foundWithAllies;
+	Coord3D m_dest;
+};
+typedef char Pathfinder_IsCheckForMeleeHordeAdjustSize[(sizeof(Pathfinder_IsCheckForMeleeHordeAdjust) == 0x34) ? 1 : -1];
 
 // Zero Hour's movement-check block: the cell and the mover's footprint going
 // in, what checkForMovement found coming out. BFME 2 adds the ignored
@@ -359,6 +414,7 @@ public:
 	Bool IsValidMovementTerrain(PathfindLayerEnum, const Locomotor *, const Coord3D *);	// 0x002e7296 N:ledger
 	void SetDebugPathPosition(const Coord3D *);	// 0x002e74b5 N:ledger
 	void SetDebugPath(Path *);
+	void setIgnoreObstacleID(ObjectID id);
 	Locomotor *ChooseBestLocomotorForPosition(PathfindLayerEnum layer, LocomotorSet *locomotorSet, const Coord3D *pos);	// (Zero Hour's chooseBestLocomotorForPosition) the set's first locomotor that can enter the cell's type
 	Path *getDebugPath();	// (Zero Hour's name; folded): returns +0x58
 	const Coord3D *getDebugPathPosition();	// (Zero Hour's name; folded): the address of +0x4C
@@ -402,7 +458,7 @@ public:
 	void UpdateLayer(Object *, PathfindLayerEnum);	// 0x002f11a1 N:ledger
 	Int _GetAdjacentUnits(Object *, const Coord3D *, Int *);	// 0x002f133c N:ledger
 	Bool IsLinePassable(const Object *, Int, PathfindLayerEnum, const Coord3D *, const Coord3D *, Bool, Bool, Bool);	// 0x002f1af4 N:ledger
-	Bool IsLineBlocked(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1b32 N:ledger
+	Bool IsLineBlocked(Object *, Int, PathfindLayerEnum, const Coord3D *, const Coord3D *);
 	Int IsLinePassableForOptimize(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *, void *);	// 0x002f1b66 N:ledger
 	Bool IsHordeMeleeLinePassable(void *, void *, PathfindLayerEnum, const Coord3D *, const Coord3D *);	// 0x002f1ba2 N:ledger
 	Bool checkDestination(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell);	// CheckDestination without the ally count: true when no ally stands in the way
@@ -424,7 +480,7 @@ public:
 	Int ExamineNeighboringCellsForSidewaysAttack(PathfindCell *, const ICoord2D *, Int, const LocomotorSet &, Bool, Bool, Int, ICoord2D *, Object *, Int);	// 0x002f8b00 N:ledger
 	Path * FindGroundPath(Object *, const Coord3D *, const Coord3D *, Int);	// 0x002f95f6 N:ledger
 	Path * GetMoveAwayFromPath(Object *, Object *, Path *, Object *, Path *);	// 0x002f9dba N:ledger
-	Bool AdjustHordeMeleeDestination(Object *, void *, Coord3D *);	// 0x002fa202 N:ledger
+	Bool AdjustHordeMeleeDestination(Object *, const LocomotorSet &, Coord3D *);
 	Path * FindClosestPath(Object *, const LocomotorSet &, const Coord3D *, Coord3D *, Bool, Real, Bool);	// 0x002fa3f1 N:ledger
 	Path * PatchPath(Object *, const LocomotorSet &, Path *, Bool);	// 0x002fb558 N:ledger
 	Path * FindSafePath(Object *, const LocomotorSet &, const Coord3D *, const Coord3D *, const Coord3D *, Real);	// 0x002fb997 N:ledger
@@ -467,6 +523,11 @@ public:
 	Int getOverlapUnits(Object *obj, Int *units);	// _GetOverlapUnits at the object's own position
 	Int getAdjacentUnits(Object *obj, Int *units);	// _GetAdjacentUnits at the object's own position
 	Bool validMovementPosition(const PathfindMoveCheck *check, PathfindCell *cell);	// 0x002E6DC4 (Zero Hour's role; the map files it under a placeholder class, but every caller passes the Pathfinder in ecx)
+	Real getLayerBridgeHeight(Int layer);
+	Bool CheckForTarget(Object *obj, Int cellX, Int cellY, Weapon *weapon, Object *victim, const Coord3D *victimPos, Int iRadius, Bool centerInCell, Coord3D *outPos);
+	Bool checkPossibleDestinationCell(const PathfindMoveCheck *check, Int startZone, Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum layer, Coord3D *dest, Bool startedInObstacle);
+	Bool checkZoneLine(const ICoord2D *cell, Int dx, Int dy, Object *obj, PathfindLayerEnum layer, Int startZone, ZoneChangeStruct *info, const PathfindMoveCheck *check, LocomotorSet *locoSet);
+	Bool rva002F4115(Object *obj, Int zone1, Int zone2, LocomotorSet *locomotorSet);
 
 	// Line walks (Zero Hour names; see the callback structs above). The
 	// Coord3D form converts both ends with worldToCell (0x002F0C78 and its
@@ -483,6 +544,8 @@ public:
 	// test(x, y) decides. Each instantiation calls its test out of line.
 	template <class Func>
 	Bool iterateCircular1(const ICoord2D *center, Int maxCells, ICoord2D *found, Func *func);
+	template <class Func>
+	Bool iterateCircular2(const ICoord2D *center, Int maxCells, Func *func);
 
 protected:
 	virtual void loadPostProcess() {}			// Snapshot slot 1 (folded 0x000B3FD0)
@@ -506,7 +569,8 @@ public:
 	UnsignedByte m_unk0x1BEA4[0x10];
 	Bool m_bridgesDirty;
 	Bool m_wallsDirty;
-	UnsignedByte m_unk0x1BEB6[6];
+	UnsignedByte m_unk0x1BEB6[2];
+	Int m_numWallLayers;
 	Real m_wallLayerHeights[64];
 	AsciiString m_unk0x1BFBC[64];				// +0x1BFBC
 	Int m_unk0x1C0BC[64];					// +0x1C0BC cleared by the ctor

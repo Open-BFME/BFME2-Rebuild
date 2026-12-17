@@ -39,7 +39,7 @@ void UpdateView3D(AptView3D *view, const char *params)
 				const char *token = params;
 				do
 				{
-					if (strncmp(token, "_light", 6) == 0 && isdigit(token[6]))
+					if (_strnicmp(token, "_light", 6) == 0 && isdigit(token[6]))
 					{
 						token += 6;
 						int index = 0;
@@ -49,7 +49,7 @@ void UpdateView3D(AptView3D *view, const char *params)
 						sscanf(token, "%d=%f,%f,%f", &index, &red, &green, &blue);
 						view->SetLight(index, red, green, blue);
 					}
-					else if (strncmp(token, "_frame=", 7) == 0)
+					else if (_strnicmp(token, "_frame=", 7) == 0)
 					{
 						AsciiString mode;
 						Rva004128F0GetParam(params, "_AnimMode", mode);

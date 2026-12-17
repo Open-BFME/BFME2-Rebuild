@@ -1,8 +1,10 @@
 // cl: /O1
 // dxsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include <math.h>
 #include <stddef.h>
 #include <string.h>
+#include <vector>
 #include <d3dx9.h>
 #include "Common/AsciiString.h"
 #include "Common/File.h"
@@ -23,6 +25,9 @@
 #include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
 #include <d3d9.h>
+
+extern template void _STL::vector<Vector3>::push_back(const Vector3 &);
+extern template Vector3 *_STL::vector<Vector3>::erase(Vector3 *, Vector3 *);
 
 extern "C" void RunBenchmark(int argc, char *argv[], float *floatIndex, float *intIndex, float *memIndex);
 
@@ -979,4 +984,44 @@ void W3DShaderManager::init(void)
 }
 
 // FUNCTION: BFME2 0x000780BC size=394 name=?createGaussianVector@W3DShaderManager@@SAXPAXPAUBfmeGaussianParams@@@Z evidence=N:ledger tier=B hypothesis:Z
+void W3DShaderManager::createGaussianVector(LPVOID kernel, BfmeGaussianParams *params)
+{
+	int taps = params->m_diameter;
+	int components = params->m_gaussianCount;
+	float pair[2][2];
+	float amp0 = params->m_amplitude1;
+	float amp1 = params->m_amplitude2;
+	pair[0][0] = params->m_radiusScale1;
+	pair[1][0] = params->m_radiusScale2;
+	float scale = 15.0f / (float)taps;
+	if (scale > 1.0f)
+		scale = (1.0f - scale) * 0.5f + scale;
+	pair[0][1] = scale * amp0;
+	pair[1][1] = scale * amp1;
+	float center = ((float)taps - 1.0f) * 0.5f;
+	_STL::vector<Vector3> *out = static_cast<_STL::vector<Vector3> *>(kernel);
+	out->clear();
+	Vector3 sample;
+	int i = 0;
+	if (taps > 0)
+	{
+		sample.Y = 0.0f;
+		do
+		{
+			sample.X = (float)i - center - 0.1f;
+			float norm = sample.X * sample.X / (center * center);
+			sample.Z = 0.0f;
+			for (int j = 0; j < components; ++j)
+				sample.Z = (float)(sample.Z + pair[j][1] * (1.0f / exp(norm * pair[j][0])));
+			if (sample.Z > 0.01f)
+				out->push_back(sample);
+		} while (++i < taps);
+	}
+	sample.X = 0.0f;
+	sample.Y = 0.0f;
+	sample.Z = 0.0f;
+	int padding = (int)(4 - out->size() % 4) % 4;
+	for (int n = 0; n < padding; ++n)
+		out->push_back(sample);
+}
 

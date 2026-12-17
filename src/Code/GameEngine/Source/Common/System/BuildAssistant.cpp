@@ -35,6 +35,8 @@
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/WallHubBehavior.h"
 #include "GameLogic/TerrainLogic.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
 
 extern KindOfMaskType KINDOFMASK_NONE;
 
@@ -63,6 +65,7 @@ ObjectSellInfo::~ObjectSellInfo()
 
 // FUNCTION: BFME2 0x003916AB size=676 name=?iterateFootprint@BuildAssistant@@QAEXPBVThingTemplate@@MPBVCoord3D@@MP6AX1PAX@Z2@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:K
 
+// FUNCTION: BFME2 0x0039194F size=36 name=?countInProduction@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 int countInProduction(Object *obj, void *data)
 {
 	BuildAssistant::ProductionCount *record = static_cast<BuildAssistant::ProductionCount *>(data);
@@ -71,8 +74,6 @@ int countInProduction(Object *obj, void *data)
 		record->count += production->countUnitTypeInQueue(record->unitType);
 	return 1;
 }
-
-// FUNCTION: BFME2 0x0039194F size=36 name=?countInProduction@@YAHPAVObject@@PAX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00391994 size=69 name=?rva00391994@Rva00391994@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
 Bool Object::hasCommandOfType22()
@@ -352,6 +353,108 @@ void BuildAssistant::xferTheSellList(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x003925CA size=568 name=?checkSampleBuildLocation@@YAXPBVCoord3D@@PAX@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void checkSampleBuildLocation(const Coord3D *samplePoint, void *userData)
+{
+	SampleBuildData *sampleData = static_cast<SampleBuildData *>(userData);
+	Bool isPort = sampleData->build->isKindOf(KINDOF_PORT);
+	Bool isWallSegment = sampleData->build->isKindOf(KINDOF_WALL_SEGMENT);
+
+	// a port samples the whole footprint to count its water and land; anything else can stop
+	if (sampleData->terrainRestricted && !isPort)
+		return;
+
+	Bool isValid;
+	Bool isBlocked = false;
+	Int cellType;
+	if (isWallSegment)
+		TheAI->pathfinder()->GetCellType((Int)samplePoint, &isValid, &isBlocked, &cellType,
+			TheTerrainLogic->getHighestLayerForDestination(samplePoint, false));
+	else
+		TheAI->pathfinder()->GetCellType((Int)samplePoint, &isValid, &isBlocked, &cellType, LAYER_GROUND);
+
+	sampleData->terrainRestricted = false;
+	if (isValid)
+	{
+		if (isBlocked)
+			sampleData->terrainRestricted = true;
+		else
+		{
+			switch (cellType)
+			{
+				case 0:
+				case 5:
+					break;
+
+				case 1:
+				case 7:
+					if (!isPort)
+						sampleData->terrainRestricted = true;
+					break;
+
+				case 2:
+					sampleData->terrainRestricted = true;
+					break;
+
+				case 4:
+				{
+					// an obstacle cell is buildable only when a live, non-inert object holds it
+					void *obstacle = TheAI->pathfinder()->getObstacleID(
+						TheTerrainLogic->getHighestLayerForDestination(samplePoint, false), (Int)samplePoint);
+					Object *obj = TheGameLogic->findObjectByID((ObjectID)(Int)obstacle);
+					if (obj == NULL || obj->isKindOf(KINDOF_INERT))
+						sampleData->terrainRestricted = true;
+					break;
+				}
+
+				default:
+					sampleData->terrainRestricted = true;
+					break;
+			}
+		}
+	}
+	else
+		sampleData->terrainRestricted = true;
+
+	Bool isWater = false;
+	if (isPort)
+	{
+		isWater = TheTerrainLogic->isUnderwater(samplePoint->x, samplePoint->y, NULL, NULL, NULL);
+		if (isWater)
+		{
+			sampleData->waterSamples += 1.0f;
+			sampleData->waterSum.add(samplePoint);
+		}
+		else
+		{
+			sampleData->landSamples += 1.0f;
+			sampleData->landSum.add(samplePoint);
+		}
+	}
+
+	//
+	// record the highest and lowest Z points from all the samples and do not allow
+	// building when the difference between them is too great
+	//
+	if (!isWater)
+	{
+		if (samplePoint->z < sampleData->loZ)
+			sampleData->loZ = samplePoint->z;
+		if (samplePoint->z > sampleData->hiZ)
+			sampleData->hiZ = samplePoint->z;
+	}
+
+	// too close to edge of map?
+	if (TheWritableGlobalData->m_minDistFromEdgeOfMapForBuild > 0.0f)
+	{
+		if (samplePoint->x < sampleData->mapRegion.lo.x + TheWritableGlobalData->m_minDistFromEdgeOfMapForBuild
+				|| samplePoint->x > sampleData->mapRegion.hi.x - TheWritableGlobalData->m_minDistFromEdgeOfMapForBuild
+				|| samplePoint->y < sampleData->mapRegion.lo.y + TheWritableGlobalData->m_minDistFromEdgeOfMapForBuild
+				|| samplePoint->y > sampleData->mapRegion.hi.y - TheWritableGlobalData->m_minDistFromEdgeOfMapForBuild)
+		{
+			sampleData->terrainRestricted = true;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00392802 size=725 name=?getPortTransform@BuildAssistant@@QAE_NPBVCoord3D@@PBVThingTemplate@@MPAMPAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 

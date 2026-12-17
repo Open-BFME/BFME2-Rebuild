@@ -11,7 +11,8 @@ public:
   virtual void setBaseTexture(RefCountPtr<TextureClass> texture);
   virtual void setNormalTexture(RefCountPtr<TextureClass> texture);
   virtual void clearTextures(void);
-  unsigned char m_namespaceState[24];
+  unsigned char m_namespaceState[20];
+  int m_renderingMode;
   AssetFactoryBase *m_baseTextureFactory;
   AssetFactoryBase *m_normalTextureFactory;
 };

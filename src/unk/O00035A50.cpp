@@ -24,7 +24,7 @@ extern "C" __declspec(dllimport) unsigned int __cdecl wcslen(const unsigned shor
 }
 #include <stdlib.h>
 #include <string.h>
-#include <memory>
+#include "Common/GameMemory.h"
 #include "Common/StringBase.h"
 #include "sys_util/Synchronization.h"
 #include "Common/CharSource.h"
@@ -45,11 +45,12 @@ const AsciiString AsciiString::TheEmptyString;
 template <class CharT> CriticalSection *getStringCriticalSection();
 
 // FUNCTION: BFME2 0x00035C90 size=93 name=?Rva00035C90Get@@YAPAVRva00041004@@XZ evidence=?:placeholder tier=B hypothesis:name:invented
-template <> CriticalSection *getStringCriticalSection<char>()
+template <class CharT> CriticalSection *getStringCriticalSection()
 {
 	static CriticalSection criticalSection(1);
 	return &criticalSection;
 }
+template CriticalSection *getStringCriticalSection<char>();
 
 // FUNCTION: BFME2 0x00035CF0 size=25 name=??0NarrowStrLenSource@@QAE@PBDH@Z evidence=N:ledger tier=B hypothesis:K
 NarrowStrLenSource::NarrowStrLenSource(const char *text, int length) : m_text(text), m_length(length)
@@ -121,11 +122,7 @@ static char *skipNonSeps(char *p, const char *seps)
 }
 
 // FUNCTION: BFME2 0x00035DF0 size=93 name=?Rva00035DF0Get@@YAPAVRva00041004@@XZ evidence=?:placeholder tier=B hypothesis:K
-template <> CriticalSection *getStringCriticalSection<unsigned short>()
-{
-	static CriticalSection criticalSection(1);
-	return &criticalSection;
-}
+template CriticalSection *getStringCriticalSection<unsigned short>();
 
 // FUNCTION: BFME2 0x00035E50 size=25 name=??0WideStrLenSource@@QAE@PBGH@Z evidence=N:ledger tier=B hypothesis:K
 WideStrLenSource::WideStrLenSource(const unsigned short *text, int length) : m_text(text), m_length(length)
@@ -252,8 +249,28 @@ template void StringBase<unsigned short>::releaseBuffer();
 // with `throw 1`), then converts each character through the CRT's tolower/toupper
 // (StringCRT above).
 
-template <>
-void StringBase<char>::toLower()
+// Overloaded character-type helpers used by the general StringBase template definitions.
+static inline char toLowerChar(char c) { return (char)StringCRT::tolower(c); }
+static inline unsigned short toLowerChar(unsigned short c) { return StringCRT::towlower(c); }
+static inline char toUpperChar(char c) { return (char)StringCRT::toupper(c); }
+static inline unsigned short toUpperChar(unsigned short c) { return StringCRT::towupper(c); }
+static inline const char *defaultTokenDelimiters(const char *) { return " \n\r\t"; }
+static inline const unsigned short *defaultTokenDelimiters(const unsigned short *) { return L" \n\r\t"; }
+static inline char *skipTokenSeps(char *p, const char *seps) { return skipSeps(p, seps); }
+static inline unsigned short *skipTokenSeps(unsigned short *p, const unsigned short *seps) { return skipSepsW(p, seps); }
+static inline char *skipTokenNonSeps(char *p, const char *seps) { return skipNonSeps(p, seps); }
+static inline unsigned short *skipTokenNonSeps(unsigned short *p, const unsigned short *seps) { return skipNonSepsW(p, seps); }
+static inline int formatChars(char *buf, unsigned int size, const char *fmt, char *args) { return StringCRT::_vsnprintf(buf, size, fmt, args); }
+static inline int formatChars(unsigned short *buf, unsigned int size, const unsigned short *fmt, char *args) { return StringCRT::_vsnwprintf(buf, size, fmt, args); }
+static inline int cStringLen(const char *s) { return (int)strlen(s); }
+static inline int cStringLen(const unsigned short *s) { return (int)StringCRT::wcslen(s); }
+static inline bool prefixEqual(const char *p, const char *s, int len) { return memcmp(p, s, len) == 0; }
+static inline bool prefixEqual(const unsigned short *p, const unsigned short *s, int len) { WideCharCompare tag; return tag.compare(p, s, len) == 0; }
+static inline int compareCharsNoCase(const char *p, const char *s, int len) { return StringCRT::_memicmp(p, s, len); }
+static inline int compareCharsNoCase(const unsigned short *p, const unsigned short *s, int len) { WideCharCompare tag; return tag.compareNoCase(p, s, len); }
+
+template <class CharT>
+void StringBase<CharT>::toLower()
 {
 	if (!m_data)
 		return;
@@ -264,37 +281,37 @@ void StringBase<char>::toLower()
 	}
 	else
 	{
-		int total = len + 9;
+		int total = len * (int)sizeof(CharT) + (int)sizeof(Header) + (int)sizeof(CharT);
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)allocateBlock(aligned, 'str');
 		fresh->refCount = 1;
-		fresh->capacity = (unsigned short)(aligned - 8);
+		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / (unsigned int)sizeof(CharT));
 		if (m_data)
 		{
-			memcpy(fresh + 1, peek(), m_data->length);
+			memcpy(fresh + 1, peek(), m_data->length * sizeof(CharT));
 			fresh->length = m_data->length;
 		}
 		else
 		{
 			fresh->length = 0;
 		}
-		((char *)(fresh + 1))[fresh->length] = 0;
+		((CharT *)(fresh + 1))[fresh->length] = 0;
 		releaseBuffer();
 		m_data = fresh;
 	}
-	char *start = peek();
-	char *end = start + m_data->length;
+	CharT *start = peek();
+	CharT *end = start + m_data->length;
 	while (start != end)
 	{
-		*start = (char)StringCRT::tolower(*start);
+		*start = toLowerChar(*start);
 		++start;
 	}
 }
 
-template <>
-void StringBase<char>::toUpper()
+template <class CharT>
+void StringBase<CharT>::toUpper()
 {
 	if (!m_data)
 		return;
@@ -305,120 +322,39 @@ void StringBase<char>::toUpper()
 	}
 	else
 	{
-		int total = len + 9;
+		int total = len * (int)sizeof(CharT) + (int)sizeof(Header) + (int)sizeof(CharT);
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)allocateBlock(aligned, 'str');
 		fresh->refCount = 1;
-		fresh->capacity = (unsigned short)(aligned - 8);
+		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / (unsigned int)sizeof(CharT));
 		if (m_data)
 		{
-			memcpy(fresh + 1, peek(), m_data->length);
+			memcpy(fresh + 1, peek(), m_data->length * sizeof(CharT));
 			fresh->length = m_data->length;
 		}
 		else
 		{
 			fresh->length = 0;
 		}
-		((char *)(fresh + 1))[fresh->length] = 0;
+		((CharT *)(fresh + 1))[fresh->length] = 0;
 		releaseBuffer();
 		m_data = fresh;
 	}
-	char *start = peek();
-	char *end = start + m_data->length;
+	CharT *start = peek();
+	CharT *end = start + m_data->length;
 	while (start != end)
 	{
-		*start = (char)StringCRT::toupper(*start);
+		*start = toUpperChar(*start);
 		++start;
 	}
 }
 
-// The wide case conversions (target: toLower 0x000374E0, toUpper 0x000375E0): the
-// same unique-buffer step at two bytes per character, then towlower/towupper.
-template <>
-void StringBase<unsigned short>::toLower()
-{
-	if (!m_data)
-		return;
-	int len = m_data->length;
-	if (m_data->capacity > len && m_data->refCount == 1)
-	{
-		peek()[m_data->length] = 0;
-	}
-	else
-	{
-		int total = len * 2 + 10;
-		if (total > 0x7fff)
-			throw 1;
-		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
-		fresh->refCount = 1;
-		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / 2u);
-		if (m_data)
-		{
-			memcpy(fresh + 1, peek(), m_data->length * 2);
-			fresh->length = m_data->length;
-		}
-		else
-		{
-			fresh->length = 0;
-		}
-		((unsigned short *)(fresh + 1))[fresh->length] = 0;
-		releaseBuffer();
-		m_data = fresh;
-	}
-	unsigned short *start = peek();
-	unsigned short *end = start + m_data->length;
-	while (start != end)
-	{
-		unsigned short c = *start;
-		*start = StringCRT::towlower(c);
-		++start;
-	}
-}
-
-template <>
-void StringBase<unsigned short>::toUpper()
-{
-	if (!m_data)
-		return;
-	int len = m_data->length;
-	if (m_data->capacity > len && m_data->refCount == 1)
-	{
-		peek()[m_data->length] = 0;
-	}
-	else
-	{
-		int total = len * 2 + 10;
-		if (total > 0x7fff)
-			throw 1;
-		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
-		fresh->refCount = 1;
-		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / 2u);
-		if (m_data)
-		{
-			memcpy(fresh + 1, peek(), m_data->length * 2);
-			fresh->length = m_data->length;
-		}
-		else
-		{
-			fresh->length = 0;
-		}
-		((unsigned short *)(fresh + 1))[fresh->length] = 0;
-		releaseBuffer();
-		m_data = fresh;
-	}
-	unsigned short *start = peek();
-	unsigned short *end = start + m_data->length;
-	while (start != end)
-	{
-		unsigned short c = *start;
-		*start = StringCRT::towupper(c);
-		++start;
-	}
-}
+template void StringBase<char>::toLower();
+template void StringBase<char>::toUpper();
+template void StringBase<unsigned short>::toLower();
+template void StringBase<unsigned short>::toUpper();
 // The buffer core (target: ensureUniqueBufferOfSize char 0x000364A0, wide 0x00036F00):
 // in place when the buffer is unshared and has room (copy, append, terminate);
 // otherwise, when appending to a full buffer, grow to half again its capacity;
@@ -460,7 +396,7 @@ void StringBase<CharT>::ensureUniqueBufferOfSize(int numCharsNeeded, bool preser
 		throw 1;
 	int actualBytes = (minBytes + 3) / 4 * 4;
 
-	Header *newData = (Header *)_STL::allocator<char>().allocate(actualBytes, (const void *)'str');
+	Header *newData = (Header *)allocateBlock(actualBytes, 'str');
 	newData->refCount = 1;
 	newData->capacity = (unsigned short)((actualBytes - 8) / sizeof(CharT));
 	if (m_data && preserveData)
@@ -576,24 +512,24 @@ template unsigned short *StringBase<unsigned short>::getBufferForRead(int);
 // this string keeps the rest after it; with no token both are emptied. The
 // separators default to space, LF, CR and TAB. skipSeps/skipNonSeps 0x00035D70 /
 // 0x00035DB0 are file statics (retail passes their arguments in registers).
-template <>
-bool StringBase<char>::nextToken(StringBase<char> *token, const char *delimiters)
+template <class CharT>
+bool StringBase<CharT>::nextToken(StringBase<CharT> *token, const CharT *delimiters)
 {
 	Header *data = m_data;
 	if (data == 0 || data->length == 0 || token == this)
 		return false;
 	if (delimiters == 0)
-		delimiters = " \n\r\t";
-	char *start = skipSeps((char *)(data + 1), delimiters);
-	char *end = skipNonSeps(start, delimiters);
+		delimiters = defaultTokenDelimiters(static_cast<const CharT *>(0));
+	CharT *start = skipTokenSeps((CharT *)(data + 1), delimiters);
+	CharT *end = skipTokenNonSeps(start, delimiters);
 	if (end > start)
 	{
 		int len = (int)(end - start);
-		char *dest = token->getBufferForRead(len);
-		memcpy(dest, start, len);
+		CharT *dest = token->getBufferForRead(len);
+		memcpy(dest, start, len * sizeof(CharT));
 		dest[len] = 0;
 		int total = m_data ? m_data->length : 0;
-		set(end, (int)((char *)m_data - end) + total + (int)sizeof(Header));
+		set(end, total - (int)(end - peek()));
 		return true;
 	}
 	releaseBuffer();
@@ -601,75 +537,35 @@ bool StringBase<char>::nextToken(StringBase<char> *token, const char *delimiters
 	return false;
 }
 
-// The wide nextToken (0x00037830): as the char form, with the wide separators
-// 0x00035ED0 / 0x00035F20 and the remainder length counted in characters.
-template <>
-bool StringBase<unsigned short>::nextToken(StringBase<unsigned short> *token, const unsigned short *delimiters)
-{
-	Header *data = m_data;
-	if (data == 0 || data->length == 0 || token == this)
-		return false;
-	if (delimiters == 0)
-		delimiters = L" \n\r\t";
-	unsigned short *start = skipSepsW((unsigned short *)(data + 1), delimiters);
-	unsigned short *end = skipNonSepsW(start, delimiters);
-	if (end > start)
-	{
-		int len = (int)(end - start);
-		unsigned short *dest = token->getBufferForRead(len);
-		memcpy(dest, start, len * 2);
-		dest[len] = 0;
-		int total = m_data ? m_data->length : 0;
-		set(end, total - ((int)((char *)end - (char *)m_data - 8) >> 1));
-		return true;
-	}
-	releaseBuffer();
-	token->releaseBuffer();
-	return false;
-}
+template bool StringBase<char>::nextToken(StringBase<char> *token, const char *delimiters);
+template bool StringBase<unsigned short>::nextToken(StringBase<unsigned short> *token, const unsigned short *delimiters);
 
-// The formatters (target: format_va char 0x00036D40, wide 0x000377E0): an
-// 8192-character stack buffer filled by the CRT's counted formatter, then the
-// length-taking set.
-template <>
-void StringBase<char>::format_va(const char *fmt, char *args)
+// General format_va definition, instantiated for narrow and wide chars.
+template <class CharT>
+void StringBase<CharT>::format_va(const CharT *fmt, char *args)
 {
-	char buffer[8192];
-	int length = StringCRT::_vsnprintf(buffer, 8192, fmt, args);
+	CharT buffer[8192];
+	int length = formatChars(buffer, 8192, fmt, args);
 	set(buffer, length);
 }
 
-template <>
-void StringBase<unsigned short>::format_va(const unsigned short *fmt, char *args)
-{
-	unsigned short buffer[8192];
-	int length = StringCRT::_vsnwprintf(buffer, 8192, fmt, args);
-	set(buffer, length);
-}
+template void StringBase<char>::format_va(const char *fmt, char *args);
+template void StringBase<unsigned short>::format_va(const unsigned short *fmt, char *args);
 
-// The text constructors (target: char 0x00037BA0, wide 0x00037E30; 85 and 16
-// link referrers): clear the buffer pointer, then set(text, length) with the
-// length of a non-null text (char: the inline strlen scan; wide: msvcr71's
-// wcslen through the import, IAT 0x00BBA6AC).
-template <>
-StringBase<char>::StringBase(const char *s)
+// General text constructor, instantiated for narrow and wide chars.
+template <class CharT>
+StringBase<CharT>::StringBase(const CharT *s)
 {
 	m_data = 0;
-	set(s, s ? (int)strlen(s) : 0);
+	set(s, s ? cStringLen(s) : 0);
 }
 
-template <>
-StringBase<unsigned short>::StringBase(const unsigned short *s)
-{
-	m_data = 0;
-	set(s, s ? (int)StringCRT::wcslen(s) : 0);
-}
+template StringBase<char>::StringBase(const char *s);
+template StringBase<unsigned short>::StringBase(const unsigned short *s);
 
-// removeLastChar (target: char 0x00036C50, wide 0x000376E0): the unique-buffer
-// step of toLower/toUpper, then the last character dropped; a string left
-// empty releases its buffer.
-template <>
-void StringBase<char>::removeLastChar()
+// General removeLastChar definition, instantiated for narrow and wide chars.
+template <class CharT>
+void StringBase<CharT>::removeLastChar()
 {
 	if (!m_data)
 		return;
@@ -680,23 +576,23 @@ void StringBase<char>::removeLastChar()
 	}
 	else
 	{
-		int total = len + 9;
+		int total = len * (int)sizeof(CharT) + (int)sizeof(Header) + (int)sizeof(CharT);
 		if (total > 0x7fff)
 			throw 1;
 		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
+		Header *fresh = (Header *)allocateBlock(aligned, 'str');
 		fresh->refCount = 1;
-		fresh->capacity = (unsigned short)(aligned - 8);
+		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / (unsigned int)sizeof(CharT));
 		if (m_data)
 		{
-			memcpy(fresh + 1, peek(), m_data->length);
+			memcpy(fresh + 1, peek(), m_data->length * sizeof(CharT));
 			fresh->length = m_data->length;
 		}
 		else
 		{
 			fresh->length = 0;
 		}
-		((char *)(fresh + 1))[fresh->length] = 0;
+		((CharT *)(fresh + 1))[fresh->length] = 0;
 		releaseBuffer();
 		m_data = fresh;
 	}
@@ -712,56 +608,15 @@ void StringBase<char>::removeLastChar()
 	}
 }
 
-template <>
-void StringBase<unsigned short>::removeLastChar()
-{
-	if (!m_data)
-		return;
-	int len = m_data->length;
-	if (m_data->capacity > len && m_data->refCount == 1)
-	{
-		peek()[m_data->length] = 0;
-	}
-	else
-	{
-		int total = len * 2 + 10;
-		if (total > 0x7fff)
-			throw 1;
-		int aligned = (total + 3) / 4 * 4;
-		Header *fresh = (Header *)_STL::allocator<char>().allocate(aligned, (const void *)'str');
-		fresh->refCount = 1;
-		fresh->capacity = (unsigned short)((unsigned int)(aligned - 8) / 2u);
-		if (m_data)
-		{
-			memcpy(fresh + 1, peek(), m_data->length * 2);
-			fresh->length = m_data->length;
-		}
-		else
-		{
-			fresh->length = 0;
-		}
-		((unsigned short *)(fresh + 1))[fresh->length] = 0;
-		releaseBuffer();
-		m_data = fresh;
-	}
-	int last = m_data->length - 1;
-	if (last > 0)
-	{
-		peek()[last] = 0;
-		m_data->length = (unsigned short)last;
-	}
-	else
-	{
-		releaseBuffer();
-	}
-}
+template void StringBase<char>::removeLastChar();
+template void StringBase<unsigned short>::removeLastChar();
 
-// find (wide, target 0x00035AB0): the first occurrence of a character, or null.
-template <>
-const unsigned short *StringBase<unsigned short>::find(unsigned short c) const
+// General find definition, instantiated for wide chars in this TU.
+template <class CharT>
+const CharT *StringBase<CharT>::find(CharT c) const
 {
-	const unsigned short *p = str();
-	const unsigned short *end = p + getLength();
+	const CharT *p = str();
+	const CharT *end = p + getLength();
 	for (; p != end; ++p)
 	{
 		if (*p == c)
@@ -770,13 +625,14 @@ const unsigned short *StringBase<unsigned short>::find(unsigned short c) const
 	return 0;
 }
 
-// reverseFind (char, target 0x00035930; row in the unit's front run):
-// the last occurrence of a character, or null.
-template <>
-const char *StringBase<char>::reverseFind(char c) const
+template const unsigned short *StringBase<unsigned short>::find(unsigned short c) const;
+
+// General reverseFind definition, instantiated for narrow chars in this TU.
+template <class CharT>
+const CharT *StringBase<CharT>::reverseFind(CharT c) const
 {
-	const char *start = str();
-	const char *p = start + getLength();
+	const CharT *start = str();
+	const CharT *p = start + getLength();
 	while (p != start)
 	{
 		if (*--p == c)
@@ -785,23 +641,21 @@ const char *StringBase<char>::reverseFind(char c) const
 	return 0;
 }
 
-// trim (target: char 0x00037CF0, wide 0x00037F70): leading white space goes
-// through set(text, length), trailing white space through removeLastChar.
-// msvcr71's isspace / iswspace are called through the import (IAT
-// 0x00BBA5FC / 0x00BBA5BC). The wide form skips the leading run with the file
-// static skipWhitespace at 0x00035800. It has C linkage and takes its argument in a register.
-template <>
-void StringBase<char>::trim()
+template const char *StringBase<char>::reverseFind(char c) const;
+
+// General trim definition, instantiated for narrow chars in this TU.
+template <class CharT>
+void StringBase<CharT>::trim()
 {
 	if (m_data)
 	{
-		const char *start = peek();
+		const CharT *start = peek();
 		while (*start && StringCRT::isspace(*start))
 			++start;
 		if (start != peek())
 		{
 			int len = m_data ? m_data->length : 0;
-			set(start, (int)((char *)m_data - start) + len + 8);
+			set(start, (int)((char *)m_data - (const char *)start) + len + 8);
 		}
 		if (m_data)
 		{
@@ -809,7 +663,7 @@ void StringBase<char>::trim()
 			while (index > 0)
 			{
 				--index;
-				if (StringCRT::isspace((char)(m_data ? peek()[index] : 0)))
+				if (StringCRT::isspace((CharT)(m_data ? peek()[index] : 0)))
 					removeLastChar();
 				else
 					break;
@@ -818,48 +672,19 @@ void StringBase<char>::trim()
 	}
 }
 
-// startsWithNoCase (char; target 0x000359B0 for (text, length), in the unit's
-// front run, and 0x00036000 for (text), which expands the first): an empty
-// prefix always matches; otherwise msvcr71's _memicmp (IAT 0x00BBA690) over the
-// prefix length.
-template <>
-bool StringBase<char>::startsWithNoCase(const char *s, int len) const
+template void StringBase<char>::trim();
+
+// General prefix/comparison definitions, instantiated for the character types emitted in this TU.
+template <class CharT>
+bool StringBase<CharT>::startsWithNoCase(const CharT *s, int len) const
 {
 	if (*s == 0)
 		return true;
 	if (getLength() < len)
 		return false;
-	return StringCRT::_memicmp(peek(), s, len) == 0;
+	return compareCharsNoCase(peek(), s, len) == 0;
 }
 
-template <>
-bool StringBase<char>::startsWithNoCase(const char *s) const
-{
-	return startsWithNoCase(s, s ? (int)strlen(s) : 0);
-}
-
-// startsWith (char; target 0x00035970 for (text, length), in the unit's front
-// run, and 0x00035FB0 for (const StringBase &), which expands the first): the
-// prefix compared with the memcmp intrinsic.
-template <>
-bool StringBase<char>::startsWith(const char *s, int len) const
-{
-	if (*s == 0)
-		return true;
-	if (getLength() < len)
-		return false;
-	return memcmp(peek(), s, len) == 0;
-}
-
-template <>
-bool StringBase<char>::startsWith(const StringBase<char> &s) const
-{
-	return startsWith(s.str(), s.getLength());
-}
-
-// startsWithNoCase (wide; target 0x00035B80 for (text, length) and 0x000362B0
-// for (const StringBase &), which expands the first): WideCharCompare's
-// compareNoCase on a stack trait object.
 template <>
 bool StringBase<unsigned short>::startsWithNoCase(const unsigned short *s, int len) const
 {
@@ -871,24 +696,50 @@ bool StringBase<unsigned short>::startsWithNoCase(const unsigned short *s, int l
 	return tag.compareNoCase(peek(), s, len) == 0;
 }
 
-template <>
-bool StringBase<unsigned short>::startsWithNoCase(const StringBase<unsigned short> &s) const
+template <class CharT>
+bool StringBase<CharT>::startsWithNoCase(const CharT *s) const
+{
+	return startsWithNoCase(s, s ? cStringLen(s) : 0);
+}
+
+template <class CharT>
+bool StringBase<CharT>::startsWithNoCase(const StringBase<CharT> &s) const
 {
 	return startsWithNoCase(s.str(), s.getLength());
 }
 
-// compareNoCase(const char *) (target 0x00037980; row in the unit's tail):
-// msvcr71's _memicmp over the shorter length, the
-// length difference as tie-break. Retail picks the shorter length with a
-// branch, not cmov: the unit is built without SSE code generation.
-template <>
-int StringBase<char>::compareNoCase(const char *s) const throw()
+template <class CharT>
+bool StringBase<CharT>::startsWith(const CharT *s, int len) const
 {
-	int otherLength = s ? (int)strlen(s) : 0;
+	if (*s == 0)
+		return true;
+	if (getLength() < len)
+		return false;
+	return prefixEqual(peek(), s, len);
+}
+
+template <class CharT>
+bool StringBase<CharT>::startsWith(const StringBase<CharT> &s) const
+{
+	return startsWith(s.str(), s.getLength());
+}
+
+template <class CharT>
+int StringBase<CharT>::compareNoCase(const CharT *s) const throw()
+{
+	int otherLength = s ? cStringLen(s) : 0;
 	int length = getLength();
-	const char *data = str();
-	int result = StringCRT::_memicmp(data, s, length < otherLength ? length : otherLength);
+	const CharT *data = str();
+	int result = compareCharsNoCase(data, s, length < otherLength ? length : otherLength);
 	if (result == 0)
 		result = length - otherLength;
 	return result;
 }
+
+template bool StringBase<char>::startsWithNoCase(const char *s, int len) const;
+template bool StringBase<char>::startsWithNoCase(const char *s) const;
+template bool StringBase<char>::startsWith(const char *s, int len) const;
+template bool StringBase<char>::startsWith(const StringBase<char> &s) const;
+template bool StringBase<unsigned short>::startsWith(const unsigned short *s, int len) const;
+template bool StringBase<unsigned short>::startsWithNoCase(const StringBase<unsigned short> &s) const;
+template int StringBase<char>::compareNoCase(const char *s) const throw();

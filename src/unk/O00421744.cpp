@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:init-votes, hypothesis:name:invented, hypothesis:padding
 #include "GameLogic/FormationHelpers.h"
+#include "Common/GameMemory.h"
 #include "GameLogic/ObjectFilter.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
@@ -86,7 +87,7 @@ void FormationTree1::eraseSubtree(FormationTreeNode1 *node)
 	{
 		eraseSubtree(node->m_right);
 		FormationTreeNode1 *left = node->m_left;
-		::operator delete(node);
+		freeBlock(node);
 		node = left;
 	}
 }
@@ -98,7 +99,7 @@ void FormationTree2::eraseSubtree(FormationTreeNode2 *node)
 	{
 		eraseSubtree(node->m_right);
 		FormationTreeNode2 *left = node->m_left;
-		::operator delete(node);
+		freeBlock(node);
 		node = left;
 	}
 }
@@ -111,7 +112,7 @@ void FormationTree3::eraseSubtree(FormationTreeNode3 *node)
 	{
 		eraseSubtree(node->m_right);
 		FormationTreeNode3 *left = node->m_left;
-		::operator delete(node);
+		freeBlock(node);
 		node = left;
 	}
 }

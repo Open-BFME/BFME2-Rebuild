@@ -10,12 +10,28 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented
 // FUNCTION: BFME2 0x005C4FA5 size=18 name=?getStartPos@AnimateWindow@@QAE?AUICoord2D@@XZ evidence=N:ledger tier=B hypothesis:Z
+ICoord2D AnimateWindow::getStartPos()
+{
+	return m_startPos;
+}
 
 // FUNCTION: BFME2 0x005C4FB7 size=18 name=?getEndPos@AnimateWindow@@QAE?AUICoord2D@@XZ evidence=N:ledger tier=B hypothesis:Z
+ICoord2D AnimateWindow::getEndPos()
+{
+	return m_endPos;
+}
 
 // FUNCTION: BFME2 0x005C4FC9 size=17 name=?setStartPos@AnimateWindow@@QAEXUICoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
+void AnimateWindow::setStartPos(ICoord2D pos)
+{
+	m_startPos = pos;
+}
 
 // FUNCTION: BFME2 0x005C4FDA size=17 name=?setEndPos@AnimateWindow@@QAEXUICoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
+void AnimateWindow::setEndPos(ICoord2D pos)
+{
+	m_endPos = pos;
+}
 
 // FUNCTION: BFME2 0x005C4FEB size=4 name=?get@Rva005C4FEBByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:Z
 
@@ -26,4 +42,8 @@ Coord2D AnimateWindow::getVel()
 }
 
 // FUNCTION: BFME2 0x005C5058 size=17 name=?setVel@AnimateWindow@@QAEXVCoord2D@@@Z evidence=N:ledger tier=B hypothesis:Z
+void AnimateWindow::setVel(Coord2D vel)
+{
+	m_vel = vel;
+}
 

@@ -37,7 +37,15 @@ void ParseThreatAbove(INI *ini, Int *instance, Int *store, const Int *userData)
 	store[1] = value;
 }
 
+INIFieldParseFunction<INIFieldParseProc>::Type Rva000B9468Parse;
+
 // FUNCTION: BFME2 0x004DC674 size=34 name=?Rva004DC674Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=A
+void Rva004DC674Parse(INI *ini, void *instance, void *store, const void *userData)
+{
+	Rva000B9468Parse(ini, 0, store, 0);
+	BitFlags<591> *flags = static_cast<BitFlags<591> *>(store);
+	flags[1] = flags[0];
+}
 
 // FUNCTION: BFME2 0x004DC702 size=66 name=?IniParseEmotionType@EmotionNuggetTemplate@@SAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 void EmotionNuggetTemplate::IniParseEmotionType(INI *ini, void *instance, void *store, const void *userData)

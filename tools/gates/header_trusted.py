@@ -9,7 +9,7 @@ from header_inventory import (
     Binding, FileIdentity, VerifiedInventory, changed_headers, valid_binding,
 )
 from header_lexical_inventory import compare_inventories
-from header_removal import Declaration
+from header_inventory import Declaration
 
 DOC_KEYS = frozenset({"version", "declarations", "bodies"})
 INV_KEYS = frozenset({"rule", "format_revision", "complete", "files", "before", "after"})
@@ -48,7 +48,7 @@ def _ser_body(item):
 
 def _directive_profile(text, decl_lines):
     """Return (guard_macro, ordered_env_directives) if header has no body conditionals or unsafe directives, else None."""
-    source = Source(text)
+    source = Source(text, raw_strings=False)
     raw_dirs = []
     for start, end in source.directives():
         toks = source.tokens[start:end]

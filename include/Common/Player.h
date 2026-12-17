@@ -269,6 +269,7 @@ public:
 	bool doesObjectQualifyForBattlePlan(Object *) const;	// 0x002AA0DE
 	void getCurrentSelectionAsAIGroup(AIGroup *);	// 0x002AA164
 	void onStructureCreated(Object *, Object *);	// 0x002AA559
+	void onStructureUndone(Object *structure);	// shared empty body; AISkirmishPlayer::adjustBuildList calls it before removing the command center
 	bool addSkillPointsForDamage(Object *, Object const *, float);	// 0x002AA5E1
 	bool addSkillPointsForKill(Object const *, Object const *);	// 0x002AA6DE
 	void rva002AA756(int);	// 0x002AA756

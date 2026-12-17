@@ -55,35 +55,6 @@ void expandRange(int *min, int val, int *max)
 		*max = val;
 }
 
-// WideCharCompare's two workers (retail 0x000052F8 / 0x00005344, rows in object
-// unknown just before this unit; the wide range workers below call them): a
-// plain loop, and the same through msvcr71's towlower (IAT 0x00BBA68C).
-int WideCharCompare::compare(const unsigned short *a, const unsigned short *b, int count) const
-{
-	for (; count > 0; --count)
-	{
-		if (*a != *b)
-			return *a - *b;
-		++a;
-		++b;
-	}
-	return 0;
-}
-
-int WideCharCompare::compareNoCase(const unsigned short *a, const unsigned short *b, int count) const
-{
-	for (; count > 0; --count)
-	{
-		unsigned short ca = StringCRT::towlower(*a);
-		unsigned short cb = StringCRT::towlower(*b);
-		if (ca != cb)
-			return ca - cb;
-		++a;
-		++b;
-	}
-	return 0;
-}
-
 // FUNCTION: BFME2 0x00005816 size=43 name=?compareRange@@YAHPBDH0HUCharCompare@@@Z evidence=N:ledger tier=B hypothesis:K
 int compareRange(const char *a, int alen, const char *b, int blen, CharCompare tag)
 {
@@ -102,22 +73,11 @@ int compareRangeNoCase(const char *a, int alen, const char *b, int blen, CharCom
 	return alen - blen;
 }
 
-// compare / compareNoCase(text, length) (char COMDATs 0x00006733 / 0x00006772):
-// this string's data and length against the argument's, through the range
-// workers above with a zero trait object.
-template <>
-int StringBase<char>::compare(const char *s, int len) const
-{
-	CharCompare tag = CharCompare();
-	return compareRange(str(), getLength(), s, len, tag);
-}
-
-template <>
-int StringBase<char>::compareNoCase(const char *s, int len) const
-{
-	CharCompare tag = CharCompare();
-	return compareRangeNoCase(str(), getLength(), s, len, tag);
-}
+// Range comparison helpers shared by narrow and wide StringBase instantiations.
+static inline CharCompare makeCharCompare(const char *) { return CharCompare(); }
+static inline WideCharCompare makeCharCompare(const unsigned short *) { return WideCharCompare(); }
+static inline int cStringLength(const char *s) { return static_cast<int>(strlen(s)); }
+static inline int cStringLength(const unsigned short *s) { return static_cast<int>(wcslen(s)); }
 
 // FUNCTION: BFME2 0x0000586D size=43 name=?compareRange@@YAHPBGH0HUWideCharCompare@@@Z evidence=N:ledger tier=B hypothesis:K
 int compareRange(const unsigned short *a, int alen, const unsigned short *b, int blen, WideCharCompare tag)
@@ -137,20 +97,23 @@ int compareRangeNoCase(const unsigned short *a, int alen, const unsigned short *
 	return alen - blen;
 }
 
-// The wide compare / compareNoCase(text, length) (COMDATs 0x000067B1 / 0x000067F0).
-template <>
-int StringBase<unsigned short>::compare(const unsigned short *s, int len) const
+// General compare / compareNoCase(text, length) definitions, instantiated for narrow and wide chars.
+template <class CharT>
+int StringBase<CharT>::compare(const CharT *s, int len) const
 {
-	WideCharCompare tag = WideCharCompare();
-	return compareRange(str(), getLength(), s, len, tag);
+	return compareRange(str(), getLength(), s, len, makeCharCompare(static_cast<const CharT *>(0)));
 }
 
-template <>
-int StringBase<unsigned short>::compareNoCase(const unsigned short *s, int len) const
+template <class CharT>
+int StringBase<CharT>::compareNoCase(const CharT *s, int len) const
 {
-	WideCharCompare tag = WideCharCompare();
-	return compareRangeNoCase(str(), getLength(), s, len, tag);
+	return compareRangeNoCase(str(), getLength(), s, len, makeCharCompare(static_cast<const CharT *>(0)));
 }
+
+template int StringBase<char>::compare(const char *s, int len) const;
+template int StringBase<char>::compareNoCase(const char *s, int len) const;
+template int StringBase<unsigned short>::compare(const unsigned short *s, int len) const;
+template int StringBase<unsigned short>::compareNoCase(const unsigned short *s, int len) const;
 
 // FUNCTION: BFME2 0x000058C3 size=96 name=_AtlWinModuleTerm@8 evidence=L:vendored=atl-7.1 tier=B hypothesis:K
 
@@ -245,6 +208,86 @@ Matrix4D::Matrix4D(bool identity)
 }
 
 // FUNCTION: BFME2 0x00005CD4 size=1497 name=?Inverse@Matrix4D@@QAEMXZ evidence=N:ledger tier=B hypothesis:K
+// The six 2x2 minors of the top two rows (a0..a5) and of the bottom two rows
+// (b0..b5) give the determinant by Laplace expansion. Preserve the original
+// signs in the negated cofactors, even where they yield a non-inverse. A
+// determinant within 0.0001 of zero leaves the matrix untouched and returns zero.
+float Matrix4D::Inverse()
+{
+	float a0 = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+	float a1 = m[1][2] * m[0][0] - m[1][0] * m[0][2];
+	float a2 = m[1][3] * m[0][0] - m[0][3] * m[1][0];
+	float a3 = m[0][1] * m[1][2] - m[0][2] * m[1][1];
+	float a4 = m[1][3] * m[0][1] - m[0][3] * m[1][1];
+	float a5 = m[1][3] * m[0][2] - m[0][3] * m[1][2];
+	float b0 = m[2][0] * m[3][1] - m[2][1] * m[3][0];
+	float b1 = m[2][0] * m[3][2] - m[3][0] * m[2][2];
+	float b2 = m[2][0] * m[3][3] - m[2][3] * m[3][0];
+	float b3 = m[2][1] * m[3][2] - m[3][1] * m[2][2];
+	float b4 = m[3][3] * m[2][1] - m[3][1] * m[2][3];
+	float b5 = m[3][3] * m[2][2] - m[2][3] * m[3][2];
+
+	float det = b5 * a0 - b4 * a1 + b2 * a3 + b3 * a2 - b1 * a4 + b0 * a5;
+	if (fabs(det) <= 0.0001f)
+		return 0.0f;
+
+	Matrix4D inv(false);
+	inv.m[0][0] = b5 * m[1][1] - m[1][2] * b4 + m[1][3] * b3;
+	inv.m[1][0] = -(m[1][0] * b5 + m[1][2] * b2 - m[1][3] * b1);
+	inv.m[2][0] = m[1][0] * b4 - b2 * m[1][1] + m[1][3] * b0;
+	inv.m[3][0] = -(m[1][0] * b3 + b1 * m[1][1] - m[1][2] * b0);
+	inv.m[0][1] = -(m[0][1] * b5 + m[0][2] * b4 - m[0][3] * b3);
+	inv.m[1][1] = m[0][0] * b5 - m[0][2] * b2 + m[0][3] * b1;
+	inv.m[2][1] = -(m[0][0] * b4 + m[0][1] * b2 - m[0][3] * b0);
+	inv.m[3][1] = m[0][0] * b3 - m[0][1] * b1 + m[0][2] * b0;
+	inv.m[0][2] = m[3][1] * a5 - a4 * m[3][2] + m[3][3] * a3;
+	inv.m[1][2] = -(a5 * m[3][0] + a2 * m[3][2] - m[3][3] * a1);
+	inv.m[2][2] = a4 * m[3][0] - m[3][1] * a2 + m[3][3] * a0;
+	inv.m[3][2] = -(a3 * m[3][0] + m[3][1] * a1 - a0 * m[3][2]);
+	inv.m[0][3] = -(m[2][1] * a5 + a4 * m[2][2] - m[2][3] * a3);
+	inv.m[1][3] = m[2][0] * a5 - a2 * m[2][2] + m[2][3] * a1;
+	inv.m[2][3] = -(m[2][0] * a4 + m[2][1] * a2 - m[2][3] * a0);
+	inv.m[3][3] = m[2][0] * a3 - m[2][1] * a1 + a0 * m[2][2];
+
+	float invDet = 1.0f / det;
+	inv.m[0][0] = invDet * inv.m[0][0];
+	inv.m[0][1] = invDet * inv.m[0][1];
+	inv.m[0][2] = invDet * inv.m[0][2];
+	inv.m[0][3] = invDet * inv.m[0][3];
+	inv.m[1][0] = invDet * inv.m[1][0];
+	inv.m[1][1] = invDet * inv.m[1][1];
+	inv.m[1][2] = invDet * inv.m[1][2];
+	inv.m[1][3] = invDet * inv.m[1][3];
+	inv.m[2][0] = invDet * inv.m[2][0];
+	inv.m[2][1] = invDet * inv.m[2][1];
+	inv.m[2][2] = invDet * inv.m[2][2];
+	inv.m[2][3] = invDet * inv.m[2][3];
+	inv.m[3][0] = invDet * inv.m[3][0];
+	inv.m[3][1] = invDet * inv.m[3][1];
+	inv.m[3][2] = invDet * inv.m[3][2];
+	inv.m[3][3] = invDet * inv.m[3][3];
+
+	if (this != &inv)
+	{
+		m[0][0] = inv.m[0][0];
+		m[0][1] = inv.m[0][1];
+		m[0][2] = inv.m[0][2];
+		m[0][3] = inv.m[0][3];
+		m[1][0] = inv.m[1][0];
+		m[1][1] = inv.m[1][1];
+		m[1][2] = inv.m[1][2];
+		m[1][3] = inv.m[1][3];
+		m[2][0] = inv.m[2][0];
+		m[2][1] = inv.m[2][1];
+		m[2][2] = inv.m[2][2];
+		m[2][3] = inv.m[2][3];
+		m[3][0] = inv.m[3][0];
+		m[3][1] = inv.m[3][1];
+		m[3][2] = inv.m[3][2];
+		m[3][3] = inv.m[3][3];
+	}
+	return det;
+}
 
 // FUNCTION: BFME2 0x000062AD size=43 name=?combine@RealRange@@QAEXAAU1@@Z evidence=N:ledger tier=B hypothesis:K
 void RealRange::combine(RealRange &other)
@@ -391,10 +434,14 @@ AsciiString &AsciiString::operator+=(char c)
 // FUNCTION: BFME2 0x00006664 size=26 name=??0UnicodeString@@QAE@ABV0@HH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0000667E size=18 name=??4UnicodeString@@QAEAAV0@PBG@Z evidence=N:ledger tier=B hypothesis:K
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+UnicodeString &(UnicodeString::*UnicodeStringAssignText)(const unsigned short *) = &UnicodeString::operator=;
 
 // FUNCTION: BFME2 0x00006690 size=30 name=??4UnicodeString@@QAEAAV0@G@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000066AE size=18 name=??YUnicodeString@@QAEAAV0@PBG@Z evidence=N:ledger tier=B hypothesis:K
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+UnicodeString &(UnicodeString::*UnicodeStringAppendText)(const unsigned short *) = &UnicodeString::operator+=;
 
 // FUNCTION: BFME2 0x000066C0 size=30 name=??YUnicodeString@@QAEAAV0@G@Z evidence=N:ledger tier=B hypothesis:K
 UnicodeString &UnicodeString::operator+=(unsigned short c)
@@ -417,83 +464,57 @@ UnicodeString &UnicodeString::operator+=(unsigned short c)
 
 // FUNCTION: BFME2 0x00006C26 size=30 name=?GetEnvironmentVariableWThunk@ATL@@YGKPBGPAGK@Z evidence=N:ledger tier=B hypothesis:K
 
-// StringBase's out-of-line members, explicitly specialized for the two character types
-// (retail emits each as a COMDAT that callers call; the bodies hand a data pointer and a
-// length to the (pointer, length) overloads).
-template <>
-void StringBase<char>::set(const char *str)
+// StringBase's out-of-line members, instantiated for the two character types.
+template <class CharT>
+void StringBase<CharT>::set(const CharT *str)
 {
-	set(str, str ? (int)strlen(str) : 0);
+	set(str, str ? cStringLength(str) : 0);
 }
 
-template <>
-void StringBase<unsigned short>::set(const unsigned short *str)
+template <class CharT>
+void StringBase<CharT>::concat(const CharT *str)
 {
-	set(str, str ? (int)wcslen(str) : 0);
+	concat(str, str ? cStringLength(str) : 0);
 }
 
-template <>
-void StringBase<char>::concat(const char *str)
+template <class CharT>
+int StringBase<CharT>::compare(const CharT *str) const throw()
 {
-	concat(str, str ? (int)strlen(str) : 0);
+	return compare(str, str ? cStringLength(str) : 0);
 }
 
-template <>
-void StringBase<unsigned short>::concat(const unsigned short *str)
-{
-	concat(str, str ? (int)wcslen(str) : 0);
-}
-
-template <>
-int StringBase<char>::compare(const char *str) const throw()
-{
-	return compare(str, str ? (int)strlen(str) : 0);
-}
-
-template <>
-int StringBase<char>::compare(const StringBase<char> &str) const throw()
+template <class CharT>
+int StringBase<CharT>::compare(const StringBase<CharT> &str) const throw()
 {
 	const int len = str.m_data ? str.m_data->length : 0;
-	const char *data = str.m_data ? (const char *)(str.m_data + 1) : "";
+	const CharT *data = str.m_data ? str.peek() : emptyText(static_cast<const CharT *>(0));
 	return compare(data, len);
 }
 
-template <>
-int StringBase<unsigned short>::compare(const StringBase<unsigned short> &str) const throw()
+template <class CharT>
+int StringBase<CharT>::compareNoCase(const StringBase<CharT> &str) const throw()
 {
 	const int len = str.m_data ? str.m_data->length : 0;
-	const unsigned short *data = str.m_data ? (const unsigned short *)(str.m_data + 1) : L"";
-	return compare(data, len);
-}
-
-template <>
-int StringBase<char>::compareNoCase(const StringBase<char> &str) const
-{
-	const int len = str.m_data ? str.m_data->length : 0;
-	const char *data = str.m_data ? (const char *)(str.m_data + 1) : "";
+	const CharT *data = str.m_data ? str.peek() : emptyText(static_cast<const CharT *>(0));
 	return compareNoCase(data, len);
 }
 
-template <>
-int StringBase<unsigned short>::compareNoCase(const StringBase<unsigned short> &str) const
+template <class CharT>
+void StringBase<CharT>::concat(const StringBase<CharT> &str)
 {
 	const int len = str.m_data ? str.m_data->length : 0;
-	const unsigned short *data = str.m_data ? (const unsigned short *)(str.m_data + 1) : L"";
-	return compareNoCase(data, len);
-}
-
-template <>
-void StringBase<char>::concat(const StringBase<char> &str)
-{
-	const int len = str.m_data ? str.m_data->length : 0;
-	const char *data = str.m_data ? (const char *)(str.m_data + 1) : "";
+	const CharT *data = str.m_data ? str.peek() : emptyText(static_cast<const CharT *>(0));
 	concat(data, len);
 }
 
-template <>
-void StringBase<unsigned short>::concat(const StringBase<unsigned short> &str)
-{
-	const int len = str.m_data ? str.m_data->length : 0;
-	const unsigned short *data = str.m_data ? (const unsigned short *)(str.m_data + 1) : L"";
-	concat(data, len);
-}
+template void StringBase<char>::set(const char *str);
+template void StringBase<unsigned short>::set(const unsigned short *str);
+template void StringBase<char>::concat(const char *str);
+template void StringBase<unsigned short>::concat(const unsigned short *str);
+template int StringBase<char>::compare(const char *str) const throw();
+template int StringBase<char>::compare(const StringBase<char> &str) const throw();
+template int StringBase<unsigned short>::compare(const StringBase<unsigned short> &str) const throw();
+template int StringBase<char>::compareNoCase(const StringBase<char> &str) const throw();
+template int StringBase<unsigned short>::compareNoCase(const StringBase<unsigned short> &str) const throw();
+template void StringBase<char>::concat(const StringBase<char> &str);
+template void StringBase<unsigned short>::concat(const StringBase<unsigned short> &str);

@@ -5,6 +5,10 @@
 // FUNCTION: BFME2 0x000EF876 size=5 name=?rva000EF876@Rva000EF876@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000EF87B size=38 name=?Set_Texture@TerrainTextureClass@@QAEXPAVTextureClass@@@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000EF9A3 size=5 name=?rva000EF9A3@@YAHHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int rva000EF9A3(int, int value)
+{
+	return value;
+}
 // FUNCTION: BFME2 0x000EF9A8 size=6 name=?getHeader@Rva000EF9A8@@QBEPAUGapStringHeader@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000EF9AE size=20 name=?setLength@Rva000EF9A8@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000EF9C2 size=13 name=??0HashableClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit

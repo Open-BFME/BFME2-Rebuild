@@ -7,6 +7,7 @@
 #ifndef BFME2_INGAMEHEROSELECTINTERFACE_H
 #define BFME2_INGAMEHEROSELECTINTERFACE_H
 
+#include <stddef.h>
 #include <list>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
@@ -25,7 +26,10 @@ class HeroSelectData
 public:
 	unsigned char m_pad00[0x10];
 	_STL::list<HeroEntry> m_heroes;						// +0x10
+	unsigned char m_pad14[4];
+	int m_builderFlashFrames;
 };
+typedef char HeroSelectDataBuilderFlashOffset[offsetof(HeroSelectData, m_builderFlashFrames) == 0x18 ? 1 : -1];
 
 struct HeroSlot
 {
@@ -42,6 +46,8 @@ class InGameHeroSelectInterface
 public:
 	enum { MAX_HERO_SLOTS = 16 };
 
+	void flashSelectBuilderButton(int frames);
+
 	class Impl
 	{
 	public:
@@ -56,6 +62,9 @@ public:
 		unsigned char m_pad14[0x34];
 		HeroSlot m_slots[MAX_HERO_SLOTS];					// +0x48
 	};
+
+private:
+	Impl *m_impl;
 };
 
 #endif

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "Common/Coord2D.h"
+#include "Common/AsciiString.h"
 #include "Common/GameAudio.h"
 #include "Common/Snapshot.h"
 #include "GameLogic/LivingWorldTurnObserver.h"
@@ -49,7 +50,9 @@ public:
 	void rva00319610();
 	void rva003193D1();
 
-	unsigned char m_unk0x08[0x20 - 0x08];					// +0x08 begins with the 0x330757 listener member
+	unsigned char m_unk0x08[0x18 - 0x08];					// +0x08 begins with the 0x330757 listener member
+	AsciiString m_heroTemplateName;
+	unsigned char m_unknownBeforeID[4];
 	Int m_id;								// +0x20, LivingWorldLogic::findCityArmy 0x002B3187
 	unsigned char m_unk0x24[0x2C - 0x24];
 	Int m_trackedRegionID;							// +0x2C, compared against getRegionID

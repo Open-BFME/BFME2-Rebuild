@@ -89,6 +89,7 @@ public:
 	void rva000EA21A(Bool visible);
 	void rva000EA24D();
 	void rva000EA2C0(DrawableID drawableID);
+	Bool updateTreePosition(DrawableID drawableID, Vector3 position, const Matrix3D *transform);
 	bool rva000EA48D(DrawableID drawableID, const Coord3D *direction, float speed);
 	bool rva000EA644(DrawableID drawableID);
 	bool rva000EA6A7(DrawableID drawableID);
@@ -97,10 +98,22 @@ public:
 	void rva000EB0E6(Int treeIndex);
 	Bool rva000EB2AC(DrawableID drawableID, Bool fade);
 	void rva000EB2EF(Int treeIndex);
+	void updateMorphs();
+	Int addTreeType(const AsciiString &modelName, const AsciiString &textureName,
+		const W3DTreeDrawModuleData *data, Int shadowType,
+		const AsciiString &shadowTextureName, const AsciiString &templateName);
 	void startMorph(Int treeIndex, Int morphMode);
+	Int addMorphTreeType(const AsciiString &morphTemplateName, Int shadowType,
+		const AsciiString &shadowTextureName);
+	void addTree(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+		Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+		const AsciiString &shadowTextureName, const AsciiString &templateName);
+	void enable();
 	Bool rva000ECF2A(DrawableID drawableID, Int morphMode);
 
 protected:
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
 	void updateTexture();

@@ -5,7 +5,8 @@ from pathlib import Path
 
 TOOL_ROOT = Path(__file__).resolve().parent
 config_path = TOOL_ROOT / "local-paths.json"
-config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
+config = ({} if os.environ.get("GITHUB_ACTIONS") == "true" or not config_path.is_file()
+          else json.loads(config_path.read_text(encoding="utf-8")))
 
 def configured_path(name, default=None):
     raw = os.environ.get("BFME_JUDGE_" + name, config.get(name, default))

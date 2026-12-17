@@ -6,6 +6,8 @@
 // Edges: left=no-edge-evidence right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
 #include "Common/GameEngine.h"
+#include "GameClient/GameClient.h"
+#include "GameLogic/GameLogic.h"
 #include "GameNetwork/Network.h"
 
 extern float g_Va00DBA2F8;
@@ -15,6 +17,11 @@ extern float g_Va00DBA2F8;
 // FUNCTION: BFME2 0x00225AFF size=75 name=?rva00225AFF@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00225B4A size=25 name=?shutdownGameEngine@@YIXPAVGameEngine@@@Z evidence=N:ledger tier=B hypothesis:Z
+void __fastcall shutdownGameEngine(GameEngine *engine)
+{
+	engine->shutdown();
+	::delete engine;
+}
 
 // FUNCTION: BFME2 0x00225B9B size=11 name=??1GameEngine@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 GameEngine::~GameEngine()
@@ -47,4 +54,11 @@ Bool GameEngine::_bfme_shouldSkipClientFrame()
 // FUNCTION: BFME2 0x00225C12 size=294 name=?_bfme_updateClientSubsystems@GameEngine@@UAEXXZ evidence=N:ledger tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x00225D38 size=48 name=?rva00225D38@GameEngine@@AAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+Bool GameEngine::rva00225D38()
+{
+	Int ratio = BfmeClientFramesPerSecond / BfmeLogicFramesPerSecond;
+	if (ratio < 6)
+		return m_clientFrameInLogicFrame == 6 / ratio;
+	return m_clientFrameInLogicFrame == 1;
+}
 

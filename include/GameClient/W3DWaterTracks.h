@@ -22,6 +22,7 @@
 enum waveType;	// forward reference (the enumerators live with the water renderer)
 
 class VertexBufferClass;
+class DX8VertexBufferClass;
 class DX8IndexBufferClass;
 class VertexMaterialClass;
 class RenderInfoClass;
@@ -34,9 +35,12 @@ class WaterTracksObj
 
 public:
 	WaterTracksObj(void);
+	~WaterTracksObj(void);	// non-virtual (Zero Hour's): it stores the vtable, then releases the texture
 	virtual void Render(void);												// slot 0
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const;
 	virtual void Get_Obj_Space_Bounding_Box(Region3D &region) const;
+
+	int render(DX8VertexBufferClass *vertexBuffer, int batchStart, RenderInfoClass &rinfo);	///< draw this object
 
 protected:
 	TextureAsset m_stageZeroTexture;	// +0x04, 0x000FE8CF assigns through the texture asset operator
@@ -93,8 +97,10 @@ public:
 	void reset(void);								// 0x000FE188
 	WaterTracksObj *findTrack(Vector2 &start, Vector2 &end, waveType type);
 	void ReAcquireResources(void);					// Reacquire all resources after device reset
+	void init(void);								// allocate the track modules and the render resources
 	void shutdown(void);
 	void update(void);
+	void saveTracks(void);							// write the primary wave fronts next to the map as a .wak file
 
 protected:
 	VertexBufferClass *m_vertexBuffer;				// +0x00 vertex buffer used to draw all tracks
@@ -107,9 +113,11 @@ protected:
 	int m_stripSizeY;								// +0x1C resolution (vertex count) of wave strip
 	int m_batchStart;								// +0x20 start of unused vertices in vertex buffer
 	float m_level;									// +0x24 water level
-	AsciiString m_unk0x28;							// +0x28 string member (role not recovered; the destructor 0x000FF4D6 destroys it)
+	AsciiString m_unk0x28;							// +0x28 the map's file name (saveTracks swaps its extension for .wak)
 };
 
 extern WaterTracksRenderSystem *TheWaterTracksRenderSystem;	// 0x00DEC218
+
+void TestWaterUpdate(void);	// the water track editor's per-frame input handler
 
 #endif

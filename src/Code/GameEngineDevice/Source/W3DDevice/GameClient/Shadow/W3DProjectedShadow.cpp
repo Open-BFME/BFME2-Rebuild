@@ -7,6 +7,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
+#include "Common/GlobalData.h"
 #include "GameClient/ProjectedShadowManager.h"
 #include "GameClient/W3DProjectedShadowManager.h"
 #include "GameClient/W3DProjectedShadow.h"
@@ -29,6 +30,13 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+
+// A render object's user data is its drawable's DrawableInfo.
+template <typename T>
+static inline DrawableInfo *drawableInfoFromUserData(T *userData)
+{
+	return static_cast<DrawableInfo *>(userData);
+}
 
 #define REAL_TO_INT_CEIL(x) (Float_To_Long(ceilf(x)))
 #define REAL_TO_INT_FLOOR(x) (Float_To_Long(floorf(x)))
@@ -145,7 +153,7 @@ static Real getDecalLayerHeight(RenderObjClass *robj, const Vector3 &pos, Vector
 {
 	if (robj && robj->Get_User_Data())
 	{
-		DrawableInfo *drawInfo = static_cast<DrawableInfo *>(robj->Get_User_Data());
+		DrawableInfo *drawInfo = drawableInfoFromUserData(robj->Get_User_Data());
 		Drawable *draw = drawInfo->m_drawable;
 		if (draw->getObject())
 		{
@@ -590,6 +598,10 @@ void Shadow::reinitialize()
 }
 
 // FUNCTION: BFME2 0x00109DA6 size=13 name=?rva00109DA6@Rva00109DA6Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DProjectedShadow::release()
+{
+	TheW3DProjectedDecalManager->removeShadow(this);
+}
 
 // FUNCTION: BFME2 0x00109DCF size=66 name=?rva00109DCF@Rva00109DCF@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void W3DProjectedShadowManager::ReleaseResources()
@@ -864,12 +876,39 @@ void W3DProjectedShadowManager::queueDualDecal(W3DDualProjectedShadow *shadow)
 }
 
 // FUNCTION: BFME2 0x0010B9E5 size=71 name=?rva0010B9E5@Rva0010B9E5@@QAEXPAUNode@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DProjectedShadowManager::removeDualShadow(W3DDualProjectedShadow *shadow)
+{
+	W3DDualProjectedShadow *prev = NULL;
+	for (W3DDualProjectedShadow *cur = m_dualDecalList; cur; prev = cur, cur = cur->m_next)
+	{
+		if (cur == shadow)
+		{
+			if (prev)
+				prev->m_next = shadow->m_next;
+			else
+				m_dualDecalList = shadow->m_next;
+
+			shadow->m_next = m_freeDualShadows;
+			m_freeDualShadows = shadow;
+			shadow->releaseTextures();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0010BA61 size=16 name=?rva0010BA61@Rva0010BA61@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DProjectedShadow::reset()
+{
+	reinitialize();
+	init();
+}
 
 // FUNCTION: BFME2 0x0010BA9F size=101 name=??BWinMainTitlePair@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0010BB04 size=13 name=?rva0010BB04@Rva0010BB04Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DDualProjectedShadow::release()
+{
+	TheW3DProjectedDecalManager->removeDualShadow(this);
+}
 
 // FUNCTION: BFME2 0x0010BB11 size=383 name=?create@Rva0010BB11ShadowFactory@@QAEPAVW3DProjectedShadow@@PAVW3DShadowTexture@@PAVRenderObjClass@@HEMMMMMPAXEHE@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -880,12 +919,61 @@ void W3DProjectedShadowManager::queueDualDecal(W3DDualProjectedShadow *shadow)
 // FUNCTION: BFME2 0x0010BE72 size=499 name=?rva0010BE72@W3DProjectedShadowManager@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0010C065 size=224 name=?rva0010C065@W3DProjectedShadowManager@@UAEPAVW3DProjectedShadow@@PAURva0010C065Info@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Shadow *W3DProjectedShadowManager::addDecal(Shadow::ShadowTypeInfo *info)
+{
+	if (!info)
+		return NULL;
+
+	if (info->m_type == 0x1000)
+	{
+		return create(getTexture(info->m_texture.str()), NULL, info->m_type, info->m_allowWorldAlign, info->m_sizeX, info->m_sizeY,
+			info->m_scale, 0.0f, 0.0f, &m_stencilDecalList, false, (int)getTexture(info->m_texture2.str()), true);
+	}
+
+	return create(getTexture(info->m_texture.str()), NULL, info->m_type, info->m_allowWorldAlign, info->m_sizeX, info->m_sizeY,
+		info->m_scale, 0.0f, 0.0f, &m_decalList, false, 0, false);
+}
 
 // FUNCTION: BFME2 0x0010C145 size=400 name=?rva0010C145@W3DProjectedShadowManager@@UAEPAVW3DProjectedShadow@@PAVRenderObjClass@@PAUShadowTypeInfo@Shadow@@_N2@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0010C2D5 size=675 name=?rva0010C2D5@W3DProjectedShadowManager@@UAEPAVW3DProjectedShadow@@HPAVRenderObjClass@@PAUShadowTypeInfo@Shadow@@1@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0010C578 size=332 name=?addShadow@W3DProjectedShadowManager@@QAEPAVW3DProjectedShadow@@PAVRenderObjClass@@PAUShadowTypeInfo@Shadow@@PAVDrawable@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+W3DProjectedShadow *W3DProjectedShadowManager::addShadow(RenderObjClass *robj, Shadow::ShadowTypeInfo *info, Drawable *draw)
+{
+	if (info == NULL)
+		goto noShadow;
+	if (!TheWritableGlobalData->m_useShadowDecals && !info->m_unknown24)
+	{
+noShadow:
+		return NULL;
+	}
+
+	const char *name;
+	if (info->m_texture.getLength() <= 1)
+		name = "shadow";
+	else
+		name = info->m_texture.str();
+
+	W3DShadowTexture *texture = getTexture(name);
+	Int type = info->m_type;
+	Real sizeX = info->m_sizeX;
+	Real sizeY = info->m_sizeY;
+	Real offsetX = info->m_offsetX;
+	Real offsetY = info->m_offsetY;
+	Real scale = info->m_scale;
+	if (sizeX == 0.0f || sizeY == 0.0f)
+	{
+		AABoxClass box;
+		robj->Get_Obj_Space_Bounding_Box(box);
+		if (sizeX == 0.0f)
+			sizeX = box.Extent.X * 2.0f;
+		if (sizeY == 0.0f)
+			sizeY = box.Extent.Y * -2.0f;
+	}
+
+	return create(texture, robj, type, false, sizeX, sizeY, scale, -offsetX, -offsetY, &m_shadowList, false, 0, false);
+}
 
 // FUNCTION: BFME2 0x0010C6C4 size=193 name=?bfmeOne928F@BfmeThing928F@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

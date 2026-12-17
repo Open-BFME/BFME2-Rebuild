@@ -9,6 +9,8 @@
 #include "GameClient/WindowLayout.h"
 #include "GameNetwork/Network.h"
 #include "GameLogic/GameLogic.h"
+#include "GameClient/Display.h"
+#include "Common/GameAudio.h"
 
 // The C runtime's multibyte copy, called directly in the image.
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *dest, const unsigned char *src);
@@ -103,6 +105,11 @@ void AptLoadScreen::GameLoadingType(int, char *text, bool quiet)
 // FUNCTION: BFME2 0x0043A28A size=148 name=?rva0043A28A@Rva0043A278@@UAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0043A31E size=34 name=?Rva0043A31ECleanup@@YAXXZ evidence=?:placeholder tier=A
+void ResumeDisplayAndStopMenuMusic()
+{
+	TheDisplay->rva0025D9CB(false);
+	TheAudio->stopMusicEvent(2, 1, 0);
+}
 
 // FUNCTION: BFME2 0x0043A396 size=466 name=??1AptLoadScreen@@UAE@XZ evidence=N:ledger tier=A
 

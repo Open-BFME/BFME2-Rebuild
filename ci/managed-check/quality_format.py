@@ -49,7 +49,11 @@ RULES = {
     "placeholder-virtual": ("Virtual declarations", "Use a canonical virtual declaration in the affected header."),
     "native-object": ("Native object evidence", "Review the compiler input and object verification diagnostics."),
     "partial-body": ("New function body match", "Match the reference body before landing the new function."),
+    "partial-regression": ("PARTIAL retention", "Keep every PARTIAL row's score within one tenth of a percent and its ledger status, in edited and collateral functions alike."),
+    "object-drift": ("Object drift", "Explain or remove each compiled object change outside the edited functions."),
 }
+# The published report, including the final newline github_io.py writes, in UTF-8 bytes.
+SUMMARY_LIMIT = 7900
 
 
 def quoted(value):
@@ -114,39 +118,76 @@ def quality_report(base, head, result):
             out.append("- " + quoted(item["path"]) + " · " + names + extra)
     errors = result.get("diagnostics", [])
     diagnostic_lines = ["", "**Compiler diagnostics**", *("- " + quoted(line) for line in errors)] if errors else []
-    required = []
+    rules = []
     notices = list(dict.fromkeys(result.get("rules", [])))
     if notices:
-        required += ["", "**Refusing rules**"]
-        required += [f"- **{RULES[tag][0]}** · {RULES[tag][1]}" for tag in notices if tag in RULES]
+        rules += ["", "**Refusing rules**"]
+        rules += [f"- **{RULES[tag][0]}** · {RULES[tag][1]}" for tag in notices if tag in RULES]
     if result.get("location"):
-        required.append("- Location " + quoted(result["location"]))
+        rules.append("- Location " + quoted(result["location"]))
     messages = result.get("messages", [])
-    if messages:
-        required += ["", *("- " + line for line in messages)]
+    message_lines = ["", *("- " + line for line in messages)] if messages else []
     measure = ["", *public_table(result.get("progress"))]
     if "judged" in result:
         measure += ["", f"{result['judged']} translation units checked."]
-    limit = 7900
-    foot = required + measure
+    return "\n".join(allocate(out, diagnostic_lines, rules, message_lines, measure, craft_lines(result.get("craft"))))
+
+
+CRAFT = ("gained_proven", "gained_unproven", "proof_upgrades")
+
+
+def craft_lines(craft):
+    """The optional, display-only Craft footer (counted before any display cap)."""
+    if (not isinstance(craft, dict) or any(type(craft.get(name)) is not int or craft[name] < 0 for name in CRAFT)
+            or not any(craft[name] for name in CRAFT)):
+        return []
+    gained = craft["gained_proven"] + craft["gained_unproven"]
+    return ["", f"Craft: {gained} newly matched ({craft['gained_proven']} proven, {craft['gained_unproven']} "
+                f"unproven) · {craft['proof_upgrades']} proof upgrades."]
+
+
+def allocate(out, diagnostic_lines, rules, message_lines, measure, craft, limit=SUMMARY_LIMIT):
+    """Fit the report in LIMIT UTF-8 bytes, counting one newline per line (github_io.py writes the last one).
+    The budget goes to the refusal rules first, then bounded message text, the progress table and the optional
+    Craft footer (the first of these to go when they do not all fit); diagnostics and function sections share what
+    remains."""
+    title, body = out[:3], out[3:]
+    if encoded_size(title + rules) > limit:
+        rules = bounded_prefix(rules, limit - encoded_size(title))
+    messages = bounded_prefix(message_lines, limit - encoded_size(title + rules))
+    foot = rules + messages
+    complete = messages is message_lines
+    if encoded_size(title + foot + measure) <= limit:
+        foot = foot + measure
+    else:
+        complete = False
+    # The footer is dropped before any message text or the progress table is cut.
+    footer = craft if craft and complete and encoded_size(title + foot + craft) <= limit else []
+    reserved = foot + footer
     # Keep diagnostics and remedies visible when a wide change has dozens of rows.
-    diagnostic_lines = bounded_prefix(diagnostic_lines, min(2600, limit - encoded_size(foot) - 512))
-    visible = bounded_prefix(out, limit - encoded_size(diagnostic_lines + foot))
-    return "\n".join(visible + diagnostic_lines + foot)
+    diagnostic_lines = bounded_prefix(diagnostic_lines, max(0, min(2600, limit - encoded_size(title + reserved) - 512)))
+    visible = bounded_prefix(body, max(0, limit - encoded_size(title + diagnostic_lines + reserved)))
+    lines = title + visible + diagnostic_lines + reserved
+    if encoded_size(lines) > limit:
+        raise ValueError("The Boat report exceeded its summary allowance.")
+    return lines
 
 
 def encoded_size(lines):
-    return sum(len(line.encode()) + 1 for line in lines)
+    return sum(len(line.encode("utf-8")) + 1 for line in lines)
 
 
 def bounded_prefix(lines, budget):
+    """A prefix of LINES within BUDGET UTF-8 bytes, with a note when entries are omitted; never over BUDGET."""
     if encoded_size(lines) <= budget:
         return lines
     more = ["", "Additional entries omitted from this section."]
+    if encoded_size(more) > budget:
+        return []
     budget -= encoded_size(more)
     result = []
     for line in lines:
-        cost = len(line.encode()) + 1
+        cost = len(line.encode("utf-8")) + 1
         if cost > budget:
             break
         result.append(line)

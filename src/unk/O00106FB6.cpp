@@ -6,7 +6,7 @@
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x00106FB6 size=144 name=?bfmeIntersectsVisibleBounds@W3DVolumetricShadow@@QBEHABVAABoxClass@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
-#include "Draft/W3DVolumetricShadow.h"
+#include "GameClient/W3DVolumetricShadow.h"
 #include "WW3D2/RenderObjClass.h"
 
 int W3DVolumetricShadow::bfmeIntersectsVisibleBounds(const AABoxClass &box) const

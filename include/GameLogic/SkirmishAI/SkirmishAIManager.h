@@ -21,7 +21,11 @@ class TeamPrototype;
 // The army definition the skirmish brain holds (SkirmishAI::m_armyDefinition); only the per-target chances are modeled.
 struct Rva002A8B59Data
 {
-    unsigned char m_unk0x00[0x7C];
+    unsigned char m_unk0x00[0x40];
+    UnsignedInt m_farmLimits[3];        // +0x40 minimum farms, money cap while farming in the first phase, money counted per farm
+    unsigned char m_unk0x4C[0x4];
+    float m_farmDelaySeconds;           // +0x50 how long the economy builder waits after a farm before it wants another
+    unsigned char m_unk0x54[0x28];
     float m_targetChance[1];    // +0x7C, indexed by the target's +0x2C value
     unsigned char m_unk0x80[0x18];
     _STL::vector<AsciiString> m_structureCreepTemplates;    // +0x98 the structure names AIStructureCreepTactic builds, in the order it cycles them
@@ -38,6 +42,9 @@ struct AIPlayerObjectList
 {
     unsigned int m_unk0x00;
     _STL::vector<ObjectID> m_objectIDs;
+
+    unsigned char m_unclassifiedLists[136];
+    _STL::vector<ObjectID> m_dozerObjectIDs;
 
     // Out of line in retail: the folded vector size and begin-field accessors.
     UnsignedInt size() const;
@@ -96,7 +103,9 @@ public:
     float m_tacticTeamMoveDistance;
     // AITactic::isTeamIdle counts a team idle once its record has waited this many seconds of logic frames.
     float m_tacticTeamIdleSeconds;
-    unsigned char m_unk0x878[0x90];
+    unsigned char m_unk0x878[0xC];
+    float m_enemyDozerTargetRadius;
+    unsigned char m_unk0x888[0x80];
     _STL::map<Int, AIStatCollector *> m_statCollectors;
     _STL::vector<AIGameTeam *> m_gameTeams;
     // Side name key to the unit each side's AI uses as its dozer.

@@ -81,14 +81,18 @@ public:
 	virtual const char *GetSnapshotName() const;
 	virtual void onDelete();
 	virtual void createPayload();
+	virtual void onContaining(Object *obj, Bool wasSelected);
 	virtual void removeFromContainList(Object *obj);
 	virtual void removeAllContained(Bool exposeStealthUnits);
 	virtual void containSlot34(Int);
 	virtual void containSlot67();
 	virtual ~SiegeEngineContain();
+	virtual void addToContainList(Object *obj);
+	virtual void exitObjectViaDoor(Object *newObj, ExitDoorType exitDoor);
 
 protected:
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();
 
 public:
 	ContainedItemsList m_units;

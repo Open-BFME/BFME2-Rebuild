@@ -118,7 +118,7 @@ int LivingWorldPlayer::rva002E0BC0(int playerID)
 int LivingWorldPlayer::rva002E0C2B()
 {
 	const int level = m_moneyLevel;
-	const int limit = -100 - (int)(TheWritableGlobalData->m_resourceMultiplierLimit * 100.0f);
+	const int limit = -100 - (int)(TheWritableGlobalData->m_resourceMultiplierLimit * -100.0f);
 	return _STL::min(limit, level);
 }
 
@@ -276,10 +276,12 @@ void LivingWorldPlayer::RemoveUpgrade(UpgradeTemplate *upgrade)
 // FUNCTION: BFME2 0x002E199E size=124 name=?rva002E199E@LivingWorldPlayer@@QAEHPBX@Z evidence=?:placeholder
 int LivingWorldPlayer::rva002E199E(const ThingTemplate *unitTemplate)
 {
-	const AsciiString &name = unitTemplate->getName();
 	for (unsigned int i = 0; i < m_revivalUnits.size(); ++i)
-		if (m_revivalUnits[i].m_name.compare(name) == 0)
-			return m_revivalUnits[i].m_id;
+	{
+		const RevivalUnitRecord &unit = m_revivalUnits[i];
+		if (unit.m_name.compare(unitTemplate->getName()) == 0)
+			return unit.m_id;
+	}
 	return 0;
 }
 

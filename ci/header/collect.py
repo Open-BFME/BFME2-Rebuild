@@ -60,7 +60,7 @@ def source_checks(repo, base, head, tree, trusted_payload=None):
         from gate import policy_at, policy_digest
         from git_objects import Git
         from header_inventory import Binding
-        from header_source_preview import source_preview
+        from header_checks import source_preview
     except ImportError:
         return None
     config = tools / "config.json"

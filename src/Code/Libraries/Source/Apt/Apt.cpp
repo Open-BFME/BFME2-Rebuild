@@ -1236,26 +1236,6 @@ void AptEntryVector::append(AptEntry *pEntry)
 
 // Link-only definitions: the units that call these bodies expand them in place when they define them (retail's callers call the out-of-line copies, which sit in
 // other units), so they live here, in a unit with no callers.
-// Store an element at an index (AddRef the new value, Release the old one); the retail asserts name pNewValue and mnCapacity (_Apt.h lines 0x117 and 0x118).
-void AptArray::SetAt(int nIndex, AptValue *pNewValue)
-{
-    if (!pNewValue) {
-        g_bfmeAptAssertAtE17734("pNewValue != NULL", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\_Apt.h", 0x117);
-        if (g_bfmeAptBreakOnAssertAtDDC01C)
-            APT_ASSERT_BREAK();
-    }
-    if (!(nIndex < mnCapacity)) {
-        g_bfmeAptAssertAtE17734("nIndex < mnCapacity", "c:\\projects\\bfme2patch103\\bfme2\\code\\libraries\\source\\apt\\_Apt.h", 0x118);
-        if (g_bfmeAptBreakOnAssertAtDDC01C)
-            APT_ASSERT_BREAK();
-    }
-    AptValue *old = mpValues[nIndex];
-    pNewValue->AddRef();
-    if (old)
-        old->Release();
-    mpValues[nIndex] = pNewValue;
-}
-
 // 0x006E9AF0 (a COMDAT in retail, the map spells it `has` of the template AptValueSet): whether the element is in the set.
 bool AptSet::Contains(AptValue *element) const
 {

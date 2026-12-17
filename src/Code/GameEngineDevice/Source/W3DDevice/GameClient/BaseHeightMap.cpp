@@ -16,9 +16,15 @@
 #include "WWMath/wwmath.h"
 #include "WWMath/Matrix4.h"
 #include "WWMath/CastResultStruct.h"
+#include "WWMath/AABoxClass.h"
+#include "WWMath/CollisionMath.h"
+#include "WWMath/TriClass.h"
+#include "WW3D2/RayCollisionTestClass.h"
+#include "WW3D2/w3d_file.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
 #include "GameClient/WorldHeightMap.h"
 #include "GameClient/W3DPropBuffer.h"
+#include "GameClient/W3DTreeBuffer.h"
 #include "GameClient/W3DRoadBuffer.h"
 #include "GameClient/W3DBridgeBuffer.h"
 #include "WW3D2/SceneClass.h"
@@ -28,6 +34,12 @@
 #include "Common/DataChunk.h"
 #include "Common/Xfer.h"
 #include "Common/XferException.h"
+#include "WW3D2/IndexBufferClass.h"
+#include "WW3D2/VertexBufferClass.h"
+#include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/VertexFormats.h"
+#include "WW3D2/WW3D.h"
+#include "Common/GlobalData.h"
 #include <stdlib.h>
 #include <math.h>
 #include "GameClient/W3DShaderManager.h"
@@ -44,29 +56,22 @@ void bfmeSetProjectionDepthBias(float bias);
 // FUNCTION: BFME2 0x0006652D size=7 name=?get@Rva0006652DDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00066534 size=7 name=?get@Rva00066534DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x0006653B size=64 name=?rva0006653B@Rva0006653B@@QAEGHH@Z evidence=?:placeholder tier=A
-// The terrain queries in this file share the same clamped sample lookup.
-UnsignedShort WorldHeightMap::getClippedHeight(Int x, Int y)
-{
-	if (x < 0)
-		x = 0;
-	else if (x >= m_width)
-		x = m_width - 1;
-
-	if (y < 0)
-		y = 0;
-	else if (y >= m_height)
-		y = m_height - 1;
-
-	return m_data[x + y * m_width];
-}
 
 // FUNCTION: BFME2 0x0006657B size=17 name=?rva0006657B@Rva000664F4@@QAEXM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006658C size=17 name=?rva0006658C@Rva000664F4@@QAEXM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006659D size=7 name=?get@Rva0006659DFloatField@@QBEMXZ evidence=?:placeholder tier=A
+Real BaseHeightMapRenderObjClass::getMaxHeight() const
+{
+	return m_maxHeight;
+}
 
 // FUNCTION: BFME2 0x000665A4 size=12 name=?get@Rva000665A4CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=A
+Bool BaseHeightMapRenderObjClass::isInitialized() const
+{
+	return !m_needFullUpdate;
+}
 
 // FUNCTION: BFME2 0x000665B9 size=6 name=?name@Rva000665B9Named@@QBEPBDXZ evidence=?:placeholder tier=A
 
@@ -321,10 +326,46 @@ Bool BaseHeightMapRenderObjClass::isCliffCell(Real x, Real y)
 }
 
 // FUNCTION: BFME2 0x00067225 size=115 name=?rva00067225@BaseHeightMapRenderObjClass@@QAEEMM@Z evidence=?:placeholder tier=A
+UnsignedByte BaseHeightMapRenderObjClass::rva00067225(Real x, Real y)
+{
+	if (m_map == NULL) {
+		return false;
+	}
+
+	Int iX = m_map->getBorderSize() - (Int)(x * -0.1f);
+	Int iY = m_map->getBorderSize() - (Int)(y * -0.1f);
+	if (iX < 0) iX = 0;
+	if (iY < 0) iY = 0;
+	if (iX >= (m_map->getXExtent() - 1)) {
+		iX = m_map->getXExtent() - 2;
+	}
+	if (iY >= (m_map->getYExtent() - 1)) {
+		iY = m_map->getYExtent() - 2;
+	}
+	return m_map->getImpassableToPlayersState(iX, iY);
+}
 
 // FUNCTION: BFME2 0x00067298 size=115 name=?rva00067298@BaseHeightMapRenderObjClass@@QAE_NMM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006730B size=115 name=?rva0006730B@BaseHeightMapRenderObjClass@@QAEEMM@Z evidence=?:placeholder tier=A
+UnsignedByte BaseHeightMapRenderObjClass::rva0006730B(Real x, Real y)
+{
+	if (m_map == NULL) {
+		return 0;
+	}
+
+	Int iX = m_map->getBorderSize() - (Int)(x * -0.1f);
+	Int iY = m_map->getBorderSize() - (Int)(y * -0.1f);
+	if (iX < 0) iX = 0;
+	if (iY < 0) iY = 0;
+	if (iX >= (m_map->getXExtent() - 1)) {
+		iX = m_map->getXExtent() - 2;
+	}
+	if (iY >= (m_map->getYExtent() - 1)) {
+		iY = m_map->getYExtent() - 2;
+	}
+	return m_map->getTerrainClassState(iX, iY);
+}
 
 // FUNCTION: BFME2 0x0006737E size=278 name=?evaluateAsVisibleCliff@BaseHeightMapRenderObjClass@@QAE_NHHM@Z evidence=N:ledger tier=A
 Bool BaseHeightMapRenderObjClass::evaluateAsVisibleCliff(Int x, Int y, Real tanImpassableRad)
@@ -410,6 +451,13 @@ void BaseHeightMapRenderObjClass::CheckCorners(Int x, Int y, Int heightMax, Int 
 }
 
 // FUNCTION: BFME2 0x000677CA size=54 name=?rva000677CA@Rva000677CAHost@@QAE_NHHM@Z evidence=?:placeholder tier=A
+Bool BaseHeightMapRenderObjClass::evaluateAsVisibleImpassable(Int x, Int y, Real maxSlope)
+{
+	Bool heightIn;
+	Bool slopeIn = false;
+	CheckCorners(x, y, 256, 0, (Int)maxSlope, 0, &heightIn, &slopeIn);
+	return !slopeIn;
+}
 
 // FUNCTION: BFME2 0x00067800 size=102 name=?loadRoadsAndBridges@BaseHeightMapRenderObjClass@@QAEXPAVW3DTerrainLogic@@_N@Z evidence=N:ledger tier=A
 void BaseHeightMapRenderObjClass::loadRoadsAndBridges(W3DTerrainLogic *terrain, Bool saveGame)
@@ -432,8 +480,147 @@ void BaseHeightMapRenderObjClass::loadRoadsAndBridges(W3DTerrainLogic *terrain, 
 // FUNCTION: BFME2 0x00067878 size=67 name=?rva00067878@BaseHeightMapRenderObjClass@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000678BB size=1491 name=?updateScorches@BaseHeightMapRenderObjClass@@QAEXXZ evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::updateScorches()
+{
+	if (m_scorchesInBuffer > 1) {
+		return;
+	}
+	if (m_numScorches == 0) {
+		return;
+	}
+	if (!m_indexScorch || !m_vertexScorch) {
+		return;
+	}
+	m_scorchesInBuffer = 0;
+	m_curNumScorchVertices = 0;
+	m_curNumScorchIndices = 0;
+
+	Real shadeR, shadeG, shadeB;
+	shadeR = TheWritableGlobalData->m_unk0x944[0] * TheWritableGlobalData->m_terrainDiffuse[0].red;
+	shadeG = TheWritableGlobalData->m_unk0x944[1] * TheWritableGlobalData->m_terrainDiffuse[0].green;
+	shadeB = TheWritableGlobalData->m_unk0x944[2] * TheWritableGlobalData->m_terrainDiffuse[0].blue;
+	shadeR = shadeR * 0.5f + TheWritableGlobalData->m_terrainAmbient[0].red;
+	shadeG = shadeG * 0.5f + TheWritableGlobalData->m_terrainAmbient[0].green;
+	shadeB = shadeB * 0.5f + TheWritableGlobalData->m_terrainAmbient[0].blue;
+	Real scale = 1.0f;
+	if (ShaderOverbrightEnabled) scale = 2.0f;
+	shadeR = scale * shadeR;
+	if (shadeR > 1.0f) shadeR = 1.0f;
+	shadeG = scale * shadeG;
+	if (shadeG > 1.0f) shadeG = 1.0f;
+	shadeB = scale * shadeB;
+	if (shadeB > 1.0f) shadeB = 1.0f;
+	shadeR *= 255.0f;
+	shadeG *= 255.0f;
+	shadeB *= 255.0f;
+	Int diffuse = static_cast<Int>(shadeR);
+	diffuse |= 0xffffff00;
+	diffuse <<= 8;
+	diffuse |= static_cast<Int>(shadeG);
+	diffuse <<= 8;
+	diffuse |= static_cast<Int>(shadeB);
+
+	Int borderSize = m_map->getBorderSize();
+	IndexBufferClass::WriteLockClass lockIdxBuffer(m_indexScorch, 0);
+	UnsignedShort *indexCursor = lockIdxBuffer.Get_Index_Array();
+	VertexBufferClass::WriteLockClass lockVtxBuffer(m_vertexScorch, 0);
+	VertexFormatXYZDUV1 *vertexCursor = lockVtxBuffer.Get_Formatted_XYZDUV1_Array();
+
+	Int scorchIndex;
+	for (scorchIndex = m_numScorches - 1; scorchIndex >= 0; scorchIndex--) {
+		UnsignedByte flag = m_scorches[scorchIndex].rendered;
+		if (flag) {
+			continue;
+		}
+		m_scorchesInBuffer++;
+		Int type = m_scorches[scorchIndex].scorchType;
+		if (type < 0 || type >= 9) {
+			type = 0;
+		}
+		Real uOffset = (type % 3) * (1.0f / 3);
+		Real vOffset = (type / 3) * (1.0f / 3);
+		Real radius = m_scorches[scorchIndex].radius;
+		Vector3 scorchPosition = m_scorches[scorchIndex].location;
+		Int minX = Float_To_Long(floorf((scorchPosition.X - radius) * (1.0f / MAP_XY_FACTOR)));
+		minX--;
+		Int minY = Float_To_Long(floorf((scorchPosition.Y - radius) * (1.0f / MAP_XY_FACTOR)));
+		minY--;
+		if (minX < -borderSize) minX = -borderSize;
+		if (minY < -borderSize) minY = -borderSize;
+		Int maxX = Float_To_Long(ceilf((scorchPosition.X + radius) * (1.0f / MAP_XY_FACTOR)));
+		maxX++;
+		Int maxY = Float_To_Long(ceilf((scorchPosition.Y + radius) * (1.0f / MAP_XY_FACTOR)));
+		maxY++;
+		if (maxX > m_map->getXExtent() - borderSize) {
+			Int extent = m_map->getXExtent();
+			maxX = extent - borderSize;
+		}
+		if (maxY > m_map->getYExtent() - borderSize) {
+			Int extent = m_map->getYExtent();
+			maxY = extent - borderSize;
+		}
+
+		Int firstScorchVertex = m_curNumScorchVertices;
+		Real width = (maxX - minX - 1) * MAP_XY_FACTOR;
+		Real height = (maxY - minY - 1) * MAP_XY_FACTOR;
+		Real worldLeft = minX * MAP_XY_FACTOR;
+		Real worldTop = minY * MAP_XY_FACTOR;
+		Int verticesPerRow = maxX - minX;
+		Int columnIndex, j;
+		for (j = minY; j < maxY; j++) {
+			Real Y = j * MAP_XY_FACTOR;
+			for (columnIndex = minX; columnIndex < maxX; columnIndex++) {
+				if (m_curNumScorchVertices >= 8194) {
+					m_curNumScorchVertices = firstScorchVertex;
+					return;
+				}
+				Real X = columnIndex * MAP_XY_FACTOR;
+				vertexCursor->diffuse = diffuse;
+				vertexCursor->u1 = (X - worldLeft) / width * (1.0f / 3) + uOffset;
+				vertexCursor->v1 = (Y - worldTop) / height * (1.0f / 3) + vOffset;
+				vertexCursor->x = X;
+				vertexCursor->y = Y;
+				vertexCursor->z = m_map->getClippedHeight(columnIndex + borderSize, j + borderSize) * 0.0390625f + 1.0f;
+				vertexCursor++;
+				m_curNumScorchVertices++;
+			}
+		}
+
+		for (j = 0; j < maxY - minY - 1; j++) {
+			Int mapRow = j + minY + borderSize;
+			for (columnIndex = 0; columnIndex < maxX - minX - 1; columnIndex++) {
+				if (m_curNumScorchIndices + 6 > 49164) return;
+				Int mapColumn = columnIndex + minX + borderSize;
+				Bool flipForBlend = m_map->getFlipState(mapColumn, mapRow);
+				if (flipForBlend) {
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1 + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + verticesPerRow;
+				}
+				else {
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1 + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + verticesPerRow;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1;
+					*indexCursor++ = firstScorchVertex + j * verticesPerRow + columnIndex + 1 + verticesPerRow;
+				}
+				m_curNumScorchIndices += 6;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00067E8E size=21 name=?rva00067E8E@Rva000664F4@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::clearAllScorches()
+{
+	m_numScorches = 0;
+	m_scorchesInBuffer = 0;
+	m_scorchRingHead = 0;
+}
 
 // FUNCTION: BFME2 0x00067EA3 size=298 name=?addScorch@BaseHeightMapRenderObjClass@@QAEXVVector3@@MW4Scorches@@@Z evidence=N:ledger tier=A
 void BaseHeightMapRenderObjClass::addScorch(Vector3 location, Real radius, Scorches type)
@@ -466,6 +653,13 @@ void BaseHeightMapRenderObjClass::addScorch(Vector3 location, Real radius, Scorc
 }
 
 // FUNCTION: BFME2 0x00067FCD size=74 name=?rva00067FCD@BaseHeightMapRenderObjClass@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=A
+Bool BaseHeightMapRenderObjClass::updateTreePosition(DrawableID id, Coord3D location, const Matrix3D *transform)
+{
+	if (m_treeBuffer) {
+		return m_treeBuffer->updateTreePosition(id, Vector3(location.x, location.y, location.z), transform);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00068017 size=74 name=?rva00068017@BaseHeightMapRenderObjClass@@QAEDPAXVVector3@@PBVMatrix3D@@@Z evidence=?:placeholder tier=A
 
@@ -478,24 +672,79 @@ void BaseHeightMapRenderObjClass::addScorch(Vector3 location, Real radius, Scorc
 // FUNCTION: BFME2 0x000680D6 size=67 name=?rva000680D6@Rva00068073Host@@QAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x00068119 size=34 name=?rva00068119@Rva00068119@@QAEXPBVCoord3D@@PBVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void BaseHeightMapRenderObjClass::removePropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle)
+{
+	if (m_propBuffer) {
+		m_propBuffer->removePropsForConstruction(pos, geom, angle);
+	}
+}
 
 // FUNCTION: BFME2 0x0006813B size=96 name=?addTree@BaseHeightMapRenderObjClass@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=N:ledger tier=A
+void BaseHeightMapRenderObjClass::addTree(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+	Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+	const AsciiString &shadowTextureName, const AsciiString &templateName)
+{
+	if (m_treeBuffer) {
+		m_treeBuffer->addTree(id, location, scale, transform, randomScaleAmount, data, shadowType, shadowTextureName, templateName);
+	}
+}
 
 // FUNCTION: BFME2 0x0006819B size=20 name=?rva0006819B@Rva000664F4@@QAEPAVTBuff@@PAVDrawable@@PBUBuffInfoView@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000681AF size=36 name=?rva000681AF@Rva000664F4@@QAE_NPAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool BaseHeightMapRenderObjClass::pushAsideTree(DrawableID id, const Coord3D *direction)
+{
+	if (m_treeBuffer) {
+		return m_treeBuffer->rva000EA48D(id, direction, 0.0f);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000681D3 size=20 name=?rva000681D3@Rva000664F4@@QAE_NIH@Z evidence=?:placeholder tier=A
+Bool BaseHeightMapRenderObjClass::morphTree(DrawableID id, Int morphMode)
+{
+	if (m_treeBuffer) {
+		return m_treeBuffer->rva000ECF2A(id, morphMode);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000681E7 size=20 name=?rva000681E7@Rva000664F4@@QAE_NH_N@Z evidence=?:placeholder tier=A
+Bool BaseHeightMapRenderObjClass::fadeTree(DrawableID id, Bool fade)
+{
+	if (m_treeBuffer) {
+		return m_treeBuffer->rva000EB2AC(id, fade);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x000681FB size=20 name=?rva000681FB@Rva000664F4@@QAE_NPAX@Z evidence=?:placeholder tier=A
+Bool BaseHeightMapRenderObjClass::isTreeFaded(DrawableID id)
+{
+	if (m_treeBuffer) {
+		return m_treeBuffer->rva000EA6A7(id);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0006820F size=20 name=?vslot142@BaseHeightMapRenderObjClass@@UAE_NH@Z evidence=N:ledger tier=A
+Bool BaseHeightMapRenderObjClass::vslot142(Int value)
+{
+	if (m_treeBuffer) {
+		return m_treeBuffer->rva000EA644((DrawableID)value);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00068223 size=96 name=?rva00068223@BaseHeightMapRenderObjClass@@QAEXIVCoord3D@@MPBVMatrix3D@@MPBURva000E91CEData@@HABVAsciiString@@3@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x00068283 size=18 name=?rva00068283@Rva00068283NullTarget@@QAEXH@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeTree(Int id)
+{
+	if (m_treeBuffer) {
+		m_treeBuffer->rva000EA2C0((DrawableID)id);
+	}
+}
 
 // FUNCTION: BFME2 0x00068295 size=35 name=?rva00068295@Rva00068295@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -517,6 +766,12 @@ void BaseHeightMapRenderObjClass::addProp(Int id, Coord3D location, Real angle, 
 }
 
 // FUNCTION: BFME2 0x00068373 size=18 name=?rva00068373@Rva00068373NullForwarder@@QAEXH@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeProp(Int id)
+{
+	if (m_propBuffer) {
+		m_propBuffer->removeProp(id);
+	}
+}
 
 // FUNCTION: BFME2 0x00068385 size=16 name=?rva00068385@Rva00068385NullForwarder@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -579,6 +834,10 @@ void BaseHeightMapRenderObjClass::vslot137(Int value)
 }
 
 // FUNCTION: BFME2 0x0006846A size=13 name=?rva0006846A@BaseHeightMapRenderObjClass@@QAEXH@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::setTimeOfDay(Int tod)
+{
+	vslot137(0);
+}
 
 // FUNCTION: BFME2 0x00068477 size=29 name=?Notify_Added@BaseHeightMapRenderObjClass@@UAEXPAVSceneClass@@@Z evidence=N:ledger tier=A
 void BaseHeightMapRenderObjClass::Notify_Added(SceneClass *scene)
@@ -626,12 +885,73 @@ void BaseHeightMapRenderObjClass::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x000685DA size=8 name=?clear@Rva000685DADwordClearer@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::clearTreeShadows()
+{
+	m_treeShadowsInBuffer = 0;
+}
 
 // FUNCTION: BFME2 0x000685E2 size=272 name=?rva000685E2@BaseHeightMapRenderObjClass@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::setTerrainDefaultStates()
+{
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_TEXCOORDINDEX, 0);
+	DXWrapper::Set_DX8_Texture_Stage_State(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+
+	DXWrapper::Set_DX8_Texture_Stage_State(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	DXWrapper::Set_DX8_Texture_Stage_State(1, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+	DXWrapper::Set_DX8_Texture_Stage_State(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	DXWrapper::Set_DX8_Texture_Stage_State(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::_Get_D3D_Device8()->SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+	number_of_DX8_calls++;
+	DXWrapper::texture_stage_state_changes++;
+	DXWrapper::Set_DX8_Texture_Stage_State(1, D3DTSS_TEXCOORDINDEX, 1);
+	DXWrapper::Set_DX8_Texture_Stage_State(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+
+	DXWrapper::Set_DX8_Render_State(D3DRS_ALPHABLENDENABLE, FALSE);
+	DXWrapper::Set_DX8_Render_State(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+	DXWrapper::Set_DX8_Render_State(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+}
 
 // FUNCTION: BFME2 0x000686F2 size=198 name=?rva000686F2@Rva000686F2@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::allocateTreeShadowBuffers()
+{
+	if (TheWritableGlobalData->m_unk0xD35[0x10]) {
+		m_maxTreeShadowVertices = 56000;
+		m_maxTreeShadowIndices = 262140;
+	} else {
+		m_maxTreeShadowVertices = 14000;
+		m_maxTreeShadowIndices = 65535;
+	}
+	m_vertexTreeShadow = new DX8VertexBufferClass(DX8_FVF_XYZDUV1, m_maxTreeShadowVertices, DX8VertexBufferClass::USAGE_DEFAULT, 0);
+	m_indexTreeShadow = new DX8IndexBufferClass(m_maxTreeShadowIndices, DX8IndexBufferClass::USAGE_DEFAULT);
+	m_curNumTreeShadowVertices = 0;
+	m_curNumTreeShadowIndices = 0;
+}
 
 // FUNCTION: BFME2 0x000687B8 size=55 name=?rva000687B8@Rva000687B8@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::freeTreeShadowBuffers()
+{
+	if (m_vertexTreeShadow) {
+		m_vertexTreeShadow->Release_Ref();
+		m_vertexTreeShadow = NULL;
+	}
+	if (m_indexTreeShadow) {
+		m_indexTreeShadow->Release_Ref();
+		m_indexTreeShadow = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000687EF size=1364 name=?rva000687EF@BaseHeightMapRenderObjClass@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -666,6 +986,21 @@ void CastResultStruct::Reset(void)
 }
 
 // FUNCTION: BFME2 0x00068E76 size=242 name=?Init@AABoxClass@@QAEXPAVVector3@@H@Z evidence=N:ledger tier=A
+void AABoxClass::Init(Vector3 *points, int num)
+{
+	Vector3 min = points[0];
+	Vector3 max = points[0];
+	for (int i = 1; i < num; ++i) {
+		if (min.X > points[i].X) min.X = points[i].X;
+		if (min.Y > points[i].Y) min.Y = points[i].Y;
+		if (min.Z > points[i].Z) min.Z = points[i].Z;
+		if (max.X < points[i].X) max.X = points[i].X;
+		if (max.Y < points[i].Y) max.Y = points[i].Y;
+		if (max.Z < points[i].Z) max.Z = points[i].Z;
+	}
+	Center = (max + min) * 0.5f;
+	Extent = (max - min) * 0.5f;
+}
 
 // FUNCTION: BFME2 0x00068F68 size=126 name=?Init@AABoxClass@@QAEXABVMinMaxAABoxClass@@@Z evidence=N:ledger tier=A
 
@@ -718,6 +1053,24 @@ bool PlaneClass::Compute_Intersection(const Vector3 &p0, const Vector3 &p1, floa
 // FUNCTION: BFME2 0x00069322 size=27 name=?rva00069322@Rva00069322@@QAE?AVAssetReference@@XZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0006933D size=113 name=?rva0006933D@BaseHeightMapRenderObjClass@@UAEHXZ evidence=?:placeholder tier=A
+Int BaseHeightMapRenderObjClass::vslot133()
+{
+	freeScorchBuffers();
+	freeTreeShadowBuffers();
+	if (m_vertexMaterialClass) {
+		m_vertexMaterialClass->Release_Ref();
+		m_vertexMaterialClass = NULL;
+	}
+	m_stageThreeTexture.clear();
+	m_stageTwoTexture.clear();
+	m_detailTexture1.clear();
+	m_detailTexture2.clear();
+	if (m_map) {
+		m_map->Release_Ref();
+		m_map = NULL;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x000693AE size=245 name=?drawScorches@BaseHeightMapRenderObjClass@@QAEXXZ evidence=N:ledger tier=A
 void BaseHeightMapRenderObjClass::drawScorches(void)
@@ -794,6 +1147,17 @@ void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) co
 }
 
 // FUNCTION: BFME2 0x00069C5F size=135 name=?rva00069C5F@BaseHeightMapRenderObjClass@@QAEXVVector3@@M@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeScorchesInRadius(Vector3 location, Real radius)
+{
+	for (Int i = 0; i < m_numScorches; i++) {
+		Vector3 diff = location - m_scorches[i].location;
+		Real dist = WWMath::Sqrt(diff.Length2());
+		if (dist < m_scorches[i].radius + radius) {
+			m_scorches[i].rendered = true;
+		}
+	}
+	m_scorchesInBuffer = 0;
+}
 
 // FUNCTION: BFME2 0x00069CE6 size=203 name=?rva00069CE6@BaseHeightMapRenderObjClass@@UAEXABVRva000E3A8D@@H@Z evidence=?:placeholder tier=A
 

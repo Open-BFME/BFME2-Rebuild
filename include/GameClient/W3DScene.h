@@ -35,7 +35,11 @@ public:
 	void setCustomPassMode(Int mode) { m_customPassMode = mode; }	// Zero Hour's
 	void Flush(RenderInfoClass &rinfo);
 	W3DDynamicLight *getADynamicLight();
+	void drawTerrainOnly(Bool draw) { m_drawTerrainOnly = draw; }
 	Bool addDynamicLight(RenderObjClass *light);
+	Bool removeDynamicLight(RenderObjClass *light);
+	RefMultiListIterator<RenderObjClass> *createLightsIterator();
+	void destroyLightsIterator(RefMultiListIterator<RenderObjClass> *it);
 
 protected:
 	void renderOneObject(RenderInfoClass &rinfo, RenderObjClass *robj, Int localPlayerIndex, Int flags);

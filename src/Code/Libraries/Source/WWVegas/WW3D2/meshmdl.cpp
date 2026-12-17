@@ -18,6 +18,9 @@
 #include "WW3D2/DX8MeshRendererClass.h"
 #include "WW3D2/FXShaderRenderer.h"
 #include "WW3D2/WW3D.h"
+#include "Common/GameLOD.h"
+
+bool Convert_Material_To_FXShader(MeshMatDescClass *material, MeshModelClass *model);
 
 // Head of the renderer's live model chain.
 static MeshModelClass *MeshModelListHead;
@@ -331,3 +334,25 @@ void MeshModelClass::Replace_VertexMaterial(VertexMaterialClass *vmat, VertexMat
 
 // FUNCTION: BFME2 0x00173230 size=150 name=?Register_For_Rendering@MeshModelClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
+void MeshModelClass::Register_For_Rendering(void)
+{
+	Field_C0 = true;
+	if (WW3D::Get_NPatches_Level() > 1) {
+		if (WW3D::Get_NPatches_Gap_Filling_Mode() != WW3D::NPATCHES_GAP_FILLING_DISABLED) {
+			Init_For_NPatch_Rendering();
+		}
+	} else {
+		if (WW3D::Get_NPatches_Gap_Filling_Mode() == WW3D::NPATCHES_GAP_FILLING_FORCE) {
+			Init_For_NPatch_Rendering();
+		}
+	}
+
+	if (!CurMatDesc->Has_Pass_Buffer() && (LODMeshCacheSetting || Get_Flag(SKIN))) {
+		Convert_Material_To_FXShader(CurMatDesc, this);
+	}
+	if (CurMatDesc->Has_Pass_Buffer()) {
+		TheFXShaderRenderer->Register_Mesh_Type(this);
+	} else {
+		TheDX8MeshRenderer->Register_Mesh_Type(this);
+	}
+}

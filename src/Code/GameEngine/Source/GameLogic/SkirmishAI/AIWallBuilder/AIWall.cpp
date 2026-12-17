@@ -6,14 +6,49 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "Common/AsciiString.h"
+#include "Common/Money.h"
+#include "Common/Player.h"
 #include "Common/ThingTemplate.h"
+#include "GameLogic/SkirmishAI/AIBuildable.h"
+#include "GameLogic/SkirmishAI/AIBuilder.h"
+#include "GameLogic/SkirmishAI/AIGameTeam.h"
+#include "GameLogic/SkirmishAI/AIWall.h"
 #include "GameLogic/SkirmishAI/AIWallHelpers.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 
 extern AsciiString g_Va00E04490;
 
 // FUNCTION: BFME2 0x004EA046 size=222 name=?needMoreFarms@AIEconomyBuilder@@QAE_NPAH@Z evidence=N:ledger tier=B hypothesis:K
+// Wants a farm while the player is below the army's minimum; in the first phase, with nothing pending, also while
+// the farms stay affordable or once forty seconds have passed since the last request.
+Bool AIEconomyBuilder::needMoreFarms(Int *priority)
+{
+	SkirmishAI *ai = TheSkirmishAIManager->rva002A8AB1(m_player);
+	UnsignedInt elapsed = TheGameLogic->getFrame() - m_lastFarmFrame;
+	if (ai->m_phase > 0 || m_lastFarmFrame == -1
+		|| elapsed > BfmeLogicFramesPerSecond * static_cast<Rva002A8B59Data *>(ai->m_armyDefinition)->m_farmDelaySeconds)
+	{
+		Rva002A8B59Data *army = static_cast<Rva002A8B59Data *>(ai->m_armyDefinition);
+		UnsignedInt minimumFarms = army->m_farmLimits[0];
+		UnsignedInt moneyLimit = army->m_farmLimits[1];
+		UnsignedInt farmCost = army->m_farmLimits[2];
+		*priority = 2000;
+		UnsignedInt farms = m_farmCount + m_pendingFarmCount;
+		if (farms < minimumFarms)
+			return true;
+		if (ai->m_phase > 0 && m_pendingFarmCount == 0)
+		{
+			*priority = 1;
+			if (farms * farmCost + m_player->getMoney()->countMoney() <= moneyLimit)
+				return true;
+			if (elapsed > BfmeLogicFramesPerSecond * 40.0f)
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x004EA124 size=37 name=?Rva004EA124Find@@YAPAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -88,6 +123,61 @@ void Rva004EAC8C::rva004EAC8C(Real value)
 // FUNCTION: BFME2 0x004EB092 size=568 name=?DoXfer@AIWall@@QAEXPAVXfer@@_N@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EB405 size=279 name=?updateState@AIWall@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:K
+// Advances one side of the wall: once the gate piece is under way, each finished piece hands its object to the next
+// piece outwards and registers that piece with the builder, until the side runs off the end of the wall.
+void AIWall::updateState(Bool left)
+{
+	Int &state = left ? m_leftState : m_rightState;
+	Int &index = left ? m_leftIndex : m_rightIndex;
+	switch (state)
+	{
+		case 1:
+			if (m_selected->getState() == 1)
+				state = 2;
+			else if (m_selected->getState() == 3)
+				state = 4;
+			break;
+		case 2:
+		{
+			Rva004EBE74Item *piece = index < 0 ? m_selected : m_positions[index];
+			Int pieceState = piece->getState();
+			if (pieceState == 3)
+			{
+				state = 4;
+				break;
+			}
+			if (pieceState == 0)
+				break;
+			Object *built = TheGameLogic->findObjectByID(piece->getBuiltObjectID());
+			if (built != NULL)
+			{
+				if (built->getConstructionPercent() != -1.0f)
+					break;
+				piece->vslot7(2);
+				if (left)
+					--index;
+				else
+					++index;
+				if (index >= 0 && (UnsignedInt)index < m_positions.size())
+				{
+					Rva004EBE74Item *next = m_positions[index];
+					next->m_startNode = built->getID();
+					next->registerWithBuilder(m_owner, false);
+				}
+				else
+				{
+					state = 4;
+				}
+			}
+			else
+			{
+				piece->unRegisterWithBuilder(m_owner);
+				piece->registerWithBuilder(m_owner, false);
+			}
+			break;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004EB794 size=56 name=?rva004EB794@Rva004EB794@@QAE_NPBVModuleData@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -122,6 +212,25 @@ void Rva004EAC8C::rva004EAC8C(Real value)
 // FUNCTION: BFME2 0x004EC30E size=94 name=?rva004EC30E@Rva002A8AB1Record@@QAEXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EC3AC size=132 name=?onUnitCreated@AIBuilder@@QAEXPAVObject@@0_N@Z evidence=N:ledger tier=B hypothesis:K
+// Tells the first active buildable waiting on this factory for this unit's template that its unit is out.
+void AIBuilder::onUnitCreated(Object *factory, Object *unit, Bool isHorde)
+{
+	if (factory == NULL)
+		return;
+	for (std::list<AIBuildable *>::iterator it = m_activeBuildables.begin(); !(it == m_activeBuildables.end()); ++it)
+	{
+		AIBuildable *buildable = *it;
+		if (!isHorde && unit->getTemplate()->isKindOf0x115())
+			continue;
+		if (buildable->m_unk0x10 == 1 && buildable->m_unk0x08 == factory->getID()
+			&& !unit->testStatus(OBJECT_STATUS_PENDING_CONSTRUCTION)
+			&& buildable->m_templateName.compare(unit->getTemplate()->getName()) == 0)
+		{
+			buildable->vslot7(2);
+			return;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004EC430 size=239 name=??0AIBuilder@@QAE@PAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:K
 

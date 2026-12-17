@@ -17,6 +17,8 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameClient/Drawable.h"
+#include "Common/ActionManager.h"
+#include "GameLogic/Module/ProductionUpdate.h"
 extern Debug *theDebug;
 extern const char *const TheStanceNames[];
 // Existing map identity; retail returns the singleton crash-report flag.
@@ -218,6 +220,40 @@ const AsciiString *CommandButton::getDescriptionLabelAt(int index) const
 }
 
 // FUNCTION: BFME2 0x0035B2C3 size=292 name=?rva0035B2C3@CommandButton@@QBE_NPBVObject@@0PBVCoord3D@@W4CommandSourceType@@@Z evidence=X:map request (link a1a88198eb) tier=B hypothesis:mm1-held-object-same-path
+bool CommandButton::rva0035B2C3(const Object *source, const Object *target, const Coord3D *position, CommandSourceType cmdSource) const
+{
+	if (m_upgradeTemplate && m_command != 23)
+	{
+		ProductionUpdateInterface *production = const_cast<Object *>(source)->getProductionUpdateInterface(false);
+		if (!production)
+			return false;
+		for (const ProductionEntry *entry = production->firstProduction(); entry; entry = production->nextProduction(entry))
+		{
+			if (entry->m_unk0x04 == 2 && entry->m_unk0x0C)
+				return false;
+		}
+		return source->affectedByUpgrade(m_upgradeTemplate) && !source->hasUpgrade(m_upgradeTemplate);
+	}
+	if ((m_options & 7) && !target)
+		return false;
+	if ((m_options & 0x20) && !position)
+		return false;
+	if (m_options & 7)
+	{
+		if (m_specialPower)
+			return TheActionManager->canDoSpecialPowerAtObject(source, target, cmdSource, m_specialPower, m_options, false);
+		return TheActionManager->rva0041BAD2(source, target, cmdSource, (WeaponSlotType)m_weaponSlot);
+	}
+	if (m_options & 0x20)
+	{
+		const SpecialPowerTemplate *power = m_specialPower;
+		return TheActionManager->canDoSpecialPowerAtLocation(source, position, cmdSource, power, NULL, m_options, false);
+	}
+	if (m_command == 23)
+		return isReady(source);
+	const SpecialPowerTemplate *power = m_specialPower;
+	return TheActionManager->canDoSpecialPower(source, power, cmdSource, m_options, false);
+}
 
 // FUNCTION: BFME2 0x0035B3E7 size=61 name=?rva0035B3E7@Rva0035B456Owner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
 
