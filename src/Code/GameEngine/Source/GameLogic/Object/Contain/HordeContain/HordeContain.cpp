@@ -1797,6 +1797,42 @@ void HordeContain::rva0046DE2D(const FXList *fx)
 // FUNCTION: BFME2 0x0046DEA1 size=249 name=?rva0046DEA1@HordeContain@@UAE?AW4ObjectID@@W42@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0046DF9A size=377 name=?rva0046DF9A@HordeContain@@UAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool HordeContain::rva0046DF9A(Coord3D *center)
+{
+	Real count = 0.0f;
+	center->zero();
+	ContainmentListView riders = getContainList();
+	for (_STL::list<Object *>::const_iterator it = riders.objects().begin(); it != riders.objects().end(); ++it)
+	{
+		Object *rider = *it;
+		if (rider && rider->getDrawable())
+		{
+			const Coord3D *pos = rider->getDrawable()->rva00276470();
+			center->x += pos->x;
+			center->y += pos->y;
+			center->z += pos->z;
+			count += 1.0f;
+		}
+	}
+	for (_STL::set<Int>::const_iterator it2 = m_memberIDs.begin(); it2 != m_memberIDs.end(); ++it2)
+	{
+		Object *member = TheGameLogic->findObjectByID((ObjectID)*it2);
+		if (member && member->getDrawable())
+		{
+			const Coord3D *pos = member->getDrawable()->rva00276470();
+			center->x += pos->x;
+			center->y += pos->y;
+			center->z += pos->z;
+			count += 1.0f;
+		}
+	}
+	if (count == 0.0f)
+		return false;
+	center->x /= count;
+	center->y /= count;
+	center->z /= count;
+	return true;
+}
 
 // FUNCTION: BFME2 0x0046E113 size=320 name=?rva0046E113@HordeContain@@UAE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 // Interface slot 140: the mean position of the riders and members; false without any.

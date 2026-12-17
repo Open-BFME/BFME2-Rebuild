@@ -10,6 +10,11 @@ int Rva00524EF4AptCall(AptPlayer *, int, const char *, const char *);
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+
+AptMovieClipFrame::~AptMovieClipFrame()
+{
+}
+
 // FUNCTION: BFME2 0x005C3209 size=55 name=?DeleteContentMovieClip@Rva005C31FB@@QAEXXZ evidence=?:placeholder tier=A
 void AptMovieClipFrame::DeleteContentMovieClip()
 {

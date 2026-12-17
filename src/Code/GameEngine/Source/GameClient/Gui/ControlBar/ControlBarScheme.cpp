@@ -67,6 +67,11 @@ void ControlBarScheme::updateAnim(ControlBarSchemeAnimation *anim)
 		animSlideRight(anim);
 }
 
+ControlBarSchemeAnimation::~ControlBarSchemeAnimation()
+{
+	m_animImage = 0;
+}
+
 // FUNCTION: BFME2 0x0031F872 size=44 name=?update@ControlBarScheme@@QAEXXZ evidence=N:ledger
 
 void ControlBarScheme::update()

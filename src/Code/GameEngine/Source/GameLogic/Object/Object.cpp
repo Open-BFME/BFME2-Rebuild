@@ -291,6 +291,11 @@ void Object::reloadAllAmmo(Bool immediately)
 	m_weaponSet.reloadAllAmmo(this, immediately);
 }
 
+Bool Object::isOutOfAmmo() const
+{
+	return m_weaponSet.isOutOfAmmo();
+}
+
 // FUNCTION: BFME2 0x0028ADE0 size=12 name=?hasAnyWeapon@Object@@QBE_NXZ evidence=N:ledger tier=A
 Bool Object::hasAnyWeapon() const
 {
@@ -343,6 +348,20 @@ void Object::rva0028AE9B(Int value)
 void Object::setSpecialModelConditionState(ModelConditionFlagType flag, UnsignedInt frames)
 {
 	m_smcHelper->setModelConditionState(flag, frames);
+}
+
+const Weapon *Object::getCurrentWeapon(WeaponSlotType *slot) const
+{
+	if (!m_weaponSet.hasAnyWeapon())
+		return NULL;
+	if (slot)
+		*slot = m_weaponSet.getCurWeaponSlot();
+	return m_weaponSet.m_weapons[m_weaponSet.getCurWeaponSlot()];
+}
+
+Weapon *Object::findWaypointFollowingCapableWeapon()
+{
+	return m_weaponSet.findWaypointFollowingCapableWeapon();
 }
 
 // FUNCTION: BFME2 0x0028AEF5 size=54 name=?getAmmoPipShowingInfo@Object@@QBE_NPAPAXPAI@Z evidence=N:ledger tier=A
@@ -2450,6 +2469,55 @@ void Object::setFiringConditionForCurrentWeapon()
 }
 
 // FUNCTION: BFME2 0x0028FCD9 size=380 name=?rva0028FCD9@Object@@QAEXHH@Z evidence=?:placeholder tier=A
+void Object::rva0028FCD9(Int state, Int side)
+{
+	static const ModelConditionFlagType TheDamageMap[BODYDAMAGETYPE_COUNT] =
+	{
+		MODELCONDITION_INVALID,
+		MODELCONDITION_DAMAGED,
+		MODELCONDITION_REALLY_DAMAGED,
+		MODELCONDITION_RUBBLE,
+	};
+
+	ModelConditionFlags newDamage;
+	if (TheDamageMap[state] != MODELCONDITION_INVALID)
+		newDamage.set(TheDamageMap[state]);
+	rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, MODELCONDITION_DAMAGED, MODELCONDITION_REALLY_DAMAGED, MODELCONDITION_RUBBLE), newDamage);
+
+	if (!TheGameLogic->m_unk0x6D && m_drawable)
+		m_drawable->rva00278440(state);
+
+	if (TheDamageMap[state] == MODELCONDITION_RUBBLE && testModelConditionState(MODELCONDITION_ACTIVELY_BEING_CONSTRUCTED))
+		m_smcHelper->setModelConditionState(MODELCONDITION_DESTROYED_WHILST_BEING_CONSTRUCTED, BfmeLogicFramesPerSecond * 3);
+
+	if (TheDamageMap[state] == MODELCONDITION_RUBBLE || !testModelConditionState(MODELCONDITION_REALLY_DAMAGED))
+	{
+		clearModelConditionFlags(ModelConditionFlags(ModelConditionFlags::kInit, MODELCONDITION_DESTROYED_FRONT, MODELCONDITION_DESTROYED_RIGHT, MODELCONDITION_DESTROYED_BACK, MODELCONDITION_DESTROYED_LEFT));
+		return;
+	}
+
+	ModelConditionFlags sideDestroyed;
+	if (side == 1)
+	{
+		sideDestroyed.set(MODELCONDITION_DESTROYED_FRONT);
+		rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, MODELCONDITION_DESTROYED_RIGHT, MODELCONDITION_DESTROYED_BACK, MODELCONDITION_DESTROYED_LEFT), sideDestroyed);
+	}
+	else if (side == 2)
+	{
+		sideDestroyed.set(MODELCONDITION_DESTROYED_RIGHT);
+		rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, MODELCONDITION_DESTROYED_FRONT, MODELCONDITION_DESTROYED_BACK, MODELCONDITION_DESTROYED_LEFT), sideDestroyed);
+	}
+	else if (side == 3)
+	{
+		sideDestroyed.set(MODELCONDITION_DESTROYED_BACK);
+		rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, MODELCONDITION_DESTROYED_FRONT, MODELCONDITION_DESTROYED_RIGHT, MODELCONDITION_DESTROYED_LEFT), sideDestroyed);
+	}
+	else if (side == 4)
+	{
+		sideDestroyed.set(MODELCONDITION_DESTROYED_LEFT);
+		rva0028CFB2(ModelConditionFlags(ModelConditionFlags::kInit, MODELCONDITION_DESTROYED_FRONT, MODELCONDITION_DESTROYED_RIGHT, MODELCONDITION_DESTROYED_BACK), sideDestroyed);
+	}
+}
 
 // FUNCTION: BFME2 0x0028FE55 size=82 name=?attemptHealing@Object@@QAEXMPBV1@@Z evidence=N:ledger tier=A
 void Object::attemptHealing(Real amount, const Object *source)

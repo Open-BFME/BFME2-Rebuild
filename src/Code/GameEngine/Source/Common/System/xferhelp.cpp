@@ -171,18 +171,11 @@ Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable)
 
 // FUNCTION: BFME2 0x00306218 size=26 name=?getNameFromSingleBit@KindOfMaskType@@SAPBDH@Z evidence=N:ledger tier=B hypothesis:K
 
-// Retail's lookup is a template member of BitFlags, so callers treat it as an opaque call.
-template <int NUMBITS>
-const char *GetBitName(Int bit)
+const char *KindOfNameFromBit(Int bit)
 {
 	if (bit < 0 || (UnsignedInt)bit >= 218)
 		return NULL;
-	return BitFlags<NUMBITS>::s_bitNameList[bit];
-}
-
-const char *KindOfNameFromBit(Int bit)
-{
-	return GetBitName<218>(bit);
+	return BitFlags<218>::s_bitNameList[bit];
 }
 
 // FUNCTION: BFME2 0x00306232 size=204 name=?Rva00306232XferScience@@YAPAVXfer@@PAV1@PAW4ScienceType@@@Z evidence=?:placeholder tier=B hypothesis:K
@@ -245,7 +238,7 @@ Xfer *XferKindOf(Xfer *xfer, KindOfType *kind)
 		xfer->XferEnum("KindOfType", kind, 4);
 	else if (xfer->IsStoring())
 	{
-		AsciiString name(GetBitName<218>(*kind));
+		AsciiString name(KindOfNameFromBit(*kind));
 		*xfer == name;
 	}
 	else

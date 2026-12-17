@@ -60,6 +60,14 @@ void SpecialDisguiseUpdate::xfer(Xfer *xfer)
 	}
 }
 
+SpecialDisguiseUpdateModuleData::SpecialDisguiseUpdateModuleData()
+{
+	m_triggerInstantlyOnCreate = false;
+	m_disguiseFX = NULL;
+	m_forceMounted = false;
+	m_opacityTarget = 0.0f;
+}
+
 // FUNCTION: BFME2 0x004B0292 size=85 name=??0SpecialDisguiseUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
 SpecialDisguiseUpdate::SpecialDisguiseUpdate(Thing *thing, const ModuleData *moduleData)
 	: SpecialAbilityUpdate(thing, moduleData)

@@ -1186,6 +1186,11 @@ Weapon::Weapon(const WeaponTemplate *tmpl, WeaponSlotType wslot)
 	m_projectileStreamID = INVALID_ID;
 }
 
+const char *Weapon::GetSnapshotName() const
+{
+	return "Weapon";
+}
+
 // FUNCTION: BFME2 0x002CC2FC size=162 name=??0Weapon@@IAE@ABV0@@Z evidence=N:ledger tier=A
 // Like operator=: the template, owner and slot are copied, the firing state starts over.
 Weapon::Weapon(const Weapon &that)

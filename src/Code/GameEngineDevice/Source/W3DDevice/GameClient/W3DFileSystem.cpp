@@ -48,6 +48,11 @@ bool GameFileClass::Is_Available(int forced)
 	return m_fileExists;
 }
 
+bool GameFileClass::Is_Open() const
+{
+	return m_theFile != NULL;
+}
+
 // FUNCTION: BFME2 0x000782F0 size=44 name=?Open@GameFileClass@@UAEHPBDH@Z evidence=N:ledger tier=B hypothesis:cohesion
 int GameFileClass::Open(const char *filename, int rights)
 {

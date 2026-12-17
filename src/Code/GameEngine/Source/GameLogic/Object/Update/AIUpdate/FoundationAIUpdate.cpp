@@ -37,6 +37,12 @@ void FoundationAIUpdate::startBuildingSound(const OpaqueRefElement4 &sound, Int 
 	m_24 = TheAudio->addAudioEvent(&event);
 }
 
+void FoundationAIUpdate::finishBuildingSound()
+{
+	TheAudio->removeAudioEvent(m_24);
+	m_24 = 1;
+}
+
 // FUNCTION: BFME2 0x004550F8 size=100 name=?xfer@FoundationAIUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void FoundationAIUpdate::xfer(Xfer *xfer)
 {

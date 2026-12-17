@@ -34,6 +34,11 @@ LargeGroupAudioUpdate::LargeGroupAudioUpdate(Thing *thing, const ModuleData *mod
 	m_unk0x8D = false;
 }
 
+const char *LargeGroupAudioUpdate::GetSnapshotName() const
+{
+	return "LargeGroupAudioUpdate";
+}
+
 // FUNCTION: BFME2 0x004AB897 size=69 name=?getModuleNameKey@LargeGroupAudioUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger
 NameKeyType LargeGroupAudioUpdate::getModuleNameKey() const
 {

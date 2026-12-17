@@ -334,6 +334,11 @@ void GameWindow::get(int *x, int *y)
 	}
 }
 
+int GameWindow::winGetTextLength()
+{
+    return m_instData.getTextLength();
+}
+
 // FUNCTION: BFME2 0x00313D6C size=7 name=?winGetFont@GameWindow@@QAEPAVGameFont@@XZ evidence=N:ledger tier=B hypothesis:Z
 GameFont *GameWindow::winGetFont()
 {
@@ -466,6 +471,11 @@ int GameWindow::winSetParent(GameWindow *parent)
 	}
 
 	return 0;
+}
+
+GameWindow *GameWindow::winGetParent()
+{
+    return m_parent;
 }
 
 // FUNCTION: BFME2 0x003140AB size=29 name=?rva003140AB@Rva003140AB@@QAE_NPAV1@@Z evidence=?:placeholder tier=B hypothesis:K

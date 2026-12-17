@@ -280,6 +280,11 @@ void AudioEventRTS::rva002D9ADC()
     }
 }
 
+AsciiString AudioEventRTS::getAttackFilename() const
+{
+    return m_attackName;
+}
+
 // FUNCTION: BFME2 0x002D9BC1 size=27 name=?get@Rva002D9BC1AsciiField@@QBE?AVAsciiString@@XZ evidence=?:placeholder
 AsciiString AudioEventRTS::getDecayFilename() const
 {

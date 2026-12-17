@@ -31,6 +31,11 @@
 
 // FUNCTION: BFME2 0x00041E9F size=26 name=??1Win32GameEngine@@UAE@XZ evidence=N:ledger tier=B hypothesis:cohesion
 
+void Win32GameEngine::reset()
+{
+	GameEngine::reset();
+}
+
 // FUNCTION: BFME2 0x00041EC3 size=166 name=?update@Win32GameEngine@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00041F81 size=72 name=?createGameLogic@Win32GameEngine@@UAEPAXXZ evidence=N:ledger tier=B hypothesis:cohesion

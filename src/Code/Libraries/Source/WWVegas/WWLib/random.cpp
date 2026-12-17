@@ -120,7 +120,7 @@ Random2Class::Random2Class(unsigned seed) :
 {
 	Random3Class random(seed);
 	for (int slot = 0; slot < ARRAY_SIZE(Table); slot++) {
-		Table[slot] = random();
+		Table[slot] = random;
 	}
 }
 
