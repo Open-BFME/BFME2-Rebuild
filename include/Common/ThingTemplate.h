@@ -352,6 +352,7 @@ public:
 	Int m_selectionPriority;								// 0x63C SelectionPriority
 
 protected:
+	static void parseModuleName(INI *ini, void *instance, void *store, const void *userData);
 	static void parseAddModule(INI *ini, void *instance, void *store, const void *userData);			// 0x0033A50D
 	static void parseInheritableModule(INI *ini, void *instance, void *store, const void *userData);	// 0x0033A561
 	static void parsePrerequisites(INI *ini, void *instance, void *store, const void *userData);		// 0x0033EBB5
