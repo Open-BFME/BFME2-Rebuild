@@ -12,6 +12,13 @@ StagingRoomMap *GameSpyInfo::getStagingRoomList()
 // FUNCTION: BFME2 0x00091A29 size=9 name=?get@Rva00091A29ShrAndField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00091A32 size=10 name=?get@Rva00091A32Shr3AndField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00091A3C size=8 name=?Rva00091A3CGetFirstMapObject@@YAPAVMapObject@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "Common/MapObject.h"
+
+MapObject *Rva00091A3CGetFirstMapObject()
+{
+	return MapObject::getFirstMapObject();
+}
+
 // FUNCTION: BFME2 0x00091A44 size=4 name=?get@Rva00091A44FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00091A48 size=7 name=?get@Rva00091A48FloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00091A4F size=7 name=?get@Rva00091A4FFloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
