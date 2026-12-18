@@ -2,7 +2,6 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00042F57 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
-#include "WW3D2/dxwrapper.h"
 #include "G00042F57Types.h"
 
 // FUNCTION: BFME2 0x00042F57 size=8 name=?enable@Rva00042F57ByteOneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -19,6 +18,10 @@ void Rva00042F5FByteOneSetter::enable()
 
 // FUNCTION: BFME2 0x00042F67 size=6 name=?Rva00042F67Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00042F6D size=6 name=?Rva00042F6DGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "WW3D2/dxwrapper.h"
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+const DX8Caps *(*DXWrapperGetCurrentCaps)() = &DXWrapper::Get_Current_Caps;
+
 // FUNCTION: BFME2 0x00042F73 size=13 name=?DX8_ErrorCode@@YAXI@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void DX8_ErrorCode(unsigned result)
 {
