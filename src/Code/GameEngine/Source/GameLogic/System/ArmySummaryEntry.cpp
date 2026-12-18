@@ -21,6 +21,11 @@ void XferLivingWorldSpawnArmyID(Xfer *xfer, int *id);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x0040C344 size=6 name=?Rva0040C344Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+const FieldParse *getCarryoverUnitFieldParse()
+{
+	return carryoverUnitFieldParse;
+}
+
 // FUNCTION: BFME2 0x0040C34A size=7 name=?get@Rva0040C34AByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 Bool ArmySummaryEntry::getUnk0xC5() const
 {
