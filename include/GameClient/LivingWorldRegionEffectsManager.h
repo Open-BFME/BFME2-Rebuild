@@ -10,6 +10,7 @@
 
 class LivingWorldRegion;
 class GameInfoOwned;
+struct FieldParse;
 
 class RegionColorProvider
 {
@@ -21,6 +22,8 @@ public:
 class LivingWorldRegionEffectsManager
 {
 public:
+	static FieldParse s_parseTable[];
+
 	explicit LivingWorldRegionEffectsManager(const AsciiString &name);
 	~LivingWorldRegionEffectsManager();
 
