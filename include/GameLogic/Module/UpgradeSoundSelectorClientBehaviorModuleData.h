@@ -49,6 +49,7 @@ public:
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 	static void parseSoundUpgrade(INI *ini, void *instance, void *store, const void *userData);
+	static void parseVoicePriority(INI *ini, void *instance, void *store, const void *userData);
 
 	UnsignedByte m_unk0x8[0xC];
 };
