@@ -91,6 +91,12 @@ public:
 	float Get_Lifetime() const;
 	float Get_Future_Start_Time() const;
 	float Get_Fade_Time() const;
+	void Get_Color_Key_Frames(ParticlePropertyStruct<Vector3> &colors) const;
+	void Get_Opacity_Key_Frames(ParticlePropertyStruct<float> &opacities) const;
+	void Get_Size_Key_Frames(ParticlePropertyStruct<float> &sizes) const;
+	void Get_Rotation_Key_Frames(ParticlePropertyStruct<float> &rotations) const;
+	void Get_Frame_Key_Frames(ParticlePropertyStruct<float> &frames) const;
+	void Get_Blur_Time_Key_Frames(ParticlePropertyStruct<float> &blurtimes) const;
 	void Set_Current_GroupID(unsigned char grp) { CurrentGroupID = grp; }	// emitter's Start 0x001A1B20 inlines it (row 0x001A0AE0 is retail's separate copy)
 	unsigned int Get_Buffer_Size() const { return MaxNum; }
 
