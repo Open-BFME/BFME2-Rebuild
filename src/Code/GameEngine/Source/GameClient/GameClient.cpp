@@ -18,6 +18,9 @@ extern RayEffectSystem *TheRayEffects;
 #include "Common/AsciiString.h"
 #include "Common/FreelistPool.h"
 #include "Common/GameAudio.h"
+#include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
+#include "GameClient/Shell.h"
 
 // The game client singleton (retail VA 0x00DFE77C).
 GameClient *TheGameClient = NULL;
@@ -142,6 +145,27 @@ OpaqueRefElement4 &OpaqueRefElement4::rva00239057(const OpaqueRefElement4 *other
 // FUNCTION: BFME2 0x00239105 size=29 name=?rva00239105@Rva00239105@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00239122 size=136 name=?rva00239122@@YAHPAX_N@Z evidence=?:placeholder
+UnsignedInt finishIntroMovies(Real, Bool first)
+{
+	UnsignedInt result = 5;
+	TheGameEngine->serviceWindowsOS();
+	if (first && TheWritableGlobalData->m_playIntro)
+	{
+		TheWritableGlobalData->m_playIntro = false;
+	}
+	else if (!TheDisplay->isMoviePlaying())
+	{
+		result = 7;
+		if (TheWritableGlobalData->m_initialFile.isEmpty())
+		{
+			TheShell->showShellMap(true, false);
+			TheShell->showShell(true);
+		}
+		TheShell->m_unknown6C = true;
+		TheWritableGlobalData->m_unk0xAF3 = 0;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x002391AA size=342 name=?rva002391AA@GameClient@@UAEXPBVFrustumClass@@MP6AXPAVDrawable@@PAX@Z2@Z evidence=?:placeholder
 
@@ -173,6 +197,21 @@ retry:
 // FUNCTION: BFME2 0x00239457 size=226 name=?rva00239457@Rva0023A128@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00239539 size=82 name=?rva00239539@@YAHPAX_N@Z evidence=?:placeholder
+UnsignedInt playEALogoMovie(Real, Bool first)
+{
+	UnsignedInt result = 5;
+	TheGameEngine->serviceWindowsOS();
+	if (first)
+	{
+		if (TheWritableGlobalData->m_playIntro)
+			TheDisplay->slot67("EALogoMovie", false, 8);
+	}
+	else
+	{
+		result = 7;
+	}
+	return result;
+}
 
 // FUNCTION: BFME2 0x0023958B size=462 name=?rva0023958B@@YAHPAX_N@Z evidence=?:placeholder
 
