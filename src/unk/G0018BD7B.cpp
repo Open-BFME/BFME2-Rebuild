@@ -10,3 +10,7 @@ float getFogRangeStart()
 	return DXWrapper::Get_Fog_Start();
 }
 // FUNCTION: BFME2 0x0018BD82 size=7 name=?Rva0018BD82Get@@YAMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+float getFogRangeEnd()
+{
+	return DXWrapper::Get_Fog_End();
+}
