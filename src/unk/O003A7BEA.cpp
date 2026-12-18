@@ -8,12 +8,26 @@
 #include "GameClient/FXParticleSystem/ModuleInfos.h"
 
 // FUNCTION: BFME2 0x003A7BF5 size=87 name=??0QuadDrawModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::QuadDrawModuleTemplate::QuadDrawModuleTemplate()
+{
+}
 
 // FUNCTION: BFME2 0x003A7C4C size=64 name=??0QuadDrawModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::QuadDrawModuleTemplate::QuadDrawModuleTemplate(const QuadDrawModuleTemplate &that)
+	: CategoryModuleTemplate<6>(that), QuadDrawModuleInfo(that)
+{
+}
 
 // FUNCTION: BFME2 0x003A7C97 size=87 name=??0ButterflyDrawModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::ButterflyDrawModuleTemplate::ButterflyDrawModuleTemplate()
+{
+}
 
 // FUNCTION: BFME2 0x003A7CEE size=64 name=??0ButterflyDrawModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
+FXParticleSystem::ButterflyDrawModuleTemplate::ButterflyDrawModuleTemplate(const ButterflyDrawModuleTemplate &that)
+	: CategoryModuleTemplate<6>(that), ButterflyDrawModuleInfo(that)
+{
+}
 
 // FUNCTION: BFME2 0x003A7DCA size=58 name=??0LightningDrawModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:K
 FXParticleSystem::LightningDrawModuleInfo::LightningDrawModuleInfo(const LightningDrawModuleInfo &that)
