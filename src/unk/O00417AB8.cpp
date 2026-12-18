@@ -8,6 +8,14 @@
 // FUNCTION: BFME2 0x00417AB8 size=43 name=?rva00417AB8@Rva00417AB8@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00417AE3 size=6 name=?Rva00417AE3Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
+#include "Common/INI/FieldParse.h"
+
+extern const FieldParse BfmeBonusForLevelFieldTable[];
+
+const FieldParse *getBonusForLevelFieldParse()
+{
+	return BfmeBonusForLevelFieldTable;
+}
 
 // FUNCTION: BFME2 0x00417AE9 size=19 name=?Rva00417AE9@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
 
