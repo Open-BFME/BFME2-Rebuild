@@ -315,6 +315,12 @@ void FontCharsClass::Update_Current_Buffer(int char_width)
 // FUNCTION: BFME2 0x00156640 size=50 name=?rva00156640@Rva001553C0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001568E0 size=71 name=??4PendingSurfaceStruct@Render2DSentenceClass@@QAEAAU01@ABU01@@Z evidence=N:ledger tier=B hypothesis:K
+Render2DSentenceClass::PendingSurfaceStruct &Render2DSentenceClass::PendingSurfaceStruct::operator=(const PendingSurfaceStruct &other)
+{
+	Surface = other.Surface;
+	Renderers = other.Renderers;
+	return *this;
+}
 
 // FUNCTION: BFME2 0x00156A10 size=73 name=??0PendingSurfaceStruct@Render2DSentenceClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
