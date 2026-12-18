@@ -32,6 +32,7 @@ public:
 	void writeScripts(DataChunkOutput &chunkWriter);	// 0x0032996E
 	SidesInfo *findSideInfo(AsciiString name, Int *index = 0);
 	SidesInfo *findSkirmishSideInfo(AsciiString name, Int *index = 0);
+	Int forward(AsciiString name, Int index);	// Looks the team up in the normal team records; zero when absent.
 	Bool validateAllyEnemyList(const AsciiString &teamName, AsciiString &allies);
 	void clear();
 	Bool rva0032BD25(Int side, Int index, BuildListInfo *info);	// Copies the side's index-th build list entry; false past the end
