@@ -12,6 +12,11 @@
 // FUNCTION: BFME2 0x00075295 size=40 name=?bfmeGoVKH@BfmeThingVKH@@QAE?AUBfmeMat4VKH@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 static D3DXMATRIX (D3DXMATRIX::*const s_matMul)(const D3DXMATRIX &) const = &D3DXMATRIX::operator*;
 // FUNCTION: BFME2 0x000752BD size=6 name=?Rva000752BDGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+CPUDetectClass::ProcessorManufacturerType getProcessorManufacturer()
+{
+	return CPUDetectClass::ProcessorManufacturer;
+}
+
 // FUNCTION: BFME2 0x000752C3 size=6 name=?Rva000752C3Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000752C9 size=6 name=?Rva000752C9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000752CF size=6 name=?Rva000752CFGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
