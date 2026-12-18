@@ -990,6 +990,15 @@ bool Rva002634F8NotEqual(const void *left, const void *right)
 }
 
 // FUNCTION: BFME2 0x00263546 size=35 name=?rva00263546@Rva00263546@@QBE_NPBV1@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+Bool ModelConditionFlags::rva00263546(const ModelConditionFlags *other) const
+{
+	for (UnsignedInt i = 0; i < 19; ++i)
+	{
+		if (m_bits[i] & other->m_bits[i])
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00263569 size=89 name=?Rva00263569Xfer@@YAPAVXfer@@PAV1@PAH@Z evidence=?:placeholder tier=B hypothesis:name:invented
 Xfer *XferGuardTargetTypes2(Xfer *xfer, Int *values)
