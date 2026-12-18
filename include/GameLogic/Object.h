@@ -348,6 +348,7 @@ public:
 	void makeDirty();							// 0x0028BB44: the shroud data at +0x4C4
 	// Map placeholder names; bodies in Object.cpp say what they touch.
 	ObjectID getLastDamageSourceID() const;	// 0x0028B85B: the source of the body's last damage, or INVALID_ID
+	Int rva0028B875() const;
 	void rva0028AE9B(Int value);				// 0x0028AE9B: the drawable's +0x360
 	void setReceivingDifficultyBonus(Bool receive);	// 0x0028B238: +0x43C, then the controller
 	Bool isInside(PolygonTrigger *trigger);	// 0x0028B411
@@ -413,6 +414,7 @@ public:
 	Bool rva0028B7C8() const;	// 0x0028B7C8: 1 when rva0028AC7D() is above the global threshold (DeflectSpecialPower::update 0x004C55FC)
 	Bool testBit(Int bit) const;	// 0x0028D891 (map ?testBit@Object@@QBE_NH@Z; ScriptConditions::evaluateUnitHasToggledWeapon 0x003E89A9 calls it with 0x18, 0x19, 0x1A)
 	void setStatus(ObjectStatusTypes bit, Bool set);
+	void rva00291080(Bool set);
 	void setScriptStatus(ObjectScriptStatusBit bit, Bool set);	// 0x00292969 (ScriptActions 0x003C058A, 0x003C05DE, 0x003BBD39, 0x003BBD61)
 	void clearScriptStatus(ObjectScriptStatusBit bit);	// 0x002934D9: Zero Hour's setScriptStatus(bit, false), out of line in retail
 	Bool canUnloadOnLandAt(Coord3D *pos);	// 0x0028ECDB: an amphibious ship transport with a contain module that can unload at a land point (AIUpdateInterface::privateFollowWaypointPath 0x0026B8E5, privateFollowPath 0x0026BA84)
