@@ -16,6 +16,8 @@
 #include "Common/Overridable.h"
 #include "Common/AsciiString.h"
 
+struct FieldParse;
+
 
 class LocomotorTemplate : public Overridable
 {
@@ -26,6 +28,7 @@ public:
 	virtual ~LocomotorTemplate();							// (deleting dtor 0x001E67A3)
 
 	void validate();
+	const FieldParse *getFieldParse() const;
 
 	const AsciiString &getName() const { return m_name; }
 
