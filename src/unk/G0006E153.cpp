@@ -7,6 +7,13 @@ extern bool bfmeOnlyEmissiveDraws;
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0006E153 size=8 name=?rva0006E153@Rva0006614F@@SAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0006E15B size=10 name=?rva0006E15B@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+extern bool ShaderAlphaReferenceOverride;
+
+void setShaderAlphaReferenceOverride(bool enabled)
+{
+	ShaderAlphaReferenceOverride = enabled;
+}
+
 // FUNCTION: BFME2 0x0006E165 size=10 name=?rva0006E165@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0006E16F size=6 name=?getLODTextureReduction@@YAHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int getLODTextureReduction()
