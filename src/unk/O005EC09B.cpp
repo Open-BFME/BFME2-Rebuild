@@ -47,7 +47,7 @@ bool StrategicVeterancy::Show()
 {
 	if (!g_bfmeAptWindowManager)
 		return false;
-	if (TheLivingWorldLogic->isSelectionLocked())
+	if (TheLivingWorldLogic->rva002B254F())
 		return false;
 	if (m_impl->m_unitCount == 0)
 		return false;
