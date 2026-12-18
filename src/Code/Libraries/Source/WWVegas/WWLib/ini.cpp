@@ -146,6 +146,10 @@ int INIClass::Save(Pipe &pipe) const
 }
 
 // FUNCTION: BFME2 0x006160A0 size=7 name=?get@Rva006160A0PtrChaseField@@QBEHXZ evidence=?:placeholder
+int INIClass::Section_Count() const
+{
+	return SectionIndex->Count();
+}
 
 // FUNCTION: BFME2 0x00616330 size=103 name=??0GenericList@@QAE@XZ evidence=N:ledger
 
