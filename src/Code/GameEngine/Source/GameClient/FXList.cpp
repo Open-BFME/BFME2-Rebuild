@@ -297,6 +297,11 @@ const FieldParse *getFXListFieldParse()
 
 // FUNCTION: BFME2 0x001DFAAD size=12 name=?get@Rva001DFAADCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x001DFAB9 size=6 name=?Rva001DFAB9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+const FieldParse *getFXNuggetFieldParse()
+{
+	return FXNuggetFieldParse;
+}
+
 // FUNCTION: BFME2 0x001DFABF size=33 name=?buildFieldParse@EvaEventFXNugget@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x001DFAE0 size=33 name=?buildFieldParse@SoundFXNugget@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:Z
 void SoundFXNugget::buildFieldParse(MultiIniFieldParse &p)
