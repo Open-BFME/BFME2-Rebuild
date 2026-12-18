@@ -91,6 +91,10 @@ void SpecialAbilityUpdate::rva0044E6AE()
 	onExit(false, true);
 }
 // FUNCTION: BFME2 0x0044E6B8 size=21 name=?rva0044E6B8@Object@@QBEMPBV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-same-path
+Real Object::getDistanceSquaredToObject(const Object *other) const
+{
+	return rva0028ED19(getPosition(), other, other->getPosition());
+}
 // FUNCTION: BFME2 0x0044E6CD size=218 name=?iniParseAnimAndDuration@INI@@SAXPAV1@PAX1PBX@Z evidence=N:ledger tier=B hypothesis:mm1-held-object-same-path
 void INI::iniParseAnimAndDuration(INI *ini, void *instance, void *store, const void *userData)
 {
