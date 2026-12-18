@@ -22,6 +22,7 @@ public:
 	Anim2DTemplate(AsciiString name);
 	virtual ~Anim2DTemplate();
 
+	const FieldParse *getFieldParse() const;
 	void allocateImages(UnsignedShort count);
 	const Image *getFrame(UnsignedShort index) const;
 	void storeImage(const Image *image);

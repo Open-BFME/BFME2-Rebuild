@@ -51,6 +51,11 @@ const FieldParse Anim2DTemplate::s_anim2DFieldParseTable[] =
 extern GameClient *TheGameClient;
 
 // FUNCTION: BFME2 0x002D6AEF size=6 name=?Rva002D6AEFGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+const FieldParse *Anim2DTemplate::getFieldParse() const
+{
+	return s_anim2DFieldParseTable;
+}
+
 // FUNCTION: BFME2 0x002D6AF5 size=56 name=?allocateImages@Anim2DTemplate@@QAEXG@Z evidence=N:ledger tier=B hypothesis:K
 
 void Anim2DTemplate::allocateImages(UnsignedShort count)
