@@ -482,6 +482,27 @@ WWINLINE void DXWrapper::Set_Texture(unsigned int stage, IDirect3DBaseTexture9 *
 	texture_changes++;
 }
 
+// Apply_Render_State_Changes calls SetLight (+0xCC) and LightEnable (+0xD4) itself, not the copy at 0x0011C470.
+// evidence: retail 0x0011D930 expands this body in place.
+WWINLINE void DXWrapper::Set_DX8_Light(int index, D3DLIGHT9 *light)
+{
+	if (light) {
+		light_changes++;
+		_Get_D3D_Device8()->SetLight(index, light);
+		number_of_DX8_calls++;
+		_Get_D3D_Device8()->LightEnable(index, TRUE);
+		number_of_DX8_calls++;
+		CurrentDX8LightEnables[index] = true;
+	}
+	else if (CurrentDX8LightEnables[index]) {
+		IDirect3DDevice9 *device = D3DDevice;
+		light_changes++;
+		CurrentDX8LightEnables[index] = false;
+		device->LightEnable(index, FALSE);
+		number_of_DX8_calls++;
+	}
+}
+
 // evidence: retail 0x001844A0, 0x00184FD0, 0x00185E80, 0x00184AD0 and 0x00185980 (the mapper Apply rows) carry this
 // body expanded in place (1,266 to 1,288 bytes each, no call to DXWrapper::Set_Transform); the out-of-line copy is
 // 0x000A68A7. The device call goes through slot 44 (+0xB0), then number_of_DX8_calls counts it.
