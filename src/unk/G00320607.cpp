@@ -5,7 +5,13 @@
 #include "GameClient/DisplayString.h"
 #include "GameClient/WinInstanceData.h"
 
+extern int g_Va00E032C8;
+
 // FUNCTION: BFME2 0x00320607 size=6 name=?Rva00320607Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva00320607Get()
+{
+	return g_Va00E032C8;
+}
 
 // FUNCTION: BFME2 0x0032060D size=25 name=?GadgetTextEntrySetValidationFlags@@YAXPAVGameWindow@@H@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void GadgetTextEntrySetValidationFlags(GameWindow *window, int flags)
