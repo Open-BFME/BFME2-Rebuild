@@ -28,6 +28,7 @@ class Xfer;
 // The point a path lookup answers (returned in memory): the node it falls in and the position.
 struct PathPoint
 {
+	PathPoint() : node(NULL) {}
 	PathNode *node;
 	Coord3D pos;
 
@@ -45,6 +46,7 @@ public:
 	void appendNode(const Coord3D *pos, PathfindLayerEnum layer, Int id);
 	Bool DoAdvanceAlongPath(const Coord3D *pos, Bool flag);
 	PathPoint rva00364521(const Locomotor *loco);							// the point the locomotor's close-enough distance ahead (40 without a locomotor)
+	PathPoint rva003642DF(Real distance);								// the point the given distance along the path
 	void skipNonPortalNodes();												// 0x00363A78 (provisional name): +0x10 moves along +8 links until the next node has a portal id
 	Int GetNextPortalID();
 	Bool hasPortalNode();													// Caches whether any node carries a portal id

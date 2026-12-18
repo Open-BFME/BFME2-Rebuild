@@ -976,6 +976,39 @@ void AIUpdateInterface::setPathExtraDistance(Real dist)
 }
 
 // FUNCTION: BFME2 0x00263404 size=220 name=?rva00263404@AIUpdateInterface@@UAEXPAVRva00263404Source@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void AIUpdateInterface::rva00263404(PathfindServicesInterface *source)
+{
+	if (m_unk0x3DC != INVALID_ID)
+	{
+		Path *path = m_path;
+		if (path != NULL)
+		{
+			Object *obj = m_object;
+			Real dist = 0.0f;
+			PathPoint point;
+			for (;;)
+			{
+				dist += 10.0f;
+				point = path->rva003642DF(dist);
+				if (point.node == NULL)
+					break;
+				if (point.node->m_next != NULL && !TheAI->pathfinder()->rva002ECC0D(obj, &point.pos))
+					continue;
+				if (point.node == NULL || point.node->m_next == NULL)
+					break;
+				Path *newPath = source->FindCollisionFreeQuickPath(obj, &point.pos, point.node);
+				if (newPath == NULL)
+					break;
+				path->SpliceAndPrepend(newPath);
+				m_unk0x16C = 0;
+				m_unk0x3B8 = false;
+				rva00262989(m_unk0x3DC);
+				break;
+			}
+		}
+		m_unk0x3DC = INVALID_ID;
+	}
+}
 
 // FUNCTION: BFME2 0x002634E0 size=24 name=?Rva002634E0Equal@@YA_NPBX0@Z evidence=?:placeholder tier=B hypothesis:name:invented
 bool Rva002634E0Equal(const void *left, const void *right)
