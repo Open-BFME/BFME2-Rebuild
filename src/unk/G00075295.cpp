@@ -1,5 +1,6 @@
 // dxsdk
 #include "WW3D2/dxwrapper.h"
+#include "WWLib/cpudetect.h"
 #include <math.h>
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -14,6 +15,10 @@ static D3DXMATRIX (D3DXMATRIX::*const s_matMul)(const D3DXMATRIX &) const = &D3D
 // FUNCTION: BFME2 0x000752C3 size=6 name=?Rva000752C3Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000752C9 size=6 name=?Rva000752C9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000752CF size=6 name=?Rva000752CFGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva000752CFGet()
+{
+	return CPUDetectClass::ProcessorSpeed;
+}
 // FUNCTION: BFME2 0x000752D5 size=12 name=?rva000752D5@Rva000752D5@@SA_KXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 extern unsigned __int64 s_timestamp64;
 unsigned __int64 Get_Timestamp64()
