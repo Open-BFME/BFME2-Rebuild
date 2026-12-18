@@ -166,6 +166,7 @@ public:
 	void prepareLogicForObjectLoad();	// 0x00242C86
 	void registerObject(Object *obj);	// 0x00242AE9
 	ObjectTOCEntry *findTOCEntryByName(AsciiString name);	// 0x00240167
+	ObjectTOCEntry *findTOCEntryById(UnsignedShort id);
 	void addTOCEntry(AsciiString name, UnsignedShort id);	// 0x00245F14
 	void xferObjectTOC(Xfer *xfer);	// 0x00245F79
 	void QueueForNotifyPathfindCellChanged(Object *obj);	// 0x00241C25
