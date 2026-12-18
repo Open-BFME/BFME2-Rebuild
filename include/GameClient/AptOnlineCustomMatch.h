@@ -95,7 +95,7 @@ public:
   void rva005A0D61(bool force); // Refreshes the games list when it is due (force, the second since the last, a sort or a room list change)
   bool rva005A57BA(bool);
   bool FillBuddyInviteGameInfo(BuddyInviteGameInfo *info); // Fills a buddy invite from the hosted room and the create dialog's password
-  bool rva005A5B38(); // 0x005A5B38
+  bool Run(); // 0x005A5B38
   void DoRefresh(int ladder, void *password); // Joins the lobby of that id and name when it is not the current one
   AptMpGameSetup m_setup; // +0x70 (0x3E0 bytes)
   GameSorter m_sorter; // +0x450 the games list's sort state
