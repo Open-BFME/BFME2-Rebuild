@@ -36,7 +36,20 @@ W3DTerrainLogic::~W3DTerrainLogic()
 
 // FUNCTION: BFME2 0x00062B17 size=45 name=?init@W3DTerrainLogic@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
+// Zero Hour's WorldHeightMap::freeListOfMapObjects; frees the map's object list.
+void freeListOfMapObjects();
+
 // FUNCTION: BFME2 0x00062B44 size=49 name=?reset@W3DTerrainLogic@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+// The two words cleared before the height bounds are Zero Hour's map extents.
+void W3DTerrainLogic::reset()
+{
+	TerrainLogic::reset();
+	m_unk0x18[1] = 0;
+	m_unk0x18[2] = 0;
+	m_mapMinZ = 0;
+	m_mapMaxZ = 1;
+	freeListOfMapObjects();
+}
 
 // FUNCTION: BFME2 0x00062B75 size=34 name=?newMap@W3DTerrainLogic@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTerrainLogic::newMap(Bool saveGame)
