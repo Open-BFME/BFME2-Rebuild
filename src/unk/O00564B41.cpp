@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/WindowLayout.h"
+
 // FUNCTION: BFME2 0x00564BF6 size=18 name=?rva00564BF6@Rva00564BF6@@QAE?AUBfmePairWI@@XZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00564C08 size=56 name=?SetPlayerControlOfArmies@LivingWorldCampaignAct@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
@@ -26,6 +28,10 @@
 // FUNCTION: BFME2 0x00564D99 size=50 name=?Rva00564D99Copy@@YAPAVRva003AD070@@PAV1@00@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00564DF2 size=27 name=?rva00564DF2@Rva00564DF2NameView@@QBE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
+AsciiString WindowLayout::getFilename()
+{
+    return m_filename;
+}
 
 // FUNCTION: BFME2 0x00564E0D size=27 name=?rva00564E0D@Rva00564E0D@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:K
 
