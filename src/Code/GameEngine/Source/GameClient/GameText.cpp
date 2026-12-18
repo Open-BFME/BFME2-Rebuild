@@ -220,7 +220,7 @@ void GameTextManager::init()
     m_textTable = new GameTextTable;
     m_initialized = m_textTable->load(g_useStringFile ? g_strFile : 0, g_csfFile, &m_usedCSF);
     if (m_usedCSF) TheFileSystem->getFileInfo(g_csfFile, &m_fileInfo);
-    UnicodeString title = fetch("GUI:Command&ConquerGenerals", 0);
+    UnicodeString title = fetch("GUI:FullGameName", 0);
     if (ApplicationHWnd) SetWindowTextW(ApplicationHWnd, title.str());
 }
 // FUNCTION: BFME2 0x002E6A38 size=74 name=?initMapStringFile@GameTextManager@@UAEXABVAsciiString@@@Z evidence=N:ledger
