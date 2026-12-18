@@ -207,6 +207,7 @@ protected:
 	void insertTeeIntersections(void);
 	void preloadRoadsInVertexAndIndexBuffers(void);			// Fills the index and vertex buffers for drawing.
 	void preloadRoadSegment(RoadSegment *pRoad);
+	void loadRoadsInVertexAndIndexBuffers(void);
 	void loadCurve(RoadSegment *pRoad, Vector2 loc1, Vector2 loc2, Real scale);
 	void loadFloatSection(RoadSegment *pRoad, Vector2 loc, Vector2 roadVector, Real halfHeight, Real left, Real right, Real uOffset, Real vOffset, Real scale);
 	void loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc, Vector2 roadNormal, Vector2 roadVector, Vector2 *cornersP, Real uOffset, Real vOffset, Real uScale, Real vScale);
@@ -217,6 +218,7 @@ protected:
 	bool visibilityChanged(const IRegion2D &bounds);		// Returns true if some roads are now visible that weren't, or vice versa.
 
 public:
+	void loadRoadSegment(UnsignedShort *ib, VertexFormatXYZDUV1 *vb, RoadSegment *pRoad) throw();
 	void clearAllRoads(void);								// Empties the road buffer.
 };
 
