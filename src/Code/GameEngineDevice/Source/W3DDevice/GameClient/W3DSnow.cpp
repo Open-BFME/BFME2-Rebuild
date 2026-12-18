@@ -109,7 +109,35 @@ void W3DSnowManager::rva00093349()
 	m_unk0x5C[1] = weather->m_rampControl.y;
 }
 
+extern float _FastSinTable[1024];
+
 // FUNCTION: BFME2 0x000933AD size=170 name=?Fast_Sin@WWMath@@SAMM@Z evidence=N:ledger tier=B hypothesis:K
+Real WWMath::Fast_Sin(Real val)
+{
+	val *= float(1024) / (2.0f * WWMATH_PI);
+
+	// Float_To_Int_Floor, expanded.
+	FloatBitsPointer p;
+	p.real = &val;
+	int a = *p.bits;
+	int sign = (a >> 31);
+	a &= 0x7fffffff;
+	int exponent = (a >> 23) - 127;
+	int expsign = ~(exponent >> 31);
+	int imask = ((1 << (31 - (exponent)))) - 1;
+	int mantissa = (a & ((1 << 23) - 1));
+	int r = ((unsigned int)(mantissa | (1 << 23)) << 8) >> (31 - exponent);
+	r = ((r & expsign) ^ (sign)) + ((!((mantissa << 8) & imask) & (expsign ^ ((a - 1) >> 31))) & sign);
+
+	int idx0 = r;
+	int idx1 = idx0 + 1;
+	float frac = val - (float)idx0;
+
+	idx0 = ((unsigned)idx0) & (1024 - 1);
+	idx1 = ((unsigned)idx1) & (1024 - 1);
+
+	return (1.0f - frac) * _FastSinTable[idx0] + frac * _FastSinTable[idx1];
+}
 
 // FUNCTION: BFME2 0x00093457 size=176 name=?rva00093457@W3DSnowManager@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 void W3DSnowManager::rva00093457()
