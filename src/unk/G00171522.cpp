@@ -5,3 +5,9 @@
 // FUNCTION: BFME2 0x00171583 size=162 name=?rva00171583@Rva00171583@@QAE_NABIPAUVec2@@1@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00171625 size=42 name=?rva00171625@Rva00171024@@QAE?AVAssetReference@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00171650 size=6 name=?Rva00171650GetByte@@YAEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "Common/GameLOD.h"
+
+unsigned char getLODMeshCacheSetting()
+{
+	return LODMeshCacheSetting;
+}
