@@ -23,6 +23,7 @@ class InheritUpgradeCreateModuleData : public ModuleData
 {
 public:
 	InheritUpgradeCreateModuleData();
+	virtual const InheritUpgradeCreateModuleData *slot31() const { return this; }	// Slot 31 returns this data object.
 	static void buildFieldParse(MultiIniFieldParse &parse);
 	static ModuleData *friend_newModuleData(INI *ini);
 
