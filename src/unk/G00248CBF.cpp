@@ -5,6 +5,9 @@
 // object=G00248CBF name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameNetwork/LANGameInfo.h"
+
+extern int g_Va00E0333C;
+
 // FUNCTION: BFME2 0x00248CBF size=30 name=?Rva00248CBF@BfmeNetAddress@@QBE_NPBU1@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 Bool BfmeNetAddress::Rva00248CBF(const BfmeNetAddress *other) const
 {
@@ -20,6 +23,11 @@ void (Overridable::*OverridableMarkAsOverride)(void) = &Overridable::markAsOverr
 // FUNCTION: BFME2 0x00248D21 size=20 name=?getSlotAddress@LANGameInfo@@QBEPBUBfmeNetAddress@@H@Z evidence=P:provisional (agent) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00248D35 size=43 name=?rva00248D35@Rva00248D35@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00248D60 size=6 name=?Rva00248D60Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+int Rva00248D60Get()
+{
+	return g_Va00E0333C;
+}
+
 // FUNCTION: BFME2 0x00248D66 size=6 name=?Rva00248D66Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00248D77 size=13 name=?set@Rva00248D77DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 
