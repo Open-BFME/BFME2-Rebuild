@@ -98,6 +98,7 @@ public:
 
 	// Group wrappers: each sends one command to every member's AI command interface (retail
 	// 0x0037008E..0x00370283 and 0x0036FA8C, 0x0036FAC2).
+	static void computeIndividualDestination(Coord3D *dest, const Coord3D *groupDest, Object *obj, const Coord3D *center, const Real *angle, Int mode);
 	void groupHunt(CommandSourceType cmdSource);
 	void groupIdle(CommandSourceType cmdSource);	// map: ?groupIdle@AIGroup@@QAEXW4CommandSourceType@@@Z
 	Bool getCenter(Coord3D *center);	// map: ?getCenter@AIGroup@@QAE_NPAVCoord3D@@@Z

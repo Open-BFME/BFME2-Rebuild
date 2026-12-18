@@ -89,6 +89,70 @@ void AIGroup::rotateOffset(const Coord3D *from, const Coord3D *to, Coord2D *offs
 // FUNCTION: BFME2 0x0036CC89 size=11 name=?get@Rva0036CC89CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x0036CC94 size=499 name=?computeIndividualDestination@AIGroup@@SAXPAVCoord3D@@PBU2@PAVObject@@1PBMH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AIGroup::computeIndividualDestination(Coord3D *dest, const Coord3D *groupDest, Object *obj, const Coord3D *center, const Real *angle, Int mode)
+{
+	Bool horde = obj->getTemplate()->isKindOf(KINDOF_HORDE);
+	PathfindLayerEnum layer = TheTerrainLogic->getLayerForDestination(obj, groupDest);
+	if (horde && layer != LAYER_GROUND)
+	{
+		*dest = *groupDest;
+		return;
+	}
+
+	{
+		Coord2D v;
+		if (mode)
+		{
+			v = obj->m_414;
+		}
+		else
+		{
+			const Coord3D *pos = obj->getPosition();
+			v.x = pos->x - center->x;
+			v.y = pos->y - center->y;
+		}
+		if (mode != 2)
+		{
+			Real length = v.length();
+			if (length > 6 * obj->getGeometryInfo()->getMajorRadius())
+				length = 6 * obj->getGeometryInfo()->getMajorRadius();
+			v.normalize();
+			v.x *= length;
+			v.y *= length;
+		}
+		dest->x = groupDest->x + v.x;
+		dest->y = groupDest->y + v.y;
+	}
+	dest->z = TheTerrainLogic->getLayerHeight(dest->x, dest->y, layer);
+
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai && ai->isDoingGroundMovement())
+	{
+		Real facing = 0.0f;
+		Bool adjusted;
+		switch (mode)
+		{
+			case 0:
+				if (obj->getTemplate()->isKindOf(KINDOF_LARGE_RECTANGLE_PATHFIND))
+					facing = obj->getOrientation() + obj->GetRelativeAngle(dest);
+				adjusted = TheAI->pathfinder()->AdjustDestination(obj, ai->getLocomotorSet(), dest, groupDest);
+				break;
+			case 1:
+				if (obj->getTemplate()->isKindOf(KINDOF_LARGE_RECTANGLE_PATHFIND))
+					facing = obj->getOrientation() + obj->GetRelativeAngle(dest);
+				adjusted = TheAI->pathfinder()->AdjustDestination(obj, ai->getLocomotorSet(), dest);
+				break;
+			case 2:
+				if (angle && obj->getTemplate()->isKindOf(KINDOF_LARGE_RECTANGLE_PATHFIND))
+					facing = *angle;
+				adjusted = TheAI->pathfinder()->AdjustDestination(obj, ai->getLocomotorSet(), dest);
+				break;
+		}
+		if (!adjusted)
+			*dest = *groupDest;
+		obj->rva0028AD00(dest, facing, 1);
+	}
+}
 
 // FUNCTION: BFME2 0x0036CE87 size=73 name=?rva0036CE87@AIGroup@@QAEXXZ evidence=?:placeholder tier=A
 // Placeholder row: AIGroup.h names it clearGroundPath (the map's rva0036CE87 on AIGroup): delete the ground path

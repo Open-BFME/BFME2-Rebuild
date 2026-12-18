@@ -27,6 +27,7 @@
 #include <vector>
 #include <list>
 #include "Common/GameType.h"
+#include "Common/Coord2D.h"
 #include "Common/Thing.h"
 #include "Common/Snapshot.h"
 #include "shroudmanager/PartitionData.h"
@@ -372,6 +373,7 @@ public:
 	void rva0028ACDC(Int a);						// 0x0028ACDC
 	Weapon *findWaypointFollowingCapableWeapon();			// 0x0028AEEA (thunk to WeaponSet::findWaypointFollowingCapableWeapon 0x002C741C; ScriptActions::doNamedFireWeaponFollowingWaypointPath 0x003C9206)
 	void rva0028ACEE(Int a, Int b);					// 0x0028ACEE
+	void rva0028AD00(const Coord3D *dest, Real angle, Int b);
 	void rva0028AD00(Int a, Real angle, Int b);		// 0x0028AD00 (SetGoal)
 	void rva0028AD22();								// 0x0028AD22
 	void rva0028AD32();								// 0x0028AD32
@@ -789,7 +791,7 @@ public:
 	void *m_408;								// 0x408 _STL::list<CameraMarker>
 	PathfindLayerEnum m_layer;						// 0x40C Zero Hour's m_layer (setLayer 0x0028B4CE)
 	int m_formationID;	// 0x410. AIFollowPathAsTeamState compares formation IDs. AIGroup and AIUpdate clear the ID when starting a new waypoint path.
-	Real m_414[2];									// 0x414
+	Coord2D m_414;									// 0x414
 	AsciiString m_primaryCommandSetOverride;	// 0x41C. The command-set lookup at 0x00290E67 checks this override first.
 	AsciiString m_upgradeCommandSetOverride;	// 0x420 CommandSetUpgrade clears this override on removal when it matches the upgrade's command set.
 	AsciiString m_secondaryCommandSetOverride;	// 0x424. The command-set lookup checks this after the primary override and before the upgrade override.
