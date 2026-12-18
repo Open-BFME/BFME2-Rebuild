@@ -41,7 +41,7 @@ void AptCreateAHero::Class::ExternFunc(int query, char *buffer, bool set)
 // FUNCTION: BFME2 0x005B5787 size=63 name=?Run@Rva005B5787Box@@QAEXXZ evidence=?:placeholder tier=A
 void AptCreateAHero::Class::Run()
 {
-	((AptMyHero *)m_owner->m_myHero)->rva005B034A(0);
+	((AptMyHero *)m_owner->m_myHero)->set(0);
 	if (m_owner->m_previousPage == m_owner->m_manager)
 		rva005B54ED(0, 0, false);
 	((AptMyHero *)m_owner->m_myHero)->rva00407C17();
