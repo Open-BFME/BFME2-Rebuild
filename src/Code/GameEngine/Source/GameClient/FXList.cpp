@@ -290,6 +290,11 @@ void EvaEventFXNugget::buildFieldParse(MultiIniFieldParse &p)
 }
 
 // FUNCTION: BFME2 0x001DFAA0 size=6 name=?Rva001DFAA0Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+const FieldParse *getFXListFieldParse()
+{
+	return TheFXListFieldParse;
+}
+
 // FUNCTION: BFME2 0x001DFAAD size=12 name=?get@Rva001DFAADCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x001DFAB9 size=6 name=?Rva001DFAB9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x001DFABF size=33 name=?buildFieldParse@EvaEventFXNugget@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
