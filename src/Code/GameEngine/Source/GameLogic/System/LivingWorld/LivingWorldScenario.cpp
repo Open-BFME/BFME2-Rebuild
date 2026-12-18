@@ -5,7 +5,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "GameLogic/LivingWorldScenario.h"
+
 // FUNCTION: BFME2 0x004FC8B3 size=35 name=?replaceScenario@ScenarioOwnerView@@QAEXPAVScenarioOwnedObjectView@@@Z evidence=N:ledger tier=B hypothesis:K
+void ScenarioOwnerView::replaceScenario(ScenarioOwnedObjectView *scenario)
+{
+	::delete m_owned;
+	m_owned = scenario;
+}
 
 // FUNCTION: BFME2 0x004FC8D6 size=71 name=?isPlayerDefeated@PlayerDefeatCondition@LivingWorldScenario@@QAE_NPAVRva002E1001@@@Z evidence=N:ledger tier=B hypothesis:K
 
