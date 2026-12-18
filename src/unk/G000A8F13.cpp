@@ -11,6 +11,12 @@ void rva000A8F13(float z)
 // FUNCTION: BFME2 0x000A8F22 size=10 name=?rva000A8F22@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000A8F2C size=10 name=?rva000A8F2C@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000A8F36 size=6 name=?Rva000A8F36Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+typedef unsigned long (*Render2DColorConverter)(unsigned long);
+
+Render2DColorConverter getRender2DColorConverter()
+{
+	return Render2DClass::ColorConvert;
+}
 // FUNCTION: BFME2 0x000A8F58 size=6 name=?Rva000A8F58Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000A8F5E size=6 name=?Rva000A8F5EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000A8F64 size=52 name=?Rva000A8F64Set@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
