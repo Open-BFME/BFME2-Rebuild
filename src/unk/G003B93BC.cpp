@@ -8,6 +8,13 @@ extern bool BFME2PreferLocalFiles;
 
 // FUNCTION: BFME2 0x003B93BC size=68 name=?rva003B93BC@Rva003B93BC@@QAEPAUBfmePod104@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003B9400 size=10 name=?Rva003B9400Set@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+extern bool BfmeFormationPreviewUseDecals;
+
+void setFormationPreviewUseDecals(bool useDecals)
+{
+	BfmeFormationPreviewUseDecals = useDecals;
+}
+
 // FUNCTION: BFME2 0x003B940A size=4 name=?rva003B940A@Rva003B940A@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003B940E size=10 name=?setSkipCinematicSubsystemExclusions@@YAXE@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void setSkipCinematicSubsystemExclusions(UnsignedByte skip)
