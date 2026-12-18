@@ -21,7 +21,7 @@ enum GameMessageArgumentDataType {
 };
 class GameMessageArgument {
 public:
- virtual ~GameMessageArgument();
+ virtual ~GameMessageArgument() {}
  GameMessageArgument *m_next;
  GameMessageArgumentType m_data;
  GameMessageArgumentDataType m_type;
