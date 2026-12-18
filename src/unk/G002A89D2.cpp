@@ -9,9 +9,15 @@
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 
 extern const FieldParse SkirmishAIDataFieldParseTable[];
+extern const FieldParse SkirmishAIDataFields[];
 
 // FUNCTION: BFME2 0x002A89D2 size=61 name=?Rva002A89D2_ParseDifficultyTuning@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002A8A0F size=6 name=?Rva002A8A0FGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+const FieldParse *getSkirmishAIDataFields()
+{
+	return SkirmishAIDataFields;
+}
+
 // FUNCTION: BFME2 0x002A8A31 size=24 name=?parseSkirmishAIDataDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 
 void parseSkirmishAIDataDefinition(INI *ini)
