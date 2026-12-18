@@ -826,6 +826,10 @@ void AIUpdateInterface::setBusyUntilFrame(Int frame)
 // FUNCTION: BFME2 0x00263077 size=126 name=?allow@Rva00263077Filter@@UAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x002630F5 size=8 name=?rva002630F5@AIUpdateInterface@@QAEPAVRadarObject@@XZ evidence=?:placeholder tier=B hypothesis:name:invented
+AIGroup *AIUpdateInterface::getGroup()
+{
+	return getObject()->getGroup();
+}
 
 // FUNCTION: BFME2 0x002630FD size=54 name=?rva002630FD@AIUpdateInterface@@MAEXH@Z evidence=?:placeholder tier=B hypothesis:name:invented
 void AIUpdateInterface::rva002630FD(int val)
