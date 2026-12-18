@@ -7,6 +7,14 @@
 // FUNCTION: BFME2 0x0008525E size=7 name=?get@Rva0008525EByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00085265 size=17 name=?rva00085265@Rva00085265@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00085276 size=15 name=?rva00085276@@YAXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+extern int g_screenFilterPass;
+
+void setScreenFilterPass(int pass)
+{
+	if (pass != -1)
+		g_screenFilterPass = pass;
+}
+
 // FUNCTION: BFME2 0x00085285 size=8 name=?clear@Rva00085285DwordClearer@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0008528D size=7 name=?inc@Rva0008528DDwordCounter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00085299 size=9 name=?rva00085299@Rva00085299@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
