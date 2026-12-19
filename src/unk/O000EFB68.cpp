@@ -18,6 +18,10 @@
 #include "WWMath/Vector2.h"
 
 // FUNCTION: BFME2 0x000EFB68 size=49 name=?rva000EFB68@Rva000EFB68@@QAEXHHPAX@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DVolumetricShadow::rva000EFB68(int lightIndex, int meshIndex, const Vector3 &pos)
+{
+	m_lightPosHistory[lightIndex][meshIndex] = pos;
+}
 
 // FUNCTION: BFME2 0x000EFB99 size=172 name=?Create@Geometry@@QAEHHH@Z evidence=N:ledger tier=B hypothesis:K
 int Geometry::Create(int numVertices, int numPolygons)
@@ -190,6 +194,18 @@ void W3DVolumetricShadowManager::renderStencilShadows(void)
 }
 
 // FUNCTION: BFME2 0x000F0912 size=68 name=?invalidateCachedLightPositions@W3DVolumetricShadowManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DVolumetricShadowManager::invalidateCachedLightPositions(void)
+{
+	if (!m_shadowList)
+		return;
+
+	Vector3 vec(0, 0, 0);
+	for (W3DVolumetricShadow *shadow = m_shadowList; shadow; shadow = shadow->m_next)
+	{
+		for (int meshIndex = 0; meshIndex < MAX_SHADOW_CASTER_MESHES; ++meshIndex)
+			shadow->rva000EFB68(0, meshIndex, vec);
+	}
+}
 
 // FUNCTION: BFME2 0x000F0972 size=111 name=?ReleaseResources@W3DVolumetricShadowManager@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 
