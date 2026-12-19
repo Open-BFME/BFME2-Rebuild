@@ -24,6 +24,11 @@ CPUDetectClass::IntelProcessorType getIntelProcessorType()
 }
 
 // FUNCTION: BFME2 0x000752C9 size=6 name=?Rva000752C9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+CPUDetectClass::AMDProcessorType getAMDProcessorType()
+{
+	return CPUDetectClass::AMDProcessor;
+}
+
 // FUNCTION: BFME2 0x000752CF size=6 name=?Rva000752CFGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int Rva000752CFGet()
 {
