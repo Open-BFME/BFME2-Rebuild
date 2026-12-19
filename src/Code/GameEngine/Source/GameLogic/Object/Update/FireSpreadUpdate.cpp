@@ -115,9 +115,9 @@ UpdateSleepTime FireSpreadUpdate::update()
 			}
 			if (objectToLight == NULL && TheAI->getAiData()->m_allowForestFires)
 			{
-				void *found = (void *)TheTerrainLogic->rva0027F108((void *)me->getPosition(), md->m_spreadTryRange, 1, 0);
-				if (found)
-					objectToLight = TheTerrainLogic->rva00283D70((const Coord3D *)found);
+				const Coord3D *tree = TheTerrainLogic->rva0027F108(me->getPosition(), md->m_spreadTryRange, true, 0);
+				if (tree)
+					objectToLight = TheTerrainLogic->rva00283D70(tree);
 			}
 			if (objectToLight)
 			{

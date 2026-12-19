@@ -95,11 +95,7 @@ void GrabPassengerSpecialPower::doSpecialPower(unsigned int commandOptions)
 	{
 		const Coord3D *point = 0;
 		if (data->m_allowTree)
-		{
-			TerrainPointResult found;
-			found.raw = TheTerrainLogic->rva0027F108(&position, data->m_grabRadius, 1, 1);
-			point = found.coord;
-		}
+			point = TheTerrainLogic->rva0027F108(&position, data->m_grabRadius, true, 1);
 		target = ThePartitionManager->getClosestObject(&position, data->m_grabRadius, 0,
 			&Rva003959FA(KindOfMaskType(KindOfMaskType::kInit, 0x61, 0x88)));
 		if (point)
