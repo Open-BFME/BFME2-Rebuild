@@ -6,10 +6,15 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes
 #include "GameLogic/SkirmishAI/AIWallBuilder.h"
+#include "Common/RandomValue.h"
 #include "GameLogic/SkirmishAI/SkirmishAI.h"
 #include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 
 // FUNCTION: BFME2 0x004E98B4 size=42 name=?rva004E98B4@AIWallBuilder@@QAEMPAVAIWall@@@Z evidence=?:placeholder tier=A
+Real AIWallBuilder::rva004E98B4(AIWall *wall)
+{
+	return GetGameLogicRandomValueReal(70.0f, 110.0f, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AIWallBuilder\\AIWallBuilder.cpp", 180);
+}
 
 // FUNCTION: BFME2 0x004E98DE size=25 name=?canBuildAnyWall@AIWallBuilder@@QAEEXZ evidence=N:ledger tier=A
 UnsignedByte AIWallBuilder::canBuildAnyWall()
