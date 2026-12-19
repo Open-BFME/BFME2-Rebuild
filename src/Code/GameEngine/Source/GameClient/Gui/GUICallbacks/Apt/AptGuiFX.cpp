@@ -60,7 +60,7 @@ void Rva0038072AClear(void)
 		TheRva00222A8BOwner = static_cast<char *>(0) - 1;
 	}
 	Rva00380705Free();
-	AptStrategicMessageBox::CreateSingleton();
+	AptStrategicMessageBox::rva0054C729();
 }
 
 // FUNCTION: BFME2 0x0038076D size=61 name=?Rva0038076DUpdate@@YAXXZ evidence=?:placeholder tier=A

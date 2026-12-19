@@ -9,5 +9,5 @@
 
 AptStrategicMessageBox::~AptStrategicMessageBox()
 {
-	TheAptMessageBox = 0;
+	TheAptStrategicMessageBox = 0;
 }

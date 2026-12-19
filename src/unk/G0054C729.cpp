@@ -3,3 +3,7 @@
 // object=G0054C729 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0054C729 size=25 name=?rva0054C729@AptStrategicMessageBox@@SAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void AptStrategicMessageBox::rva0054C729()
+{
+	::delete TheAptStrategicMessageBox;
+}
