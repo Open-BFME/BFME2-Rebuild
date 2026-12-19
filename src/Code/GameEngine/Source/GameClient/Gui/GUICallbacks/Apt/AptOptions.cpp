@@ -163,11 +163,11 @@ void AptOptions::rva0051847B(int)
 }
 
 // FUNCTION: BFME2 0x00518557 size=99 name=?rva00518557@AptOptions@@QAEHHEH@Z evidence=?:placeholder tier=A
-int AptOptions::rva00518557(int message, unsigned char key, int state)
+WindowMsgHandledType AptOptions::input(unsigned int message, unsigned int key, unsigned int state)
 {
 	if (message != 0x15)
-		return 0;
-	switch (key)
+		return MSG_IGNORED;
+	switch (static_cast<unsigned char>(key))
 	{
 	case 1:
 		if (state & 1)
@@ -183,9 +183,9 @@ int AptOptions::rva00518557(int message, unsigned char key, int state)
 				break;
 			}
 		}
-		return 1;
+		return MSG_HANDLED;
 	}
-	return 0;
+	return MSG_IGNORED;
 }
 
 // FUNCTION: BFME2 0x005185D8 size=128 name=?OpenScreen@AptOptions@@SAX_N000@Z evidence=N:ledger tier=A
