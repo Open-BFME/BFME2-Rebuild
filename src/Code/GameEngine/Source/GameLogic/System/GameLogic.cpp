@@ -49,6 +49,7 @@ extern LivingWorldLogic *TheLivingWorldLogic;
 
 // The game logic singleton (retail VA 0x00DFE78C).
 Waypoint *Rva00506CC3FindWaypoint(const AsciiString &name);
+Bool canPlayersTransferMoneyYet();
 GameLogic *TheGameLogic = NULL;
 
 // FUNCTION: BFME2 0x0023D494 size=371 name=?rva0023D494@Rva0023C641@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
@@ -123,6 +124,43 @@ void GameLogic::processProgressComplete(Int slot)
 }
 
 // FUNCTION: BFME2 0x0023D793 size=241 name=?CallPlayerGiveMoney@GameLogic@@QAEXHHH@Z evidence=N:ledger tier=A
+void GameLogic::CallPlayerGiveMoney(Int fromIndex, Int toIndex, Int amount)
+{
+	if (!canPlayersTransferMoneyYet())
+		return;
+	if (fromIndex < 0 || fromIndex >= MAX_PLAYER_COUNT || toIndex < 0 || toIndex >= MAX_PLAYER_COUNT)
+		return;
+
+	Player *receiver = NULL;
+	Player *giver = NULL;
+	for (Int i = 0; i < MAX_PLAYER_COUNT; ++i)
+	{
+		Player *player = ThePlayerList->getNthPlayer(i);
+		if (player == NULL)
+			continue;
+		if (player->getPlayerIndex() == fromIndex)
+			giver = player;
+		else if (player->getPlayerIndex() == toIndex)
+			receiver = player;
+		if (giver != NULL && receiver != NULL)
+			break;
+	}
+	if (giver == NULL || receiver == NULL)
+		return;
+	if (giver->isPlayerDead() || receiver->isPlayerDead())
+		return;
+
+	Money *money = giver->getMoney();
+	if (money == NULL)
+		return;
+	UnsignedInt wanted = amount;
+	UnsignedInt available = money->countMoney();
+	const UnsignedInt &request = available < wanted ? available : wanted;
+	UnsignedInt given = money->withdraw(request, giver->getScoreKeeper(), true);
+	receiver->getMoney()->deposit(given, receiver->getScoreKeeper(), true);
+	giver->getScoreKeeper()->rva0039B7E3(given);
+	receiver->getScoreKeeper()->rva0039B7CB(given);
+}
 
 // FUNCTION: BFME2 0x0023D884 size=144 name=?GetLivingWorldTacticalVictor@GameLogic@@QAEPAURva003F468DParticipant@@XZ evidence=N:ledger tier=A
 
