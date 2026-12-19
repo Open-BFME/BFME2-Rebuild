@@ -11,6 +11,7 @@ class W3DVolumetricShadow : public Shadow {
 public:
   int bfmeIntersectsVisibleBounds(const AABoxClass &box) const;
 protected:
+  bool allocateSilhouette(int meshIndex, int numPolys);
   void deleteSilhouette(int meshIndex);
   void addSilhouetteEdge(int meshIndex, PolyNeighbor *visible, PolyNeighbor *hidden);
 public:
