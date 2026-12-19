@@ -2,7 +2,7 @@
 // parsed lightning emission values. Same shape as the other category templates:
 // two vtable pointers, then the info base.
 #pragma once
-#include "Draft/FXParticleSystem/LightningEmissionInfo.h"
+#include "GameClient/FXParticleSystem/LightningEmissionInfo.h"
 #include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
 
 class File;
