@@ -22,6 +22,7 @@ public:
 	ToggleHiddenSpecialAbilityUpdate(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
+	virtual bool continuePreparation();
 	virtual void triggerAbilityEffect();	// override: triggerAbilityEffect slot 17 at +0x0 (0x004AE22D)
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004AE286)
 	virtual void turnOff();	// slot 23 (0x004AE2D0); StealthUpdate rva00373D5E 0x00373D5E calls it through [vtable+0x5C]
