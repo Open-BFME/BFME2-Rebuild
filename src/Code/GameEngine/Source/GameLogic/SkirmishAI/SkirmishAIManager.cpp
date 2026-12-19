@@ -19,7 +19,7 @@
 #include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "Common/NameKeyGenerator.h"
-#include "Draft/AIDozerAssignment.h"
+#include "GameLogic/SkirmishAI/AIDozerAssignment.h"
 
 // The skirmish AI manager singleton (retail VA 0x00DFEEF8).
 SkirmishAIManager *TheSkirmishAIManager = 0;
