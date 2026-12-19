@@ -35,6 +35,10 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~PassiveAreaEffectBehavior();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00484B6B)
+	virtual void rva00484C8B();
+	virtual void rva004848E6(Object *object);
+	virtual void rva0048491F(Object *object);
+	virtual void rva00484A08(Object *object);
 
 protected:
 	virtual const char *GetSnapshotName() const;
