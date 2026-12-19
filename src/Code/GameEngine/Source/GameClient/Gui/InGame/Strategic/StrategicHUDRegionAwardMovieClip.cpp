@@ -96,6 +96,14 @@ void StrategicHUD::RegionAwardMovieClip::Impl::SelectPlayer(int index)
 // FUNCTION: BFME2 0x005ED861 size=8 name=?selectPlayer@Rva005ED976@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005ED8D1 size=46 name=?rva005ED8D1@Impl@RegionAwardMovieClip@StrategicHUD@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=B hypothesis:K
+void StrategicHUD::RegionAwardMovieClip::Impl::rva005ED8D1(const UnicodeString &text)
+{
+	if (text.compare(m_unknown28) != 0)
+	{
+		SetRegionNameString(text);
+		m_unknown28 = text;
+	}
+}
 
 // FUNCTION: BFME2 0x005ED8FF size=56 name=?SetRegionBonusText@Impl@RegionAwardMovieClip@StrategicHUD@@QAEXHABVUnicodeString@@@Z evidence=N:ledger tier=B hypothesis:K
 void StrategicHUD::RegionAwardMovieClip::Impl::SetRegionBonusText(int index, const UnicodeString &text)
