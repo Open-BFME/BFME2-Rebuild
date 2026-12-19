@@ -21,7 +21,6 @@ public:
 	const char *name() const;
 
 protected:
-	virtual ~RebuildHoleExposeDie();
 	virtual void xfer(Xfer *xfer);
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x004867D7, primary slot 2; retail's table has this class's own
