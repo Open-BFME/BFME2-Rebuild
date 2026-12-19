@@ -69,6 +69,7 @@ protected:
 	virtual Bool isSpecificRiderFreeToExit(Object *obj);				// 27, 0x004671AC
 public:
 	virtual void createPayload();										// 28, 0x004670D6
+	virtual void onRemoving(Object *obj);
 protected:
 	virtual void vslot29();												// 29, 0x0046740C
 	virtual void letRidersUpgradeWeaponSet();							// 30, 0x0046760D

@@ -28,6 +28,10 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void orderAllPassengersToExit(CommandSourceType cmdSource);	// ContainModuleInterface 32, 0x004772B8 (forwards to the horde exit helper at +0xFD)
 	virtual void containSlot62();
+	virtual void onDie(const DamageInfo *damageInfo);
+	virtual void exitObjectViaDoor(Object *newObj, ExitDoorType exitDoor);
+	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
+	virtual void addToContain(Object *obj);
 	void rva0047727E(Thing *thing);
 
 protected:
