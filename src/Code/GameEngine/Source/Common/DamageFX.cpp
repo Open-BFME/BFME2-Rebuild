@@ -104,6 +104,10 @@ void DamageFX::parseTime(INI *ini, void *instance, void *store, const void *user
 			((DamageFX *)instance)->m_dfx[t][v].m_damageFXThrottleTime = frames;
 }
 
+DamageFX::DamageFX()
+{
+}
+
 // FUNCTION: BFME2 0x003608DF size=50 name=?rva003608DF@DamageFX@@QAE_NHMPBVObject@@0@Z evidence=?:placeholder tier=B hypothesis:K
 Bool DamageFX::rva003608DF(Int damageType, Real damageAmount, const Object *source, const Object *victim)
 {
