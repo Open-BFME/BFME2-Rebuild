@@ -39,7 +39,7 @@ LivingWorldPlayer *SpawnArmyNuggetBase::getOwningPlayer()
 }
 
 // FUNCTION: BFME2 0x004FA61D size=6 name=?name@Rva004FA61DNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
-const char *SpawnArmyNuggetNamed::name() const
+const char *LivingWorldBuildingNuggetSpawnArmy::GetSnapshotName() const
 {
 	return "LivingWorldBuildingNuggetSpawnArmy";
 }
@@ -53,13 +53,13 @@ bool SpawnArmyNuggetProductionList::hasEntries() const
 // FUNCTION: BFME2 0x004FA659 size=19 name=?rva004FA659@LivingWorldBuildingNuggetSpawnArmy@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x004FA66C size=26 name=?rva004FA66C@Rva004FA66C@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
-bool SpawnArmyNugget::hasProduction()
+bool LivingWorldBuildingNuggetSpawnArmy::hasProduction()
 {
 	return m_production->hasEntries();
 }
 
 // FUNCTION: BFME2 0x004FA686 size=47 name=?rva004FA686@Rva004FA992@@QAEXW4ObjectID@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-void SpawnArmyNugget::removeQueued(int id)
+void LivingWorldBuildingNuggetSpawnArmy::removeQueued(int id)
 {
 	for (int i = m_queued.size() - 1; i >= 0; --i)
 	{
@@ -115,7 +115,7 @@ bool SpawnArmyNuggetProductionList::findEntry(int unitID, SpawnArmyProductionEnt
 }
 
 // FUNCTION: BFME2 0x004FB128 size=8 name=?rva004FB128@Rva004FB128@@QAE_NHPAURva004FAFF2@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-bool SpawnArmyNugget::findEntry(int unitID, SpawnArmyProductionEntry *out)
+bool LivingWorldBuildingNuggetSpawnArmy::findEntry(int unitID, SpawnArmyProductionEntry *out)
 {
 	return m_production->findEntry(unitID, out);
 }
