@@ -7,10 +7,12 @@
 #include "Common/GameType.h"
 
 class Team;
+class TeamPrototype;
 
 class AITeamBuilder
 {
 public:
+	Team *rva00599F74(TeamPrototype *prototype);
 	Int getCurNumUnits(Team *team);	// counts the team members that can attack or are heroes
 };
 
