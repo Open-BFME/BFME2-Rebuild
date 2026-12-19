@@ -10,7 +10,7 @@
 #include <windows.h>
 #include "Common/AsciiString.h"
 #include "Common/FileInfo.h"
-#include "Common/LocalFile.h"
+#include "Common/Win32LocalFile.h"
 #include "Common/UnicodeString.h"
 #include <string.h>
 #include "Common/Win32LocalFileSystem.h"
@@ -129,7 +129,7 @@ File *Win32LocalFileSystem::openFile(const unsigned short *filename, int access,
 	if (wcslen(filename) <= 0)
 		return 0;
 
-	LocalFile *file = new LocalFile;
+	LocalFile *file = new Win32LocalFile;
 
 	if (access & File::WRITE)
 	{
