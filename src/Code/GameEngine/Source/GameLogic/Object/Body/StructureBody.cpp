@@ -22,6 +22,10 @@ const char *StructureBody::GetSnapshotName() const
 	return "StructureBody";
 }
 
+StructureBody::~StructureBody()
+{
+}
+
 // FUNCTION: BFME2 0x004C09A1 size=20 name=?rva004C09A1@Rva004C09A1@@QAEXPBURva004C09A1Object@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void StructureBody::setConstructorObject(Object *obj)
 {

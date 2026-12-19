@@ -29,6 +29,7 @@ class RadarUpdate : public UpdateModule
 {
 public:
 	RadarUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~RadarUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
