@@ -19,6 +19,7 @@ class ImmortalBody : public ActiveBody
 {
 public:
 	ImmortalBody(Thing *thing, const ModuleData *moduleData);
+	virtual ~ImmortalBody();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	virtual NameKeyType getModuleNameKey() const;
 	virtual void internalChangeHealth(Real amount, DamageInfo *damageInfo);	// (+0x10 slot 32)

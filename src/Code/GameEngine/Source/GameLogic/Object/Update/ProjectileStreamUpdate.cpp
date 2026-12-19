@@ -36,6 +36,10 @@ NameKeyType ProjectileStreamUpdate::getModuleNameKey() const
 	return TheProjectileStreamUpdateNameKey;
 }
 
+ProjectileStreamUpdate::~ProjectileStreamUpdate()
+{
+}
+
 // FUNCTION: BFME2 0x0033EEE2 size=164 name=?addProjectile@ProjectileStreamUpdate@@QAEXW4ObjectID@@00PBUCoord3D@@@Z evidence=N:ledger
 void ProjectileStreamUpdate::addProjectile(ObjectID sourceID, ObjectID newID, ObjectID victimID, const Coord3D *victimPos)
 {
