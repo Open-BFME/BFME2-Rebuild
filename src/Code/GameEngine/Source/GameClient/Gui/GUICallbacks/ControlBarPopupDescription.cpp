@@ -7,6 +7,9 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameClient/OldSchoolHelpBoxContentSource.h"
 #include "GameClient/GameWindow.h"
+#include "GameLogic/Object.h"
+#include "Common/Player.h"
+#include "Common/Upgrade.h"
 
 // FUNCTION: BFME2 0x00405976 size=54 name=?bfmeSameGX@@YAHPAVBfmeThingGX@@0@Z evidence=N:ledger tier=B hypothesis:K
 int bfmeSameGX(BfmeThingGX *left, BfmeThingGX *right)
@@ -49,6 +52,33 @@ bool OldSchoolHelpBoxContentSource::bfmeEquals(const BfmeThingGX *other) const
 // FUNCTION: BFME2 0x00405B60 size=45 name=??0OldSchoolHelpBoxContentSource@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00405B8D size=119 name=?allRequiredUpgradesComplete@OldSchoolHelpBoxContentSource@@QAE_NPAVObject@@PAUUpgradeRange@@_N@Z evidence=N:ledger tier=B hypothesis:cohesion
+Bool OldSchoolHelpBoxContentSource::allRequiredUpgradesComplete(Object *obj, UpgradeRange *upgrades, Bool any)
+{
+	for (UnsignedInt i = 0; i < (UnsignedInt)(upgrades->m_end - upgrades->m_begin); ++i)
+	{
+		const UpgradeTemplate *upgrade = upgrades->m_begin[i];
+		if (upgrade == NULL)
+			continue;
+
+		Bool has;
+		UpgradeType type = upgrade->getUpgradeType();
+		if (type == UPGRADE_TYPE_OBJECT)
+			has = obj->hasUpgrade(upgrade);
+		else if (type == UPGRADE_TYPE_PLAYER)
+			has = obj->getControllingPlayer()->rva002AB87D(upgrade);
+		else
+			return false;
+
+		if (any)
+		{
+			if (has)
+				return true;
+		}
+		else if (!has)
+			return false;
+	}
+	return !any;
+}
 
 // FUNCTION: BFME2 0x00405C04 size=371 name=?rva00405C04@Rva00405A50@@QAEXPAVBfmeThingGX@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
