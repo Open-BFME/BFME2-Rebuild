@@ -3,7 +3,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameClient/W3DView.h"
 #include "GameLogic/Object.h"
-#include "Draft/AerialPathfinder.h"
+#include "GameLogic/AerialPathfind.h"
 
 // FUNCTION: BFME2 0x00375A6C size=7 name=?get@Rva00375A6CDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 Int Rva00375A6CDwordField::get() const
