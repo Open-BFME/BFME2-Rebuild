@@ -27,7 +27,7 @@ public:
 	void InitGadgets(const char *, void *, GameWindow *);
 	void SendChatLine(UnicodeString);				// 0x005130E2: filters the line and sends it as a disconnect chat message
 	void OnBttnEnterText(const char *);
-	virtual int rva00513449(int message, unsigned int data1, unsigned int data2);	// The screen's message handler (Enter in the chat entry sends the line)
+	virtual WindowMsgHandledType system(unsigned int message, unsigned int data1, unsigned int data2);	// Enter in the chat entry sends the line
 	void rva00512CE9(int, bool);					// Shows or hides a player's kick button
 	bool rva00512D47(int);							// The kick-button flag of a player
 	void Quit(const char *);						// Announces that the local player left, drops every connection that is down and quits the game
