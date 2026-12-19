@@ -5,3 +5,9 @@
 // FUNCTION: BFME2 0x004FD9F7 size=13 name=?set@Rva004FD9F7DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004FDA04 size=13 name=?set@Rva004FDA04DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004FDA11 size=6 name=?Rva004FDA11Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+extern int g_currentAptOnlineCustomMatch;
+
+int getCurrentAptOnlineCustomMatch()
+{
+	return g_currentAptOnlineCustomMatch;
+}
