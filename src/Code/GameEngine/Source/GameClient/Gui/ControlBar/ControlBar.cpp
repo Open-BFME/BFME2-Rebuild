@@ -878,7 +878,7 @@ void ControlBar::cacheCommandSetImages(const AsciiString *name)
 		const CommandButton *found = commandSet->getCommandButton(i);
 		CommandButton *button = const_cast<CommandButton *>(found);
 		if (button)
-			button->cacheButtonImage();
+			button->rva0035B3E7();
 	}
 }
 
