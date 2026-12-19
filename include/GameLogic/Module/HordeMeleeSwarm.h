@@ -10,7 +10,6 @@ struct HordeMeleeSwarmUnit
 	Int m_state;
 	Coord3D m_attackPosition;  // +0x04: getUnitAttackPosition (0x00583D0A) copies it out
 	Bool m_needsNewAttackPos;  // +0x10: set by setUnitNeedsNewAttackPos (0x00583CE0)
-	unsigned char m_unk0x11[0x3];
 	UnsignedInt m_rotateUntilFrame;  // +0x14: canUnitRotate (0x00583C4E) is true while the game frame (TheGameLogic +0x40) is below it
 	UnsignedInt m_unk0x18;  // +0x18: xfer 0x00584A9B zero-initialises its local copy of it
 };
