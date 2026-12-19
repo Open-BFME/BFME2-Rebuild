@@ -15,6 +15,7 @@
 #include "GameLogic/Module/RepairSpecialPowerModuleData.h"
 #include "GameLogic/Module/NotifyTargetsOfImminentProbableCrushingUpdate.h"
 #include "GameLogic/Module/Module.h"
+#include "GameLogic/Module/SpawnUnitBehavior.h"
 #include "GameLogic/Module/TerrainResourceClientBehavior.h"
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Module/ToggleHiddenSpecialAbilityUpdate.h"
@@ -1059,6 +1060,11 @@ Module *CommandPointsUpgrade::friend_newModuleInstance(Thing *thing, const Modul
 	return new CommandPointsUpgrade(thing, moduleData);
 }
 // FUNCTION: BFME2 0x00250926 size=56 name=?friend_newModuleInstance@SpawnUnitBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *SpawnUnitBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new SpawnUnitBehavior(thing, moduleData);
+}
+
 // FUNCTION: BFME2 0x0025095E size=56 name=?friend_newModuleInstance@OathbreakersFadeAwayBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 Module *OathbreakersFadeAwayBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
