@@ -1,6 +1,7 @@
 // cl: /O2 /G5 /EHsc
 // cl-arch: x87
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
+#include "profile/ProfileCmdInterface.h"
 #include <stddef.h>
 #include <string.h>
 #include "debug/Debug.h"
@@ -85,6 +86,11 @@ const char *Profile::GetFrameName(unsigned int frame)
 __int64 Profile::GetClockCyclesPerSecond()
 {
 	return m_clockCycles;
+}
+
+void Profile::AddResultFunction(ProfileResultInterface *(*func)(int, const char *const *), const char *name, const char *arg)
+{
+	ProfileCmdInterface::AddResultFunction(func, name, arg);
 }
 
 // FUNCTION: BFME2 0x006C5410 size=32 name=?ClearTotals@Profile@@SAXXZ evidence=N:ledger tier=B hypothesis:K
