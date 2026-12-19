@@ -651,6 +651,7 @@ public:
 	const Coord3D *rva001E434A() const { return m_hasNextPosition ? &m_nextPosition : getPosition(); }	// the next path position while one is set, else the position
 	// Rowed methods with unrecovered names.
 	void rva00293105();										// 0x00293105
+	void rva00293275(AsciiString upgradeNames);
 	Bool rva0023D39F() const;								// 0x0023D39F
 	Bool rva0023D3A7() const;								// 0x0023D3A7
 	void rva0023D3AF(void *arg);								// 0x0023D3AF
