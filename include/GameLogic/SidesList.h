@@ -44,6 +44,8 @@ public:
 	void removeLibraryMapContent(Int index);				// the side's skipped scripts and its library map teams
 	Int addSide(const Dict *dict);
 	Int addPlayerByTemplate(const AsciiString &playerTemplateName);
+	Bool validateSides();
+	void writeSidesDataChunk(DataChunkOutput &chunkWriter);
 
 private:
 	virtual void loadPostProcess() {}			// Snapshot slot 1: bare ret at 0x000B3FD0.

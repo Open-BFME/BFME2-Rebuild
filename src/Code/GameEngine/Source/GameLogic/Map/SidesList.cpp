@@ -845,6 +845,42 @@ void SidesList::mergeScriptsAndTeams(SidesInfo *side, ScriptList *scripts, Teams
 }
 
 // FUNCTION: BFME2 0x0032E542 size=434 name=?writeSidesDataChunk@SidesList@@QAEXAAVDataChunkOutput@@@Z evidence=N:ledger tier=A
+void SidesList::writeSidesDataChunk(DataChunkOutput &chunkWriter)
+{
+	validateSides();
+	chunkWriter.openDataChunk("SidesList", 6);
+	chunkWriter.writeByte(m_unk0xF7C);
+	chunkWriter.writeInt(m_numSides);
+	for (Int i = 0; i < m_numSides; i++)
+	{
+		chunkWriter.writeDict(getSideInfo(i)->m_dict);
+
+		BuildListInfo *info = getSideInfo(i)->m_pBuildList;
+		Int count = 0;
+		for (; info; info = info->m_next)
+			count++;
+		chunkWriter.writeInt(count);
+
+		for (info = getSideInfo(i)->m_pBuildList; info; info = info->m_next)
+		{
+			chunkWriter.writeAsciiString(info->rva00564DF2());
+			chunkWriter.writeAsciiString(info->getTemplateName());
+			chunkWriter.writeReal(info->m_location.x);
+			chunkWriter.writeReal(info->m_location.y);
+			chunkWriter.writeReal(info->m_location.z);
+			chunkWriter.writeReal(info->m_angle);
+			Bool initiallyBuilt = info->m_isInitiallyBuilt;
+			chunkWriter.writeByte(initiallyBuilt);
+			chunkWriter.writeInt(info->m_numRebuilds);
+			chunkWriter.writeAsciiString(info->getScript());
+			chunkWriter.writeInt(info->m_health);
+			chunkWriter.writeByte(info->m_whiner);
+			chunkWriter.writeByte(info->m_unsellable);
+			chunkWriter.writeByte(info->m_repairable);
+		}
+	}
+	chunkWriter.closeDataChunk();
+}
 
 // FUNCTION: BFME2 0x0032E6F4 size=175 name=?rva0032E6F4@SidesList@@QAEXHABUBfmePod128@@@Z evidence=?:placeholder tier=A
 
