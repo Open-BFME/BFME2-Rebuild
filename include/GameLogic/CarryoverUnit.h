@@ -14,6 +14,7 @@ class Player;
 class CarryoverUnit : public Snapshot
 {
 public:
+	const char *name() const;
 	CarryoverUnit();	// 0x0037DF2C
 	virtual ~CarryoverUnit();	// 0x0037DEE4
 
