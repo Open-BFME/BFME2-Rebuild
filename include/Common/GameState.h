@@ -235,6 +235,7 @@ private:
 	_STL::list<Snapshot *> m_postProcessList;						// 0xE0C snapshots to post-process (addPostProcessSnapshot)
 	_STL::list<PostProcessEntry> m_postProcessPairs;				// 0xE10 the same snapshots with their flag
 	SaveGameEntry *m_availableGames;								// 0xE14 the available-games list (freed by rva002DE311)
+public:
 	Bool m_unk0xE18;												// 0xE18
 };
 // SIZE 0xE1C
