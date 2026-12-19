@@ -220,4 +220,7 @@ typedef char WorldHeightMapSourceTilesOffset[(offsetof(WorldHeightMap, m_sourceT
 typedef char WorldHeightMapTerrainTexHeightOffset[(offsetof(WorldHeightMap, m_terrainTexHeight) == 0x120D4) ? 1 : -1];
 typedef char WorldHeightMapFlipWidthOffset[(offsetof(WorldHeightMap, m_flipStateWidth) == 0x34) ? 1 : -1];
 
+// Deletes the loaded map object list and clears the world dictionary.
+void freeListOfMapObjects();
+
 #endif
