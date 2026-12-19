@@ -12,6 +12,7 @@
 #include "GameClient/W3DDisplay.h"
 #include "GameClient/DisplayString.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetCheckBoxWindow.h"
 
 enum { WIN_STATUS_ENABLED = 0x00000008 };
 enum { WIN_STATE_HILITED = 0x00000002, WIN_STATE_SELECTED = 0x00000004 };
@@ -210,6 +211,16 @@ void W3DGadgetCheckBoxImageDraw(GameWindow *window, WinInstanceData *instData)
 }
 
 // FUNCTION: BFME2 0x000A4783 size=18 name=?draw@Rva000A4783Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetCheckBoxWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetCheckBoxDraw(this, instData);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A4795 size=18 name=?draw@Rva000A4795Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetImageCheckBoxWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetCheckBoxImageDraw(this, instData);
+	return 1;
+}
 
