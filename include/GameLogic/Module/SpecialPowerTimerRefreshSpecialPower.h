@@ -8,6 +8,7 @@ class SpecialPowerTimerRefreshSpecialPower : public SpecialPowerModule
 {
 public:
 	SpecialPowerTimerRefreshSpecialPower(Thing *thing, const ModuleData *moduleData);
+	virtual NameKeyType getModuleNameKey() const;
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 };
 

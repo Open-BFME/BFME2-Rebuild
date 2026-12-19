@@ -73,6 +73,7 @@ public:
 
 protected:
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();
 
 private:
 	void rva004989F5();

@@ -35,6 +35,7 @@ public:
 	virtual void specialPowerSlot19() {}										// SpecialPowerModuleInterface slot 19 (table 0x0085DC68): the shared `ret` 0x000B3FD0
 	virtual unsigned int specialPowerSlot20() const { return m_unk0x40; }			// slot 20: the shared getter 0x0030F2C7 (`mov eax,[ecx+0x1C]` on the +0x24 interface = +0x40)
 	virtual void stopSpecialPower();										// (SpecialPowerModuleInterface slot 17)
+	virtual void initiateIntentToDoSpecialPower(const SpecialPowerTemplate *specialPowerTemplate, const Object *targetObj, const Coord3D *targetPos, unsigned int commandOptions, const Waypoint *way);
 	void rva004C573C();														// Tells the object's DynamicPortalBehaviour (the destructor and setPhase call it)
 	void rva004C5E62();														// Clears status 0x40, returns to phase 0 and forgets the dock
 
