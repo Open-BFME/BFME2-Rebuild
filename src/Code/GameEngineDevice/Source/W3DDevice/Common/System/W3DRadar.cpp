@@ -12,6 +12,7 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameClient/W3DRadar.h"
+#include "GameClient/GameClient.h"
 #include "GameClient/Anim2D.h"
 #include "GameClient/Image.h"
 #include "GameClient/View.h"
@@ -196,6 +197,20 @@ void W3DRadar::radarToPixel(const Coord2D *radar, Coord2D *pixel, Int radarUpper
 // FUNCTION: BFME2 0x0004DBD5 size=490 name=?drawViewBox@W3DRadar@@QAEXHHHHH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0004DDBF size=179 name=?rva0004DDBF@W3DRadar@@QAEXHHHHHH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DRadar::rva0004DDBF(Int pixelX, Int pixelY, Int width, Int height, Int eventIndex, Int)
+{
+	// the event's icon starts at two thirds of the radar width and shrinks over a second and a half
+	RadarEvent *event = &m_events[eventIndex];
+	Int type = event->m_type;
+	UnsignedInt age = TheGameClient->getFrame() - event->m_createFrame;
+	Real lifetime = BfmeClientFramesPerSecond * 1.5;
+	Int size = (1.0f - age / lifetime) * (width * (2.0f / 3.0f));
+	if (size < 16)
+		size = 16;
+	ICoord2D pixel;
+	radarToPixel(&event->m_radarLoc, &pixel, pixelX, pixelY, width, height);
+	m_radarIcons[type]->draw(pixel.x - size / 2, pixel.y - size / 2, size, size);
+}
 
 // FUNCTION: BFME2 0x0004DE72 size=253 name=?Rva0004DE72Blend@@YAHPAHHE@Z evidence=?:placeholder tier=B hypothesis:K
 Int blendRadarColor(Int *destination, Int color, UnsignedByte opacity)
