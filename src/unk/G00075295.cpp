@@ -46,6 +46,11 @@ float Exp(float x)
 	return (float)exp((double)x);
 }
 // FUNCTION: BFME2 0x000752F2 size=6 name=?Rva000752F2Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+IDirect3D9 *getDirect3DInterface()
+{
+	return DXWrapper::_Get_D3D8();
+}
+
 // FUNCTION: BFME2 0x000752F8 size=25 name=?run_0071be90@@YAXPAX@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // Direct3D 9 device slot 107 (+0x1AC) is SetPixelShader.
 void Set_Pixel_Shader(IDirect3DPixelShader9 *shader)
