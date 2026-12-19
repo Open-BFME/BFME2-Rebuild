@@ -4,5 +4,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
-// FUNCTION: BFME2 0x0040C943 size=7 name=?Get_Inner_Extent@RingRenderObjClass@@QBEABVVector2@@XZ evidence=N:ledger tier=B hypothesis:name:invented
+#include "WW3D2/RingRenderObjClass.h"
 
+// FUNCTION: BFME2 0x0040C943 size=7 name=?Get_Inner_Extent@RingRenderObjClass@@QBEABVVector2@@XZ evidence=N:ledger tier=B hypothesis:name:invented
+const Vector2 &RingRenderObjClass::Get_Inner_Extent() const
+{
+	return InnerExtent;
+}
