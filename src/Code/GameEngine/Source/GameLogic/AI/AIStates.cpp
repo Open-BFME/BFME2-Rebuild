@@ -1582,8 +1582,27 @@ AIHarvestState::~AIHarvestState()
 }
 
 // FUNCTION: BFME2 0x003417F1 size=160 name=?xfer@AIHarvestState@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void AIHarvestState::xfer(Xfer *xfer)
+{
+	if (xfer->IsLightCRC())
+		return;
+	xfer->Version1();
+	Bool hasMachine = m_harvestMachine != NULL;
+	*xfer == hasMachine;
+	if (hasMachine && !m_harvestMachine)
+		m_harvestMachine = new AIHarvestMachine(getMachineOwner());
+	if (hasMachine)
+		*xfer == *m_harvestMachine;
+	*xfer == m_unk0x24;
+}
 
 // FUNCTION: BFME2 0x00341891 size=89 name=?onEnter@AIHarvestState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIHarvestState::onEnter()
+{
+	m_harvestMachine = new AIHarvestMachine(getMachineOwner());
+	m_harvestMachine->setGoalPosition(getMachine()->getGoalPosition());
+	return m_harvestMachine->initDefaultState();
+}
 
 // FUNCTION: BFME2 0x003418EA size=70 name=?onExit@AIHarvestState@@UAEXH@Z evidence=N:ledger tier=A
 void AIHarvestState::onExit(StateExitType status)
