@@ -8,6 +8,11 @@
 extern const FieldParse DamageNuggetFieldParse[];
 
 // FUNCTION: BFME2 0x005088C8 size=6 name=?Rva005088C8Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+const FieldParse *DamageNugget::getFieldParse()
+{
+	return DamageNuggetFieldParse;
+}
+
 // FUNCTION: BFME2 0x005088CE size=34 name=?buildFieldParse@Rva005088CE@@SAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void DamageNugget::buildFieldParse(MultiIniFieldParse &p)
 {
