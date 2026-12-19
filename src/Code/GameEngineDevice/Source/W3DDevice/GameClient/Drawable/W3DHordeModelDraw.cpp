@@ -61,6 +61,12 @@ void W3DHordeModelDraw::xfer(Xfer *xfer)
 }
 
 // FUNCTION: BFME2 0x00078BEE size=6 name=?Rva00078BEEGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+extern Int TheW3DHordeModelDrawCount;
+
+Int getHordeModelDrawCount()
+{
+	return TheW3DHordeModelDrawCount;
+}
 
 // FUNCTION: BFME2 0x00078BF4 size=6 name=?Rva00078BF4Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
