@@ -63,6 +63,10 @@ Bool rva00344EB2Gate(Object *attacker, Thing *targetThing);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:init-votes
 #include "GameLogic/AIStateMachines.h"
+#include "GameLogic/AIStoredCommand.h"
+#include "GameLogic/Map/PolygonTrigger.h"
+#include "GameClient/CommandButton.h"
+#include "GameClient/ControlBar.h"
 
 // The states AIStateMachine defines (Zero Hour's names where it has the state).
 enum AIStateType
@@ -691,6 +695,9 @@ StateReturnType AIDeadState::update()
 	corpse->setEffectivelyDead(true);
 	return STATE_CONTINUE;
 }
+
+// The command number's transfer (xferhelp).
+void XferAICommandType(Xfer *xfer, Int *command);
 
 // The command source's transfer (xferhelp, 0x00305C02).
 void XferCommandSourceType(Xfer *xfer, Int *source);
@@ -5700,6 +5707,78 @@ void AIStateMachine::setGoalSquad(const Squad *squad)
 // FUNCTION: BFME2 0x003532BF size=256 name=?rva003532BF@@YAXPAVObject@@PAVStateMachine@@_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003533BF size=680 name=?doXfer@Rva0026AFDAMember@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
+// Saves and loads the command. Pointers are written as IDs or names and looked up again when loading.
+void AIStoredCommand::doXfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	XferAICommandType(xfer, &m_command);
+	XferCommandSourceType(xfer, &m_commandSource);
+	*xfer == m_position;
+	XferObjectID(xfer, &m_object);
+	XferObjectID(xfer, &m_otherObject);
+	*xfer == m_teamOwnerName;
+	*xfer == m_teamName;
+
+	Int numCoords = m_coords.size();
+	*xfer == numCoords;
+	Int i;
+	if (xfer->IsLoading())
+	{
+		for (i = 0; i < numCoords; i++)
+		{
+			Coord3D pos;
+			*xfer == pos;
+			m_coords.push_back(pos);
+		}
+	}
+	else
+	{
+		for (i = 0; i < numCoords; i++)
+		{
+			Coord3D pos = m_coords[i];
+			*xfer == pos;
+		}
+	}
+
+	const UnsignedInt INVALID_WAYPOINT_ID = 0x7FFFFFFF;
+	UnsignedInt waypointID = INVALID_WAYPOINT_ID;
+	if (m_waypoint)
+		waypointID = m_waypoint->getID();
+	*xfer == waypointID;
+	if (xfer->IsLoading() && waypointID != INVALID_WAYPOINT_ID)
+		m_waypoint = TheTerrainLogic->getWaypointByID(waypointID);
+
+	AsciiString triggerName;
+	if (m_area)
+		triggerName = m_area->m_triggerName;
+	*xfer == triggerName;
+	if (xfer->IsLoading())
+	{
+		if (triggerName.isNotEmpty())
+			m_area = TheTerrainLogic->getTriggerAreaByName(triggerName);
+	}
+
+	*xfer == m_value;
+	if (version.m_minimum >= 2)
+		*xfer == m_facing;
+
+	m_damage.xfer(xfer);
+
+	AsciiString buttonName;
+	if (m_commandButton)
+		buttonName = m_commandButton->getName();
+	*xfer == buttonName;
+	if (buttonName.isNotEmpty() && m_commandButton == NULL)
+		m_commandButton = TheControlBar->findCommandButton(buttonName);
+
+	Bool hasPath = m_path != NULL;
+	*xfer == hasPath;
+	if (hasPath && m_path == NULL)
+		m_path = new Path;
+	if (hasPath)
+		m_path->DoXfer(xfer);
+}
 
 // FUNCTION: BFME2 0x00353667 size=503 name=?xfer@AIStateMachine@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void AIStateMachine::xfer(Xfer *xfer)
