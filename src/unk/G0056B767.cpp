@@ -5,3 +5,11 @@
 // FUNCTION: BFME2 0x0056B76D size=51 name=?rva0056B76D@Rva0056B76D@@QAE_NI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056B7A0 size=62 name=?rva0056B7A0@Rva003F9FE6@@UAEEH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056B7DE size=6 name=?Rva0056B7DEGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "Common/INI/FieldParse.h"
+
+extern const FieldParse LivingWorldIconSubObjectTemplateFieldParse[];
+
+const FieldParse *getLivingWorldIconSubObjectFieldParse()
+{
+	return LivingWorldIconSubObjectTemplateFieldParse;
+}
