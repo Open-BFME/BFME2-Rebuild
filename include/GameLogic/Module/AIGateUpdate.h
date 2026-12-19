@@ -19,6 +19,7 @@ class Thing;
 class Object;
 class ModuleData;
 class Xfer;
+class GateOpener;
 
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char AIGateUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
@@ -32,13 +33,14 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004B0C27)
 	static void triggerCallback(Object *obj, AIGateUpdate *self, Bool entering);
+	GateOpener *getOpener();	// finds the object's gate module once and caches it at +0x20
 
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 
 public:
-	Int m_unk0x20;                                 // +0x20; constructor store
+	GateOpener *m_unk0x20;                         // +0x20; constructor store, getOpener cache
 	Int m_unk0x24;                                 // +0x24; xfer Int
 	Int m_unk0x28;                                 // +0x28; xfer Int
 	Int m_unk0x2C;                                 // +0x2C; xfer Int
