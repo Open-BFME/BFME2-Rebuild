@@ -1,7 +1,7 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G003FAAA1 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
-#include "Draft/LivingWorldSound.h"
+#include "GameClient/LivingWorldSound.h"
 
 // FUNCTION: BFME2 0x003FAAA1 size=236 name=?rva003FAAA1@Rva003FAAA1@@QAE_NPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003FAB8D size=6 name=?GetSnapshotName@LivingWorldSound@@MBEPBDXZ evidence=P:provisional (snapshot-name-shared) tier=B hypothesis:mm1-gap-unit
