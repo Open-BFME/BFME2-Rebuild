@@ -9,6 +9,7 @@ enum EvaEventID { EVA_INVALID = -1 };
 // Names of individual fields describe those observed uses.
 struct EvaEvent;
 struct EvaEventStatus {
+    EvaEventStatus() { clear(); }
     bool isBlocked() const;
     bool isAboutToPlay() const;
     Coord3D *getPosition();
