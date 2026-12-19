@@ -278,6 +278,21 @@ OrCondition *Script::findPreviousOrCondition(OrCondition *curOr) const
 	return 0;
 }
 
+OrCondition::~OrCondition()
+{
+	if (m_firstAnd) {
+		::delete m_firstAnd;
+		m_firstAnd = NULL;
+	}
+	OrCondition *cur = m_nextOrCondition;
+	while (cur) {
+		OrCondition *next = cur->getNextOrCondition();
+		cur->setNextOrCondition(NULL);
+		::delete cur;
+		cur = next;
+	}
+}
+
 // FUNCTION: BFME2 0x003B2672 size=47 name=?removeCondition@OrCondition@@QAEPAVCondition@@PAV2@@Z evidence=N:ledger tier=A
 Condition *OrCondition::removeCondition(Condition *cond)
 {
