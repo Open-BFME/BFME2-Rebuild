@@ -76,6 +76,7 @@ protected:
 	virtual void loadPostProcess() { AIUpdateInterface::loadPostProcess(); }	// retail slot 0x0049A7EE: a jmp to AIUpdateInterface's, ICF-folded across classes
 protected:
 	virtual const char *GetSnapshotName() const;	// slot 2 of the class table, 0x0048F456
+	virtual SleepyUpdatePhase getUpdatePhase() const;
 };
 // SIZE 0x444
 
