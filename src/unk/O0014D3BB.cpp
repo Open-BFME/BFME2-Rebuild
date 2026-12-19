@@ -8,7 +8,7 @@
 
 #include "WW3D2/htree.h"
 
-const PivotTransform &HTreeClass::Get_Transform(int pivot) const
+const HTreePivotTransform &HTreeClass::Get_Transform(int pivot) const
 {
 	return Pivot[pivot].Current;
 }
