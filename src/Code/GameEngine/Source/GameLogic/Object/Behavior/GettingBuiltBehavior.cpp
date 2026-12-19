@@ -11,6 +11,7 @@
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/CastleBehavior.h"
 #include "GameLogic/Module/CastleMemberBehavior.h"
+#include "GameLogic/Object.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 
 // The table retail passes to MultiIniFieldParse::add (VA 0x00C402A0), read back
@@ -79,6 +80,23 @@ void GettingBuiltBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x004534F5 size=194 name=?onObjectCreated@GettingBuiltBehavior@@UAEXXZ evidence=N:ledger
 
 // FUNCTION: BFME2 0x004535B7 size=116 name=?rva004535B7@GettingBuiltBehavior@@UAEXXZ evidence=?:placeholder
+void GettingBuiltBehavior::vslot5()
+{
+	if (vslot6())
+	{
+		Object *obj = getObject();
+		m_unk0x32 = false;
+		obj->clearModelConditionState(MODELCONDITION_PARTIALLY_CONSTRUCTED);
+		obj->clearModelConditionState(MODELCONDITION_ACTIVELY_BEING_CONSTRUCTED);
+		obj->setStatus(OBJECT_STATUS_UNDERGOING_REPAIR, false);
+		obj->setStatus(OBJECT_STATUS_UNDER_CONSTRUCTION, false);
+		if (TheAudio)
+		{
+			TheAudio->removeAudioEvent(m_unk0x24);
+			m_unk0x24 = 1;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0045362B size=39 name=?rva0045362B@GettingBuiltBehavior@@UAE_NH@Z evidence=?:placeholder
 
