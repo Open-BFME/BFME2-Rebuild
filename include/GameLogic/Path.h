@@ -34,6 +34,7 @@ struct PathPoint
 	Int rva001E3511();							// the portal id of the node's successor (or of the node), 0x7FFFFFFF without a node
 };
 
+class Object;
 class Locomotor;
 
 class Path
@@ -56,6 +57,8 @@ public:
 	Coord3D rva003641F2() const;											// position of the last node that is unclaimed or names a waypoint, else the head, else zero
 	Real computeFlightDistToGoal(const Coord3D *pos, Coord3D &goal);
 	void optimizeGroundPath(Int flag);
+	void rva00364551(Object *obj, Int surfaces, Bool blocked, const Real *direction);
+	void rva00365E98(Object *obj, const Coord3D *facing, Int surfaces, Bool blocked);
 	void SpliceAndPrepend(Path *other);
 	void appendNodeCopy(const PathNode *node);
 	void DoXfer(Xfer *xfer);
