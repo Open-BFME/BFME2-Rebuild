@@ -8,28 +8,12 @@
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x001A09F0 size=65 name=?Get_Acceleration@ParticleBufferClass@@QBE?AVVector3@@XZ evidence=N:ledger tier=B hypothesis:name:invented
-Vector3 ParticleBufferClass::Get_Acceleration() const
-{
-	return Accel * 1000000.0F;
-}
 
 // FUNCTION: BFME2 0x001A0A40 size=31 name=?Get_Lifetime@ParticleBufferClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
-float ParticleBufferClass::Get_Lifetime() const
-{
-	return (float(MaxAge)) / 1000.0F;
-}
 
 // FUNCTION: BFME2 0x001A0A60 size=31 name=?Get_Future_Start_Time@ParticleBufferClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
-float ParticleBufferClass::Get_Future_Start_Time() const
-{
-	return (float(FutureStartTime)) / 1000.0f;
-}
 
 // FUNCTION: BFME2 0x001A0A80 size=53 name=?Get_Fade_Time@ParticleBufferClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
-float ParticleBufferClass::Get_Fade_Time() const
-{
-	return (NumColorKeyFrames > 1) ? (((float)ColorKeyFrameTimes[1]) / 1000.0f) : 0.0f;
-}
 
 // FUNCTION: BFME2 0x001A0AC0 size=7 name=?get@Rva001A0AC0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:Z
 
@@ -37,3 +21,10 @@ float ParticleBufferClass::Get_Fade_Time() const
 
 // FUNCTION: BFME2 0x001A0AE0 size=13 name=?Set_Current_GroupID@ParticleBufferClass@@QAEXE@Z evidence=N:ledger tier=B hypothesis:Z
 
+// The accessors are header inlines; retail keeps their out-of-line copies here, in declaration order.
+// Typed on the first base class so each member pointer is one word and needs no dynamic initializer.
+Vector3 (RefCountClass::*ParticleBufferGetAcceleration)() const = static_cast<Vector3 (RefCountClass::*)() const>(&ParticleBufferClass::Get_Acceleration);
+float (RefCountClass::*ParticleBufferGetLifetime)() const = static_cast<float (RefCountClass::*)() const>(&ParticleBufferClass::Get_Lifetime);
+float (RefCountClass::*ParticleBufferGetFutureStartTime)() const = static_cast<float (RefCountClass::*)() const>(&ParticleBufferClass::Get_Future_Start_Time);
+float (RefCountClass::*ParticleBufferGetFadeTime)() const = static_cast<float (RefCountClass::*)() const>(&ParticleBufferClass::Get_Fade_Time);
+void (RefCountClass::*ParticleBufferSetCurrentGroupID)(unsigned char) = static_cast<void (RefCountClass::*)(unsigned char)>(&ParticleBufferClass::Set_Current_GroupID);
