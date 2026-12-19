@@ -212,4 +212,9 @@ typedef char ScoreKeeperSize[(sizeof(ScoreKeeper) == 0x338) ? 1 : -1];
 typedef char ScoreKeeperUnitsOffset[(offsetof(ScoreKeeper, m_totalUnitsDestroyed) == 0x20) ? 1 : -1];
 typedef char ScoreKeeperBuildingsOffset[(offsetof(ScoreKeeper, m_totalBuildingsDestroyed) == 0x78) ? 1 : -1];
 
+// Transfers a count map: its size, then each entry's template name and count.
+void xferThingTemplateCountMap(Xfer *xfer, ScoreCountMap *counts);
+// Transfers the per-frame stats vector, each record as a snapshot.
+Xfer *Rva0039C4F7XferSnapshotVector(Xfer *xfer, _STL::vector<ScoreKeeper::PerFrameStats> *stats);
+
 #endif
