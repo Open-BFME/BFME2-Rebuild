@@ -12,14 +12,23 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetProgressBarWindow.h"
 
 enum { WIN_STATUS_ENABLED = 0x00000008 };
 enum { WIN_STATE_HILITED = 0x00000002 };
 enum { WIN_COLOR_UNDEFINED = 0x00FFFFFF };
 
 // FUNCTION: BFME2 0x000A0D52 size=6 name=?Rva000A0D52Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+GameWindowFactory GadgetProgressBarWindow::getWindowFactory()
+{
+	return &GadgetProgressBarWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A0D58 size=6 name=?Rva000A0D58Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory GadgetImageProgressBarWindow::getWindowFactory()
+{
+	return &GadgetImageProgressBarWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A0D5E size=493 name=?W3DGadgetProgressBarDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGadgetProgressBarDraw(GameWindow *window, WinInstanceData *instData)
@@ -261,4 +270,9 @@ void W3DGadgetProgressBarImageDrawLocalCopy(GameWindow *window, WinInstanceData 
 }
 
 // FUNCTION: BFME2 0x000A12E6 size=18 name=?draw@Rva000A12E6Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetProgressBarWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetProgressBarDraw(this, instData);
+	return 1;
+}
 

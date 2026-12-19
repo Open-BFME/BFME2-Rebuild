@@ -3,6 +3,7 @@
 #include "GameClient/GadgetProgressBar.h"
 #include "GameClient/WinInstanceData.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetProgressBarWindow.h"
 // Draw-state accessors for the gadget window drawing; see the note in O000A3367.cpp.
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G000A0C66 name-evidence=invented
@@ -75,7 +76,7 @@ WindowMsgHandledType GameWindow::input(unsigned int msg, unsigned int mData1, un
 	return MSG_IGNORED;
 }
 // FUNCTION: BFME2 0x000A0D22 size=24 name=?system@Rva000A12E6Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
-WindowMsgHandledType GameWindow::system(unsigned int msg, unsigned int mData1, unsigned int mData2)
+WindowMsgHandledType GadgetProgressBarWindow::system(unsigned int msg, unsigned int mData1, unsigned int mData2)
 {
 	return GadgetProgressBarSystem(this, msg, mData1, mData2);
 }
