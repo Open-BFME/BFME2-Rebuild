@@ -11,6 +11,12 @@
 // FUNCTION: BFME2 0x0010EE29 size=38 name=?rva0010EE29@@YGXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0010EFB1 size=12 name=?Rva0010EFB1Inc@@YAJXZ evidence=?:placeholder tier=B hypothesis:K
+extern volatile long g_rva0010EFB1Counter;
+
+long incrementMilesStreamCounter()
+{
+	return InterlockedIncrement(&g_rva0010EFB1Counter);
+}
 
 // FUNCTION: BFME2 0x0010F011 size=71 name=?Rva0010F011Get@@YAPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
