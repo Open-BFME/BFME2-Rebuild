@@ -56,6 +56,7 @@ public:
 
 	Int getSciencePurchasePoints() const { return m_sciencePurchasePoints; }
 	Real getSkillPoints() const { return m_skillPoints; }
+	Bool rva003805BB(Real points, Bool notify);
 	Int getRankLevel() const { return m_rankLevel; }
 	void xfer(Xfer *xfer);						// 0x00380499
 	void refreshRankLimits();					// 0x0038020D: refills +0x20 and +0x24 from the current rank's tables
