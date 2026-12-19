@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "GameLogic/LargeGroupAudio.h"
+#include "GameLogic/LargeGroupAudioAudioMap.h"
 #include "Common/INI.h"
 #include "Common/SubsystemInterfaceList.h"
 
@@ -70,6 +71,13 @@ const char *LargeGroupAudio::GetSnapshotName() const
 // FUNCTION: BFME2 0x0020DF0B size=200 name=??1LargeGroupAudio@@UAE@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0020DFD3 size=40 name=?reset@LargeGroupAudio@@UAEXXZ evidence=N:ledger tier=A
+void LargeGroupAudio::reset()
+{
+	removeOverrides();
+	for (std::vector<LargeGroupAudioAudioMap *>::iterator it = m_audioMaps.begin(), end = m_audioMaps.end(); it != end; ++it)
+		(*it)->rva003EDC16();
+	m_dirty = true;
+}
 
 // FUNCTION: BFME2 0x0020DFFB size=44 name=?Rva0020DFFBRegister@@YAXPBVModuleData@@@Z evidence=?:placeholder tier=B hypothesis:K
 
