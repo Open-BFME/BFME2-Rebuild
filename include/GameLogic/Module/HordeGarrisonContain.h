@@ -133,6 +133,7 @@ public:
 
 	// Retail slot (+0x20 slot 38) -> 0x00479E62: the validity test TunnelContain calls first.
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);
+	virtual void exitObjectViaDoor(Object *exitObj, ExitDoorType exitDoor);
 
 protected:
 	virtual const char *GetSnapshotName() const;
