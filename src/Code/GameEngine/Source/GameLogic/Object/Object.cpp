@@ -3072,6 +3072,38 @@ void Object::fireCurrentWeapon(const Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002919A7 size=229 name=?preFireCurrentWeapon@Object@@QAEXPBV1@PBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Object::preFireCurrentWeapon(const Object *victim, const Coord3D *pos)
+{
+	Weapon *weapon = m_weaponSet.getCurWeapon();
+	if (weapon && weapon->getTemplate()->m_lockWhenUsing)
+		setWeaponLock(m_weaponSet.getCurWeaponSlot(), LOCKED_TEMPORARILY);
+
+	if (victim)
+	{
+		m_currentTargetPosition = *victim->getPosition();
+		m_currentTargetID = victim->getID();
+	}
+	else if (pos)
+	{
+		m_currentTargetPosition = *pos;
+		m_currentTargetID = INVALID_ID;
+	}
+
+	// Ready to fire next frame: set the pre-attack up now, the update runs next frame.
+	if (weapon && TheGameLogic->getFrame() + 1 >= weapon->getPossibleNextShotFrame())
+	{
+		if (m_drawable && !testStatus(OBJECT_STATUS_RUNNING_DOWN_FROM_BEHIND))
+		{
+			clearModelConditionFlags(ModelConditionFlags(ModelConditionFlags::kInit,
+				MODELCONDITION_FIRING_OR_PREATTACK_A, MODELCONDITION_FIRING_OR_PREATTACK_B, MODELCONDITION_FIRING_OR_PREATTACK_C,
+				MODELCONDITION_FIRING_OR_PREATTACK_D, MODELCONDITION_FIRING_OR_PREATTACK_E));
+			m_drawable->rva00274176(false);
+		}
+
+		weapon->preFireWeapon(this, victim, pos);
+		friend_setUndetectedDefector(FALSE);	// my secret is out
+	}
+}
 
 // FUNCTION: BFME2 0x00291A8C size=240 name=?rva00291A8C@Object@@QAEXMMMABVAsciiString@@@Z evidence=?:placeholder tier=A
 
