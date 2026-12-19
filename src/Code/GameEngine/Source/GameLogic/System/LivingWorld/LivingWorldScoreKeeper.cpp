@@ -5,7 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion
-#include "Draft/LivingWorldScoreKeeper/PerTurnStats.h"
+#include "GameLogic/LivingWorldScoreKeeper.h"
 #include "Common/Xfer.h"
 
 // FUNCTION: BFME2 0x004EE016 size=33 name=?rva004EE016@LivingWorldScoreKeeper@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
