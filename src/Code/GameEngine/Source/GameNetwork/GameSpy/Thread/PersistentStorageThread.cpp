@@ -171,6 +171,10 @@ void PSPlayerStats::incorporate(const Rva0038454E *stats)
 }
 
 // FUNCTION: BFME2 0x00552E9E size=34 name=?rva00552E9E@PSPlayerAllStats@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void PSPlayerStats::rva00552E9E(Int locale)
+{
+	m_locale = m_tournamentStats.Rva00553E47StatsCore::m_counts[0] = m_openPlayStats.m_counts[0] = m_strategicStats.m_counts[0] = locale;
+}
 
 // FUNCTION: BFME2 0x00552EC0 size=110 name=?rva00552EC0@@YA_NPBEAAVAsciiString@@I@Z evidence=?:placeholder tier=B hypothesis:K
 
