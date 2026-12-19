@@ -2,7 +2,7 @@
 // object=G003A664A name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Draft/FXParticleSystem/BoxEmissionVolumeInfo.h"
-#include "Draft/FXParticleSystem/SphereEmissionVolumeInfo.h"
+#include "GameClient/FXParticleSystem/SphereEmissionVolumeInfo.h"
 
 // FUNCTION: BFME2 0x003A664A size=31 name=??0BoxEmissionVolumeInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 FXParticleSystem::BoxEmissionVolumeInfo::BoxEmissionVolumeInfo()
