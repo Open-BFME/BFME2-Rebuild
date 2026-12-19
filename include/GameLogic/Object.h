@@ -617,6 +617,8 @@ public:
 	void checkDisabledStatus();
 	// Tests one DisabledType bit of m_disabledMask out of line; the placeholder name is the ledger's.
 	Bool rva001E4A4E(Int type);
+	// True unless the object is disabled by DISABLED_PARALYZED.
+	Bool rva00290FBB() const;
 	void rva0028EBDA(Bool flag);							// 0x0028EBDA
 	void setSpecialModelConditionState(ModelConditionFlagType flag, UnsignedInt frames);	// 0x0028AEB2
 	void setDisabledUntil(DisabledType type, UnsignedInt frame);	// 0x0028B8B0
