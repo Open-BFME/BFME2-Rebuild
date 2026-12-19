@@ -49,6 +49,7 @@ public:
 	Shadow *addShadow(RenderObjClass *object, Shadow::ShadowTypeInfo *info, Drawable *drawable);	// 0x0009A8D3
 	void removeShadow(Shadow *shadow);	// 0x000518E0 (map: the stdcall placeholder Rva000518E0Thunk; ecx is the manager)
 	Vector3 &getLightPosWorld(int lightIndex);	// &m_lightPosWorld[lightIndex]
+	void invalidateCachedLightPositions();	// 0x0009A478
 	void queueShadows(Bool state) { m_isShadowScene = state; }
 
 	UnsignedInt getStencilShadowMask() const { return m_stencilShadowMask; }
