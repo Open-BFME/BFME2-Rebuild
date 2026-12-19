@@ -15,6 +15,7 @@ class ShroudManagerImpl;
 class ShroudManagerCell
 {
 public:
+	ShroudManagerCell();
 	Int getPlayerStatus_Rva0073EA40(Int playerIndex);
 	void adjustPlayerCounter008FC1F0(Int playerIndex, Int counterIndex, Int delta);
 	void AddLooker(ShroudManagerImpl *manager, Int playerIndex);
