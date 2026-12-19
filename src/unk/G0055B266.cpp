@@ -19,7 +19,7 @@
 // FUNCTION: BFME2 0x0055BC39 size=82 name=??0DefaultColorModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 
 #include "Common/Xfer.h"
-#include "Draft/FXParticleSystem/DefaultAlphaModuleInfo.h"
+#include "GameClient/FXParticleSystem/DefaultAlphaModuleInfo.h"
 #include "Draft/FXParticleSystem/DefaultColorModuleInfo.h"
 
 Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
