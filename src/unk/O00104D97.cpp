@@ -5,7 +5,18 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:name:invented
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WW3D2/Render2DSentenceClass.h"
+#include "GameClient/GameFont.h"
+#include "GameClient/GameWindowManager.h"
+#include "GameClient/Image.h"
+#include "GameClient/Display.h"
+#include "GameClient/W3DGameWindow.h"
+
+enum { WIN_STATUS_ENABLED = 0x08, WIN_STATUS_IMAGE = 0x80 };
+enum { WIN_STATE_HILITED = 0x02 };
+enum { WIN_COLOR_UNDEFINED = 0x00FFFFFF };
+
 // FUNCTION: BFME2 0x00104D73 size=7 name=?apply@Rva00104D73DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+shared-data
 // FUNCTION: BFME2 0x00104D97 size=16 name=?Draw_Sentence@Render2DSentenceClass@@QAEXK@Z evidence=N:ledger tier=B hypothesis:Z
 void Render2DSentenceClass::Draw_Sentence(unsigned long color)
@@ -14,20 +25,146 @@ void Render2DSentenceClass::Draw_Sentence(unsigned long color)
 }
 
 // FUNCTION: BFME2 0x00104DE6 size=29 name=?setFont@Rva00104DB0@@UAEXPBURva00104DE6Font@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGameWindow::setFont(GameFont *font)
+{
+	m_textRenderer.Set_Font(static_cast<FontCharsClass *>(font->fontData));
+	m_needPolyDraw = true;
+}
 
 // FUNCTION: BFME2 0x00104E45 size=35 name=?bfmeGoEHCb@GameWindow@@UAE?AW4WindowMsgHandledType@@III@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00104E68 size=38 name=?addExtents@Rva00104DB0@@UAEXHHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGameWindow::positionChanged(int oldX, int oldY, int newX, int newY)
+{
+	m_textPos.x += newX - oldX;
+	m_textPos.y += newY - oldY;
+	m_newTextPos = true;
+}
 
 // FUNCTION: BFME2 0x00104E8E size=49 name=?rva00104E8E@Rva00104E8E@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGameWindow::setTextLoc(int x, int y)
+{
+	if (m_textPos.x != x)
+	{
+		m_textPos.x = x;
+		m_newTextPos = true;
+	}
+	if (m_textPos.y != y)
+	{
+		m_textPos.y = y;
+		m_newTextPos = true;
+	}
+}
 
 // FUNCTION: BFME2 0x00104FD5 size=58 name=?Rva00104FD5Create@@YGPAVRva0078D310Host@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindow *__stdcall W3DRenderedWindow::create(GameWindowCreationData *data)
+{
+	return new W3DRenderedWindow(data);
+}
 
 // FUNCTION: BFME2 0x0010500F size=519 name=?rva0010500F@Rva00104DB0@@UAEXPAVGameWindow@@PAURva0010500FDrawData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGameWindow::draw(GameWindow *window, WinInstanceData *instData)
+{
+	float borderWidth = 1.0f;
+	ICoord2D origin;
+	ICoord2D size;
+
+	window->winGetScreenPosition(&origin.x, &origin.y);
+	window->winGetSize(&size.x, &size.y);
+
+	if (window->winGetStatus() & WIN_STATUS_IMAGE)
+	{
+		const Image *image;
+		if (!(window->winGetStatus() & WIN_STATUS_ENABLED))
+			image = window->m_instData.m_disabledDrawData[0].image;
+		else if (instData->m_state & WIN_STATE_HILITED)
+			image = window->m_instData.m_hiliteDrawData[0].image;
+		else
+			image = window->m_instData.m_enabledDrawData[0].image;
+
+		if (image)
+		{
+			ICoord2D start, end;
+			start.x = origin.x + instData->m_imageOffset.x;
+			start.y = origin.y + instData->m_imageOffset.y;
+			end.x = start.x + size.x;
+			end.y = start.y + size.y;
+			TheWindowManager->winDrawImage(image, start.x, start.y, end.x, end.y, -1);
+		}
+	}
+	else
+	{
+		int color, borderColor;
+		if (!(window->winGetStatus() & WIN_STATUS_ENABLED))
+		{
+			color = window->m_instData.m_disabledDrawData[0].color;
+			borderColor = window->m_instData.m_disabledDrawData[0].borderColor;
+		}
+		else if (instData->m_state & WIN_STATE_HILITED)
+		{
+			color = window->m_instData.m_hiliteDrawData[0].color;
+			borderColor = window->m_instData.m_hiliteDrawData[0].borderColor;
+		}
+		else
+		{
+			color = window->m_instData.m_enabledDrawData[0].color;
+			borderColor = window->m_instData.m_enabledDrawData[0].borderColor;
+		}
+
+		if (borderColor != WIN_COLOR_UNDEFINED)
+			TheWindowManager->winOpenRect(borderColor, borderWidth, origin.x, origin.y, origin.x + size.x, origin.y + size.y);
+
+		if (color != WIN_COLOR_UNDEFINED)
+			TheWindowManager->winFillRect(color, borderWidth, origin.x + borderWidth, origin.y + borderWidth,
+				origin.x + size.x - borderWidth, origin.y + size.y - borderWidth);
+	}
+
+	if (instData->m_videoBuffer)
+	{
+		ICoord2D pos, size;
+		window->winGetScreenPosition(&pos.x, &pos.y);
+		window->winGetSize(&size.x, &size.y);
+		TheDisplay->drawVideoBuffer(instData->m_videoBuffer, pos.x, pos.y, pos.x + size.x, pos.y + size.y, -1);
+	}
+}
 
 // FUNCTION: BFME2 0x00105216 size=227 name=?rva00105216@Rva00104DB0@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DGameWindow::drawText(int color)
+{
+	bool needDraw = false;
+
+	if (m_newTextPos)
+	{
+		m_newTextPos = false;
+		needDraw = true;
+	}
+
+	if (m_currTextColor != color)
+	{
+		m_currTextColor = color;
+		needDraw = true;
+	}
+
+	if (needDraw || m_needPolyDraw)
+	{
+		unsigned int outline = TheWindowManager->winMakeColor(0, 0, 0, 255);
+
+		m_textRenderer.Reset_Polys();
+		m_textRenderer.Set_Location(Vector2(m_textPos.x + 1, m_textPos.y + 1));
+		m_textRenderer.Draw_Sentence(outline, outline, outline, outline);
+		m_textRenderer.Set_Location(Vector2(m_textPos.x, m_textPos.y));
+		m_textRenderer.Draw_Sentence(m_currTextColor, m_currTextColor, m_currTextColor, m_currTextColor);
+		m_needPolyDraw = false;
+	}
+
+	m_textRenderer.Render();
+}
 
 // FUNCTION: BFME2 0x001052F9 size=6 name=?Rva001052F9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory W3DRenderedWindow::getWindowFactory()
+{
+	return &W3DRenderedWindow::create;
+}
 
 // FUNCTION: BFME2 0x001052FF size=645 name=?initBorders@@YAXXZ evidence=N:ledger tier=B hypothesis:name:invented
 

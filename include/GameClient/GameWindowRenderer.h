@@ -17,4 +17,5 @@ public:
 	virtual void positionChanged(int oldX, int oldY, int newX, int newY) = 0;	// slot 2
 	virtual void setText(const UnicodeString *text) = 0;						// slot 3
 	virtual void setFont(GameFont *font) = 0;									// slot 4
+	virtual ~GameWindowRenderer() {}											// slot 5
 };
