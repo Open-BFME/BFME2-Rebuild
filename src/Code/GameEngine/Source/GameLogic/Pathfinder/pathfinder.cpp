@@ -1820,6 +1820,94 @@ Bool Pathfinder::rva002EDFF9(Object *obj, Coord3D *pos)
 }
 
 // FUNCTION: BFME2 0x002EE1C7 size=627 name=?PrependCells@Pathfinder@@QAEXPAVPath@@PBVCoord3D@@PAVPathfindCell@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Zero Hour's prependCells: walks the parent links from the goal and prepends a node per cell, with the
+// waypoint portals a cell was reached through in front of it.
+void Pathfinder::PrependCells(Path *path, const Coord3D *fromPos, PathfindCell *goalCell, Bool center)
+{
+	PathfindCell *cell, *prevCell = NULL;
+	Bool goalCellNull = (goalCell->getParentCell() == NULL);
+	Coord3D pos;
+	for (cell = goalCell; cell->getParentCell(); cell = cell->getParentCell())
+	{
+		pos = cellToWorld(center, cell);
+		if (prevCell && cell->getXIndex() == prevCell->getXIndex() && cell->getYIndex() == prevCell->getYIndex())
+		{
+			// Transitioning layers.
+			PathfindLayerEnum layer = (PathfindLayerEnum)cell->m_layer;
+			if (layer == LAYER_GROUND)
+				layer = (PathfindLayerEnum)prevCell->m_layer;
+			path->m_path->m_layer = layer;
+			continue;
+		}
+		Bool canOptimize = true;
+		if (cell->getType() == PathfindCell::CELL_CLIFF)
+		{
+			if (prevCell && prevCell->getType() != PathfindCell::CELL_CLIFF)
+			{
+				if (path->m_path)
+					path->m_path->m_canOptimize = false;
+			}
+		}
+		else
+		{
+			if (prevCell && prevCell->getType() == PathfindCell::CELL_CLIFF)
+				canOptimize = false;
+		}
+		if (cell->m_info ? cell->m_info->m_waypoint : NULL)
+		{
+			Waypoint *parentWaypoint = cell->m_info ? cell->m_info->m_waypoint : NULL;
+			Int portalID = parentWaypoint->m_id;
+			pos = parentWaypoint->m_location;
+			if (portalID != 0x7FFFFFFF)
+			{
+				if (cell->m_unk0x04)
+				{
+					if (path->m_path)
+					{
+						path->m_path->m_id = cell->m_unk0x04->m_id;
+						path->m_path->m_canOptimize = false;
+					}
+					path->prependNode(&cell->m_unk0x04->m_location, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+				}
+				for (Waypoint *link = (cell->m_info ? cell->m_info->m_waypoint : NULL)->m_unk0x44; link; link = link->m_unk0x44)
+				{
+					if (path->m_path)
+					{
+						path->m_path->m_id = link->m_id;
+						path->m_path->m_canOptimize = false;
+					}
+					path->prependNode(&link->m_location, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+					if (link->m_numLinks != 0)
+						break;
+				}
+				if (path->m_path)
+				{
+					path->m_path->m_id = portalID;
+					path->m_path->m_canOptimize = false;
+				}
+			}
+		}
+		path->prependNode(&pos, TheTerrainLogic->getLayerForDestination(NULL, &pos), 0x7FFFFFFF);
+		path->m_path->m_canOptimize = canOptimize;
+		if (cell->m_info->m_flag0)
+			path->m_unk0x0D = true;
+		if (prevCell)
+			prevCell->m_info->m_pathParent = NULL;
+		prevCell = cell;
+	}
+	if (cell && cell->m_info)
+	{
+		if (goalCellNull)
+		{
+			// Very short path.
+			pos = cellToWorld(center, cell);
+			path->prependNode(&pos, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+		}
+		// Put the actual start position first, so the path begins at the unit's feet.
+		if (fromPos->x != path->m_path->m_pos.x || fromPos->y != path->m_path->m_pos.y)
+			path->prependNode(fromPos, (PathfindLayerEnum)cell->m_layer, 0x7FFFFFFF);
+	}
+}
 
 // FUNCTION: BFME2 0x002EE49B size=67 name=?rva002EE49B@Pathfinder@@QAE_NPAVObject@@URva002EE49BPosition@@1@Z evidence=?:placeholder tier=A
 

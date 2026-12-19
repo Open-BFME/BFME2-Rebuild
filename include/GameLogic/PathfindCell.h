@@ -138,9 +138,12 @@ public:
 	Int CalcCostToHierGoal(PathfindCell *goal);			// 0x0052DC3F (Zero Hour's costToHierGoal)
 	Bool rva0052DB4D(Int value);								// (map placeholder name) whether an object in the third list holds value at +0x74
 	void SetParentCell(PathfindCell *parent);				// the parent's info becomes the info's path parent
+	Int getXIndex() const { return m_info->m_pos.x; }
+	Int getYIndex() const { return m_info->m_pos.y; }
+	PathfindCell *getParentCell() const { return m_info ? (m_info->m_pathParent ? m_info->m_pathParent->m_cell : NULL) : NULL; }
 
 	PathfindCellInfo *m_info;						// +0x00
-	UnsignedInt m_unk0x04;							// +0x04
+	Waypoint *m_unk0x04;							// +0x04 the waypoint PrependCells puts ahead of the cell's own path portals
 	UnsignedShort m_unk0x08;						// +0x08
 	UnsignedShort m_unk0x0A;						// +0x0A
 	union
