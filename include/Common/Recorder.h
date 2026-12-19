@@ -35,7 +35,10 @@ struct BFME2WideStringRef
 struct AsciiStringPlusString
 {
 public:
-	int length() const;
+	int length() const
+	{
+		return m_first.m_ptr->getLength() + m_second.m_ptr->getLength();
+	}
 	int write(char *dst);
 	BFME2WideStringRef m_first;
 	BFME2WideStringRef m_second;
