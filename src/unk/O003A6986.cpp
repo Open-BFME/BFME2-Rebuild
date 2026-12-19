@@ -4,7 +4,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-#include "Draft/FXParticleSystem/CylinderEmissionVolumeModuleTemplate.h"
+#include "GameClient/FXParticleSystem/CylinderEmissionVolumeModuleTemplate.h"
 
 // FUNCTION: BFME2 0x003A69FF size=74 name=??0CylinderEmissionVolumeModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 FXParticleSystem::CylinderEmissionVolumeModuleTemplate::CylinderEmissionVolumeModuleTemplate()
