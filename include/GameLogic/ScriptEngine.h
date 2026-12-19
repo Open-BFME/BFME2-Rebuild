@@ -193,6 +193,7 @@ public:
 	void addObjectToCache(Object *obj, const AsciiString &name);	// map: ?addObjectToCache@ScriptEngine@@QAEXPAVObject@@ABVAsciiString@@@Z
 	void setSequentialTimer(Object *obj, Int frames);	// 0x00203FCF
 	void removeAllSequentialScripts(Object *obj);	// 0x0020517D
+	void rva0020D451(const AsciiString &scope, void *actions, void *script, void *name, Team *team);	// 0x0020D451 (executeActions with the scope, the calling team and its player set for the call and put back after it)
 	void appendSequentialScript(const SequentialScript *scriptToSequence);	// 0x00207557 (queues a copy behind the script already running on the same object or team)
 	void removeSequentialScriptsOf(Script *script);	// 0x00205140 (when the script's record is flagged, drops every sequential script that was started from it)
 	void notifyOfTeamDestruction(Team *teamDestroyed);	// 0x002051B7 (Zero Hour's name: drops the team's sequential scripts and forgets it as the calling/condition team)

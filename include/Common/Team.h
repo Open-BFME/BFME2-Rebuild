@@ -1,4 +1,5 @@
 // Team.h: a team instance (TeamFactory builds them from TeamPrototypes). SIZE 0x13C.
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Target facts (code RVAs, tables VAs):
 //  - Size 0x13C: TeamFactory::createEmptyTeam allocates 0x13C before
 //    ??0Team(TeamPrototype *, Int) 0x003A39A7.
@@ -29,6 +30,7 @@
 #include "Common/BitFlags.h"
 #include <list>
 #include "GameLogic/SkirmishAI/AIBuildable.h"
+#include "GameLogic/Object.h"
 #include "Common/STLTypedefs.h"
 #include "Common/StlHashMap.h"
 
@@ -72,7 +74,10 @@ public:
 	virtual Int vslot16(Player *) { return 0; }		// slot 16, folded 0x005DAA6C
 
 public:
-	DLINK_ITERATOR<Object> iterate_TeamMemberList() const;	// 0x00263864 (COMDAT)
+	DLINK_ITERATOR<Object> iterate_TeamMemberList() const	// 0x00263864 (COMDAT)
+	{
+		return DLINK_ITERATOR<Object>(m_dlinkhead_TeamMemberList, &Object::dlink_next_TeamMemberList);
+	}
 	bool isInList_TeamMemberList(Object *) const;	// 0x0028A74F
 	void prependTo_TeamMemberList(Object *);	// 0x0028A75F
 	void removeFrom_TeamMemberList(Object *);	// 0x0028A77F
@@ -196,7 +201,8 @@ public:
 	Int m_unk0x64;				// +0x64
 	Int m_unk0x68;				// +0x68
 	const Waypoint *m_currentWaypoint;
-	unsigned char m_unk0x70[0xA0];		// +0x70 a byte array at +0x70 and a word array at +0x90 the ctor fills in one loop
+	Bool m_unk0x70[32];			// +0x70 which generic scripts are still to be tried (Zero Hour's m_shouldAttemptGenericScript): updateGenericScripts clears the entry of a missing or inactive script, and of a one-shot one once its conditions pass
+	UnsignedInt m_unk0x90[32];		// +0x90 the frame at which updateGenericScripts next evaluates a script that has an evaluation delay
 	Bool m_unk0x110[4];			// +0x110
 	ObjectID m_teamTargetID;		// +0x114 setTeamTargetObject 0x0039D84A stores the target's ID; getTeamTargetObject 0x003A105B clears it once the target is gone
 	// The ctor 0x003A39A7 news the PlayerRelationMap first and stores it at +0x11C, then the

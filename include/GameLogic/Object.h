@@ -1,4 +1,5 @@
 // Object.h: SAGE game object. Partial layout. SIZE 0x4D8.
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Target facts (retail game.dat; functions by RVA, tables by VA):
 //  - Object::Object (0x00298EA9, ret 0x14: four arguments and the most-derived
 //    flag) stores the vbtable 0x00BFC320 at +0x68 and ShroudClient's table at
@@ -267,6 +268,7 @@ public:
 	bool dlink_isInList_TeamMemberList(Object *const *listHead) const;
 	void dlink_prependTo_TeamMemberList(Object **listHead);	// 0x0028A6E7
 	void dlink_removeFrom_TeamMemberList(Object **listHead);	// 0x0028A704
+	Object *dlink_next_TeamMemberList() const { return m_nextTeamMember; }
 	void onSelectedByPlayer(Player *player);	// 0x0029041B
 	void onDeselectedByPlayer(Player *player);	// 0x00290496
 	const Team *getTeam() const { return m_team; }
@@ -346,6 +348,7 @@ public:
 	void rva002903EF();
 	void setArmorSetFlag(ArmorSetType);			// 0x0028B78A: forwards to the body (slot 12)
 	void makeDirty();							// 0x0028BB44: the shroud data at +0x4C4
+	void rva00290DBB(Player *oldOwner, Player *newOwner);	// moves the object's command points from the old owner to the new one, with those of what it contains
 	// Map placeholder names; bodies in Object.cpp say what they touch.
 	ObjectID getLastDamageSourceID() const;	// 0x0028B85B: the source of the body's last damage, or INVALID_ID
 	void rva0028AE9B(Int value);				// 0x0028AE9B: the drawable's +0x360
@@ -410,6 +413,7 @@ public:
 	void reloadAllAmmo(Bool now);				// 0x0028ADC2: the weapon set at +0x330
 	Bool hasAnyWeapon() const;					// 0x0028ADE0
 	Bool testStatus(ObjectStatusTypes bit) const;
+	Bool isDestroyed() const { return m_status.test(OBJECT_STATUS_DESTROYED); }
 	Bool rva0028B7C8() const;	// 0x0028B7C8: 1 when rva0028AC7D() is above the global threshold (DeflectSpecialPower::update 0x004C55FC)
 	Bool testBit(Int bit) const;	// 0x0028D891 (map ?testBit@Object@@QBE_NH@Z; ScriptConditions::evaluateUnitHasToggledWeapon 0x003E89A9 calls it with 0x18, 0x19, 0x1A)
 	void setStatus(ObjectStatusTypes bit, Bool set);
