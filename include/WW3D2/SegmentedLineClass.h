@@ -59,6 +59,7 @@ public:
 	float Get_Opacity();
 	float Get_Noise_Amplitude();
 	float Get_Merge_Abort_Factor();
+	float get() const;											// reads the renderer's merge-abort factor
 	unsigned int Get_Subdivision_Levels();
 	SegLineRendererClass::TextureMapMode Get_Texture_Mapping_Mode();
 	float Get_Texture_Tile_Factor();

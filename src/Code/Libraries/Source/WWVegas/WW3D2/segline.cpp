@@ -40,6 +40,10 @@ float SegmentedLineClass::Get_Noise_Amplitude()
 }
 
 // FUNCTION: BFME2 0x0015E1B0 size=7 name=?get@Rva0015E1B0FloatField@@QBEMXZ evidence=?:placeholder
+float SegmentedLineClass::get() const
+{
+	return LineRenderer.MergeAbortFactor;
+}
 
 // FUNCTION: BFME2 0x0015E1C0 size=8 name=?Get_Texture_Mapping_Mode@SegmentedLineClass@@QAE?AW4TextureMapMode@SegLineRendererClass@@XZ evidence=N:ledger
 SegLineRendererClass::TextureMapMode SegmentedLineClass::Get_Texture_Mapping_Mode()
