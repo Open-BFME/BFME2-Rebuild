@@ -35,6 +35,8 @@ public:
 	Bool rva004CC829();
 	void defectNow(Object *defectTo, UnsignedInt endFrame);
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004CC882)
+	// update slot 1: keeps running while the object is held (DISABLED_HELD), as AIUpdateInterface does
+	virtual DisabledMaskType getDisabledTypesToProcess() const { return DisabledMaskType(DisabledMaskType::kInit, 3); }
 
 protected:
 	virtual void xfer(Xfer *xfer);
