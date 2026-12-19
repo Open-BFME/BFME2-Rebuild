@@ -554,6 +554,7 @@ public:
 	void restoreObjectToWorldInternal();						// 0x00291C20
 	void restoreObjectToWorld(const Coord3D *pos);			// 0x0029766B
 	void restoreObjectToWorld(const Matrix3D *transform);
+	int bfmeAskBIC();									// 0x00290FC9, onSelected passes its result to the draw modules.
 	HordeContainInterface *rva0028C197() const;				// 0x0028C197
 	Bool rva0028AFBB() const;								// 0x0028AFBB
 	Bool rva0028C149(int attrKind, float *value, int flag);	// 0x0028C149
