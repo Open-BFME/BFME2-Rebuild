@@ -408,6 +408,7 @@ public:
 	void setProducer(Object *producer);			// 0x0028AFD2: +0x78 = producer's ID or 0
 	void setBuilder(const Object *builder);		// 0x0028AFE7: +0x7C = builder's ID or 0
 	void reloadAllAmmo(Bool now);				// 0x0028ADC2: the weapon set at +0x330
+	Bool getAmmoPipShowingInfo(Int &numTotal, Int &numFull) const;	// Zero Hour's name
 	Bool hasAnyWeapon() const;					// 0x0028ADE0
 	Bool testStatus(ObjectStatusTypes bit) const;
 	Bool rva0028B7C8() const;	// 0x0028B7C8: 1 when rva0028AC7D() is above the global threshold (DeflectSpecialPower::update 0x004C55FC)
