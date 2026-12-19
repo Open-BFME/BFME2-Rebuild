@@ -30,6 +30,12 @@ const FieldParse *getBonusForLevelFieldParse()
 // FUNCTION: BFME2 0x00417FF0 size=112 name=?Rva00417FF0Parse@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00418060 size=6 name=?Rva00418060Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
+extern const FieldParse g_00C3A730[];
+
+const FieldParse *getAutoResolveLeadershipFieldParse()
+{
+	return g_00C3A730;
+}
 
 // FUNCTION: BFME2 0x0041811D size=38 name=?rva0041811D@Rva0041811D@@QAEPAXPBVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:K
 
