@@ -108,6 +108,7 @@ public:
 	void rva0039D8D3(unsigned int);	// 0x0039D8D3
 	void setControllingPlayer(Player *);	// 0x0039D97E
 	int getTargetableCount() const;	// 0x0039D9E3
+	Int countObjects(KindOfMaskType setMask, KindOfMaskType clearMask) const;
 	Coord3D * rva0039DA2A(Coord3D *) const;	// 0x0039DA2A
 	bool rva0039DAF4() const;	// 0x0039DAF4
 	void rva0039DB31(void const *);	// 0x0039DB31
@@ -160,6 +161,7 @@ public:
 	Object * tryToRecruit(ThingTemplate const *, Coord3D const *, float, int, int, int);	// 0x003A135B
 	bool rva003A1542(ThingTemplate const *, int);	// 0x003A1542
 	int rva003A178D(ObjectTypes *, int, Team *);	// 0x003A178D
+	int rva003A1626(const ThingTemplate *thingTemplate, ObjectTypes *types, int count, Team *source);
 	int rva003A1AA3(ThingTemplate const *, ObjectTypes *, int, float);	// 0x003A1AA3
 	void evacuateTeam(bool);	// 0x003A1C3A
 	void killTeam();	// 0x003A1D1A

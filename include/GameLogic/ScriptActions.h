@@ -496,6 +496,17 @@ protected:
   void doUnitGarrisonNearestBuilding(Parameter *unit);
   void doTeamPartialUseCommandButton(float percentage, const AsciiString &teamName, const AsciiString &commandAbility);
 public:
+  void Rva003BEA10Do(const AsciiString *teamName, const AsciiString *waypointName);
+  void Rva003BEB01Do(const AsciiString *teamName, const AsciiString *waypointName);
+  void Rva003BEBD6Do(const AsciiString *teamName);
+  void Rva003C31F3Do(const AsciiString &unitName, const AsciiString &commandButtonName, Bool forceOn);
+  void Rva003C35AADo(const AsciiString *areaName, Bool enable, Bool skipRecording);
+  void Rva003C5A00Do(const AsciiString &teamName, const AsciiString &conditionName, Real seconds, Real fraction);
+  void Rva003C21E5Do(const AsciiString *teamName, Int count, const AsciiString *objectType, const AsciiString *sourceTeamName);
+protected:
+  void doUnitAssimilateWithFirstWalkOnArmy(Parameter *unitParameter);
+  void rva003C3609(Parameter *teamParameter);
+public:
   void doSkirmishCommandButtonOnMostValuable(const AsciiString &teamName, const AsciiString &ability, float range, bool allTeamMembers);
   void doTeamRepairNearestDamagedStructure(const AsciiString &teamName, Real range);
   void doRecruitTeam(const AsciiString &teamName, Real recruitRadius, const AsciiString &nearTeamName);
