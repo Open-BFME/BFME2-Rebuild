@@ -6,6 +6,7 @@
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unproven right=unknown-rows
 #include "WW3D2/SceneClass.h"
+#include "WWMath/FloatToLong.h"
 #include "WW3D2/dxwrapper.h"
 #include "WW3D2/WW3D.h"
 #include "WW3D2/RenderObjClass.h"
@@ -147,8 +148,30 @@ bool SimpleSceneIterator::Is_Done(void)
 }
 
 // FUNCTION: BFME2 0x00140EB0 size=88 name=?map_x@Gen_009431F0@@QAEHM@Z evidence=N:ledger
+int BFME2SceneSpatialIndex::map_x(float x)
+{
+	int cell = Float_To_Long(floor((x - MinCorner.X) * InvSize * Resolution));
+	if (cell < 0) {
+		return 0;
+	}
+	if (cell >= Resolution) {
+		return Resolution - 1;
+	}
+	return cell;
+}
 
 // FUNCTION: BFME2 0x00140F10 size=89 name=?map_y@Gen_009431F0@@QAEHM@Z evidence=N:ledger
+int BFME2SceneSpatialIndex::map_y(float y)
+{
+	int cell = Float_To_Long(floor((y - MinCorner.Y) * InvSize * Resolution));
+	if (cell < 0) {
+		return 0;
+	}
+	if (cell >= Resolution) {
+		return Resolution - 1;
+	}
+	return cell;
+}
 
 // FUNCTION: BFME2 0x00140F70 size=47 name=?Rva00140F70BitIndex@@YAHI@Z evidence=?:placeholder
 int Rva00140F70BitIndex(unsigned int value)

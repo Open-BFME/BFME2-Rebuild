@@ -161,6 +161,8 @@ public:
 	void Remove(RenderObjClass *obj);				// 0x00141640
 	void Set_Bounds(const MinMaxAABoxClass &bounds);		// 0x00141F90
 	void Set_Level(unsigned int level);				// 0x00142060
+	int map_x(float x);
+	int map_y(float y);
 
 	Vector3 MinCorner;		// +0x00
 	Vector3 MaxCorner;		// +0x0C
