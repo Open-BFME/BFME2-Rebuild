@@ -514,6 +514,10 @@ bool (*AsciiStringNotEquals)(const AsciiString &, const AsciiString &) = &operat
 // FUNCTION: BFME2 0x0002CBB4 size=24 name=?rva0002CBB4@Rva0002CBB4@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0002CBCC size=108 name=?rva0002CBCC@INI@@QAEXABVAsciiString@@D@Z evidence=?:placeholder tier=A
+void INI::prependTokenText(const AsciiString &text, char separator)
+{
+	m_unknownString86C = text + separator + m_unknownString86C;
+}
 
 // FUNCTION: BFME2 0x0002CD2F size=36 name=?rva0002CD2F@Rva0002CD2F@@QAEPAUOut0002CA72@@PAU2@PBUPair0002CA72@@@Z evidence=?:placeholder tier=A
 
