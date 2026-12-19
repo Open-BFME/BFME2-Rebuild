@@ -75,8 +75,9 @@ struct Rva005382A6	// the quad strip's element setter
 	void rva005382B6(Int index, const BfmePod16 &quad);
 };
 
-struct QuadStrip2D
+class QuadStrip2D
 {
+public:
 	_STL::vector<BfmePod16> m_quads;	// +0x00
 	Rva00538224Rect m_bounds;			// +0x0C
 	Real m_radius;						// +0x1C
