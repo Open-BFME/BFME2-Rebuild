@@ -3059,8 +3059,42 @@ void ScriptActions::doMergeTeamIntoTeam(const AsciiString &teamSrcName, const As
 }
 
 // FUNCTION: BFME2 0x003C0308 size=285 name=?Rva003C0308Do@ScriptActions@@QAEXABVAsciiString@@_N1H0H@Z evidence=?:placeholder tier=A
+// Stops the music of one system and plays a track there. The completion name is stored with its script scope.
+// A loop count below 1 means once, except -12345, which is passed on.
+void ScriptActions::Rva003C0308Do(const AsciiString &musicName, Bool fadeOut, Bool fadeIn, Int loopCount, const AsciiString &completionName, Int musicSystem)
+{
+	Int transition = !fadeOut;
+	TheAudio->stopMusicEvent(0, musicSystem, transition);
+	if (loopCount < 1 && loopCount != -12345)
+		loopCount = 1;
+	AudioEventInfoRef info = TheAudio->findAudioEventInfo(musicName);
+	AudioEventRTS event(info, 0);
+	event.rva002D95FE(fadeIn);
+	event.setPlayerIndex(ThePlayerList->getLocalPlayer()->getPlayerIndex());
+	event.m_musicSystem = musicSystem;
+	event.m_loopCount = loopCount;
+	if (!completionName.isEmpty())
+		event.m_completionName = TheScriptEngine->scopedPath(completionName);
+	TheAudio->addAudioEvent(&event);
+}
 
 // FUNCTION: BFME2 0x003C0425 size=269 name=?Rva003C0425Do@ScriptActions@@QAEXABVAsciiString@@_N1H0H@Z evidence=?:placeholder tier=A
+// Pushes a track on the music stack instead of stopping what plays. The completion name is stored with its script scope.
+void ScriptActions::Rva003C0425Do(const AsciiString &musicName, Bool fadeOut, Bool fadeIn, Int loopCount, const AsciiString &completionName, Int musicSystem)
+{
+	if (loopCount < 1 && loopCount != -12345)
+		loopCount = 1;
+	AudioEventInfoRef info = TheAudio->findAudioEventInfo(musicName);
+	AudioEventRTS event(info, 0);
+	event.rva002D95FE(fadeIn);
+	event.setPlayerIndex(ThePlayerList->getLocalPlayer()->getPlayerIndex());
+	event.m_musicSystem = musicSystem;
+	event.m_loopCount = loopCount;
+	if (!completionName.isEmpty())
+		event.m_completionName = TheScriptEngine->scopedPath(completionName);
+	Int transition = !fadeOut;
+	TheAudio->pushMusicEvent(&event, transition);
+}
 
 // FUNCTION: BFME2 0x003C0532 size=88 name=?doResetMusicScripting@ScriptActions@@IAEX_N@Z evidence=N:ledger tier=A
 void ScriptActions::doResetMusicScripting(Bool reset)
@@ -5370,12 +5404,92 @@ void ScriptActions::rva003C7914(const AsciiString &teamName, Parameter *unit)
 }
 
 // FUNCTION: BFME2 0x003C7A30 size=195 name=?Rva003C7A30Do@ScriptActions@@QAEXPAVParameter@@H@Z evidence=?:placeholder tier=A
+// The unit moves to a waypoint. A transport that can unload there keeps the spot and takes the amphibious move.
+void ScriptActions::Rva003C7A30Do(Parameter *unitParameter, const AsciiString &waypointName)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(unitParameter);
+	if (obj)
+	{
+		Waypoint *way = TheTerrainLogic->getWaypointByName(waypointName);
+		if (way)
+		{
+			Coord3D pos = way->m_location;
+			AIUpdateInterface *ai = obj->getAI();
+			if (ai)
+			{
+				ai->clearWaypointPath();
+				obj->leaveGroup();
+				if (obj->canUnloadOnLandAt(&pos))
+				{
+					Coord2D pos2D;
+					pos2D.x = pos.x;
+					pos2D.y = pos.y;
+					obj->m_31c = pos2D;
+					ai->aiMoveToPositionAmphibious(&pos, CMD_FROM_SCRIPT);
+				}
+				else
+				{
+					ai->aiMoveToPosition(&pos, CMD_FROM_SCRIPT);
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C7AF3 size=200 name=?Rva003C7AF3Do@ScriptActions@@QAEXPAVParameter@@H@Z evidence=?:placeholder tier=A
+// The unit attack-moves to a waypoint. A transport that can unload there keeps the spot and takes the amphibious form.
+void ScriptActions::Rva003C7AF3Do(Parameter *unitParameter, const AsciiString &waypointName)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(unitParameter);
+	if (obj)
+	{
+		Waypoint *way = TheTerrainLogic->getWaypointByName(waypointName);
+		if (way)
+		{
+			Coord3D pos = way->m_location;
+			AIUpdateInterface *ai = obj->getAI();
+			if (ai)
+			{
+				ai->clearWaypointPath();
+				obj->leaveGroup();
+				if (obj->canUnloadOnLandAt(&pos))
+				{
+					Coord2D pos2D;
+					pos2D.x = pos.x;
+					pos2D.y = pos.y;
+					obj->m_31c = pos2D;
+					ai->aiAttackMoveToPositionAmphibious(&pos, CMD_FROM_SCRIPT);
+				}
+				else
+				{
+					ai->aiAttackMoveToPosition(&pos, NO_MAX_SHOTS_LIMIT, CMD_FROM_SCRIPT);
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x003C7BBB size=1839 name=?doCreateReinforcements@ScriptActions@@IAEXABVAsciiString@@0_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003C82EA size=103 name=?Rva003C82EADo@ScriptActions@@QAEXPAVParameter@@0@Z evidence=?:placeholder tier=A
+// The unit attacks the target, with the AI entry point its slot 90 answer selects.
+void ScriptActions::Rva003C82EADo(Parameter *unitParameter, Parameter *targetParameter)
+{
+	Object *obj = TheScriptEngine->getUnitNamed(unitParameter);
+	Object *target = TheScriptEngine->getUnitNamed(targetParameter);
+	if (!obj || !target)
+		return;
+
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai)
+	{
+		obj->leaveGroup();
+		if (obj->queryAISlot90())
+			ai->rva0036EFF5(target, CMD_FROM_SCRIPT);
+		else
+			ai->rva0026C2D9(target, NO_MAX_SHOTS_LIMIT, CMD_FROM_SCRIPT);
+	}
+}
 
 // FUNCTION: BFME2 0x003C8351 size=92 name=?doNamedAttackArea@ScriptActions@@IAEXABVAsciiString@@0@Z evidence=N:ledger tier=A
 void ScriptActions::doNamedAttackArea(Parameter *unit, const AsciiString &areaName)

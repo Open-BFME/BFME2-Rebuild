@@ -326,6 +326,11 @@ public:
   void doNamedGuardAreaFromWaypoint(Parameter *unit, const AsciiString &areaName, const AsciiString &waypointName);	// 0x003C8A15
   void doNamedSetDrawableState(Parameter *unit, Bool state);	// 0x003C36C0
   void doTeamSetDrawableState(Parameter *team, Bool state);	// 0x003C36FE
+  void Rva003C7A30Do(Parameter *unitParameter, const AsciiString &waypointName);
+  void Rva003C7AF3Do(Parameter *unitParameter, const AsciiString &waypointName);
+  void Rva003C82EADo(Parameter *unitParameter, Parameter *targetParameter);
+  void Rva003C0308Do(const AsciiString &musicName, Bool fadeOut, Bool fadeIn, Int loopCount, const AsciiString &completionName, Int musicSystem);
+  void Rva003C0425Do(const AsciiString &musicName, Bool fadeOut, Bool fadeIn, Int loopCount, const AsciiString &completionName, Int musicSystem);
 protected:
   void doTeamRecruitUnitsOfType(const AsciiString &teamName, Int count, const AsciiString &thingName);	// 0x003C2166
   void doTeamSetMemberFlag(Parameter *team, Parameter *unit, Bool value);	// 0x003C207C
