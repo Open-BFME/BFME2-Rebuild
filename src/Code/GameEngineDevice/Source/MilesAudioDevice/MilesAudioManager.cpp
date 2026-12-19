@@ -1453,6 +1453,18 @@ void MilesAudioManager::prevMusicTrack()
 // FUNCTION: BFME2 0x0005DAE6 size=22 name=?resumeAudioEvent@MilesAudioManager@@UAEXHH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0005DAFC size=112 name=?setViewFocus@MilesAudioManager@@UAEXH@Z evidence=N:ledger tier=A
+void MilesAudioManager::setViewFocus(int viewType)
+{
+	SingleSyncObjectLock lock(&m_mutex, 0);
+	if (viewType != m_viewFocus)
+	{
+		m_viewFocus = viewType;
+		m_viewFocusChanged = true;
+		internalSetReverbRoomType(m_reverbRoomType);
+		recalculateMicrophone();
+		rva0005C892();
+	}
+}
 
 // FUNCTION: BFME2 0x0005DB6C size=145 name=?rva0005DB6C@MilesAudioManager@@QAEXABVAsciiString@@@Z evidence=?:placeholder tier=A
 
