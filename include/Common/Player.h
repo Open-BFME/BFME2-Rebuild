@@ -480,6 +480,7 @@ public:
 	Int m_livingWorldPlayerID;		// +0x3AC -1 in the ctor; ScaleMoney 0x002A9E36 passes it to TheLivingWorldLogic->findPlayer, PlayerList 0x002A7A6F looks players up by it
 	_STL::vector<Rva002ACF02> m_productionCostDiscounts;	// +0x3B0
 	ScoreKeeper m_scoreKeeper;		// +0x3BC
+	ObjectID m_spellBookID;		// +0x6F0 cached by rva002AC629 (the player's spell book object, found through doFindRva002AC629)
 	_STL::list<ProductionCostModifier *> m_productionCostModifiers;	// +0x6F4 getProductionCostChangeBasedOnTemplate walks it
 	// SpellRechargeModifierUpgrade's player state: upgradeImplementation 0x004B5F9F counts up
 	// (0x002AA0BF) and sets the modifier from its table by the count (0x002AA0CD);

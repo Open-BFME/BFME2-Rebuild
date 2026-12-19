@@ -1466,6 +1466,17 @@ Object *Player::findNaturalCommandCenter()
 }
 
 // FUNCTION: BFME2 0x002AC629 size=74 name=?rva002AC629@Player@@QAEPAVObject@@XZ evidence=?:placeholder tier=A
+Object *Player::rva002AC629()
+{
+	if (m_spellBookID == INVALID_ID)
+	{
+		_STL::pair<Player *, Object *> search(this, NULL);
+		iterateObjects(doFindRva002AC629, &search);
+		if (search.second != NULL)
+			m_spellBookID = search.second->getID();
+	}
+	return TheGameLogic->findObjectByID(m_spellBookID);
+}
 
 // FUNCTION: BFME2 0x002AC673 size=62 name=?rva002AC673@Player@@QAEXXZ evidence=?:placeholder tier=A
 void Player::rva002AC673()
