@@ -4,6 +4,8 @@
 #include "GameClient/GadgetTabControl.h"
 #include "GameClient/WinInstanceData.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetTabControlWindow.h"
+#include "GameClient/GadgetListBoxWindow.h"
 // Draw-state accessors for the gadget window drawing. get<State><Field><N> returns the colour, border colour or
 // image of draw record N of the enabled, disabled or hilite state group of a window (m_instData.m_*DrawData[N]).
 // The roles of the records are not recovered, so the accessors keep the ledger names with the record number.
@@ -14,6 +16,12 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 // FUNCTION: BFME2 0x000A3143 size=18 name=?draw@Rva000A3143Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+int GadgetImageListBoxWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetListBoxImageDraw(this, instData);
+	return 1;
+}
+
 // FUNCTION: BFME2 0x000A3155 size=8 name=?getEnabledColor3@@YAIPAVGameWindow@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-pointers-mixed
 unsigned int getEnabledColor3(GameWindow *window)
 {
@@ -215,10 +223,28 @@ unsigned int getHiliteBorderColor8(GameWindow *window)
 	return window->m_instData.m_hiliteDrawData[8].borderColor;
 }
 // FUNCTION: BFME2 0x000A331F size=24 name=?input@Rva000A3DA8Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+WindowMsgHandledType GadgetTabControlWindow::input(unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	return GadgetTabControlInput(this, msg, mData1, mData2);
+}
+
 // FUNCTION: BFME2 0x000A3337 size=24 name=?system@Rva000A3DA8Window@@UAE?AW4WindowMsgHandledType@@III@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+WindowMsgHandledType GadgetTabControlWindow::system(unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	return GadgetTabControlSystem(this, msg, mData1, mData2);
+}
+
 // FUNCTION: BFME2 0x000A3367 size=6 name=?Rva000A3367Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+GameWindowFactory GadgetTabControlWindow::getWindowFactory()
+{
+	return &GadgetTabControlWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A336D size=6 name=?Rva000A336DGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory GadgetImageTabControlWindow::getWindowFactory()
+{
+	return &GadgetImageTabControlWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A3373 size=1717 name=?W3DGadgetTabControlDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGadgetTabControlDraw(GameWindow *window, WinInstanceData *instData)
@@ -569,6 +595,16 @@ void W3DGadgetTabControlImageDraw(GameWindow *window, WinInstanceData *instData)
 }
 
 // FUNCTION: BFME2 0x000A3DA8 size=18 name=?draw@Rva000A3DA8Window@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetTabControlWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetTabControlDraw(this, instData);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A3DBA size=18 name=?draw@Rva000A3DBAWindow@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetImageTabControlWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetTabControlImageDraw(this, instData);
+	return 1;
+}
 

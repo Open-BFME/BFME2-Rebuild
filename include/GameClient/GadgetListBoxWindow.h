@@ -14,6 +14,7 @@
 #include "GameClient/GameWindow.h"
 
 void W3DGadgetListBoxDraw(GameWindow *window, WinInstanceData *instData);
+void W3DGadgetListBoxImageDraw(GameWindow *window, WinInstanceData *instData);
 
 class GadgetListBoxWindow : public GameWindow
 {
@@ -36,6 +37,7 @@ public:
 class GadgetImageListBoxWindow : public GadgetListBoxWindow
 {
 public:
+	virtual int draw(WinInstanceData *instData);
 	virtual GameWindowFactory getWindowFactory();
 	static GameWindow *__stdcall create(GameWindowCreationData *data);
 };
