@@ -39,6 +39,7 @@ extern const StaticNameKey TheKey_playerFaction;
 #include "Common/UpgradeInstance.h"
 #include "Common/Upgrade.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/ExperienceTracker.h"
 #include "GameLogic/AIPlayer.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "Common/BuildAssistant.h"
@@ -720,6 +721,22 @@ Int countKindOfObjectsCallback(Object *object, void *userData)
 // FUNCTION: BFME2 0x002AA5E1 size=253 name=?addSkillPointsForDamage@Player@@QAE_NPAVObject@@PBV2@M@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002AA6DE size=120 name=?addSkillPointsForKill@Player@@QAE_NPBVObject@@0@Z evidence=N:ledger tier=A
+bool Player::addSkillPointsForKill(const Object *killer, const Object *victim)
+{
+	if (!killer || !victim)
+		return false;
+
+	// No experience for killing things under construction.
+	if (victim->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		return false;
+
+	// Only the player's own losses are worth points here.
+	Real skillPoints = 0.0f;
+	if (victim->getControllingPlayer() == this)
+		skillPoints = victim->getExperienceTracker()->getOwnGuysDieAward(killer);
+	m_scoreKeeper.rva0039B683(skillPoints);
+	return rva003805BB(skillPoints, true);
+}
 
 // FUNCTION: BFME2 0x002AA756 size=144 name=?rva002AA756@Player@@QAEXH@Z evidence=?:placeholder tier=A
 

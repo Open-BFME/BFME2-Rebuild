@@ -62,6 +62,7 @@ public:
 	Int getRankLevelForSciencePoints(Int points);	// 0x00380459: the lowest rank whose cumulative grants reach points, or 0
 	AsciiString *getFactionName();			// 0x00380200: the source's name, or the shared empty string
 	Int getRankLevelLimit();	// 0x003802DF (the map spells it ?getRankLevelLimit@SciencePurchasePointTracker@@QAEHXZ, non-const; ScriptConditions 0x003E4519 compares the rank level with it)
+	Bool rva003805BB(Real skillPoints, Bool flag);	// 0x003805BB: adds skill points (Player::addSkillPointsForKill passes the award and true)
 
 	SciencePurchasePointSource *m_source;		// +0x04 resetRank takes the intrinsic points from it
 	ExperienceScalarTable *m_skillPointsScalarTable;	// +0x08 found by name in the ctor
