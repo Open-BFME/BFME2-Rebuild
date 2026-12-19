@@ -193,6 +193,9 @@ bool AtomicRefCounted::tryAddRef()
 }
 
 // FUNCTION: BFME2 0x00050F29 size=24 name=?worldToScreen@View@@QAE_NPBVCoord3D@@PAUICoord2D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+Bool (Snapshot::*ViewWorldToScreen)(const Coord3D *, ICoord2D *) = static_cast<Bool (Snapshot::*)(const Coord3D *, ICoord2D *)>(&View::worldToScreen);
 
 // FUNCTION: BFME2 0x00050F41 size=16 name=?rva00050F41@Rva00050F41@@QBE_NI@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
