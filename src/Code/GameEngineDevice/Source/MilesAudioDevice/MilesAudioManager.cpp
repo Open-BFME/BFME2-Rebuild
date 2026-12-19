@@ -1202,10 +1202,25 @@ bool MilesAudioManager::isObjectSpeaking(ObjectID objectID)
 // FUNCTION: BFME2 0x000569A8 size=232 name=?rva000569A8@MilesAudioManager@@UAEXHHHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00056A90 size=18 name=?setSampleCompleted@@YGXPAX@Z evidence=N:ledger tier=A
+void __stdcall setSampleCompleted(void *sample)
+{
+	if (TheAudio != NULL)
+		static_cast<MilesAudioManager *>(TheAudio)->rva000564C0((unsigned int)sample);
+}
 
 // FUNCTION: BFME2 0x00056AA2 size=18 name=?set3DSampleCompleted@@YGXPAX@Z evidence=N:ledger tier=A
+void __stdcall set3DSampleCompleted(void *sample)
+{
+	if (TheAudio != NULL)
+		static_cast<MilesAudioManager *>(TheAudio)->rva0005653C((unsigned int)sample);
+}
 
 // FUNCTION: BFME2 0x00056AB4 size=18 name=?setStreamCompleted@@YGXPAX@Z evidence=N:ledger tier=A
+void __stdcall setStreamCompleted(void *stream)
+{
+	if (TheAudio != NULL)
+		static_cast<MilesAudioManager *>(TheAudio)->rva000565B8((unsigned int)stream);
+}
 
 // FUNCTION: BFME2 0x00056DA2 size=73 name=?rva00056DA2@Rva00056DA2@@QAEXXZ evidence=?:placeholder tier=A
 
