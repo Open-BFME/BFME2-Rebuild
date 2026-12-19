@@ -116,6 +116,7 @@ typedef char ChunkSaveClassSize[(sizeof(ChunkSaveClass) == 0xC14) ? 1 : -1];
 class ChunkLoadClass
 {
 public:
+	ChunkLoadClass(FileClass *file);				// 0x00614E90
 	ChunkLoadClass(BFMEChunkInput *input);		// 0x00614EF0
 
 	bool Open_Chunk(void);					// 0x00614F50
