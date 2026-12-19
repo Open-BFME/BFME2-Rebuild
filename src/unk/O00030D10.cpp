@@ -57,15 +57,60 @@ unsigned int EA::Allocator::GeneralAllocator::GetChunkSize(const Chunk *chunk)
 	return chunk->mnSize & 0x7FFFFFF8u;
 }
 // FUNCTION: BFME2 0x00030AD0 size=15 name=?GetNextChunk@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBU4123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+EA::Allocator::GeneralAllocator::Chunk *EA::Allocator::GeneralAllocator::GetNextChunk(const Chunk *chunk)
+{
+	char *bytes = (char *)chunk;
+	unsigned int size = GetChunkSize(chunk);
+	return reinterpret_cast<Chunk *>(bytes + size);
+}
 // FUNCTION: BFME2 0x00030AE0 size=7 name=?GetPrevChunk@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBU4123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+EA::Allocator::GeneralAllocator::Chunk *EA::Allocator::GeneralAllocator::GetPrevChunk(const Chunk *chunk)
+{
+	char *bytes = (char *)chunk;
+	unsigned int priorSize = chunk->mnPriorSize;
+	return reinterpret_cast<Chunk *>(bytes + -priorSize);
+}
 // FUNCTION: BFME2 0x00030AF0 size=11 name=?GetChunkAtOffset@GeneralAllocator@Allocator@EA@@KAPAUChunk@123@PBU4123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+EA::Allocator::GeneralAllocator::Chunk *EA::Allocator::GeneralAllocator::GetChunkAtOffset(const Chunk *chunk, int offset)
+{
+	char *bytes = (char *)chunk;
+	return reinterpret_cast<Chunk *>(bytes + offset);
+}
 // FUNCTION: BFME2 0x00030B00 size=21 name=?GetChunkIsInUse@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetChunkIsInUse(const Chunk *chunk)
+{
+	return GetNextChunk(chunk)->mnSize & 1;
+}
 // FUNCTION: BFME2 0x00030B20 size=21 name=?SetChunkIsInUse@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::SetChunkIsInUse(Chunk *chunk)
+{
+	GetNextChunk(chunk)->mnSize |= 1;
+}
 // FUNCTION: BFME2 0x00030B40 size=16 name=?GetChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAIPBUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+unsigned int EA::Allocator::GeneralAllocator::GetChunkInUseOffset(const Chunk *chunk, int offset)
+{
+	return GetChunkAtOffset(chunk, offset)->mnSize & 1;
+}
 // FUNCTION: BFME2 0x00030B50 size=14 name=?SetChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::SetChunkInUseOffset(Chunk *chunk, int offset)
+{
+	GetChunkAtOffset(chunk, offset)->mnSize |= 1;
+}
 // FUNCTION: BFME2 0x00030B60 size=14 name=?ClearChunkInUseOffset@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@H@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::ClearChunkInUseOffset(Chunk *chunk, int offset)
+{
+	GetChunkAtOffset(chunk, offset)->mnSize &= ~1u;
+}
 // FUNCTION: BFME2 0x00030B70 size=23 name=?SetChunkSizePreserveFlags@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@I@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::SetChunkSizePreserveFlags(Chunk *chunk, unsigned int size)
+{
+	chunk->mnSize = (chunk->mnSize & 0x80000007u) | size;
+}
 // FUNCTION: BFME2 0x00030B90 size=12 name=?SetNextChunkPrevSize@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@I@Z evidence=X:map request tier=B hypothesis:legacy-membership
+void EA::Allocator::GeneralAllocator::SetNextChunkPrevSize(Chunk *chunk, unsigned int size)
+{
+	GetChunkAtOffset(chunk, size)->mnPriorSize = size;
+}
 // FUNCTION: BFME2 0x00030BA0 size=25 name=?LinkChunk@GeneralAllocator@Allocator@EA@@KAXPAUChunk@123@00@Z evidence=X:map request tier=B hypothesis:legacy-membership
 void EA::Allocator::GeneralAllocator::LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev)
 {

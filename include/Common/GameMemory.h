@@ -173,6 +173,16 @@ protected:
 	static void SetChunkIsInternal(Chunk *chunk);
 	static unsigned int GetChunkIsFastBin(const Chunk *chunk);
 	static unsigned int GetChunkSize(const Chunk *chunk);
+	static Chunk *GetNextChunk(const Chunk *chunk);
+	static Chunk *GetPrevChunk(const Chunk *chunk);
+	static Chunk *GetChunkAtOffset(const Chunk *chunk, int offset);
+	static unsigned int GetChunkIsInUse(const Chunk *chunk);
+	static void SetChunkIsInUse(Chunk *chunk);
+	static unsigned int GetChunkInUseOffset(const Chunk *chunk, int offset);
+	static void SetChunkInUseOffset(Chunk *chunk, int offset);
+	static void ClearChunkInUseOffset(Chunk *chunk, int offset);
+	static void SetChunkSizePreserveFlags(Chunk *chunk, unsigned int size);
+	static void SetNextChunkPrevSize(Chunk *chunk, unsigned int size);
 	static void LinkChunk(Chunk *chunk, Chunk *next, Chunk *prev);
 	static void UnlinkChunk(const Chunk *chunk);
 	static bool SizeIsWithinSmallBinRange(unsigned int size);
