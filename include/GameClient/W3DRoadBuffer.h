@@ -44,7 +44,8 @@ struct TRoadPt
 	bool multi;			// +0x1D
 	bool isAngled;		// +0x1E
 	bool isJoin;		// +0x1F
-	TRoadPt() { loc.X = 0.0f; loc.Y = 0.0f; top.X = 0.0f; top.Y = 0.0f; bottom.X = 0.0f; bottom.Y = 0.0f; count = 0; last = false; multi = false; isAngled = false; isJoin = false; }	// the RoadSegment constructor 0x000D6C35 zeroes both points member by member
+	TRoadPt() : loc(0.0f, 0.0f), top(0.0f, 0.0f), bottom(0.0f, 0.0f),
+		count(0), last(false), multi(false), isAngled(false), isJoin(false) {}
 };
 
 struct TRoadSegInfo
