@@ -11,6 +11,7 @@ class LivingWorldCampaignManager
 {
 public:
 	void *GetCampaign(int index);
+	Int rva003B8F20();
 	void StartNewCampaign(Int index);
 	void StartNewCampaign(const AsciiString &name);
 

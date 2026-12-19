@@ -64,6 +64,11 @@ void LivingWorldCampaignManager::StartNewCampaign(const AsciiString &name)
 // FUNCTION: BFME2 0x003B8EDC size=68 name=?rva003B8EDC@LivingWorldCampaignManager@@QAEPAVRva0052BFE1@@ABVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003B8F20 size=86 name=?rva003B8F20@LivingWorldCampaignManager@@QAEHXZ evidence=?:placeholder tier=A
+Int LivingWorldCampaignManager::rva003B8F20()
+{
+	static AsciiString tutorial("WOTRTutorial");
+	return rva003B8E2B(tutorial);
+}
 
 // FUNCTION: BFME2 0x003B8F76 size=213 name=?rva003B8F76@Rva003B8F76@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 
