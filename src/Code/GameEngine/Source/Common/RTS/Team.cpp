@@ -357,6 +357,19 @@ int Team::countBuildings() const
 	return structures;
 }
 
+Int Team::countObjects(KindOfMaskType setMask, KindOfMaskType clearMask) const
+{
+	Int count = 0;
+	DLINK_ITERATOR<Object> members = iterate_TeamMemberList();
+	for (; !members.done(); members.advance())
+	{
+		const ThingTemplate *kind = members.cur()->getTemplate();
+		if (kind != NULL && kind->m_kindof.testSetAndClear(setMask, clearMask))
+			++count;
+	}
+	return count;
+}
+
 // FUNCTION: BFME2 0x0039DCE9 size=41 name=?healAllObjects@Team@@QAEXXZ evidence=N:ledger tier=A
 void Team::healAllObjects()
 {

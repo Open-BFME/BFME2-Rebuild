@@ -114,6 +114,7 @@ public:
 	void countObjectsByThingTemplate(int, ThingTemplate const *const *, bool, int *, bool) const;	// 0x0039DB89
 	int rva0039DC05(int, bool, bool) const;	// 0x0039DC05
 	int countBuildings() const;	// 0x0039DC63
+	Int countObjects(KindOfMaskType setMask, KindOfMaskType clearMask) const;	// 0x0039DC9E: how many members have a template whose KindOf passes testSetAndClear
 	int rva0039DD12(int (*visit)(Object *member, void *userData), void *userData) const;	// 0x0039DD12: 0 as soon as the callback returns 0 for a member, else 1
 	void healAllObjects();	// 0x0039DCE9
 	bool rva0039DD4B(bool);	// 0x0039DD4B
