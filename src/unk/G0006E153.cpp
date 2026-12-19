@@ -15,6 +15,13 @@ void setShaderAlphaReferenceOverride(bool enabled)
 }
 
 // FUNCTION: BFME2 0x0006E165 size=10 name=?rva0006E165@@YAXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+extern unsigned char ShaderAlphaReference;
+
+void setShaderAlphaReference(unsigned char reference)
+{
+	ShaderAlphaReference = reference;
+}
+
 // FUNCTION: BFME2 0x0006E16F size=6 name=?getLODTextureReduction@@YAHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int getLODTextureReduction()
 {
