@@ -119,9 +119,14 @@ struct TCameraPathWaypoint
 // hit byte. The 0x18 stride is also used by the reserve helper 0x0008B5B5.
 struct TerrainPositionRequest
 {
+	struct Result
+	{
+		Coord3D world;
+		Bool hit;
+	};
+
 	ICoord2D screen;
-	Coord3D world;
-	Bool hit;
+	Result result;
 };
 
 typedef char TerrainPositionRequestSize[(sizeof(TerrainPositionRequest) == 0x18) ? 1 : -1];

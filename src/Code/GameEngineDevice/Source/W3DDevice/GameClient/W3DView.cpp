@@ -3053,8 +3053,8 @@ Bool W3DView::screenToTerrain(const ICoord2D *screen, Coord3D *world, Bool flag)
 		{
 			if (m_locationRequests[i].screen.x == screen->x && m_locationRequests[i].screen.y == screen->y)
 			{
-				*world = m_locationRequests[i].world;
-				return m_locationRequests[i].hit;
+				*world = m_locationRequests[i].result.world;
+				return m_locationRequests[i].result.hit;
 			}
 		}
 	}
@@ -3104,8 +3104,8 @@ Bool W3DView::screenToTerrain(const ICoord2D *screen, Coord3D *world, Bool flag)
 	{
 		TerrainPositionRequest req;
 		req.screen = *screen;
-		req.world = *world;
-		req.hit = hit;
+		req.result.world = *world;
+		req.result.hit = hit;
 		m_locationRequests.push_back(req);	// Insert this request at the end, requires no extra copies
 	}
 
