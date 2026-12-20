@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 #include "GameLogic/PartitionFilter.h"
 
 class PartitionFilterLiveMapEnemies : public PartitionFilter
@@ -10,3 +11,6 @@ public:
 	const Object *m_obj;
 };
 
+
+typedef char PartitionFilterLiveMapEnemiesSize[(sizeof(PartitionFilterLiveMapEnemies) == 12) ? 1 : -1];
+typedef char PartitionFilterLiveMapEnemiesObjectOffset[(offsetof(PartitionFilterLiveMapEnemies, m_obj) == 8) ? 1 : -1];
