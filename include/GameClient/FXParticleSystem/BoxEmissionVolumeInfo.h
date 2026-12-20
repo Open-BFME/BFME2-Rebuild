@@ -20,4 +20,7 @@ public:
 };
 #pragma pack(pop)
 
-}
+typedef char BoxEmissionVolumeInfoSize[(sizeof(BoxEmissionVolumeInfo) == 20) ? 1 : -1];
+typedef char BoxEmissionVolumeInfoDimensionsOffset[(offsetof(BoxEmissionVolumeInfo, m_size) == 8) ? 1 : -1];
+
+} // namespace FXParticleSystem
