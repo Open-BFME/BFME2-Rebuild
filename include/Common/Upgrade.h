@@ -13,6 +13,7 @@
 #define BFME2_UPGRADE_H
 #include <stddef.h>
 #include "Common/AsciiString.h"
+#include "Common/INI/FieldParse.h"
 #include "Common/SubsystemInterface.h"
 #include <vector>
 #include "GameLogic/ObjectFilter.h"
@@ -21,7 +22,6 @@ struct UpgradeMaskType;
 class Object;
 class Image;
 class INI;
-struct FieldParse;
 enum VeterancyLevel;
 enum UpgradeType { UPGRADE_TYPE_PLAYER=0, UPGRADE_TYPE_OBJECT=1 };
 enum EvaEventID;
