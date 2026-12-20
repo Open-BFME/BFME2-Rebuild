@@ -6,5 +6,14 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 // FUNCTION: BFME2 0x00420965 size=6 name=?Rva00420965Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+#include "Common/INI/FieldParse.h"
+
+extern const FieldParse g_00C3BC20[];
+
+const FieldParse *getLivingWorldAITemplateFieldParse()
+{
+	return g_00C3BC20;
+}
+
 // FUNCTION: BFME2 0x00420A29 size=231 name=?parseLivingWorldAITemplateDefinition@@YAXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:name:invented
 
