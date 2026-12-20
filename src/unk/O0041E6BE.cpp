@@ -6,6 +6,15 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x0041E6B8 size=6 name=?Rva0041E6B8Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+#include "Common/INI/FieldParse.h"
+
+extern const FieldParse g_00C3AF18[];
+
+const FieldParse *getAIBaseFieldParse()
+{
+	return g_00C3AF18;
+}
+
 // FUNCTION: BFME2 0x0041E6EB size=8 name=?invoke@Rva0041E6EB@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0041E717 size=27 name=?notifyAll@Rva0041E717Broadcast@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
