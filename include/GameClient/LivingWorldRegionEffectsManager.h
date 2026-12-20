@@ -5,12 +5,12 @@
 
 #include <stddef.h>
 #include "Common/AsciiString.h"
+#include "Common/INI/FieldParse.h"
 #include "Common/RGBColor.h"
 #include "Common/Vector.h"
 
 class LivingWorldRegion;
 class GameInfoOwned;
-struct FieldParse;
 
 class RegionColorProvider
 {
