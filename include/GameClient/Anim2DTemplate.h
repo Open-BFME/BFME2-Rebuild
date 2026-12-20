@@ -22,7 +22,7 @@ public:
 	Anim2DTemplate(AsciiString name);
 	virtual ~Anim2DTemplate();
 
-	const FieldParse *getFieldParse() const;
+	const FieldParse *getFieldParse() const;  // RVA 0x002D6AEF returns the table at VA 0x00C031F0.
 	void allocateImages(UnsignedShort count);
 	const Image *getFrame(UnsignedShort index) const;
 	void storeImage(const Image *image);
