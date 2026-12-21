@@ -5,4 +5,13 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
 // FUNCTION: BFME2 0x000907A1 size=6 name=?Rva000907A1Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+#include "GameClient/VideoPlayer.h"
+#include "Common/INI/FieldParse.h"
+
+extern const FieldParse g_00CE4818[];
+
+const FieldParse *VideoPlayer::getVideoFieldParse() const
+{
+	return g_00CE4818;
+}
 
