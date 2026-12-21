@@ -112,7 +112,6 @@ public:
 	Int GetArmyReinforcementDelayByID(Int id);
 	Int GetArmyCurFramesToReinforceByID(Int id);
 	void CallArmyReinforcementIntoBattleByID(Int id);
-	void rva0040D2C3();	// puts every army back in the reinforcement state a new summary starts in
 	Int GetArmyIDOfFirstWalkOnArmy();	// the living-world army ID of the first walk-on army summary
 
 protected:

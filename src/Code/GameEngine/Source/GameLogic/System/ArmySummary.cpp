@@ -218,15 +218,6 @@ const AsciiString *ArmySummarySystem::rva0040D041(Int id)
 // FUNCTION: BFME2 0x0040D280 size=67 name=?rva0040D280@ArmySummarySystem@@QAEXPAVObject@@H@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040D2C3 size=58 name=?rva0040D2C3@ArmySummarySystem@@QAEXXZ evidence=?:placeholder tier=A
-void ArmySummarySystem::rva0040D2C3()
-{
-	for (UnsignedInt i = 0; i < m_armyIDs.size(); ++i)
-	{
-		ArmySummary *summary = findArmySummary(m_armyIDs[i]);
-		if (summary)
-			summary->m_reinforcementState = 1;
-	}
-}
 
 // FUNCTION: BFME2 0x0040D2FD size=79 name=?rva0040D2FD@ArmySummarySystem@@QAEXHHPAURva0040D2FDVec@@@Z evidence=?:placeholder tier=A
 
