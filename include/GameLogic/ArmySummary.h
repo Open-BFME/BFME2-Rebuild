@@ -104,6 +104,7 @@ class ArmySummarySystem : public Snapshot
 public:
 	const AsciiString *GetArmyNameByID(Int id);
 	const AsciiString *GetArmyBannerByID(Int id);
+	Int rva0040D025(Int id);	// the command points of the army's units, or -1 when it has no summary
 	const AsciiString *rva0040D041(Int id);	// the string at the end of the army's summary, or the empty string
 	Int GetArmyReinforcementStateByID(Int id);
 	void CallArmyToEngageInBattleByID(Int id);
