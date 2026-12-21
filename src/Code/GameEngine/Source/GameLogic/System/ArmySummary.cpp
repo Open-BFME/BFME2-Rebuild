@@ -196,6 +196,13 @@ Int ArmySummary::bfmeVal1038()
 // FUNCTION: BFME2 0x0040D025 size=28 name=?rva0040D025@ArmySummarySystem@@QAEHH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0040D041 size=26 name=?rva0040D041@ArmySummarySystem@@QAEPBVAsciiString@@H@Z evidence=?:placeholder tier=A
+const AsciiString *ArmySummarySystem::rva0040D041(Int id)
+{
+	ArmySummary *summary = findArmySummary(id);
+	if (!summary)
+		return &AsciiString::TheEmptyString;
+	return &summary->m_unk0x64;
+}
 
 // FUNCTION: BFME2 0x0040D11C size=84 name=?Rva0040D11CSwap@@YAXPAVRva0040D0A4Entry@@0@Z evidence=?:placeholder tier=A
 
