@@ -36,6 +36,11 @@ RunOffMapBehavior::RunOffMapBehavior(Thing *thing, const ModuleData *moduleData)
 {
 }
 
+const char *RunOffMapBehavior::GetSnapshotName() const
+{
+	return "RunOffMapBehavior";
+}
+
 // FUNCTION: BFME2 0x004621B2 size=69 name=?getModuleNameKey@RunOffMapBehavior@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:name:invented
 NameKeyType RunOffMapBehavior::getModuleNameKey() const
 {
