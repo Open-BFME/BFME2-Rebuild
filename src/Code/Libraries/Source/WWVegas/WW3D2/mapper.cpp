@@ -5,6 +5,7 @@
 #include <string.h>
 #include "WW3D2/WW3D.h"
 #include "WW3D2/mapper.h"
+#include "WW3D2/EnvironmentMappers.h"
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WW3D2/dxwrapper.h"
 #include "WWLib/ini.h"
@@ -556,6 +557,16 @@ void ZigZagLinearOffsetTextureMapperClass::Calculate_Texture_Matrix(Matrix4x4 &t
 	tex_matrix[1].Y = Scale.Y;
 }
 
+void ClassicEnvironmentMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
+{
+	// The canonical environment map: scale the normal by (.5,.5) and add (.5,.5) to move it
+	// to the (0,1) range, ignoring the Z component.
+	tex_matrix.Init(0.5f, 0.0f, 0.0f, 0.5f,
+					0.0f, 0.5f, 0.0f, 0.5f,
+					0.0f, 0.0f, 1.0f, 0.0f,
+					0.0f, 0.0f, 0.0f, 1.0f);
+}
+
 // FUNCTION: BFME2 0x001833B0 size=66 name=??0EdgeMapperClass@@QAE@I@Z evidence=N:ledger tier=L hypothesis:name:L
 EdgeMapperClass::EdgeMapperClass(unsigned int stage) :
 	TextureMapperClass(stage),
@@ -613,6 +624,21 @@ void EdgeMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
 	// takes the Z component and uses it to index the texture
 	tex_matrix.Init(0.0f, 0.0f, 0.5f, 0.5f,
 					0.0f, 0.0f, 0.0f, VOffset,
+					0.0f, 0.0f, 1.0f, 0.0f,
+					0.0f, 0.0f, 0.0f, 1.0f);
+}
+
+void GridClassicEnvironmentMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
+{
+	update_temporal_state();
+
+	float u_offset, v_offset;
+	calculate_uv_offset(&u_offset, &v_offset);
+
+	float del = 0.5f * OOGridWidth;
+	// Set up the offset matrix
+	tex_matrix.Init(del, 0.0f, 0.0f, u_offset + del,
+					0.0f, del, 0.0f, v_offset + del,
 					0.0f, 0.0f, 1.0f, 0.0f,
 					0.0f, 0.0f, 0.0f, 1.0f);
 }
