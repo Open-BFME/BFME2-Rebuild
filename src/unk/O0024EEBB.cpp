@@ -2625,6 +2625,11 @@ NameKeyType HordeNotifyTargetsOfImminentProbableCrushingUpdate::getModuleNameKey
 }
 
 // FUNCTION: BFME2 0x00253DF7 size=6 name=?name@Rva00253DF7Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *HordeNotifyTargetsOfImminentProbableCrushingUpdate::GetSnapshotName() const
+{
+	return "HordeNotifyTargetsOfImminentProbableCrushingUpdate";
+}
+
 // FUNCTION: BFME2 0x00253E64 size=42 name=??0NotifyTargetsOfImminentProbableCrushingUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 NotifyTargetsOfImminentProbableCrushingUpdate::NotifyTargetsOfImminentProbableCrushingUpdate(Thing *thing, const ModuleData *moduleData)
 	: UpdateModule(thing, moduleData)
@@ -2638,6 +2643,11 @@ NameKeyType NotifyTargetsOfImminentProbableCrushingUpdate::getModuleNameKey() co
 }
 
 // FUNCTION: BFME2 0x00253ED3 size=6 name=?name@Rva00253ED3Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *NotifyTargetsOfImminentProbableCrushingUpdate::GetSnapshotName() const
+{
+	return "NotifyTargetsOfImminentProbableCrushingUpdate";
+}
+
 static const FieldParse s_gateOpenAndCloseBehaviorModuleDataFieldParse[] =
 {
 	{ "OpenByDefault", INI::parseBool, 0, 0x8 },
