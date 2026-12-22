@@ -439,6 +439,32 @@ void Rva0058CA1BWrite(char *buffer, NetCommandRef *ref)
 	memcpy(buffer + 20, &playerNum, sizeof(playerNum));
 }
 
+void NetPacket::FillBufferWithKeepAliveCommand(UnsignedByte *buffer, NetCommandRef *ref)
+{
+	NetCommandMsg *cmd = ref->getCommand();
+	UnsignedShort offset = 0;
+	buffer[offset] = 'T';
+	++offset;
+	buffer[offset] = cmd->getNetCommandType();
+	offset += sizeof(UnsignedByte);
+	buffer[offset] = 'R';
+	++offset;
+	UnsignedByte newRelay = ref->getRelay();
+	memcpy(buffer + offset, &newRelay, sizeof(UnsignedByte));
+	offset += sizeof(UnsignedByte);
+	buffer[offset] = 'S';
+	++offset;
+	UnsignedInt newTimestamp = cmd->getTimestamp();
+	memcpy(buffer + offset, &newTimestamp, sizeof(UnsignedInt));
+	offset += sizeof(UnsignedInt);
+	buffer[offset] = 'P';
+	++offset;
+	buffer[offset] = cmd->getPlayerID();
+	offset += sizeof(UnsignedByte);
+	buffer[offset] = 'D';
+	++offset;
+}
+
 // FUNCTION: BFME2 0x0058CB27 size=178 name=?Rva0058CB27Write@@YAXPADPAVNetCommandRef@@@Z evidence=?:placeholder tier=B hypothesis:Z
 void Rva0058CB27Write(char *buffer, NetCommandRef *ref)
 {
