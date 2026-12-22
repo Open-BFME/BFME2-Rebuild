@@ -4415,7 +4415,7 @@
   }
  ],
  "census_policy_version": 1,
- "comparable_input_digest": "7e022a264e13603af06ec9d56ad00c59a73917402b7efc9a5224254ae4a6e7dc",
+ "comparable_input_digest": "ce0a8c95bb60171766177e97f7a77ef11f5ce325f51848a00aec1d26dc33e1ad",
  "comparable_inputs": {
   "baseline_sha256": "f008b587570bad693981dc7218588c81d192a1e064b0f7f861539c51156a7640",
   "census_policy_version": 1,
@@ -4423,9 +4423,9 @@
   "include_tree": "6acc0bceba4aebb0c9ba1bfa6d9a6120452e833a",
   "retail_data_roots_digest": "0ac1d1f5203e2184633a91b45517abb5c5276604e1ce967df9725404a9a267aa",
   "retained_ref_projection_digest": null,
-  "src_tree": "aff8aa3692e9d646cddbac099c954b9db8c400c9"
+  "src_tree": "44ea2720ba16805fca08c60a469e57966a4fd389"
  },
- "content_sha256": "eed556da81bfd4cb8a24a618666a36995e925b6a2270d20a4a831237324eb1d0",
+ "content_sha256": "0ef982b3a7f7286fc275a1af750e87dc97f7ae01234a674dd203ab9bcc23f812",
  "counts": {
   "DEAD_NOOP": 1,
   "LOAD_BEARING_HOLD": 184,
@@ -4794,7 +4794,7 @@
   ],
   [
    "src/Code/GameEngine/Source/Common/System/DataChunk.cpp",
-   "db34b5eb9e746326703a468205874862e7c1ec01",
+   "71c0e91e9e8c2136be271a4219762f95e8f9202f",
    "31a008497e1f47a1db2dfa0ba61b5aec7dbcd9d938256ab7764bcc8ae44fe234",
    "11d6d46b4dca92caff8663e8c92cf9af927700f6592e1fb708f1a361b9ee42f4"
   ],
@@ -6234,7 +6234,7 @@
   ],
   [
    "src/Code/GameEngine/Source/GameLogic/AI/AIGuard.cpp",
-   "3164b9b92cf2bf7a240a7e5b9c220744ce6531a3",
+   "b080aeb0c74e644f8ada08be5271ac4457db54e7",
    "5ac48c93fb0410d7ff369e30942abdd66ffc2586878949e3c11d3d7a72ef7163",
    "3c7f5539242076b2829538f7a62157221f369dd1bfa8a49a614f9499ff32ea37"
   ],
@@ -7338,7 +7338,7 @@
   ],
   [
    "src/Code/GameEngine/Source/GameLogic/Object/Update/RadarUpdate.cpp",
-   "a83250850f73072c98964616638fb65154bc973f",
+   "45a9fad3e382cc3afde38b22b835d1f3698a0c90",
    "371f12a1b74200eb53bc81572e379b5b78907c577b00f84425b12cf2d584ccde",
    "11d6d46b4dca92caff8663e8c92cf9af927700f6592e1fb708f1a361b9ee42f4"
   ],
@@ -7380,8 +7380,8 @@
   ],
   [
    "src/Code/GameEngine/Source/GameLogic/Object/Update/SpecialAbilityUpdate.cpp",
-   "84b2c45021e37cf6cd2fb6097b1f3837b1edc845",
-   "a5c465f5f4cd52333807d23d23fb43430bca157129cd81b9234a17cf695173c9",
+   "1285e51b539c7fa938f856380bb0015691980af3",
+   "a162d500e31d8be6ac3fdd705573cc810d443c7bef7a2520a7319917d356dd30",
    "5218456994432ba40941f841fe92bd339532db83647694de5ed8f7c8a25967e8"
   ],
   [
@@ -8322,7 +8322,7 @@
   ],
   [
    "src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/PeerThread.cpp",
-   "04162ea427e76acad7fa25be8ac6fe2d050b0b6d",
+   "e8b57d6e1f6a99b062d9adc256c2ee6ff43e8b14",
    "a636048f3788e8046f9fc85ad178326d6c625308403b7e75ca9a4de2cae2ce20",
    "b902ffc67043d3ea2dd751efdef1b863edbc50d07d3e764a00df4c8f5c0afe54"
   ],
@@ -8406,7 +8406,7 @@
   ],
   [
    "src/Code/GameEngine/Source/GameNetwork/NetPacket.cpp",
-   "81a3ba10b02b0a901a44a3ec315e0eae868de1a8",
+   "fb33451802475208bb3061bcbbb25dd7fe54d8eb",
    "08816bbdaf629d336748502ffa21142b23db4cc088f91259c3544dbd07899d8f",
    "11d6d46b4dca92caff8663e8c92cf9af927700f6592e1fb708f1a361b9ee42f4"
   ],
@@ -8904,7 +8904,7 @@
   ],
   [
    "src/Code/Libraries/Source/Apt/Apt.cpp",
-   "e699ea5aed9eb9def6f7cbe72559f0f746435afd",
+   "8113380c26b2fda6674d80f911f5064f279d1604",
    "9fe33be788b988ecbb34ee31fbeb9fde76a409b2040f042228f16d736a35ab6b",
    "ec731c1155fe92d1db31dd553598b21b514ad2daa5dc66d5ff29830deddf20eb"
   ],
@@ -9318,8 +9318,8 @@
   ],
   [
    "src/Code/Libraries/Source/WWVegas/WW3D2/boxrobj.cpp",
-   "4679c2893436aae717c0b2f8d989660c4362436e",
-   "41dd41e0582fd5fa7594609704fa98cb47c26767c917dfd168668c147ff9dec0",
+   "c83078051faf5300ad198cf90eabec892964778d",
+   "f405d50bb38e4c2848f4ca86a578d294eacb6ab2809f9c0da041f2ce17d6756d",
    "69c08033689f0bffcf10ad5b1821da3190bfc794ebca0502f6356f4b23c664b1"
   ],
   [
@@ -9450,7 +9450,7 @@
   ],
   [
    "src/Code/Libraries/Source/WWVegas/WW3D2/hlod.cpp",
-   "3ec8cb6b9ba7ad91220cdd8f343fe58bf3cd3768",
+   "6d3f6c694e7a0c0b77e03518420d956358771d10",
    "1509b9c327ed9cdda5dc719c4b644677bd7295b51730ef7a724fb0c02a3b444f",
    "ec729354d991c376467380ceb6130daa79a100e37a3a1517e7a073c3998302fc"
   ],
@@ -9498,8 +9498,8 @@
   ],
   [
    "src/Code/Libraries/Source/WWVegas/WW3D2/mapper.cpp",
-   "c29a1184a08b261ef763067368f17a8eac5b1039",
-   "f3aebde08aea13a8965d915b8b7e0bb798164a91d0393d0388e68c235f094c0d",
+   "8283c4d55b7642c90f6cd51d46a3f391aabb243b",
+   "6ecf01faafb0003fac84c5481a57729f9ec358ca436d6f6bf4b63d4cec16ad45",
    "ddabafda9b48d6ffc7e2f75cfee4b131778e35bf3494201b797d7e4a7a29ce78"
   ],
   [
@@ -18984,7 +18984,7 @@
   ],
   [
    "src/unk/O0024EEBB.cpp",
-   "df5b333a66b16b534ad128bd847fdf0272277353",
+   "686cff1d5ca2c6d91deac057df947ae575aecc6c",
    "f673c082b2a6987fceb06390c5f64877f515202efdd1fd534c785bf1cd7b6e8a",
    "18a104185815359f214ba7d4900ad998d4433cae4809bd6287605283caa492ea"
   ],
@@ -20466,7 +20466,7 @@
   ],
   [
    "src/unk/O00462151.cpp",
-   "df16ac1e169617056b972c355711f944dbe4a6e2",
+   "e8811b9c118003bb9397508200827a24e3641296",
    "aec68ba8737128d964ef3c965620853ba6a06afb1a1d404954a64a0b5b0c871c",
    "11d6d46b4dca92caff8663e8c92cf9af927700f6592e1fb708f1a361b9ee42f4"
   ],
@@ -23897,17 +23897,17 @@
    "2110882e1f9d57f5c49a669b61775a38aab005a3f43fa34393e6af4d0b98abd8"
   ]
  ],
- "measured_roster_digest": "76892cc17f024bf8605b7fd155b4dd66a08fa919afaaa82d0cd90ab211fb2c4a",
+ "measured_roster_digest": "073152a0a72939083c4e1bdef08f5a37f72b7573368f573480fcfbf5e42587f5",
  "nightly_status": "partial",
  "notes": [],
- "object_set_sha256": "1271084757e2e465efacf5d32dfea28e09493f540c48e8a8f0e3159665d015da",
+ "object_set_sha256": "ea7789bb5a8dee190619410bdc8fff62bc1812885a351185e2d69b3c81cd613b",
  "projection": {
   "complete": false,
   "digest": null,
   "reason": "no retained reference-base projection was supplied"
  },
- "revision": "229ce0054e055a8a4a3e2f55e886466a174c773c",
+ "revision": "5b8bf079f3fee0f941ad82386da1ee60b41b0f5e",
  "run_attempt": "1",
- "run_id": "50923156668",
+ "run_id": "51177101358",
  "schema": "bfme2-emission-forcers/1"
 }
