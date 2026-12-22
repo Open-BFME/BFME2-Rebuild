@@ -2612,6 +2612,14 @@ void DeletionUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 
 // FUNCTION: BFME2 0x00253CFF size=56 name=?friend_newModuleData@DeletionUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
 // FUNCTION: BFME2 0x00253D37 size=81 name=?ModuleFactoryDataAt00253D37@@YAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *ModuleFactoryDataAt00253D37(INI *ini)
+{
+	NotifyTargetsOfImminentProbableCrushingUpdateModuleData *data = new NotifyTargetsOfImminentProbableCrushingUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, NotifyTargetsOfImminentProbableCrushingUpdateModuleData::buildFieldParse);
+	return data;
+}
+
 // FUNCTION: BFME2 0x00253D88 size=42 name=??0HordeNotifyTargetsOfImminentProbableCrushingUpdate@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 HordeNotifyTargetsOfImminentProbableCrushingUpdate::HordeNotifyTargetsOfImminentProbableCrushingUpdate(Thing *thing, const ModuleData *moduleData)
 	: UpdateModule(thing, moduleData)
