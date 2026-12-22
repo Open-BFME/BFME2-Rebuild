@@ -43,6 +43,7 @@
 #include "GameClient/Eva.h"
 #include "GameClient/PickAndPlayInfo.h"
 #include "GameClient/CommandXlat.h"
+#include "GameClient/CommandButton.h"
 #include "Common/Player.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameLogic/AICommandParms.h"
@@ -364,6 +365,28 @@ void SpecialAbilityUpdate::rva0044EE80()
 		object->setModelConditionState(mc);
 	else
 		object->setSpecialModelConditionState(mc, data->m_customAnimAndDuration.m_frames);
+}
+
+bool SpecialAbilityUpdate::isPowerCurrentlyInUse(const CommandButton *command) const
+{
+	if (command && command->getSpecialPowerTemplate())
+	{
+		if (command->getSpecialPowerTemplate()->getSpecialPowerType() == (SpecialPowerType)0x16 && !(command->getOptions() & 0x200))
+		{
+			// The detonate button of remote charges reads as in use while no charge is left.
+			return m_specialObjectEntries == 0;
+		}
+	}
+
+	if (m_packingState != 0)
+	{
+		// A power without reload time is ready again as soon as it packs.
+		if ((m_packingState == 1 || m_packingState == 3) && command && command->getSpecialPowerTemplate()->getFO()->m_reloadTime == 0)
+			return false;
+		if (m_withinStartAbilityRange)
+			return true;
+	}
+	return false;
 }
 
 // FUNCTION: BFME2 0x0044EF2C size=22 name=?getSpecialPowerType@SpecialAbilityUpdate@@QBE?AW4SpecialPowerType@@XZ evidence=N:ledger
