@@ -1,1153 +1,1153 @@
-# measured_utc=2026-12-22T08:33:06Z revision=5b8bf079f3fee0f941ad82386da1ee60b41b0f5e defect_tus=1151 defect_bytes=804185 wrong_reference=353 misnamed=216 partial=101 unproven_match=4215 unproven_unmeasured=0 forcers=historical(229ce0054e05)
+# measured_utc=2026-12-22T08:33:06Z revision=5b8bf079f3fee0f941ad82386da1ee60b41b0f5e defect_tus=1151 defect_bytes=804185 wrong_reference=353 misnamed=216 partial=101 unproven_match=4215 unproven_unmeasured=0 forcers=bound
 rank	tu	defect_bytes	defect_rows	wrong_reference	misnamed	partial	unproven_match	unproven_match_bytes	partial_min_pct	forcer_holds	category
-1	src/Code/Libraries/Source/Apt/AptActionInterpreter.cpp	18886	58	0	0	0	58	18886			named
-2	src/nbench/Benchmark/nbench1.c	15297	42	0	0	0	42	15297			named
-3	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate.cpp	13913	42	0	0	0	42	13913			named
-4	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	10878	22	0	0	1	21	10622	84.9		named
-5	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder.cpp	10638	48	0	0	0	48	10638			named
-6	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	9702	39	0	0	1	38	9360	75.1		named
-7	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptEngine.cpp	9657	50	0	0	0	50	9657			named
-8	src/Code/Libraries/Source/Apt/AptCharacter.cpp	9596	17	0	0	0	17	9596			named
-9	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	9513	20	0	0	0	20	9513			named
-10	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DRoadBuffer.cpp	8730	17	10	0	0	7	1388			named
-11	src/Code/GameEngine/Source/GameClient/Input/Keyboard.cpp	8613	9	0	0	0	9	8613			named
-12	src/Code/GameEngine/Source/GameLogic/AI/AIGroup.cpp	8575	71	0	1	31	39	5194	95.4		named
-13	src/Code/Libraries/Source/WWVegas/WWLib/ini.cpp	8239	40	0	0	0	40	8239			named
-14	src/Code/Libraries/Source/ini/INI.cpp	7655	57	0	0	0	57	7655			named
-15	src/Code/Libraries/Source/WWVegas/WW3D2/mapper.cpp	7371	55	0	0	0	55	7371			named
-16	src/Code/GameEngine/Source/GameClient/Drawable.cpp	7359	25	1	1	0	23	7162			named
-17	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	7347	21	0	0	2	19	7279	31.0		named
-18	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DTruckDraw.cpp	6477	7	0	1	0	6	6461			named
-19	src/Code/GameEngine/Source/GameLogic/Object/Locomotor.cpp	6336	17	0	1	1	15	6237	95.1		named
-20	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	6254	14	0	0	0	14	6254			named
-21	src/Code/GameEngine/Source/GameNetwork/NetPacket.cpp	6167	15	0	0	0	15	6167			named
-22	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/WorldHeightMap.cpp	5671	9	0	0	0	9	5671			named
-23	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	5486	37	3	4	0	30	4935			named
-24	src/Code/Libraries/Source/Apt/AptInput.cpp	5044	11	0	0	1	10	4772	85.3		named
-25	src/Code/Libraries/Source/WWVegas/WW3D2/hlod.cpp	4919	11	0	1	0	10	4720			named
-26	src/Code/Libraries/Source/Apt/AptString.cpp	4878	13	0	0	0	13	4878			named
-27	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	4813	35	0	4	1	30	4565	94.7		named
-28	src/Code/Libraries/Source/Apt/string/EAString.cpp	4695	31	0	0	1	30	4394	98.3		named
-29	src/Code/Libraries/Source/GameSpy/GameSpy/serverbrowsing/sb_serverlist.c	4683	19	0	0	0	19	4683			named
-30	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTreeBuffer.cpp	4624	5	0	0	0	5	4624			named
-31	src/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp	4615	29	0	0	1	28	4492	97.6		named
-32	src/Code/GameEngine/Source/GameNetwork/ConnectionManager.cpp	4590	21	10	1	1	9	1646	99.8		named
-33	src/Code/GameEngine/Source/GameLogic/System/CastleSystem.cpp	4497	27	2	0	1	24	3898	90.1		named
-34	src/Code/Libraries/Source/WWVegas/WW3D2/boxrobj.cpp	4379	16	0	0	0	16	4379			named
-35	src/Code/Libraries/Source/Apt/AptArray.cpp	4038	9	0	0	0	9	4038			named
-36	src/Code/GameEngine/Source/GameLogic/Object/Update/PhysicsUpdate.cpp	4010	12	0	0	1	11	3290	94.6		named
-37	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp	3922	12	0	0	0	12	3922			named
-38	src/Code/Libraries/Source/WWVegas/WW3D2/pointgr.cpp	3891	6	0	1	0	5	3870			named
-39	src/Code/GameEngine/Source/GameClient/FXList.cpp	3821	39	4	4	1	30	2964	77.6		named
-40	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp	3812	13	0	0	0	13	3812			named
-41	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	3789	35	1	2	0	32	3518			named
-42	src/Code/Libraries/Source/debug/debug_debug.cpp	3679	18	0	0	3	15	3400	76.3		named
-43	src/Code/Libraries/Source/WWVegas/WW3D2/vertmaterial.cpp	3675	9	0	0	0	9	3675			named
-44	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/PeerThread.cpp	3672	21	3	0	0	18	2958			named
-45	src/Code/Libraries/Source/Apt/AptMiscObjects.cpp	3638	8	0	0	0	8	3638			named
-46	src/Code/Libraries/Source/profile/profile_result.cpp	3531	9	0	0	0	9	3531			named
-47	src/Code/Libraries/Source/Apt/AptCIH.cpp	3410	9	0	0	0	9	3410			named
-48	src/Code/GameEngine/Source/GameLogic/Object/Body/ActiveBody.cpp	3371	11	0	0	3	8	2739	94.5		named
-49	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_classify.cpp	3350	5	0	0	0	5	3350			named
-50	src/Code/GameEngine/Source/GameClient/Gui/GameWindowManager.cpp	3299	10	0	0	0	10	3299			named
-51	src/Code/GameEngine/Source/GameClient/System/FXParticleSystem.cpp	3232	14	0	0	0	14	3232			named
-52	src/Code/Libraries/Source/Compression/EAC/huffdecode.cpp	3215	2	0	0	0	2	3215			named
-53	src/Code/Libraries/Source/WWVegas/WW3D2/part_buf.cpp	3148	4	0	0	0	4	3148			named
-54	src/Code/GameEngine/Source/GameNetwork/GameSpy/PeerDefs.cpp	3138	23	6	0	0	17	2198			named
-55	src/Code/GameEngine/Source/GameLogic/Object/Update/SpecialAbilityUpdate.cpp	3104	7	0	0	0	7	3104			named
-56	src/Code/GameEngine/Source/GameNetwork/NAT.cpp	3098	8	1	1	0	6	2796			named
-57	src/Code/GameEngine/Source/GameLogic/Object/Update/FlammableUpdate.cpp	3059	11	0	0	0	11	3059			named
-58	src/Code/GameEngine/Source/Common/System/BuildAssistant.cpp	3049	10	2	0	0	8	2860			named
-59	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOptions.cpp	3047	7	0	0	0	7	3047			named
-60	src/Code/GameEngine/Source/GameNetwork/GameSpy/GSConfig.cpp	2897	3	2	0	0	1	13			named
-61	src/Code/GameEngine/Source/GameLogic/Object/Behavior/SlowDeathBehavior.cpp	2853	15	2	0	1	12	2417	66.7		named
-62	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdlio.cpp	2760	5	0	0	0	5	2760			named
-63	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	2735	19	0	1	0	18	2692			named
-64	src/Code/GameEngine/Source/GameLogic/Map/SidesList.cpp	2631	26	2	0	0	24	2559			named
-65	src/Code/Libraries/Source/WWVegas/WWLib/cpudetect.cpp	2621	7	0	0	0	7	2621			named
-66	src/unk/O000A3367.cpp	2613	2	0	0	0	2	2613			unk
-67	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineCustomMatch.cpp	2603	18	0	1	0	17	2556			named
-68	src/Code/Libraries/Source/Apt/Apt.cpp	2573	26	0	0	3	23	2440	31.8		named
-69	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	2518	15	0	0	0	15	2518			named
-70	src/Code/Libraries/Source/Apt/AptMovie.cpp	2512	3	0	0	0	3	2512			named
-71	src/Code/GameEngine/Source/Common/RTS/Team.cpp	2505	25	0	1	0	24	2496			named
-72	src/fesl/source/blobservice.cpp	2500	12	0	0	0	12	2500			named
-73	src/Code/GameEngine/Source/GameClient/Gui/GameFont.cpp	2479	22	10	0	0	12	1732			named
-74	src/Code/GameEngine/Source/Common/RTS/ScoreKeeper.cpp	2385	17	1	0	1	15	2060	94.9		named
-75	src/Code/GameEngine/Source/GameNetwork/LANAPICallbacks.cpp	2380	7	0	0	0	7	2380			named
-76	src/Code/GameEngine/Source/Common/RTS/Player.cpp	2379	38	0	5	0	33	2283			named
-77	src/Code/Libraries/Source/WWVegas/WW3D2/meshgeometry.cpp	2370	8	0	0	0	8	2370			named
-78	src/Code/GameEngine/Source/GameLogic/Object/ObjectCreationList.cpp	2342	19	0	1	3	15	1636	51.9		named
-79	src/unk/O00320C6F.cpp	2301	2	0	0	0	2	2301			unk
-80	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	2286	10	0	0	0	10	2286			named
-81	src/unk/O0024EEBB.cpp	2248	35	0	0	1	34	2164	36.8		unk
-82	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	2219	12	0	0	0	12	2219			named
-83	src/Code/Libraries/Source/WWVegas/WW3D2/ww3d.cpp	2218	9	0	0	0	9	2218			named
-84	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	2197	19	0	1	0	18	2184			named
-85	src/Code/GameEngine/Source/GameClient/InGameUI.cpp	2168	16	0	0	2	14	2073	60.9		named
-86	src/Code/Libraries/Source/WWVegas/WWDownload/Ftp.cpp	2076	4	0	0	0	4	2076			named
-87	src/Code/GameEngine/Source/Common/Recorder.cpp	2060	10	0	1	0	9	1889			named
-88	src/Code/GameEngine/Source/GameLogic/Object/Behavior/GateOpenAndCloseBehavior.cpp	2059	8	2	1	0	5	1744			named
-89	src/unk/O0073F895.cpp	1966	3	0	0	0	3	1966			unk
-90	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldLogic.cpp	1960	23	0	1	0	22	1937			named
-91	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	1960	5	0	0	0	5	1960			named
-92	src/unk/O0004268C.cpp	1956	4	0	0	0	4	1956			unk
-93	src/Code/GameEngine/Source/Common/Thing/ModuleFactory.cpp	1946	23	0	0	0	23	1946			named
-94	src/Code/GameEngine/Source/GameLogic/Object/Contain/GarrisonContain.cpp	1940	6	0	0	0	6	1940			named
-95	src/Code/Libraries/Source/WWVegas/WW3D2/render2dsentence.cpp	1928	12	0	0	0	12	1928			named
-96	src/Code/GameEngine/Source/Common/System/Radar.cpp	1926	7	0	0	0	7	1926			named
-97	src/Code/GameEngine/Source/GameClient/Input/Mouse.cpp	1925	10	0	0	0	10	1925			named
-98	src/Code/GameEngine/Source/GameLogic/Object/Update/StructureToppleUpdate.cpp	1895	7	0	0	0	7	1895			named
-99	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DStatusCircle.cpp	1876	2	0	0	0	2	1876			named
-100	src/Code/GameEngine/Source/GameLogic/Object/Update/RespawnUpdate.cpp	1801	9	0	0	0	9	1801			named
-101	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyDetailsMovieClip.cpp	1794	9	0	0	0	9	1794			named
-102	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSkirmish.cpp	1783	10	1	0	1	8	1110	69.7		named
-103	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	1783	10	0	0	0	10	1783			named
-104	src/unk/O00191140.cpp	1736	1	0	0	0	1	1736			unk
-105	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	1688	8	0	0	0	8	1688			named
-106	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptEngineSupport.cpp	1682	15	0	0	0	15	1682			named
-107	src/Code/Libraries/Source/WWVegas/WW3D2/camera.cpp	1682	5	0	0	0	5	1682			named
-108	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineLogin.cpp	1677	38	0	0	0	38	1677			named
-109	src/Code/GameEngine/Source/GameLogic/Object/ExperienceTracker.cpp	1664	24	13	3	0	8	761			named
-110	src/Code/GameEngine/Source/GameClient/Terrain/TerrainRoads.cpp	1653	8	0	0	0	8	1653			named
-111	src/Code/GameEngine/Source/GameNetwork/FirewallHelper.cpp	1649	7	0	0	0	7	1649			named
-112	src/Code/Libraries/Source/Apt/AptDisplayList.cpp	1644	4	0	0	0	4	1644			named
-113	src/Code/GameEngine/Source/GameClient/Gui/GameWindowTransitions.cpp	1623	10	2	0	0	8	1274			named
-114	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DMouse.cpp	1617	12	0	0	0	12	1617			named
-115	src/Code/Libraries/Source/WWVegas/WW3D2/agg_def.cpp	1590	5	0	0	0	5	1590			named
-116	src/Code/Libraries/Source/WWVegas/WW3D2/dxwrapper.cpp	1562	8	0	0	0	8	1562			named
-117	src/Code/Libraries/Source/WWVegas/WW3D2/matinfo.cpp	1551	7	2	0	0	5	716			named
-118	src/unk/G005D9D81.cpp	1547	4	0	0	0	4	1547			unk
-119	src/Code/GameEngine/Source/GameNetwork/DisconnectManager.cpp	1535	2	0	0	0	2	1535			named
-120	src/Code/GameEngine/Source/Common/Thing/ThingTemplate.cpp	1528	11	0	0	0	11	1528			named
-121	src/Code/GameEngine/Source/GameLogic/Object/Update/BoneFXUpdate.cpp	1521	6	0	0	0	6	1521			named
-122	src/Code/Libraries/Source/debug/debug_except.cpp	1515	4	0	0	0	4	1515			named
-123	src/Code/GameEngine/Source/GameLogic/System/ObjectFilter.cpp	1502	8	0	0	0	8	1502			named
-124	src/Code/Libraries/Source/Apt/AptLoad.cpp	1502	8	0	0	0	8	1502			named
-125	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerSB.c	1494	7	0	0	0	7	1494			named
-126	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenBWZoomFilter.cpp	1494	3	1	0	0	2	1056			named
-127	src/Code/GameEngine/Source/GameNetwork/GameInfo.cpp	1488	7	2	1	0	4	975			named
-128	src/Code/GameEngine/Source/GameLogic/Object/Contain/OpenContain.cpp	1484	10	2	1	0	7	1209			named
-129	src/Code/GameEngine/Source/GameLogic/AI/ai.cpp	1478	14	0	4	1	9	1013	91.8		named
-130	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp	1453	6	0	0	0	6	1453			named
-131	src/Code/Libraries/Source/GameSpy/GameSpy/chat/chatMain.c	1451	6	0	0	0	6	1451			named
-132	src/Code/GameEngine/Source/GameClient/GlobalLanguage.cpp	1446	4	2	0	0	2	498			named
-133	src/Code/GameEngine/Source/GameClient/Gui/GameWindowManagerScript.cpp	1444	5	0	0	0	5	1444			named
-134	src/Code/GameEngine/Source/GameLogic/Object/WeaponSet.cpp	1442	5	0	0	0	5	1442			named
-135	src/Code/Libraries/Source/WWVegas/WW3D2/part_ldr.cpp	1438	5	3	1	0	1	768			named
-136	src/Code/GameEngine/Source/Common/System/GameMemory.cpp	1436	9	0	0	0	9	1436			named
-137	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DozerAIUpdate.cpp	1413	7	0	0	0	7	1413			named
-138	src/Code/Libraries/Source/Apt/AptObject/AptScriptColour.cpp	1412	3	0	0	0	3	1412			named
-139	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BridgeBehavior.cpp	1394	9	0	0	0	9	1394			named
-140	src/Code/GameEngine/Source/GameNetwork/GameSpy/Chat.cpp	1393	3	0	2	0	1	674			named
-141	src/Code/Libraries/Source/profile/profile_cmd.cpp	1391	1	0	0	0	1	1391			named
-142	src/Code/Libraries/Source/WWVegas/WWLib/pk.cpp	1390	3	0	0	0	3	1390			named
-143	src/Code/GameEngine/Source/GameLogic/System/GameLogic.cpp	1383	12	0	0	0	12	1383			named
-144	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	1382	16	0	0	2	14	1092	84.7		named
-145	src/Code/GameEngineDevice/Source/MilesAudioDevice/MilesAudioManager.cpp	1365	18	0	0	0	18	1365			named
-146	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	1359	4	0	0	0	4	1359			named
-147	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/WOLLoginMenu.cpp	1358	8	0	0	0	8	1358			named
-148	src/Code/GameEngine/Source/GameLogic/Object/Behavior/SpawnBehavior.cpp	1339	9	2	1	2	4	651	86.2		named
-149	src/Code/GameEngine/Source/Common/GameEngine.cpp	1328	22	0	0	0	22	1328			named
-150	src/unk/O0055A0DD.cpp	1317	3	0	0	0	3	1317			unk
-151	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	1312	11	0	0	0	11	1312			named
-152	src/unk/G004AFC5F.cpp	1283	3	3	0	0	0	0			unk
-153	src/Code/GameEngine/Source/GameNetwork/LANAPI.cpp	1244	5	0	0	0	5	1244			named
-154	src/Code/GameEngine/Source/GameNetwork/PortNegotiationSchema.cpp	1243	6	0	0	0	6	1243			named
-155	src/Code/GameEngine/Source/GameClient/Gui/Gadget/GadgetPushButton.cpp	1243	1	0	0	0	1	1243			named
-156	src/unk/O000A3E43.cpp	1241	3	0	0	0	3	1241			unk
-157	src/Code/Libraries/Source/Apt/AptValue.cpp	1235	7	0	0	0	7	1235			named
-158	src/Code/GameEngine/Source/GameNetwork/GameSpy/StagingRoomGameInfo.cpp	1231	5	2	0	0	3	693			named
-159	src/Code/GameEngine/Source/GameNetwork/Network.cpp	1227	8	4	1	0	3	406			named
-160	src/unk/O001B21DE.cpp	1226	6	0	6	0	0	0			unk
-161	src/unk/O0044C5C7.cpp	1219	2	0	0	0	2	1219			unk
-162	src/Code/Libraries/Source/WWVegas/WW3D2/composite.cpp	1208	4	0	0	1	3	466	85.1		named
-163	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldRegion.cpp	1202	20	1	1	0	18	1032			named
-164	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerKeys.c	1201	5	0	0	0	5	1201			named
-165	src/unk/O000F5AD4.cpp	1200	4	1	0	0	3	1029			unk
-166	src/Code/GameEngine/Source/GameLogic/Object/Update/ArrowStormUpdate.cpp	1193	6	0	0	0	6	1193			named
-167	src/Code/GameEngine/Source/Common/System/XferSave.cpp	1192	8	0	0	2	6	774	28.1		named
-168	src/Code/GameEngine/Source/GameNetwork/GameSpy/LadderDefs.cpp	1179	3	0	0	0	3	1179			named
-169	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionUpdate.cpp	1175	6	0	1	0	5	1164			named
-170	src/Code/GameEngine/Source/Common/RTS/PlayerList.cpp	1174	5	0	0	0	5	1174			named
-171	src/Code/GameEngine/Source/GameLogic/AI/AIGuard.cpp	1173	3	0	0	0	3	1173			named
-172	src/Code/Libraries/Source/WWVegas/WW3D2/render2d.cpp	1172	14	0	0	0	14	1172			named
-173	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBar.cpp	1172	10	1	0	0	9	1123			named
-174	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DTankDraw.cpp	1167	4	0	0	0	4	1167			named
-175	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerAutoMatch.c	1165	6	0	0	0	6	1165			named
-176	src/Code/GameEngine/Source/Common/RTS/ResourceGatheringManager.cpp	1153	7	0	0	0	7	1153			named
-177	src/Code/GameEngine/Source/GameLogic/Object/Contain/SiegeEngineContain.cpp	1153	6	2	1	0	3	815			named
-178	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdl.cpp	1152	4	0	0	0	4	1152			named
-179	src/Code/GameEngine/Source/GameLogic/Object/Update/StealthUpdate.cpp	1150	3	0	0	0	3	1150			named
-180	src/Code/GameEngine/Source/GameLogic/Object/Damage/TransitionDamageFX.cpp	1149	5	2	0	0	3	1002			named
-181	src/Code/Libraries/Source/WWVegas/WW3D2/streakRender.cpp	1147	1	0	0	0	1	1147			named
-182	src/Code/Libraries/Source/WWVegas/WW3D2/line3d.cpp	1130	3	0	0	0	3	1130			named
-183	src/Code/GameEngine/Source/Common/Thing/ThingFactory.cpp	1129	17	1	0	0	16	1084			named
-184	src/Code/GameEngine/Source/GameLogic/Object/Contain/RiderChangeContain.cpp	1122	6	2	0	0	4	876			named
-185	src/Code/GameEngine/Source/GameLogic/Object/Update/CommandButtonHuntUpdate.cpp	1119	5	0	0	0	5	1119			named
-186	src/Code/GameEngine/Source/GameLogic/Object/CreateAHeroHero.cpp	1113	8	3	0	0	5	699			named
-187	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/AssaultTransportAIUpdate.cpp	1112	4	3	1	0	0	0			named
-188	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerGlobalCallbacks.c	1110	4	0	0	0	4	1110			named
-189	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Water/W3DWaterTracks.cpp	1099	10	0	0	1	9	1083	28.6		named
-190	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBuildQueueDetailsMovieClip.cpp	1087	9	0	0	0	9	1087			named
-191	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIRingHeroTactic.cpp	1087	9	0	0	0	9	1087			named
-192	src/Code/Libraries/Source/Apt/AptObject/AptScriptFunction.cpp	1087	7	0	0	0	7	1087			named
-193	src/Code/GameEngine/Source/Common/INI/inihelp.cpp	1080	9	0	0	1	8	858	93.5		named
-194	src/unk/O00718690.cpp	1080	1	0	0	0	1	1080			unk
-195	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTerrainBackground.cpp	1072	5	0	0	0	5	1072			named
-196	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplayString.cpp	1070	4	0	0	0	4	1070			named
-197	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIReturnTheRingTactic.cpp	1067	12	3	0	0	9	899			named
-198	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHeroManager.cpp	1061	10	0	0	0	10	1061			named
-199	src/Code/GameEngine/Source/Common/MessageStream.cpp	1056	13	0	0	0	13	1056			named
-200	src/Code/GameEngine/Source/GameNetwork/GameSpy/MainMenuUtils.cpp	1051	9	0	0	0	9	1051			named
-201	src/Code/GameEngineDevice/Source/W3DDevice/GameLogic/W3DGhostObject.cpp	1043	9	0	0	1	8	931	66.7		named
-202	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptScoreScreen.cpp	1030	7	1	1	0	5	824			named
-203	src/Code/GameEngine/Source/GameNetwork/GameSpy/BuddyDefs.cpp	1028	6	1	0	0	5	792			named
-204	src/Code/Libraries/Source/subsystem/SubsystemInterface.cpp	1017	8	0	0	2	6	697	80.4		named
-205	src/Code/Libraries/Source/WWVegas/WWLib/ffactory.cpp	1016	3	0	0	1	2	359	63.7		named
-206	src/Code/GameEngine/Source/GameLogic/Object/Update/DockUpdate/DockUpdate.cpp	1006	4	0	0	0	4	1006			named
-207	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDChecklistUIImpl.cpp	1003	15	0	3	0	12	847			named
-208	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DBridgeBuffer.cpp	999	5	0	0	0	5	999			named
-209	src/Code/GameEngine/Source/GameLogic/AI/AISkirmishPlayer.cpp	994	4	0	0	0	4	994			named
-210	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarScheme.cpp	987	9	0	0	0	9	987			named
-211	src/Code/GameEngine/Source/GameLogic/Object/Update/DetachableRiderUpdate.cpp	987	3	2	1	0	0	0			named
-212	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ObjectCreationUpgrade.cpp	973	5	0	1	0	4	948			named
-213	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/MapSelectMenu.cpp	973	3	0	0	0	3	973			named
-214	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarCommand.cpp	968	1	0	0	0	1	968			named
-215	src/Code/Libraries/Source/WWVegas/WW3D2/streak.cpp	966	4	0	0	0	4	966			named
-216	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldRegionManager.cpp	965	20	0	0	0	20	965			named
-217	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	956	5	0	0	0	5	956			named
-218	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpClans.cpp	953	5	0	0	0	5	953			named
-219	src/unk/O000A43BC.cpp	950	3	0	0	0	3	950			unk
-220	src/Code/GameEngine/Source/GameNetwork/LANAPIhandlers.cpp	948	2	0	0	0	2	948			named
-221	src/Code/Libraries/Source/WWVegas/WW3D2/assetinit.cpp	945	6	0	0	0	6	945			named
-222	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/SubObjectsUpgrade.cpp	936	7	0	0	0	7	936			named
-223	src/unk/O004B018E.cpp	933	4	1	0	0	3	848			unk
-224	src/unk/O0002F720.cpp	913	14	0	0	0	14	913			unk
-225	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAIManager.cpp	902	11	1	0	0	10	787			named
-226	src/Code/Libraries/Source/Apt/AptValueGCAllocator.cpp	901	5	0	0	0	5	901			named
-227	src/Code/GameEngine/Source/Common/INI/INIMapCache.cpp	892	2	1	0	0	1	51			named
-228	src/Code/GameEngine/Source/GameLogic/System/CrateSystem.cpp	884	8	7	0	0	1	49			named
-229	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/PingThread.cpp	870	9	1	0	0	8	817			named
-230	src/Code/GameEngine/Source/GameClient/MapUtil.cpp	855	7	3	0	1	3	446	94.1		named
-231	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMainMenu.cpp	849	6	0	0	0	6	849			named
-232	src/unk/O0075ACEE.cpp	849	1	0	0	0	1	849			unk
-233	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDCommandButtonMovieClip.cpp	839	12	0	0	1	11	767	82.2		named
-234	src/Code/GameEngine/Source/GameClient/Drawable/Update/BeaconClientUpdate.cpp	839	4	0	0	0	4	839			named
-235	src/Code/GameEngine/Source/GameClient/MessageStream/HotKey.cpp	833	7	0	1	0	6	806			named
-236	src/Code/GameEngine/Source/GameLogic/Object/Behavior/FireWeaponWhenDamagedBehavior.cpp	820	2	0	0	0	2	820			named
-237	src/Code/GameEngine/Source/GameLogic/AI/AIGuardRetaliate.cpp	812	4	0	0	0	4	812			named
-238	src/Code/GameEngine/Source/GameLogic/Object/Update/SlavedUpdate.cpp	805	3	1	0	0	2	708			named
-239	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptAux.cpp	805	3	0	0	0	3	805			named
-240	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/SpecialPowerModule.cpp	804	3	0	0	0	3	804			named
-241	src/Code/Libraries/Source/WWVegas/WW3D2/part_emt.cpp	800	3	3	0	0	0	0			named
-242	src/Code/Libraries/Source/file/Win32LocalFileSystem.cpp	795	7	0	7	0	0	0			named
-243	src/Code/Libraries/Source/WWVegas/WWLib/widestring.cpp	795	6	0	0	0	6	795			named
-244	src/unk/O000A2197.cpp	791	2	0	0	0	2	791			unk
-245	src/Code/GameEngine/Source/Common/RTS/TunnelTracker.cpp	784	8	0	0	0	8	784			named
-246	src/Code/GameEngine/Source/GameClient/Snow.cpp	782	2	0	0	0	2	782			named
-247	src/Code/Libraries/Source/WWVegas/WW3D2/texture.cpp	776	7	0	1	0	6	734			named
-248	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptDisconnectScreen.cpp	769	6	1	0	0	5	632			named
-249	src/Code/Libraries/Source/WWVegas/WW3D2/rendobj.cpp	768	3	0	0	0	3	768			named
-250	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DPropBuffer.cpp	765	1	0	0	0	1	765			named
-251	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DSnow.cpp	764	5	5	0	0	0	0			named
-252	src/Code/GameEngine/Source/GameNetwork/HeroTransfer.cpp	763	2	0	0	1	1	493	95.7		named
-253	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/QueueProductionExitUpdate.cpp	759	5	0	0	0	5	759			named
-254	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineHome.cpp	750	8	0	0	0	8	750			named
-255	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	748	5	0	0	0	5	748			named
-256	src/Code/GameEngine/Source/Common/Thing/Thing.cpp	746	1	0	0	1	0	0	88.3		named
-257	src/Code/GameEngine/Source/GameClient/Eva.cpp	742	10	3	0	1	6	478	65.5		named
-258	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineQuickMatch.cpp	742	7	0	0	0	7	742			named
-259	src/Code/GameEngine/Source/GameClient/MessageStream/WindowXlat.cpp	741	1	0	0	0	1	741			named
-260	src/Code/Libraries/Source/WWVegas/WW3D2/animobj.cpp	740	3	0	0	0	3	740			named
-261	src/Code/GameEngine/Source/Common/StateMachine.cpp	736	6	0	0	0	6	736			named
-262	src/unk/G003213F0.cpp	733	2	0	0	0	2	733			unk
-263	src/Code/Libraries/Source/WWVegas/WW3D2/light.cpp	732	4	0	0	0	4	732			named
-264	src/Code/GameEngine/Source/GameClient/Gui/AnimateWindowManager.cpp	727	4	0	0	0	4	727			named
-265	src/Code/GameEngine/Source/GameLogic/AI/TurretAI.cpp	727	4	2	0	0	2	103			named
-266	src/Code/GameEngine/Source/GameLogic/Object/Update/OneRingPenaltyUpdate.cpp	718	3	0	0	0	3	718			named
-267	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	713	7	0	0	0	7	713			named
-268	src/Code/GameEngine/Source/GameLogic/Object/Behavior/ReplenishUnitsBehavior.cpp	712	3	0	0	0	3	712			named
-269	src/Code/GameEngine/Source/GameLogic/Object/Update/EmotionTrackerUpdate.cpp	712	3	0	0	0	3	712			named
-270	src/unk/O0047BEF8.cpp	708	3	1	0	0	2	524			unk
-271	src/Code/GameEngine/Source/GameLogic/Object/Update/HeightDieUpdate.cpp	706	3	0	0	0	3	706			named
-272	src/Code/GameEngine/Source/GameClient/Gui/Shell/ShellMenuScheme.cpp	692	7	0	1	0	6	669			named
-273	src/unk/O0049A67C.cpp	684	6	2	3	0	1	335			unk
-274	src/unk/O00311431.cpp	679	1	0	0	0	1	679			unk
-275	src/Code/GameEngine/Source/GameClient/Gui/WindowVideoManager.cpp	677	6	0	0	1	5	541	82.8		named
-276	src/Code/GameEngine/Source/GameClient/Gui/Gadget/GadgetListBox.cpp	677	1	0	0	0	1	677			named
-277	src/Code/Libraries/Source/WWVegas/WW3D2/hanim.cpp	673	4	0	0	0	4	673			named
-278	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignObjects.cpp	671	3	0	0	0	3	671			named
-279	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionDetailsMovieClip.cpp	669	8	1	1	0	6	598			named
-280	src/Code/GameEngine/Source/GameLogic/AI/Squad.cpp	667	8	0	0	0	8	667			named
-281	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeGarrisonContain.cpp	664	9	0	0	0	9	664			named
-282	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenGlowFilter.cpp	664	3	0	0	0	3	664			named
-283	src/Code/GameEngine/Source/GameClient/RadiusDecal.cpp	664	2	0	0	0	2	664			named
-284	src/Code/GameEngine/Source/GameLogic/Object/Update/BoredUpdate.cpp	649	4	3	0	0	1	130			named
-285	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/ProductionQueueHordeContain.cpp	647	9	2	0	0	7	496			named
-286	src/Code/GameEngine/Source/Common/System/Upgrade.cpp	643	6	0	0	0	6	643			named
-287	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GrabPassengerSpecialPower.cpp	641	1	0	0	0	1	641			named
-288	src/Code/Libraries/Source/debug/debug_io_con.cpp	640	3	0	0	0	3	640			named
-289	src/Code/GameEngine/Source/GameClient/GameText.cpp	637	5	4	0	0	1	228			named
-290	src/unk/O00418BE3.cpp	630	6	0	1	0	5	534			unk
-291	src/Code/Libraries/Source/WWVegas/WWMath/wwmath.cpp	630	3	0	0	0	3	630			named
-292	src/unk/O00548FAC.cpp	627	5	2	2	1	0	0	67.9		unk
-293	src/unk/O0045B134.cpp	626	3	0	0	0	3	626			unk
-294	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerPing.c	622	6	0	0	0	6	622			named
-295	src/Code/Libraries/Source/Apt/AptAnimation.cpp	621	2	0	0	0	2	621			named
-296	src/Code/GameEngine/Source/Common/RTS/PlayerTemplate.cpp	619	7	0	0	1	6	494	97.6		named
-297	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeSwarm.cpp	616	7	0	1	0	6	573			named
-298	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIRoamingDefenseTactic.cpp	616	6	0	0	0	6	616			named
-299	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIFarmKillSquad.cpp	615	7	0	0	0	7	615			named
-300	src/unk/O005D91D2.cpp	614	2	0	0	0	2	614			unk
-301	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	613	5	2	1	0	2	189			named
-302	src/unk/O006F36F0.cpp	607	2	0	0	0	2	607			unk
-303	src/unk/O000F839B.cpp	604	2	0	0	0	2	604			unk
-304	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessenger.cpp	601	6	0	0	0	6	601			named
-305	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/BuddyThread.cpp	601	6	0	0	0	6	601			named
-306	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarObserver.cpp	597	1	0	0	0	1	597			named
-307	src/Code/GameEngine/Source/GameClient/GameClient.cpp	596	11	0	0	2	9	526	40.5		named
-308	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/WanderAIUpdate.cpp	594	3	0	0	0	3	594			named
-309	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/WorkerAIUpdate.cpp	594	3	1	1	0	1	11			named
-310	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/SlaughterHordeContain.cpp	591	5	3	0	0	2	284			named
-311	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerOperations.c	590	2	0	0	0	2	590			named
-312	src/Code/Libraries/Source/WWVegas/WW3D2/segline.cpp	589	4	0	0	0	4	589			named
-313	src/Code/GameEngine/Source/Common/MultiplayerSettings.cpp	588	5	0	0	0	5	588			named
-314	src/Code/GameEngine/Source/Common/DamageFX.cpp	587	6	0	0	0	6	587			named
-315	src/Code/GameEngine/Source/GameLogic/System/EmotionNugget.cpp	587	3	0	1	0	2	560			named
-316	src/Code/GameEngine/Source/GameLogic/Object/Armor.cpp	579	2	0	0	1	1	397	89.8		named
-317	src/unk/O004962EA.cpp	577	3	0	0	0	3	577			unk
-318	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/FlatHeightMap.cpp	576	2	0	0	0	2	576			named
-319	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/CommandButton.cpp	575	5	0	0	0	5	575			named
-320	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/SupplyTruckAIUpdate.cpp	575	2	1	0	0	1	452			named
-321	src/unk/O0059668D.cpp	555	3	3	0	0	0	0			unk
-322	src/Code/GameEngine/Source/GameLogic/ScriptEngine/LuaScriptEngine.cpp	550	3	0	0	0	3	550			named
-323	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarMultiSelect.cpp	550	1	0	0	0	1	550			named
-324	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/VeterancyCrateCollide.cpp	541	3	0	0	0	3	541			named
-325	src/Code/GameEngine/Source/Common/RTS/SpecialPower.cpp	541	1	0	0	0	1	541			named
-326	src/Code/Libraries/Source/WWVegas/WW3D2/aabtree.cpp	538	4	0	0	0	4	538			named
-327	src/Code/GameEngine/Source/GameClient/BuffManager.cpp	527	9	3	2	0	4	354			named
-328	src/unk/O0047CB89.cpp	527	2	0	0	0	2	527			unk
-329	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveBattleBonus.cpp	526	3	1	0	0	2	486			named
-330	src/Code/GameEngine/Source/GameLogic/System/GlobalWeatherSystem.cpp	520	5	0	0	0	5	520			named
-331	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDDynamicAutoResolvePlayerPanelMovieClip.cpp	519	6	0	0	0	6	519			named
-332	src/unk/G00507548.cpp	515	3	3	0	0	0	0			unk
-333	src/unk/O0055A914.cpp	502	6	0	0	0	6	502			unk
-334	src/Code/Libraries/Source/WWVegas/WWLib/multilist.cpp	500	5	0	0	0	5	500			named
-335	src/Code/GameEngine/Source/GameLogic/Object/Update/PickupStuffUpdate.cpp	498	5	0	0	0	5	498			named
-336	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/SalvageCrateCollide.cpp	494	3	0	0	0	3	494			named
-337	src/unk/O006CB780.cpp	492	1	0	0	0	1	492			unk
-338	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp	490	5	0	0	0	5	490			named
-339	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionDetailsArmiesMovieClip.cpp	483	10	0	0	0	10	483			named
-340	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DProjectedShadow.cpp	483	9	0	1	0	8	476			named
-341	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DGameFont.cpp	483	3	0	0	0	3	483			named
-342	src/unk/O0047B993.cpp	481	2	0	0	0	2	481			unk
-343	src/unk/O004C4022.cpp	480	3	0	0	0	3	480			unk
-344	src/unk/G002A77C1.cpp	480	2	0	0	0	2	480			unk
-345	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptTimeLine.cpp	479	3	0	0	0	3	479			named
-346	src/Code/GameEngine/Source/GameClient/MessageStream/SelectionXlat.cpp	479	3	2	0	0	1	129			named
-347	src/Code/GameEngine/Source/GameLogic/Object/Behavior/PropagandaTowerBehavior.cpp	478	1	0	0	0	1	478			named
-348	src/Code/GameEngine/Source/GameLogic/System/CaveSystem.cpp	475	4	0	0	0	4	475			named
-349	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GiveUpgradeUpdate.cpp	470	4	1	0	0	3	396			named
-350	src/Code/GameEngine/Source/Common/INI/INIVictorySystem.cpp	467	3	0	0	0	3	467			named
-351	src/unk/O0049BFD7.cpp	467	3	1	1	0	1	342			unk
-352	src/Code/GameEngine/Source/GameLogic/AI/AIDock.cpp	465	1	1	0	0	0	0			named
-353	src/unk/O003A44ED.cpp	461	1	1	0	0	0	0			unk
-354	src/Code/GameEngine/Source/GameLogic/System/TerrainResourceManager.cpp	460	3	0	0	0	3	460			named
-355	src/Code/GameEngine/Source/Common/Audio/DynamicAudioEventInfo.cpp	458	1	0	0	0	1	458			named
-356	src/Code/GameEngine/Source/GameClient/MessageStream/GUICommandTranslator.cpp	457	3	0	0	0	3	457			named
-357	src/Code/GameEngine/Source/GameLogic/AI/AITNGuard.cpp	457	2	0	0	0	2	457			named
-358	src/unk/O003FE60F.cpp	454	6	0	0	0	6	454			unk
-359	src/Code/GameEngine/Source/GameLogic/Object/Behavior/InstantDeathBehavior.cpp	454	2	0	0	0	2	454			named
-360	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DFileSystem.cpp	453	6	0	0	0	6	453			named
-361	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DFire.cpp	453	3	0	0	0	3	453			named
-362	src/unk/O00499F45.cpp	453	2	0	0	0	2	453			unk
-363	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookShroudReveal.cpp	453	1	0	0	0	1	453			named
-364	src/Code/GameEngine/Source/Common/INI/INIWater.cpp	452	2	0	0	0	2	452			named
-365	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/GiantBirdAIUpdate.cpp	447	5	1	0	0	4	436			named
-366	src/unk/O00490D70.cpp	445	2	0	0	0	2	445			unk
-367	src/unk/O00421744.cpp	443	5	0	4	0	1	302			unk
-368	src/Code/GameEngine/Source/GameClient/Gui/InGame/InGameHelpBoxMovieClip.cpp	443	4	0	0	0	4	443			named
-369	src/unk/O005EE816.cpp	440	2	0	0	0	2	440			unk
-370	src/unk/O004C1866.cpp	437	2	1	1	0	0	0			unk
-371	src/unk/O004A750A.cpp	436	3	2	0	0	1	149			unk
-372	src/Code/GameEngine/Source/GameLogic/System/ArmySummary.cpp	431	10	1	0	0	9	266			named
-373	src/unk/O0008E187.cpp	430	2	1	1	0	0	0			unk
-374	src/Code/GameEngine/Source/GameNetwork/Connection.cpp	430	1	0	0	0	1	430			named
-375	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AIFlankAttackTactic.cpp	429	3	0	0	0	3	429			named
-376	src/unk/O0009DC05.cpp	428	3	0	1	0	2	399			unk
-377	src/unk/O00214ACC.cpp	426	3	0	0	0	3	426			unk
-378	src/unk/O00599435.cpp	424	3	0	0	0	3	424			unk
-379	src/unk/O004CD11B.cpp	421	3	2	0	0	1	275			unk
-380	src/Code/GameEngine/Source/GameClient/LanguageFilter.cpp	420	4	0	0	0	4	420			named
-381	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/FoundationAIUpdate.cpp	418	5	1	1	1	2	297	66.7		named
-382	src/unk/O004B7B81.cpp	417	5	2	2	0	1	141			unk
-383	src/unk/O0040A16E.cpp	412	6	1	0	0	5	219			unk
-384	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIStartWoTRBattleTactic.cpp	412	5	0	0	0	5	412			named
-385	src/Code/Libraries/Source/WWVegas/WWLib/bufffile.cpp	412	4	0	0	0	4	412			named
-386	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/TerrainTex.cpp	412	1	0	0	0	1	412			named
-387	src/unk/O005CD841.cpp	411	6	0	0	0	6	411			unk
-388	src/unk/O0048C258.cpp	411	3	0	0	0	3	411			unk
-389	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameRules.cpp	407	6	0	0	0	6	407			named
-390	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptInGameChat.cpp	405	3	1	0	0	2	289			named
-391	src/Code/Libraries/Source/Apt/string/StringPool.cpp	405	1	0	0	0	1	405			named
-392	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBattlePromptArmyPanelMovieClip.cpp	404	7	0	0	0	7	404			named
-393	src/unk/O000B1EEB.cpp	404	1	0	0	0	1	404			unk
-394	src/unk/G00484739.cpp	401	3	0	0	0	3	401			unk
-395	src/unk/G004DD489.cpp	400	1	1	0	0	0	0			unk
-396	src/Code/Libraries/Source/WWVegas/WW3D2/statistics.cpp	399	11	0	1	0	10	223			named
-397	src/Code/GameEngine/Source/GameLogic/Object/Update/FireSpreadUpdate.cpp	399	2	0	0	0	2	399			named
-398	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/PersistentStorageThread.cpp	397	5	0	3	0	2	161			named
-399	src/unk/O0070F6E0.cpp	396	3	0	0	0	3	396			unk
-400	src/unk/O0048E0F4.cpp	395	5	0	0	0	5	395			unk
-401	src/unk/O004A3871.cpp	395	5	2	2	0	1	277			unk
-402	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUnitBuilder/AIBuildableUnit.cpp	395	4	1	0	0	3	342			named
-403	src/unk/O00461EA0.cpp	395	2	0	0	0	2	395			unk
-404	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptQuitMenu.cpp	394	8	0	0	0	8	394			named
-405	src/Code/GameEngine/Source/GameLogic/Object/Update/BattlePlanUpdate.cpp	394	3	2	0	0	1	17			named
-406	src/Code/GameEngine/Source/GameLogic/System/ArmySummaryEntry.cpp	391	7	0	1	0	6	366			named
-407	src/unk/O004B68B6.cpp	390	2	0	0	0	2	390			unk
-408	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp	389	2	1	0	0	1	72			named
-409	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/OptionsMenu.cpp	388	2	0	0	0	2	388			named
-410	src/unk/O0050B32D.cpp	385	3	0	0	0	3	385			unk
-411	src/Code/GameEngineDevice/Source/W3DDevice/Common/System/W3DRadar.cpp	381	1	0	0	0	1	381			named
-412	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DDebrisDraw.cpp	380	3	0	0	0	3	380			named
-413	src/Code/GameEngine/Source/GameClient/Gui/ProcessAnimateWindow.cpp	378	6	0	0	0	6	378			named
-414	src/Code/Libraries/Source/WWVegas/WWMath/colmath.cpp	372	1	0	0	0	1	372			named
-415	src/Code/GameEngine/Source/GameLogic/Object/Update/StructureCollapseUpdate.cpp	371	4	0	0	0	4	371			named
-416	src/Code/GameEngine/Source/Common/StatsCollector.cpp	371	2	0	0	0	2	371			named
-417	src/unk/O003A70A9.cpp	368	4	2	0	0	2	217			unk
-418	src/Code/GameEngine/Source/GameClient/Gui/HeaderTemplate.cpp	365	4	0	0	0	4	365			named
-419	src/Code/GameEngine/Source/GameClient/Gui/AptCallbackAdders.cpp	361	6	0	0	0	6	361			named
-420	src/Code/GameEngine/Source/Common/TerrainTypes.cpp	361	3	0	0	0	3	361			named
-421	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHero.cpp	360	4	1	0	0	3	312			named
-422	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionDetailsStructuresMovieClip.cpp	359	7	0	0	0	7	359			named
-423	src/Code/Libraries/Source/WWVegas/WWLib/rawfile.cpp	356	3	0	0	0	3	356			named
-424	src/unk/O005EE0F4.cpp	356	3	0	0	0	3	356			unk
-425	src/unk/O00008D60.cpp	355	4	0	0	0	4	355			unk
-426	src/unk/O003A7BEA.cpp	354	4	2	0	0	2	203			unk
-427	src/Code/Libraries/Source/Apt/AptRenderingContext.cpp	353	3	0	0	0	3	353			named
-428	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyUnitSwapperMovieClip.cpp	352	4	0	0	0	4	352			named
-429	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DTreeDraw.cpp	352	3	0	0	0	3	352			named
-430	src/Code/GameEngine/Source/Common/GameLOD.cpp	352	2	0	0	0	2	352			named
-431	src/Code/Libraries/Source/WWVegas/WWMath/v3_rnd.cpp	351	8	4	0	0	4	161			named
-432	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldPlayer.cpp	351	6	0	1	0	5	305			named
-433	src/Code/GameEngine/Source/GameNetwork/DownloadManager.cpp	351	2	0	0	0	2	351			named
-434	src/unk/G0030F14C.cpp	351	1	0	0	1	0	0	77.4		unk
-435	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	350	5	0	3	0	2	122			named
-436	src/unk/O005F8E37.cpp	349	7	0	0	0	7	349			unk
-437	src/Code/GameEngine/Source/GameLogic/Object/Update/DynamicShroudClearingRangeUpdate.cpp	348	2	0	0	0	2	348			named
-438	src/unk/G005EE9CE.cpp	347	2	0	0	0	2	347			unk
-439	src/Code/Libraries/Source/Apt/AptGC.cpp	346	1	0	0	0	1	346			named
-440	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyUnitIconMovieClip.cpp	343	2	0	0	0	2	343			named
-441	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBattlePromptPlayerPageMovieClip.cpp	341	3	0	0	0	3	341			named
-442	src/unk/G004B8840.cpp	341	1	0	0	0	1	341			unk
-443	src/Code/GameEngine/Source/GameLogic/Object/Update/FireWeaponUpdate.cpp	340	3	0	0	0	3	340			named
-444	src/Code/Libraries/Source/WWVegas/WW3D2/scene.cpp	340	2	0	0	0	2	340			named
-445	src/Code/Libraries/Source/geometry/Geometry.cpp	339	3	0	1	1	1	60	33.6		named
-446	src/unk/O0055F72C.cpp	339	1	1	0	0	0	0			unk
-447	src/unk/O004C8AB5.cpp	336	2	0	0	0	2	336			unk
-448	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/ToggleHiddenSpecialAbilityUpdate.cpp	335	2	1	0	0	1	279			named
-449	src/unk/G00535403.cpp	335	2	0	0	0	2	335			unk
-450	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWall.cpp	334	2	0	0	0	2	334			named
-451	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpecialPowerInstances/AISpecialPowerSelfAoEHealHeros.cpp	334	1	0	0	0	1	334			named
-452	src/unk/O00374FD5.cpp	334	1	0	0	0	1	334			unk
-453	src/unk/G0024A7B0.cpp	330	4	0	0	0	4	330			unk
-454	src/unk/G004BB547.cpp	327	1	0	1	0	0	0			unk
-455	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDSelectionUIImpl.cpp	324	4	0	0	0	4	324			named
-456	src/Code/GameEngine/Source/Common/RTS/Science.cpp	323	3	0	0	1	2	273	60.4		named
-457	src/Code/GameEngine/Source/GameLogic/Object/Contain/CaveContain.cpp	323	3	0	0	0	3	323			named
-458	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderparameterbinder.cpp	321	4	1	2	0	1	124			named
-459	src/Code/Libraries/Source/debug/debug_io_flat.cpp	321	3	0	0	0	3	321			named
-460	src/Code/GameEngine/Source/Common/PartitionSolver.cpp	321	1	1	0	0	0	0			named
-461	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderrenderer.cpp	320	3	0	0	0	3	320			named
-462	src/unk/G00380200.cpp	320	3	0	0	0	3	320			unk
-463	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarResizer.cpp	319	2	0	0	0	2	319			named
-464	src/unk/G004C888D.cpp	318	1	0	0	0	1	318			unk
-465	src/Code/GameEngine/Source/GameLogic/Object/Behavior/DynamicPortalBehaviour.cpp	317	5	2	1	0	2	110			named
-466	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerMain.c	317	4	0	1	0	3	310			named
-467	src/unk/O004B0876.cpp	317	3	0	0	0	3	317			unk
-468	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDHeroArmyDetailsMovieClip.cpp	316	6	0	0	0	6	316			named
-469	src/unk/O004AB415.cpp	316	2	0	0	0	2	316			unk
-470	src/Code/GameEngineDevice/Source/Win32Device/GameClient/Win32DIKeyboard.cpp	314	4	2	0	0	2	204			named
-471	src/Code/GameEngine/Source/GameLogic/Object/PartitionManager.cpp	313	10	0	2	0	8	244			named
-472	src/unk/G006D3230.cpp	312	5	0	0	0	5	312			unk
-473	src/unk/O00314C13.cpp	307	4	0	4	0	0	0			unk
-474	src/Code/GameEngine/Source/GameLogic/Object/Behavior/AutoHealBehavior.cpp	307	3	1	1	0	1	189			named
-475	src/Code/Libraries/Source/NameKey/NameKey.cpp	307	3	0	0	0	3	307			named
-476	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBattlePromptPlayerTabsMovieClip.cpp	306	3	0	0	0	3	306			named
-477	src/unk/O003A6B8F.cpp	305	3	2	0	0	1	154			unk
-478	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUpgrade/AIUpgrade.cpp	304	6	2	1	0	3	189			named
-479	src/unk/O004A8D17.cpp	304	4	0	0	0	4	304			unk
-480	src/unk/O0042643D.cpp	303	4	0	1	0	3	214			unk
-481	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AIBasePenetrationTroopsTactic.cpp	301	5	0	0	0	5	301			named
-482	src/Code/GameEngine/Source/GameLogic/Object/FiringTracker.cpp	299	3	0	0	1	2	235	30.6		named
-483	src/unk/O003EC953.cpp	297	6	0	0	0	6	297			unk
-484	src/Code/GameEngine/Source/GameNetwork/NetCommandMsg.cpp	294	3	0	0	1	2	277	62.1		named
-485	src/unk/G0048104D.cpp	291	2	0	0	0	2	291			unk
-486	src/Code/GameEngine/Source/GameClient/Gui/AptComponents.cpp	290	6	0	0	0	6	290			named
-487	src/unk/O00425DDD.cpp	290	2	0	0	0	2	290			unk
-488	src/Code/GameEngine/Source/GameLogic/Object/CreateAHero.cpp	289	6	0	0	0	6	289			named
-489	src/unk/O0050BBCC.cpp	288	1	0	0	0	1	288			unk
-490	src/unk/G00309DF6.cpp	287	8	1	0	0	7	281			unk
-491	src/unk/G00177923.cpp	287	1	0	0	0	1	287			unk
-492	src/unk/O0017FAFB.cpp	285	4	2	0	0	2	142			unk
-493	src/Code/Libraries/Source/WWVegas/WW3D2/renderasset.cpp	281	5	0	0	0	5	281			named
-494	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveArmor.cpp	281	1	1	0	0	0	0			named
-495	src/unk/O004B837F.cpp	280	2	0	0	0	2	280			unk
-496	src/unk/O005D4867.cpp	279	6	0	0	0	6	279			unk
-497	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/WeaponFireSpecialAbilityUpdate.cpp	278	2	0	0	0	2	278			named
-498	src/unk/G003BA233.cpp	277	4	0	0	0	4	277			unk
-499	src/unk/O00452F9F.cpp	277	2	2	0	0	0	0			unk
-500	src/Code/GameEngine/Source/GameLogic/System/CarryoverUnit.cpp	276	3	0	0	0	3	276			named
-501	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIStructureCreepTactic.cpp	275	3	0	0	0	3	275			named
-502	src/Code/Libraries/Source/WWVegas/WW3D2/hrawanim.cpp	275	2	0	0	0	2	275			named
-503	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	273	4	0	2	0	2	253			named
-504	src/unk/G004D6F86.cpp	273	1	0	0	0	1	273			unk
-505	src/unk/O004C2419.cpp	271	1	0	0	0	1	271			unk
-506	src/unk/O0049ACC5.cpp	270	3	3	0	0	0	0			unk
-507	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDEndTurnButtonImpl.cpp	269	5	0	0	0	5	269			named
-508	src/Code/GameEngine/Source/GameLogic/Object/GhostObject.cpp	269	3	0	0	0	3	269			named
-509	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/SpawnPointProductionExitUpdate.cpp	269	2	0	0	0	2	269			named
-510	src/Code/GameEngine/Source/GameLogic/System/RankInfo.cpp	269	1	0	0	0	1	269			named
-511	src/Code/GameEngine/Source/GameLogic/Object/Helper/ObjectGuardingHelper.cpp	265	5	0	0	0	5	265			named
-512	src/unk/O00656300.cpp	264	6	0	0	0	6	264			unk
-513	src/unk/G001A465B.cpp	264	1	0	0	0	1	264			unk
-514	src/Code/Libraries/Source/Apt/AptValue/AptBoolean.cpp	263	1	0	0	0	1	263			named
-515	src/Code/Libraries/Source/Apt/AptValue/AptFloat.cpp	263	1	0	0	0	1	263			named
-516	src/Code/Libraries/Source/Apt/AptValue/AptInteger.cpp	263	1	0	0	0	1	263			named
-517	src/Code/GameEngine/Source/Common/RTS/UnitRevivalTracker.cpp	262	6	0	0	0	6	262			named
-518	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDStatsDisplayImpl.cpp	262	4	0	3	0	1	82			named
-519	src/unk/G0047BD4C.cpp	262	3	0	1	0	2	208			unk
-520	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DBuffBuffer.cpp	261	4	0	0	0	4	261			named
-521	src/Code/GameEngine/Source/Common/INI/INICommandButton.cpp	261	2	0	0	0	2	261			named
-522	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITargetChooser/AITargetHeuristics/AITargetHeuristicExpansionBase.cpp	261	2	0	0	0	2	261			named
-523	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DWaypointBuffer.cpp	260	1	1	0	0	0	0			named
-524	src/Code/GameEngine/Source/GameClient/Display.cpp	259	3	1	2	0	0	0			named
-525	src/unk/O005C78C9.cpp	259	3	0	0	0	3	259			unk
-526	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	259	2	0	0	0	2	259			named
-527	src/unk/O004CE037.cpp	258	3	2	0	0	1	177			unk
-528	src/Code/Libraries/Source/taintmanager/taintmanager_impl.cpp	258	2	2	0	0	0	0			named
-529	src/unk/G0025F406.cpp	258	2	0	0	0	2	258			unk
-530	src/Code/GameEngine/Source/GameClient/Gui/InGame/AptLoadMovieFrame.cpp	257	5	0	0	0	5	257			named
-531	src/unk/O001810D0.cpp	257	3	0	2	0	1	101			unk
-532	src/unk/G000CA1EE.cpp	256	1	0	0	0	1	256			unk
-533	src/unk/O0056BDC8.cpp	255	1	0	0	0	1	255			unk
-534	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DRopeDraw.cpp	254	2	0	0	0	2	254			named
-535	src/Code/Libraries/Source/debug/debug_io_net.cpp	253	3	0	0	0	3	253			named
-536	src/Code/GameEngine/Source/GameLogic/Object/Contain/TunnelContain.cpp	252	3	2	0	0	1	87			named
-537	src/unk/O00050B2A.cpp	252	3	1	1	0	1	63			unk
-538	src/Code/GameEngine/Source/GameClient/Gui/GameWindow.cpp	251	2	0	0	0	2	251			named
-539	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/CostModifierUpgrade.cpp	251	2	0	0	0	2	251			named
-540	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DHordeModelDraw.cpp	250	3	0	0	0	3	250			named
-541	src/Code/GameEngine/Source/GameLogic/Object/partitionfilter.cpp	250	1	0	0	0	1	250			named
-542	src/unk/G0032739B.cpp	250	1	0	0	0	1	250			unk
-543	src/unk/O0056C716.cpp	250	1	0	0	0	1	250			unk
-544	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/OCLSpecialPower.cpp	247	5	0	0	0	5	247			named
-545	src/Code/GameEngine/Source/Common/DiscreteCircle.cpp	247	3	0	0	0	3	247			named
-546	src/Code/GameEngine/Source/Common/Audio/AudioEventInfo.cpp	246	2	0	0	0	2	246			named
-547	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Water/W3DWater.cpp	246	2	0	0	0	2	246			named
-548	src/unk/G0054D438.cpp	246	2	0	0	0	2	246			unk
-549	src/unk/O004185E4.cpp	246	2	2	0	0	0	0			unk
-550	src/Code/Libraries/Source/WWVegas/WW3D2/hcanim.cpp	245	2	0	0	0	2	245			named
-551	src/Code/GameEngine/Source/GameClient/View.cpp	244	3	1	1	1	0	0	87.9		named
-552	src/unk/G0013C5D0.cpp	243	6	0	0	0	6	243			unk
-553	src/Code/GameEngine/Source/GameLogic/Object/Behavior/FireWeaponWhenDeadBehavior.cpp	242	2	0	0	0	2	242			named
-554	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BezierProjectileBehavior.cpp	242	1	0	0	0	1	242			named
-555	src/unk/G004C55B2.cpp	241	2	0	0	0	2	241			unk
-556	src/unk/O004AD9DA.cpp	239	2	1	0	0	1	165			unk
-557	src/unk/O00548B70.cpp	238	6	0	0	0	6	238			unk
-558	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDSelectionDetailsUIImpl.cpp	236	6	0	2	0	4	217			named
-559	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptComponentColorPicker.cpp	235	1	0	0	0	1	235			named
-560	src/unk/G004A53BF.cpp	233	3	0	0	0	3	233			unk
-561	src/Code/Libraries/Source/WWVegas/WWLib/registry.cpp	233	1	1	0	0	0	0			named
-562	src/unk/O004AE4DC.cpp	232	2	1	0	0	1	183			unk
-563	src/unk/G00566D83.cpp	232	1	0	0	0	1	232			unk
-564	src/unk/O0075A5C5.cpp	231	6	0	0	0	6	231			unk
-565	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/ActivateModuleSpecialPower.cpp	228	3	0	0	0	3	228			named
-566	src/unk/O0045A291.cpp	226	3	1	1	0	1	73			unk
-567	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUD.cpp	225	8	0	0	0	8	225			named
-568	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptGuiFX.cpp	225	4	1	0	0	3	158			named
-569	src/unk/G004AC03D.cpp	225	2	0	0	0	2	225			unk
-570	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DGameClient.cpp	221	4	0	0	0	4	221			named
-571	src/Code/Libraries/Source/debug/debug_io_ods.cpp	221	3	0	0	0	3	221			named
-572	src/unk/G00326F9B.cpp	221	2	2	0	0	0	0			unk
-573	src/Code/GameEngine/Source/GameLogic/Object/Behavior/RebuildHoleBehavior.cpp	220	2	0	0	0	2	220			named
-574	src/unk/O00508F0C.cpp	220	2	0	0	0	2	220			unk
-575	src/Code/GameEngine/Source/GameClient/System/Image.cpp	219	3	0	0	0	3	219			named
-576	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIBuildable.cpp	218	3	0	2	0	1	147			named
-577	src/unk/O000A47DE.cpp	218	2	0	0	0	2	218			unk
-578	src/Code/GameEngineDevice/Source/W3DDevice/GameLogic/W3DTerrainLogic.cpp	217	3	2	1	0	0	0			named
-579	src/unk/G00190F8E.cpp	217	1	0	0	0	1	217			unk
-580	src/Code/Libraries/Source/VideoPlayer/VideoPlayer.cpp	216	5	0	0	0	5	216			named
-581	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AISiegeGatesTactic.cpp	216	4	0	0	0	4	216			named
-582	src/Code/GameEngine/Source/GameLogic/ScriptEngine/VictoryConditions.cpp	214	5	3	2	0	0	0			named
-583	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AISimpleSiegeTactic.cpp	211	4	3	0	0	1	67			named
-584	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTerrainVisual.cpp	209	7	0	0	0	7	209			named
-585	src/Code/GameEngine/Source/GameLogic/AI/AIPathfind.cpp	209	2	0	0	0	2	209			named
-586	src/Code/GameEngine/Source/GameNetwork/RankPointValue.cpp	207	2	0	0	0	2	207			named
-587	src/unk/G0047A2A9.cpp	207	1	0	0	0	1	207			unk
-588	src/Code/Libraries/Source/WWVegas/WW3D2/nullrobj.cpp	203	3	0	0	0	3	203			named
-589	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DeployStyleAIUpdate.cpp	202	2	0	0	0	2	202			named
-590	src/Code/GameEngine/Source/GameLogic/Object/Update/RadiusDecalUpdate.cpp	202	2	0	0	0	2	202			named
-591	src/Code/GameEngine/Source/Common/INI/INITerrain.cpp	202	1	0	0	0	1	202			named
-592	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeAmoeba.cpp	199	6	0	1	0	5	150			named
-593	src/Code/GameEngine/Source/GameClient/System/Smudge.cpp	198	3	0	0	0	3	198			named
-594	src/unk/O00331759.cpp	196	1	0	0	0	1	196			unk
-595	src/unk/O000D1743.cpp	195	3	0	0	0	3	195			unk
-596	src/unk/O004ACE11.cpp	195	2	2	0	0	0	0			unk
-597	src/unk/O005EC09B.cpp	195	2	1	0	0	1	74			unk
-598	src/nbench/Benchmark/emfloat.c	193	4	0	0	0	4	193			named
-599	src/Code/GameEngine/Source/Common/UserPreferences.cpp	192	4	0	0	0	4	192			named
-600	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HorseHordeContain.cpp	191	2	2	0	0	0	0			named
-601	src/unk/G00238895.cpp	191	1	0	0	0	1	191			unk
-602	src/unk/O005E39F3.cpp	190	6	0	0	0	6	190			unk
-603	src/Code/GameEngine/Source/GameLogic/Object/Die/KeepObjectDie.cpp	190	2	0	0	0	2	190			named
-604	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveHandicaps.cpp	190	2	0	0	0	2	190			named
-605	src/unk/O0057C042.cpp	190	1	0	0	0	1	190			unk
-606	src/Code/GameEngine/Source/GameNetwork/LANGameInfo.cpp	187	2	0	0	0	2	187			named
-607	src/unk/O004CCDB0.cpp	186	3	2	0	0	1	105			unk
-608	src/Code/GameEngine/Source/GameClient/MessageStream/MetaEvent.cpp	185	2	0	0	0	2	185			named
-609	src/unk/O00402C0F.cpp	185	2	0	0	0	2	185			unk
-610	src/unk/O0050B4E2.cpp	185	2	0	0	0	2	185			unk
-611	src/unk/O004FBE7A.cpp	184	1	0	0	0	1	184			unk
-612	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveBattle.cpp	181	2	0	0	0	2	181			named
-613	src/Code/Libraries/Source/WWVegas/WW3D2/static_sort_list.cpp	181	2	0	0	0	2	181			named
-614	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_cell.cpp	180	5	0	0	0	5	180			named
-615	src/unk/G002D1E55.cpp	180	3	0	0	0	3	180			unk
-616	src/unk/O003FA776.cpp	180	2	0	0	0	2	180			unk
-617	src/unk/O0043283C.cpp	180	2	1	1	0	0	0			unk
-618	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUnitBuilder/AIUnitBuilder.cpp	179	3	0	0	0	3	179			named
-619	src/unk/G005CB91E.cpp	179	1	0	0	0	1	179			unk
-620	src/Code/GameEngine/Source/Common/INI/INIMultiplayer.cpp	178	1	0	0	0	1	178			named
-621	src/Code/GameEngine/Source/Common/System/xferhelp.cpp	178	1	0	0	1	0	0	92.2		named
-622	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDynamicLight.cpp	178	1	0	0	0	1	178			named
-623	src/unk/O00484628.cpp	177	2	0	0	0	2	177			unk
-624	src/Code/GameEngine/Source/GameClient/Gui/LoadScreen.cpp	176	2	0	2	0	0	0			named
-625	src/unk/O004AD554.cpp	176	2	2	0	0	0	0			unk
-626	src/unk/O0025588E.cpp	175	2	0	0	0	2	175			unk
-627	src/unk/O004C2127.cpp	175	2	0	0	0	2	175			unk
-628	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DLaserDraw.cpp	175	1	0	0	0	1	175			named
-629	src/unk/O003A6E4E.cpp	175	1	0	0	0	1	175			unk
-630	src/unk/O002C5556.cpp	174	3	0	0	0	3	174			unk
-631	src/unk/O0018021C.cpp	174	2	0	1	0	1	92			unk
-632	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	173	2	1	0	0	1	48			named
-633	src/unk/O0030BAF8.cpp	173	2	0	0	0	2	173			unk
-634	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/DominateEnemySpecialPower.cpp	171	2	0	0	0	2	171			named
-635	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/AnimalAIUpdate.cpp	170	2	0	0	0	2	170			named
-636	src/unk/O00572C95.cpp	170	1	0	0	0	1	170			unk
-637	src/unk/O0049188D.cpp	167	1	0	0	0	1	167			unk
-638	src/unk/O0030CC3B.cpp	166	2	0	1	0	1	31			unk
-639	src/unk/O004AB897.cpp	166	2	2	0	0	0	0			unk
-640	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDCommandUIImpl.cpp	165	1	0	0	0	1	165			named
-641	src/Code/GameEngine/Source/GameLogic/Object/Update/CritterEmitter.cpp	163	3	0	0	0	3	163			named
-642	src/Code/GameEngine/Source/GameLogic/System/AttributeModifierStore.cpp	162	3	0	1	0	2	78			named
-643	src/unk/G004BB176.cpp	162	2	0	0	0	2	162			unk
-644	src/Code/GameEngine/Source/GameLogic/Object/Behavior/MineshaftPortalBehaviour.cpp	161	4	1	2	0	1	32			named
-645	src/unk/O0010713A.cpp	161	3	0	3	0	0	0			unk
-646	src/unk/O000D0496.cpp	161	2	0	0	0	2	161			unk
-647	src/unk/O004CD3D5.cpp	158	3	0	0	0	3	158			unk
-648	src/unk/O003ECCD0.cpp	157	3	2	0	0	1	23			unk
-649	src/Code/GameEngine/Source/GameLogic/Object/Helper/ObjectSMCHelper.cpp	157	1	0	0	0	1	157			named
-650	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLoadScreen.cpp	156	1	0	0	0	1	156			named
-651	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaign.cpp	156	1	0	0	0	1	156			named
-652	src/unk/G002555AC.cpp	154	2	2	0	0	0	0			unk
-653	src/unk/G00508D2F.cpp	154	2	0	0	0	2	154			unk
-654	src/unk/G0023D0E3.cpp	154	1	0	0	0	1	154			unk
-655	src/Code/GameEngine/Source/GameLogic/Object/Update/AutoPickUpUpdate.cpp	153	2	0	0	0	2	153			named
-656	src/Code/GameEngine/Source/GameLogic/Object/Behavior/PoisonedBehavior.cpp	152	2	0	0	0	2	152			named
-657	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/DefaultProductionExitUpdate.cpp	152	2	0	0	0	2	152			named
-658	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/SupplyCenterProductionExitUpdate.cpp	152	2	0	0	0	2	152			named
-659	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/MaxHealthUpgrade.cpp	151	4	0	0	0	4	151			named
-660	src/unk/O004A13E0.cpp	151	3	2	1	0	0	0			unk
-661	src/unk/O003A7AB2.cpp	151	2	0	0	0	2	151			unk
-662	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/ExpansionTactics/AISimpleExpansionTactic.cpp	150	3	0	0	0	3	150			named
-663	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeFormation.cpp	150	2	0	2	0	0	0			named
-664	src/Code/GameEngine/Source/GameClient/Gui/Shell/Shell.cpp	150	1	0	0	0	1	150			named
-665	src/Code/GameEngine/Source/GameLogic/Object/Update/ToppleUpdate.cpp	150	1	0	0	0	1	150			named
-666	src/unk/G000CED4B.cpp	150	1	0	0	0	1	150			unk
-667	src/unk/G00477003.cpp	149	1	1	0	0	0	0			unk
-668	src/unk/G004AFB4E.cpp	149	1	0	0	0	1	149			unk
-669	src/Code/GameEngine/Source/GameLogic/Object/Update/LargeGroupBonusUpdate.cpp	147	2	1	1	0	0	0			named
-670	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHeroAppearance.cpp	147	1	0	0	0	1	147			named
-671	src/Code/GameEngine/Source/GameLogic/Map/PolygonTrigger.cpp	146	4	0	0	0	4	146			named
-672	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/ElvenWoodSpecialPower.cpp	146	2	0	0	0	2	146			named
-673	src/Code/Libraries/Source/WWVegas/WW3D2/dx8caps.cpp	146	1	0	0	0	1	146			named
-674	src/Code/GameEngine/Source/GameClient/Gui/AptUtils.cpp	145	3	1	0	0	2	53			named
-675	src/unk/O004C679A.cpp	145	2	0	2	0	0	0			unk
-676	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DProjectileStreamDraw.cpp	145	1	1	0	0	0	0			named
-677	src/unk/O00537E7C.cpp	145	1	0	1	0	0	0			unk
-678	src/unk/O0054C770.cpp	142	2	2	0	0	0	0			unk
-679	src/Code/GameEngine/Source/GameLogic/Object/Update/StealthDetectorUpdate.cpp	141	2	0	0	0	2	141			named
-680	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BridgeScaffoldBehavior.cpp	141	1	0	0	0	1	141			named
-681	src/Code/Libraries/Source/WWVegas/WW3D2/rinfo.cpp	141	1	0	0	0	1	141			named
-682	src/unk/O005AA647.cpp	140	3	0	0	0	3	140			unk
-683	src/unk/G003FB602.cpp	140	1	0	0	0	1	140			unk
-684	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DBibBuffer.cpp	139	1	0	0	0	1	139			named
-685	src/unk/O00485EE3.cpp	138	4	2	1	0	1	35			unk
-686	src/unk/O003A6986.cpp	138	2	2	0	0	0	0			unk
-687	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDDynamicAutoResolveMovieClip.cpp	137	5	0	0	0	5	137			named
-688	src/Code/GameEngine/Source/GameClient/Gui/RadialMenuLayoutController.cpp	137	2	1	0	0	1	75			named
-689	src/unk/O0044DFE0.cpp	137	2	0	0	0	2	137			unk
-690	src/unk/O005E0B8F.cpp	137	2	0	0	0	2	137			unk
-691	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptFileTransferPopup.cpp	137	1	0	0	0	1	137			named
-692	src/unk/G006E6C00.cpp	137	1	0	0	0	1	137			unk
-693	src/Code/Libraries/Source/assetmanager/assetmanager.cpp	136	5	0	0	0	5	136			named
-694	src/unk/O00432FEF.cpp	136	2	0	0	0	2	136			unk
-695	src/unk/O00180778.cpp	135	2	0	2	0	0	0			unk
-696	src/Code/GameEngine/Source/Common/System/FunctionLexicon.cpp	135	1	0	0	0	1	135			named
-697	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHeroPowers.cpp	134	3	2	0	1	0	0	83.3		named
-698	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_path.cpp	134	1	0	0	0	1	134			named
-699	src/Code/Libraries/Source/Apt/AptValue/AptValueVector.cpp	134	1	0	0	0	1	134			named
-700	src/unk/O0055AB41.cpp	134	1	0	0	0	1	134			unk
-701	src/unk/O00255371.cpp	133	2	0	0	0	2	133			unk
-702	src/unk/O00413D46.cpp	133	2	0	0	0	2	133			unk
-703	src/Code/Libraries/Source/WWVegas/WW3D2/motchan.cpp	133	1	0	0	0	1	133			named
-704	src/unk/G003304A4.cpp	132	1	1	0	0	0	0			unk
-705	src/unk/O00492C8A.cpp	132	1	0	1	0	0	0			unk
-706	src/unk/O0049125E.cpp	131	2	0	0	0	2	131			unk
-707	src/unk/O004FBDDF.cpp	131	1	0	0	0	1	131			unk
-708	src/Code/GameEngine/Source/GameLogic/System/LinearCampaignManager.cpp	130	7	0	1	0	6	117			named
-709	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadernamespaceww3d.cpp	130	2	0	0	0	2	130			named
-710	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/UnpauseSpecialPowerUpgrade.cpp	129	4	0	0	0	4	129			named
-711	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	129	2	0	0	0	2	129			named
-712	src/unk/G00200FE3.cpp	129	1	0	0	0	1	129			unk
-713	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BehaviorModule.cpp	128	3	2	0	0	1	27			named
-714	src/unk/O0059D1A9.cpp	127	3	0	0	0	3	127			unk
-715	src/Code/GameEngine/Source/GameLogic/Object/BuffLogic.cpp	126	2	0	1	0	1	60			named
-716	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptComponentView3D.cpp	126	1	0	0	0	1	126			named
-717	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionAwardMovieClip.cpp	125	1	0	0	0	1	125			named
-718	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITacticsGenerator.cpp	125	1	0	0	0	1	125			named
-719	src/unk/O00402F28.cpp	125	1	0	0	0	1	125			unk
-720	src/unk/O004B4A86.cpp	125	1	0	0	0	1	125			unk
-721	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BridgeTowerBehavior.cpp	124	2	2	0	0	0	0			named
-722	src/Code/GameEngine/Source/GameClient/Drawable/Behavior/RandomSoundSelectorClientBehavior.cpp	124	1	0	0	0	1	124			named
-723	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpChat.cpp	124	1	0	0	0	1	124			named
-724	src/Code/GameEngine/Source/GameLogic/System/AwardSystem.cpp	123	2	0	0	0	2	123			named
-725	src/unk/G004C4257.cpp	123	1	0	0	0	1	123			unk
-726	src/unk/G004C861E.cpp	123	1	1	0	0	0	0			unk
-727	src/unk/O004AB246.cpp	123	1	0	0	0	1	123			unk
-728	src/Code/GameEngine/Source/GameLogic/Object/Body/InactiveBody.cpp	122	2	0	0	0	2	122			named
-729	src/unk/O004C6F71.cpp	122	2	0	0	0	2	122			unk
-730	src/unk/O004C63D8.cpp	121	2	2	0	0	0	0			unk
-731	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenSmokeGlowFilter.cpp	121	1	0	0	0	1	121			named
-732	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveResourceBonus.cpp	120	1	0	0	0	1	120			named
-733	src/Code/GameEngine/Source/GameClient/System/Anim2D.cpp	119	2	0	0	0	2	119			named
-734	src/unk/O00225AD5.cpp	119	2	1	0	0	1	108			unk
-735	src/unk/G0049B517.cpp	118	1	0	0	0	1	118			unk
-736	src/unk/O00004FC8.cpp	117	2	1	1	0	0	0			unk
-737	src/unk/O00255B09.cpp	117	2	0	0	0	2	117			unk
-738	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp	116	4	0	0	0	4	116			named
-739	src/unk/O005E704E.cpp	116	4	0	0	0	4	116			unk
-740	src/Code/GameEngine/Source/GameLogic/Object/Damage/BoneFXDamage.cpp	116	3	2	0	0	1	25			named
-741	src/unk/O00483C63.cpp	116	2	2	0	0	0	0			unk
-742	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/camerashakesystem.cpp	116	1	0	0	0	1	116			named
-743	src/unk/G00375A6C.cpp	116	1	0	0	0	1	116			unk
-744	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ModelConditionUpgrade.cpp	115	3	0	0	0	3	115			named
-745	src/unk/O004DE5A4.cpp	115	2	0	1	0	1	71			unk
-746	src/unk/O001007D5.cpp	115	1	0	0	0	1	115			unk
-747	src/Code/GameEngine/Source/Common/LadderPreferences.cpp	114	2	0	0	0	2	114			named
-748	src/Code/GameEngine/Source/GameLogic/Pathfinder/PathfinderPosGoalManager.cpp	114	2	0	0	0	2	114			named
-749	src/Code/GameEngine/Source/GameClient/LivingWorld/LivingWorldSound.cpp	114	1	0	0	0	1	114			named
-750	src/unk/O0037E09A.cpp	114	1	0	0	0	1	114			unk
-751	src/unk/O005BE20B.cpp	114	1	0	0	0	1	114			unk
-752	src/Code/GameEngine/Source/GameLogic/Object/Behavior/ShipSlowDeathBehavior.cpp	113	2	0	0	0	2	113			named
-753	src/unk/G00418573.cpp	113	2	0	0	0	2	113			unk
-754	src/unk/O0045ADDA.cpp	113	2	0	0	0	2	113			unk
-755	src/Code/GameEngine/Source/Common/MapObject.cpp	112	2	0	0	0	2	112			named
-756	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DVegetationBufferBase.cpp	112	2	0	0	0	2	112			named
-757	src/unk/O004848E6.cpp	112	1	1	0	0	0	0			unk
-758	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/BuildingNuggets/LivingWorldBuildingNuggetSpawnArmy.cpp	111	3	0	1	0	2	105			named
-759	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ExperienceScalarUpgrade.cpp	110	3	0	0	0	3	110			named
-760	src/unk/G004C1395.cpp	110	1	0	0	0	1	110			unk
-761	src/Code/GameEngine/Source/Common/AreaPolygon.cpp	109	2	0	0	0	2	109			named
-762	src/Code/GameEngine/Source/GameLogic/Object/Body/DetachableRiderBody.cpp	109	1	0	0	0	1	109			named
-763	src/unk/G005D81A4.cpp	109	1	0	0	0	1	109			unk
-764	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShroud.cpp	108	3	0	0	0	3	108			named
-765	src/Code/GameEngine/Source/GameLogic/Object/Collide/FireWeaponCollide.cpp	108	1	0	0	0	1	108			named
-766	src/unk/G00486687.cpp	108	1	0	0	0	1	108			unk
-767	src/unk/O00306AA7.cpp	108	1	0	0	0	1	108			unk
-768	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineShell.cpp	107	3	0	0	0	3	107			named
-769	src/unk/G0060D4C9.cpp	107	1	0	1	0	0	0			unk
-770	src/Code/GameEngine/Source/GameClient/Gui/Transitions/FreezePostLoadSoundsTransition.cpp	106	2	0	2	0	0	0			named
-771	src/Code/GameEngine/Source/GameLogic/Object/SimpleObjectIterator.cpp	106	2	0	0	0	2	106			named
-772	src/unk/O002A75DA.cpp	106	2	0	0	0	2	106			unk
-773	src/unk/O00538782.cpp	106	2	0	1	0	1	53			unk
-774	src/Code/GameEngine/Source/GameLogic/System/ExperienceLevelSystem.cpp	106	1	0	0	0	1	106			named
-775	src/unk/O004B3E15.cpp	106	1	0	0	0	1	106			unk
-776	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignMenu.cpp	105	2	1	0	0	1	26			named
-777	src/Code/GameEngine/Source/Common/RTS/ProductionPrerequisite.cpp	105	1	0	0	0	1	105			named
-778	src/unk/O004ACCB1.cpp	105	1	1	0	0	0	0			unk
-779	src/Code/Libraries/Source/WWVegas/WW3D2/matpass.cpp	104	1	0	0	0	1	104			named
-780	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DPropDraw.cpp	103	3	0	0	0	3	103			named
-781	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITargetChooser/AIEnemyManager.cpp	102	1	0	0	0	1	102			named
-782	src/unk/O00494A97.cpp	102	1	0	0	0	1	102			unk
-783	src/Code/Libraries/Source/subsystem/SubsystemLegend.cpp	100	2	0	0	1	1	77	85.1		named
-784	src/Code/GameEngine/Source/GameLogic/Object/Update/DeletionUpdate.cpp	100	1	0	0	0	1	100			named
-785	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITargetChooser/AITargetChooser.cpp	100	1	0	0	0	1	100			named
-786	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerMangle.c	100	1	0	0	0	1	100			named
-787	src/unk/O00433B96.cpp	99	2	0	0	0	2	99			unk
-788	src/unk/O004B7F21.cpp	99	2	0	0	0	2	99			unk
-789	src/Code/GameEngine/Source/GameLogic/Object/Contain/TransportContain.cpp	99	1	0	1	0	0	0			named
-790	src/unk/O0022576A.cpp	99	1	1	0	0	0	0			unk
-791	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/SpellStore.cpp	98	4	0	0	0	4	98			named
-792	src/unk/O0030F2CB.cpp	98	2	0	0	0	2	98			unk
-793	src/unk/O00106781.cpp	98	1	0	0	0	1	98			unk
-794	src/unk/O0047FE25.cpp	98	1	1	0	0	0	0			unk
-795	src/unk/G003A664A.cpp	97	3	0	0	0	3	97			unk
-796	src/unk/O005C4352.cpp	97	3	0	1	0	2	91			unk
-797	src/unk/O00101EF5.cpp	97	1	0	0	0	1	97			unk
-798	src/unk/O003A78FF.cpp	97	1	1	0	0	0	0			unk
-799	src/unk/O004CC653.cpp	97	1	1	0	0	0	0			unk
-800	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShrubBuffer.cpp	96	3	0	1	0	2	88			named
-801	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/TransportAIUpdate.cpp	95	2	0	0	0	2	95			named
-802	src/unk/O0049053E.cpp	95	2	0	0	0	2	95			unk
-803	src/unk/G003FD7CE.cpp	95	1	0	0	0	1	95			unk
-804	src/unk/G005088C8.cpp	93	3	0	0	0	3	93			unk
-805	src/Code/GameEngine/Source/GameLogic/Object/Update/DockUpdate/SupplyWarehouseDockUpdate.cpp	93	2	0	0	0	2	93			named
-806	src/unk/G004B6011.cpp	93	1	0	0	0	1	93			unk
-807	src/unk/O0054D55E.cpp	93	1	0	0	0	1	93			unk
-808	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionStatsTrayMovieClip.cpp	92	2	0	0	0	2	92			named
-809	src/unk/G001809EA.cpp	92	1	0	0	0	1	92			unk
-810	src/unk/G0057F34D.cpp	92	1	0	0	0	1	92			unk
-811	src/Code/GameEngine/Source/GameLogic/Object/Update/RainOfFireUpdate.cpp	91	1	0	0	0	1	91			named
-812	src/unk/G004B6A3C.cpp	91	1	0	0	0	1	91			unk
-813	src/unk/O00481F82.cpp	91	1	0	0	0	1	91			unk
-814	src/unk/G004AC5F5.cpp	90	2	0	0	0	2	90			unk
-815	src/unk/O005E8CF8.cpp	90	2	0	0	0	2	90			unk
-816	src/unk/G00512678.cpp	90	1	1	0	0	0	0			unk
-817	src/Code/GameEngine/Source/GameLogic/System/DOTManager.cpp	89	2	2	0	0	0	0			named
-818	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/AptInGameSpellBookInterface.cpp	89	1	0	0	0	1	89			named
-819	src/Code/GameEngine/Source/GameLogic/Object/Update/ProjectileStreamUpdate.cpp	89	1	0	0	0	1	89			named
-820	src/unk/G00001000.cpp	89	1	0	0	0	1	89			unk
-821	src/unk/G006D2D90.cpp	89	1	0	0	0	1	89			unk
-822	src/unk/O00458FFC.cpp	89	1	0	0	0	1	89			unk
-823	src/unk/O00255836.cpp	88	2	0	0	0	2	88			unk
-824	src/unk/G0050BB0E.cpp	88	1	0	0	0	1	88			unk
-825	src/unk/G0055AC1F.cpp	88	1	0	0	0	1	88			unk
-826	src/unk/G00075295.cpp	87	4	0	3	0	1	12			unk
-827	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessageBox.cpp	87	1	1	0	0	0	0			named
-828	src/Code/GameEngine/Source/GameClient/Gui/Transitions/ImageFadeTransition.cpp	87	1	0	1	0	0	0			named
-829	src/Code/GameEngine/Source/GameClient/Gui/Transitions/SoundFadeTransition.cpp	87	1	0	1	0	0	0			named
-830	src/unk/O000CFA3C.cpp	87	1	0	0	0	1	87			unk
-831	src/unk/O004FF408.cpp	86	2	0	0	0	2	86			unk
-832	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DShadowMapManager.cpp	86	1	0	0	0	1	86			named
-833	src/unk/O003B1A09.cpp	85	2	0	0	0	2	85			unk
-834	src/unk/O003EF5FB.cpp	85	2	0	0	0	2	85			unk
-835	src/unk/O004E7B13.cpp	85	2	0	0	0	2	85			unk
-836	src/Code/GameEngine/Source/GameLogic/Object/AISpecialPower/AISpecialPowerUpdate.cpp	85	1	0	0	0	1	85			named
-837	src/unk/G005C3000.cpp	85	1	0	0	0	1	85			unk
-838	src/unk/G005D366A.cpp	85	1	0	0	0	1	85			unk
-839	src/unk/O004B89C4.cpp	84	2	0	0	0	2	84			unk
-840	src/unk/O004CEAB7.cpp	84	2	0	0	0	2	84			unk
-841	src/Code/GameEngine/Source/GameClient/LivingWorld/InGameUI/StrategicInGameUIBattlePromptLocalPlayerPage.cpp	84	1	0	0	0	1	84			named
-842	src/Code/GameEngine/Source/GameLogic/Object/Contain/HealContain.cpp	84	1	0	0	0	1	84			named
-843	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/SiegeDeploySpecialPower.cpp	84	1	0	0	0	1	84			named
-844	src/unk/G004B4A17.cpp	84	1	1	0	0	0	0			unk
-845	src/unk/O0012D2D0.cpp	83	2	0	0	0	2	83			unk
-846	src/Code/GameEngine/Source/GameLogic/Object/Body/SymbioticStructureBody.cpp	83	1	1	0	0	0	0			named
-847	src/unk/G001B20E5.cpp	83	1	0	0	0	1	83			unk
-848	src/unk/O004CBE66.cpp	82	2	0	0	0	2	82			unk
-849	src/unk/G002206F9.cpp	82	1	0	0	0	1	82			unk
-850	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ArmorUpgrade.cpp	81	2	0	0	0	2	81			named
-851	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/CommandSetUpgrade.cpp	81	2	0	0	0	2	81			named
-852	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/LocomotorSetUpgrade.cpp	81	2	0	0	0	2	81			named
-853	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/RadarUpgrade.cpp	81	2	0	0	0	2	81			named
-854	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/StatusBitsUpgrade.cpp	81	2	0	0	0	2	81			named
-855	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/StealthUpgrade.cpp	81	2	0	0	0	2	81			named
-856	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/WeaponBonusUpgrade.cpp	81	2	0	0	0	2	81			named
-857	src/unk/O004B3C0A.cpp	81	2	0	0	0	2	81			unk
-858	src/unk/O004B3D3B.cpp	81	2	0	0	0	2	81			unk
-859	src/unk/O004B4BA1.cpp	81	2	0	0	0	2	81			unk
-860	src/unk/O004B57CE.cpp	81	2	0	0	0	2	81			unk
-861	src/unk/O004B66B3.cpp	81	2	0	0	0	2	81			unk
-862	src/unk/O004B67DC.cpp	81	2	0	0	0	2	81			unk
-863	src/unk/O004B79AD.cpp	81	2	0	0	0	2	81			unk
-864	src/unk/O004B85D4.cpp	81	2	0	0	0	2	81			unk
-865	src/Code/Libraries/Source/assetmanager/assetmanager_impl.cpp	81	1	0	0	0	1	81			named
-866	src/unk/G0024BF24.cpp	81	1	0	0	0	1	81			unk
-867	src/unk/G004AB1F5.cpp	81	1	0	0	0	1	81			unk
-868	src/unk/G00538C0E.cpp	81	1	0	0	0	1	81			unk
-869	src/Code/GameEngine/Source/GameClient/System/RayEffect.cpp	80	1	0	0	0	1	80			named
-870	src/unk/O005EB77D.cpp	80	1	0	0	0	1	80			unk
-871	src/unk/O003A4322.cpp	79	1	1	0	0	0	0			unk
-872	src/Code/GameEngine/Source/GameLogic/Object/Create/CreateModule.cpp	78	2	0	0	0	2	78			named
-873	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	78	2	0	1	0	1	37			named
-874	src/unk/O000D0B63.cpp	78	2	1	0	0	1	47			unk
-875	src/unk/O00426378.cpp	78	2	0	0	0	2	78			unk
-876	src/unk/G00318A87.cpp	78	1	0	0	0	1	78			unk
-877	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITactic.cpp	77	2	0	0	0	2	77			named
-878	src/Code/Libraries/Source/WWVegas/WW3D2/dx8webbrowser.cpp	77	2	0	2	0	0	0			named
-879	src/Code/Libraries/Source/WWVegas/WWMath/gridcull.cpp	77	1	0	0	0	1	77			named
-880	src/unk/G00509DA5.cpp	77	1	0	0	0	1	77			unk
-881	src/unk/G0050A7E5.cpp	77	1	0	0	0	1	77			unk
-882	src/unk/G0050AAEA.cpp	77	1	0	0	0	1	77			unk
-883	src/unk/G0050B16F.cpp	77	1	0	0	0	1	77			unk
-884	src/unk/G0050B426.cpp	77	1	0	0	0	1	77			unk
-885	src/unk/G0050B6F8.cpp	77	1	0	0	0	1	77			unk
-886	src/unk/G0050B8DB.cpp	77	1	0	0	0	1	77			unk
-887	src/unk/O00360917.cpp	77	1	0	1	0	0	0			unk
-888	src/unk/O00508B9E.cpp	77	1	0	0	0	1	77			unk
-889	src/unk/O004CAB6C.cpp	76	2	0	0	0	2	76			unk
-890	src/Code/GameEngine/Source/GameLogic/Object/Die/SpecialPowerCompletionDie.cpp	75	2	0	0	0	2	75			named
-891	src/unk/O002A88EE.cpp	75	2	0	0	0	2	75			unk
-892	src/unk/O00596389.cpp	75	2	0	2	0	0	0			unk
-893	src/fesl/source/transactor.cpp	74	2	0	0	0	2	74			named
-894	src/Code/GameEngine/Source/GameLogic/Object/Update/HijackerUpdate.cpp	74	1	0	0	0	1	74			named
-895	src/unk/O00001705.cpp	74	1	0	0	0	1	74			unk
-896	src/unk/O00403A5B.cpp	73	1	1	0	0	0	0			unk
-897	src/unk/G00427810.cpp	72	1	0	0	0	1	72			unk
-898	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/CrateCollide.cpp	71	2	0	0	0	2	71			named
-899	src/Code/GameEngine/Source/GameLogic/Object/Update/AutoFindHealingUpdate.cpp	71	2	0	0	0	2	71			named
-900	src/unk/O000CEE5D.cpp	71	2	2	0	0	0	0			unk
-901	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptStrategicPlayerStatus.cpp	70	3	0	0	0	3	70			named
-902	src/unk/G001EA3AE.cpp	70	1	0	0	0	1	70			unk
-903	src/unk/O004AC767.cpp	70	1	0	0	0	1	70			unk
-904	src/Code/GameEngine/Source/Common/INI/INIDrawGroupInfo.cpp	69	2	0	0	0	2	69			named
-905	src/unk/G004B9508.cpp	69	1	1	0	0	0	0			unk
-906	src/unk/G004C68C1.cpp	68	2	0	0	0	2	68			unk
-907	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveWeapon.cpp	68	1	0	0	0	1	68			named
-908	src/unk/O000CF074.cpp	68	1	1	0	0	0	0			unk
-909	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/HealCrateCollide.cpp	67	2	0	0	0	2	67			named
-910	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/MoneyCrateCollide.cpp	67	2	0	0	0	2	67			named
-911	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/UnitCrateCollide.cpp	67	2	0	0	0	2	67			named
-912	src/Code/GameEngine/Source/GameLogic/Object/Collide/SquishCollide.cpp	67	2	0	0	0	2	67			named
-913	src/Code/GameEngine/Source/GameLogic/Object/Create/LockWeaponCreate.cpp	67	2	0	0	0	2	67			named
-914	src/Code/GameEngine/Source/GameLogic/Object/Die/CreateCrateDie.cpp	67	2	0	0	0	2	67			named
-915	src/Code/GameEngine/Source/GameLogic/Object/Die/CrushDie.cpp	67	2	0	0	0	2	67			named
-916	src/Code/GameEngine/Source/GameLogic/Object/Die/DestroyDie.cpp	67	2	0	0	0	2	67			named
-917	src/Code/GameEngine/Source/GameLogic/Object/Die/FXListDie.cpp	67	2	0	0	0	2	67			named
-918	src/Code/GameEngine/Source/GameLogic/Object/Die/UpgradeDie.cpp	67	2	0	0	0	2	67			named
-919	src/unk/O004851FE.cpp	67	2	0	0	0	2	67			unk
-920	src/unk/O004969E7.cpp	67	2	0	0	0	2	67			unk
-921	src/unk/O004B9452.cpp	67	2	0	0	0	2	67			unk
-922	src/unk/O004BAB36.cpp	67	2	0	0	0	2	67			unk
-923	src/unk/O004C227A.cpp	67	2	0	0	0	2	67			unk
-924	src/Code/GameEngine/Source/GameClient/Gui/GameWindowTransitionsStyles.cpp	67	1	0	0	0	1	67			named
-925	src/Code/GameEngine/Source/GameLogic/Object/Update/DockUpdate/RepairDockUpdate.cpp	67	1	0	0	0	1	67			named
-926	src/unk/G004270FA.cpp	67	1	0	0	0	1	67			unk
-927	src/unk/O004B5D0B.cpp	67	1	0	0	0	1	67			unk
-928	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderasset.cpp	66	1	0	0	0	1	66			named
-929	src/unk/O004318D8.cpp	66	1	0	0	0	1	66			unk
-930	src/unk/G005DC722.cpp	65	3	0	0	0	3	65			unk
-931	src/unk/G00456489.cpp	65	1	0	0	0	1	65			unk
-932	src/unk/O004B8732.cpp	65	1	1	0	0	0	0			unk
-933	src/unk/G0030000C.cpp	64	1	0	0	0	1	64			unk
-934	src/unk/G005D796F.cpp	64	1	0	0	0	1	64			unk
-935	src/Code/GameEngine/Source/GameLogic/AI/AIHarvest.cpp	63	2	1	1	0	0	0			named
-936	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/SkirmishGameOptionsMenu.cpp	63	1	0	0	0	1	63			named
-937	src/unk/G0030B831.cpp	63	1	0	0	0	1	63			unk
-938	src/unk/O004B6FF7.cpp	63	1	0	0	0	1	63			unk
-939	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldScoreKeeper.cpp	62	2	0	0	0	2	62			named
-940	src/unk/G0053863E.cpp	62	1	0	0	0	1	62			unk
-941	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldTutorial.cpp	61	2	0	0	0	2	61			named
-942	src/unk/O001B2E46.cpp	61	2	0	0	0	2	61			unk
-943	src/unk/G000D0737.cpp	61	1	0	0	0	1	61			unk
-944	src/unk/O00542B61.cpp	61	1	0	0	0	1	61			unk
-945	src/unk/O005D1064.cpp	61	1	0	0	0	1	61			unk
-946	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyMemberIconMovieClip.cpp	60	3	0	0	0	3	60			named
-947	src/Code/GameEngine/Source/GameClient/LivingWorld/LivingWorldManager.cpp	60	2	0	1	0	1	40			named
-948	src/unk/G0033A3EE.cpp	60	1	0	0	0	1	60			unk
-949	src/Code/GameEngine/Source/Common/GlobalData.cpp	59	1	0	1	0	0	0			named
-950	src/unk/G004CD34E.cpp	59	1	0	0	0	1	59			unk
-951	src/unk/O00494D60.cpp	58	1	0	0	0	1	58			unk
-952	src/unk/O004DF983.cpp	57	2	0	1	0	1	41			unk
-953	src/unk/G003FE881.cpp	57	1	0	0	0	1	57			unk
-954	src/nbench/Benchmark/nbench0.c	56	1	0	0	0	1	56			named
-955	src/unk/G00485125.cpp	56	1	0	0	0	1	56			unk
-956	src/unk/O004C15F1.cpp	56	1	1	0	0	0	0			unk
-957	src/unk/O004C693D.cpp	56	1	1	0	0	0	0			unk
-958	src/unk/O004C6C56.cpp	56	1	0	0	0	1	56			unk
-959	src/unk/O004C9DC9.cpp	56	1	1	0	0	0	0			unk
-960	src/Code/GameEngineDevice/Source/Win32Device/Common/Win32GameEngine.cpp	55	2	2	0	0	0	0			named
-961	src/Code/GameEngine/Source/GameClient/Gui/InGame/AptMovieClipFrame.cpp	55	1	0	0	0	1	55			named
-962	src/Code/GameEngine/Source/GameLogic/Object/Die/CreateObjectDie.cpp	55	1	1	0	0	0	0			named
-963	src/unk/G0050BD45.cpp	55	1	0	0	0	1	55			unk
-964	src/unk/G0055FA5F.cpp	54	3	0	0	0	3	54			unk
-965	src/unk/G00559D0C.cpp	54	2	0	0	0	2	54			unk
-966	src/unk/G002C5DBD.cpp	54	1	0	0	0	1	54			unk
-967	src/unk/O002CE6C5.cpp	54	1	0	0	0	1	54			unk
-968	src/Code/GameEngine/Source/GameLogic/Object/Update/RadarUpdate.cpp	53	1	0	0	0	1	53			named
-969	src/unk/O004B6AB9.cpp	53	1	0	0	1	0	0	61.7		unk
-970	src/Code/GameEngine/Source/Common/CommandLine.cpp	52	2	0	0	0	2	52			named
-971	src/Code/Libraries/Source/Apt/AptObject/AptXml.cpp	52	2	0	2	0	0	0			named
-972	src/unk/G00254BF7.cpp	52	1	0	0	0	1	52			unk
-973	src/unk/G004BD6DA.cpp	52	1	0	1	0	0	0			unk
-974	src/unk/O002553F6.cpp	52	1	0	0	0	1	52			unk
-975	src/Code/GameEngine/Source/GameLogic/Object/Update/FloatUpdate.cpp	51	1	0	0	0	1	51			named
-976	src/unk/O003557B7.cpp	51	1	0	0	0	1	51			unk
-977	src/unk/O0050B107.cpp	51	1	0	0	0	1	51			unk
-978	src/unk/G004DF7DB.cpp	50	2	0	0	0	2	50			unk
-979	src/Code/Libraries/Source/WWVegas/WWLib/pipe.cpp	50	1	0	0	0	1	50			named
-980	src/unk/G004EF5BE.cpp	50	1	0	0	0	1	50			unk
-981	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptPlayerTribute.cpp	49	2	0	0	0	2	49			named
-982	src/unk/G0000111F.cpp	49	2	0	0	0	2	49			unk
-983	src/Code/GameEngine/Source/GameLogic/Object/Body/StructureBody.cpp	49	1	0	0	0	1	49			named
-984	src/Code/GameEngine/Source/GameLogic/Object/Update/ReplaceObjectUpdate.cpp	49	1	0	0	0	1	49			named
-985	src/unk/O004333C0.cpp	49	1	0	0	0	1	49			unk
-986	src/unk/O0045CE86.cpp	49	1	0	0	0	1	49			unk
-987	src/unk/O00462151.cpp	49	1	0	0	0	1	49			unk
-988	src/unk/O00494F15.cpp	49	1	0	0	0	1	49			unk
-989	src/unk/O004B82A5.cpp	49	1	0	0	0	1	49			unk
-990	src/unk/O004C2B3F.cpp	49	1	0	0	0	1	49			unk
-991	src/Code/GameEngine/Source/GameLogic/AI/GroupOrders/MoveToFormationGroupOrder.cpp	48	2	0	1	0	1	10			named
-992	src/unk/O005468AB.cpp	48	2	0	0	0	2	48			unk
-993	src/unk/O00546B08.cpp	48	2	0	0	0	2	48			unk
-994	src/unk/O00546C7F.cpp	48	2	0	0	0	2	48			unk
-995	src/unk/O00546F2F.cpp	48	2	0	0	0	2	48			unk
-996	src/unk/G004CCD34.cpp	48	1	0	0	0	1	48			unk
-997	src/unk/O000633E5.cpp	48	1	0	0	0	1	48			unk
-998	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeSiegeEngineContain.cpp	47	1	0	0	0	1	47			named
-999	src/unk/G00355C39.cpp	46	2	0	0	0	2	46			unk
-1000	src/Code/GameEngine/Source/GameLogic/Object/Update/ProneUpdate.cpp	46	1	0	0	0	1	46			named
-1001	src/unk/O004C54AB.cpp	46	1	1	0	0	0	0			unk
-1002	src/unk/O00330B50.cpp	45	2	0	0	0	2	45			unk
-1003	src/unk/O003A6306.cpp	45	1	0	0	0	1	45			unk
-1004	src/unk/O00459154.cpp	45	1	0	0	0	1	45			unk
-1005	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMyHero.cpp	44	2	0	0	0	2	44			named
-1006	src/Code/GameEngine/Source/GameClient/MessageStream/CommandXlat.cpp	44	1	0	0	0	1	44			named
-1007	src/unk/G0030E67C.cpp	44	1	0	0	0	1	44			unk
-1008	src/unk/G002A87EA.cpp	43	5	0	0	0	5	43			unk
-1009	src/unk/G004AD4F2.cpp	43	1	0	0	0	1	43			unk
-1010	src/unk/G004CD061.cpp	43	1	0	0	0	1	43			unk
-1011	src/unk/G004E3FF0.cpp	43	1	0	0	0	1	43			unk
-1012	src/Code/GameEngine/Source/GameLogic/Object/Behavior/GettingBuiltBehavior.cpp	42	1	0	0	0	1	42			named
-1013	src/Code/GameEngine/Source/GameLogic/Object/Body/ImmortalBody.cpp	42	1	0	0	0	1	42			named
-1014	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/ShroudCrateCollide.cpp	42	1	0	0	0	1	42			named
-1015	src/Code/GameEngine/Source/GameLogic/Object/Create/GrantUpgradeCreate.cpp	42	1	0	0	0	1	42			named
-1016	src/Code/GameEngine/Source/GameLogic/Object/Create/PreorderCreate.cpp	42	1	0	0	0	1	42			named
-1017	src/Code/GameEngine/Source/GameLogic/Object/Create/SpecialPowerCreate.cpp	42	1	0	0	0	1	42			named
-1018	src/Code/GameEngine/Source/GameLogic/Object/Create/SupplyCenterCreate.cpp	42	1	0	0	0	1	42			named
-1019	src/Code/GameEngine/Source/GameLogic/Object/Create/SupplyWarehouseCreate.cpp	42	1	0	0	0	1	42			named
-1020	src/Code/GameEngine/Source/GameLogic/Object/Die/RebuildHoleExposeDie.cpp	42	1	0	0	0	1	42			named
-1021	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/CashHackSpecialPower.cpp	42	1	0	0	0	1	42			named
-1022	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/DefectorSpecialPower.cpp	42	1	0	0	0	1	42			named
-1023	src/unk/G001022F5.cpp	42	1	0	0	0	1	42			unk
-1024	src/unk/G004B917B.cpp	42	1	0	0	0	1	42			unk
-1025	src/unk/G004C6E49.cpp	42	1	1	0	0	0	0			unk
-1026	src/unk/G004EC83F.cpp	42	1	0	0	0	1	42			unk
-1027	src/unk/O004BC325.cpp	42	1	0	0	0	1	42			unk
-1028	src/unk/G0057FD5F.cpp	41	3	0	0	0	3	41			unk
-1029	src/unk/O0002FB00.cpp	41	2	0	0	0	2	41			unk
-1030	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDChecklistUIItemMovieClip.cpp	41	1	0	0	0	1	41			named
-1031	src/unk/O0044BD34.cpp	41	1	0	0	0	1	41			unk
-1032	src/unk/O0059DF60.cpp	41	1	0	0	0	1	41			unk
-1033	src/fesl/source/servicehub.cpp	40	5	0	0	0	5	40			named
-1034	src/unk/O0050B6D1.cpp	40	2	0	0	0	2	40			unk
-1035	src/unk/G001732E2.cpp	40	1	0	0	0	1	40			unk
-1036	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DFXParticleSystem.cpp	38	1	0	1	0	0	0			named
-1037	src/unk/G004C999D.cpp	38	1	0	0	0	1	38			unk
-1038	src/unk/G00509522.cpp	38	1	0	0	0	1	38			unk
-1039	src/unk/O00406BB0.cpp	38	1	0	0	0	1	38			unk
-1040	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITacticDefensive.cpp	37	2	0	0	0	2	37			named
-1041	src/unk/G0006E153.cpp	36	4	0	0	0	4	36			unk
-1042	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessengerOnline.cpp	36	1	1	0	0	0	0			named
-1043	src/unk/G005480E8.cpp	36	1	0	0	0	1	36			unk
-1044	src/Code/GameEngine/Source/GameLogic/Object/Update/LargeGroupAudioUpdate.cpp	35	1	0	0	0	1	35			named
-1045	src/unk/G001DCCDE.cpp	35	1	0	0	0	1	35			unk
-1046	src/unk/G005625C5.cpp	35	1	0	0	0	1	35			unk
-1047	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTerrainTracks.cpp	34	1	0	0	0	1	34			named
-1048	src/unk/G00214983.cpp	34	1	0	1	0	0	0			unk
-1049	src/unk/G004CBBB4.cpp	34	1	0	0	0	1	34			unk
-1050	src/unk/G00581194.cpp	33	2	0	0	0	2	33			unk
-1051	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldArmy.cpp	33	1	0	0	0	1	33			named
-1052	src/unk/G0039ABC5.cpp	33	1	0	0	0	1	33			unk
-1053	src/Code/GameEngine/Source/Common/System/SaveGame/GameStateMap.cpp	32	1	0	0	0	1	32			named
-1054	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/WeaponSetUpgrade.cpp	32	1	0	0	0	1	32			named
-1055	src/unk/G000424F8.cpp	32	1	0	0	0	1	32			unk
-1056	src/unk/G0050968B.cpp	32	1	0	0	0	1	32			unk
-1057	src/unk/O000CEE01.cpp	32	1	0	0	0	1	32			unk
-1058	src/unk/O0030B9F3.cpp	32	1	0	0	0	1	32			unk
-1059	src/unk/O004B362D.cpp	32	1	0	0	0	1	32			unk
-1060	src/unk/O004B84EA.cpp	32	1	0	0	0	1	32			unk
-1061	src/unk/O004BBEDD.cpp	32	1	0	0	0	1	32			unk
-1062	src/unk/O004CDC2D.cpp	32	1	1	0	0	0	0			unk
-1063	src/Code/Libraries/Source/profile/profile_funclevel.cpp	31	1	0	0	0	1	31			named
-1064	src/unk/G0070E5D0.cpp	30	1	0	0	0	1	30			unk
-1065	src/unk/O000033B0.cpp	30	1	0	0	0	1	30			unk
-1066	src/unk/O003A616F.cpp	30	1	0	0	0	1	30			unk
-1067	src/Code/GameEngineDevice/Source/W3DDevice/Common/Thing/W3DThingFactory.cpp	29	2	0	0	0	2	29			named
-1068	src/Code/GameEngine/Source/GameClient/MessageStream/PlaceEventTranslator.cpp	29	1	0	0	0	1	29			named
-1069	src/Code/GameEngine/Source/Common/Thing/DrawModule.cpp	28	1	0	0	0	1	28			named
-1070	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookArmyBreaker.cpp	28	1	0	0	0	1	28			named
-1071	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookAssistBattle.cpp	28	1	0	0	0	1	28			named
-1072	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DDefaultDraw.cpp	28	1	0	0	0	1	28			named
-1073	src/unk/G0055D2E8.cpp	28	1	0	1	0	0	0			unk
-1074	src/unk/O00459553.cpp	28	1	0	0	0	1	28			unk
-1075	src/unk/G00483C1A.cpp	27	1	0	0	0	1	27			unk
-1076	src/unk/O00373CB1.cpp	25	1	0	0	0	1	25			unk
-1077	src/unk/O004561BB.cpp	25	1	0	0	1	0	0	26.7		unk
-1078	src/unk/O004B2394.cpp	25	1	0	0	0	1	25			unk
-1079	src/unk/O004C4502.cpp	25	1	1	0	0	0	0			unk
-1080	src/unk/O004C48C0.cpp	25	1	1	0	0	0	0			unk
-1081	src/unk/O004C4BCB.cpp	25	1	1	0	0	0	0			unk
-1082	src/unk/O004C4DE3.cpp	25	1	1	0	0	0	0			unk
-1083	src/unk/O004C86DE.cpp	25	1	1	0	0	0	0			unk
-1084	src/unk/G000A262E.cpp	24	4	0	0	0	4	24			unk
-1085	src/Code/GameEngine/Source/GameClient/Gui/InGame/InGameNotificationBoxMovieClip.cpp	24	1	0	0	0	1	24			named
-1086	src/unk/G00265173.cpp	24	1	0	0	0	1	24			unk
-1087	src/unk/G002A89D2.cpp	24	1	0	0	0	1	24			unk
-1088	src/unk/G0032884A.cpp	22	3	0	0	0	3	22			unk
-1089	src/Code/GameEngine/Source/Common/System/WatchdogThread.cpp	22	1	0	0	0	1	22			named
-1090	src/unk/G00458F7C.cpp	22	1	0	0	0	1	22			unk
-1091	src/Code/GameEngine/Source/GameClient/ArmySummaryDescription.cpp	21	1	0	0	0	1	21			named
-1092	src/Code/GameEngine/Source/GameClient/Gui/InGame/InGameNotificationType.cpp	21	1	0	0	0	1	21			named
-1093	src/unk/O00507C0F.cpp	21	1	0	1	0	0	0			unk
-1094	src/unk/G000421F2.cpp	20	2	0	0	0	2	20			unk
-1095	src/unk/G00201D34.cpp	20	2	0	0	0	2	20			unk
-1096	src/unk/G003B93BC.cpp	20	2	0	0	0	2	20			unk
-1097	src/unk/O0040FD38.cpp	19	1	0	1	0	0	0			unk
-1098	src/Code/GameEngine/Source/GameClient/CrowdResponseSystem.cpp	18	1	0	0	0	1	18			named
-1099	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptConnectionScreen.cpp	18	1	0	0	0	1	18			named
-1100	src/Code/Libraries/Source/WWVegas/WW3D2/shader.cpp	18	1	0	0	1	0	0	82.1		named
-1101	src/unk/G005613A6.cpp	18	1	0	0	0	1	18			unk
-1102	src/unk/O00437E72.cpp	18	1	0	0	0	1	18			unk
-1103	src/unk/O0054C742.cpp	18	1	0	0	0	1	18			unk
-1104	src/Code/Libraries/Source/file/TextFile.cpp	17	1	0	0	0	1	17			named
-1105	src/unk/O0014D3BB.cpp	17	1	0	1	0	0	0			unk
-1106	src/unk/O00452D52.cpp	17	1	0	0	0	1	17			unk
-1107	src/unk/O004B9201.cpp	17	1	0	0	0	1	17			unk
-1108	src/unk/O004BAC83.cpp	17	1	0	0	0	1	17			unk
-1109	src/unk/O005C1A8D.cpp	17	1	0	1	0	0	0			unk
-1110	src/unk/O001B55E0.cpp	16	2	0	0	0	2	16			unk
-1111	src/Code/GameEngine/Source/GameLogic/LargeGroupAudio/LargeGroupAudio.cpp	16	1	0	1	0	0	0			named
-1112	src/unk/G006DBB20.cpp	15	2	0	2	0	0	0			unk
-1113	src/Code/Libraries/Source/WWVegas/WWLib/thread.cpp	15	1	0	0	0	1	15			named
-1114	src/unk/G0008523A.cpp	15	1	0	0	0	1	15			unk
-1115	src/unk/O00104D97.cpp	13	1	0	1	0	0	0			unk
-1116	src/unk/O00417AB8.cpp	12	2	0	0	0	2	12			unk
-1117	src/Code/GameEngine/Source/GameLogic/System/DelayedExperienceLevelGrantSystem.cpp	12	1	0	0	0	1	12			named
-1118	src/Code/GameEngineDevice/Source/MilesAudioDevice/MilesAudioCache.cpp	12	1	0	0	0	1	12			named
-1119	src/Code/GameEngineDevice/Source/MilesAudioDevice/MilesStreamHandleWrapperImplementation.cpp	12	1	0	0	0	1	12			named
-1120	src/unk/O0008FC63.cpp	12	1	0	1	0	0	0			unk
-1121	src/unk/G001F34F6.cpp	11	1	0	0	0	1	11			unk
-1122	src/unk/G003B94CD.cpp	11	1	0	0	0	1	11			unk
-1123	src/Code/GameEngine/Source/GameLogic/AI/GroupOrders/MoveToGroupOrder.cpp	10	1	0	0	0	1	10			named
-1124	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadergeometry.cpp	10	1	0	0	0	1	10			named
-1125	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessageBoxMovieClip.cpp	8	1	0	0	0	1	8			named
-1126	src/Code/GameEngine/Source/Common/Audio/GameAudio.cpp	7	1	0	0	0	1	7			named
-1127	src/Code/GameEngine/Source/GameLogic/Object/WeaponEffects/ProjectileNugget.cpp	7	1	0	1	0	0	0			named
-1128	src/unk/G0006577F.cpp	7	1	0	0	1	0	0	34.5		unk
-1129	src/unk/G000D1A9A.cpp	7	1	0	0	0	1	7			unk
-1130	src/Code/GameEngine/Source/GameClient/LivingWorld/LivingWorld.cpp	6	1	0	1	0	0	0			named
-1131	src/fesl/source/hubsingle.cpp	6	1	0	0	0	1	6			named
-1132	src/unk/G000E0E64.cpp	6	1	0	0	0	1	6			unk
-1133	src/unk/G00171522.cpp	6	1	0	0	0	1	6			unk
-1134	src/unk/G001EF348.cpp	6	1	0	0	0	1	6			unk
-1135	src/unk/G00215C48.cpp	6	1	0	0	0	1	6			unk
-1136	src/unk/G0029A23E.cpp	6	1	0	0	0	1	6			unk
-1137	src/unk/G002C8E52.cpp	6	1	0	0	0	1	6			unk
-1138	src/unk/G00376D10.cpp	6	1	0	0	0	1	6			unk
-1139	src/unk/G003EE6F7.cpp	6	1	0	0	0	1	6			unk
-1140	src/unk/G00404715.cpp	6	1	0	0	0	1	6			unk
-1141	src/unk/G004FD9EA.cpp	6	1	0	0	0	1	6			unk
-1142	src/unk/G0051E2B7.cpp	6	1	0	0	0	1	6			unk
-1143	src/unk/G0056A983.cpp	6	1	0	0	0	1	6			unk
-1144	src/unk/G0056B767.cpp	6	1	0	0	0	1	6			unk
-1145	src/unk/O000907A1.cpp	6	1	0	0	0	1	6			unk
-1146	src/unk/O00200BBA.cpp	6	1	0	0	0	1	6			unk
-1147	src/unk/O0020D4E3.cpp	6	1	0	0	0	1	6			unk
-1148	src/unk/O0041E6BE.cpp	6	1	0	0	0	1	6			unk
-1149	src/unk/O00420977.cpp	6	1	0	0	0	1	6			unk
-1150	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDPalantir.cpp	4	1	0	1	0	0	0			named
-1151	src/unk/G001D7520.cpp	3	1	0	1	0	0	0			unk
+1	src/Code/Libraries/Source/Apt/AptActionInterpreter.cpp	18886	58	0	0	0	58	18886		0	named
+2	src/nbench/Benchmark/nbench1.c	15297	42	0	0	0	42	15297		0	named
+3	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate.cpp	13913	42	0	0	0	42	13913		0	named
+4	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptConditions.cpp	10878	22	0	0	1	21	10622	84.9	0	named
+5	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder.cpp	10638	48	0	0	0	48	10638		0	named
+6	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptActions.cpp	9702	39	0	0	1	38	9360	75.1	0	named
+7	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptEngine.cpp	9657	50	0	0	0	50	9657		0	named
+8	src/Code/Libraries/Source/Apt/AptCharacter.cpp	9596	17	0	0	0	17	9596		0	named
+9	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	9513	20	0	0	0	20	9513		0	named
+10	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DRoadBuffer.cpp	8730	17	10	0	0	7	1388		0	named
+11	src/Code/GameEngine/Source/GameClient/Input/Keyboard.cpp	8613	9	0	0	0	9	8613		0	named
+12	src/Code/GameEngine/Source/GameLogic/AI/AIGroup.cpp	8575	71	0	1	31	39	5194	95.4	0	named
+13	src/Code/Libraries/Source/WWVegas/WWLib/ini.cpp	8239	40	0	0	0	40	8239		0	named
+14	src/Code/Libraries/Source/ini/INI.cpp	7655	57	0	0	0	57	7655		2	named
+15	src/Code/Libraries/Source/WWVegas/WW3D2/mapper.cpp	7371	55	0	0	0	55	7371		0	named
+16	src/Code/GameEngine/Source/GameClient/Drawable.cpp	7359	25	1	1	0	23	7162		0	named
+17	src/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp	7347	21	0	0	2	19	7279	31.0	0	named
+18	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DTruckDraw.cpp	6477	7	0	1	0	6	6461		0	named
+19	src/Code/GameEngine/Source/GameLogic/Object/Locomotor.cpp	6336	17	0	1	1	15	6237	95.1	1	named
+20	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShaderManager.cpp	6254	14	0	0	0	14	6254		0	named
+21	src/Code/GameEngine/Source/GameNetwork/NetPacket.cpp	6167	15	0	0	0	15	6167		0	named
+22	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/WorldHeightMap.cpp	5671	9	0	0	0	9	5671		0	named
+23	src/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp	5486	37	3	4	0	30	4935		0	named
+24	src/Code/Libraries/Source/Apt/AptInput.cpp	5044	11	0	0	1	10	4772	85.3	0	named
+25	src/Code/Libraries/Source/WWVegas/WW3D2/hlod.cpp	4919	11	0	1	0	10	4720		0	named
+26	src/Code/Libraries/Source/Apt/AptString.cpp	4878	13	0	0	0	13	4878		0	named
+27	src/Code/GameEngine/Source/GameLogic/Object/Object.cpp	4813	35	0	4	1	30	4565	94.7	0	named
+28	src/Code/Libraries/Source/Apt/string/EAString.cpp	4695	31	0	0	1	30	4394	98.3	0	named
+29	src/Code/Libraries/Source/GameSpy/GameSpy/serverbrowsing/sb_serverlist.c	4683	19	0	0	0	19	4683		0	named
+30	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTreeBuffer.cpp	4624	5	0	0	0	5	4624		0	named
+31	src/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp	4615	29	0	0	1	28	4492	97.6	0	named
+32	src/Code/GameEngine/Source/GameNetwork/ConnectionManager.cpp	4590	21	10	1	1	9	1646	99.8	0	named
+33	src/Code/GameEngine/Source/GameLogic/System/CastleSystem.cpp	4497	27	2	0	1	24	3898	90.1	0	named
+34	src/Code/Libraries/Source/WWVegas/WW3D2/boxrobj.cpp	4379	16	0	0	0	16	4379		0	named
+35	src/Code/Libraries/Source/Apt/AptArray.cpp	4038	9	0	0	0	9	4038		0	named
+36	src/Code/GameEngine/Source/GameLogic/Object/Update/PhysicsUpdate.cpp	4010	12	0	0	1	11	3290	94.6	0	named
+37	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp	3922	12	0	0	0	12	3922		0	named
+38	src/Code/Libraries/Source/WWVegas/WW3D2/pointgr.cpp	3891	6	0	1	0	5	3870		0	named
+39	src/Code/GameEngine/Source/GameClient/FXList.cpp	3821	39	4	4	1	30	2964	77.6	0	named
+40	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp	3812	13	0	0	0	13	3812		0	named
+41	src/Code/GameEngine/Source/GameLogic/ScriptEngine/Scripts.cpp	3789	35	1	2	0	32	3518		0	named
+42	src/Code/Libraries/Source/debug/debug_debug.cpp	3679	18	0	0	3	15	3400	76.3	0	named
+43	src/Code/Libraries/Source/WWVegas/WW3D2/vertmaterial.cpp	3675	9	0	0	0	9	3675		0	named
+44	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/PeerThread.cpp	3672	21	3	0	0	18	2958		0	named
+45	src/Code/Libraries/Source/Apt/AptMiscObjects.cpp	3638	8	0	0	0	8	3638		0	named
+46	src/Code/Libraries/Source/profile/profile_result.cpp	3531	9	0	0	0	9	3531		0	named
+47	src/Code/Libraries/Source/Apt/AptCIH.cpp	3410	9	0	0	0	9	3410		0	named
+48	src/Code/GameEngine/Source/GameLogic/Object/Body/ActiveBody.cpp	3371	11	0	0	3	8	2739	94.5	0	named
+49	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_classify.cpp	3350	5	0	0	0	5	3350		0	named
+50	src/Code/GameEngine/Source/GameClient/Gui/GameWindowManager.cpp	3299	10	0	0	0	10	3299		0	named
+51	src/Code/GameEngine/Source/GameClient/System/FXParticleSystem.cpp	3232	14	0	0	0	14	3232		0	named
+52	src/Code/Libraries/Source/Compression/EAC/huffdecode.cpp	3215	2	0	0	0	2	3215		0	named
+53	src/Code/Libraries/Source/WWVegas/WW3D2/part_buf.cpp	3148	4	0	0	0	4	3148		0	named
+54	src/Code/GameEngine/Source/GameNetwork/GameSpy/PeerDefs.cpp	3138	23	6	0	0	17	2198		0	named
+55	src/Code/GameEngine/Source/GameLogic/Object/Update/SpecialAbilityUpdate.cpp	3104	7	0	0	0	7	3104		0	named
+56	src/Code/GameEngine/Source/GameNetwork/NAT.cpp	3098	8	1	1	0	6	2796		0	named
+57	src/Code/GameEngine/Source/GameLogic/Object/Update/FlammableUpdate.cpp	3059	11	0	0	0	11	3059		0	named
+58	src/Code/GameEngine/Source/Common/System/BuildAssistant.cpp	3049	10	2	0	0	8	2860		0	named
+59	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOptions.cpp	3047	7	0	0	0	7	3047		0	named
+60	src/Code/GameEngine/Source/GameNetwork/GameSpy/GSConfig.cpp	2897	3	2	0	0	1	13		0	named
+61	src/Code/GameEngine/Source/GameLogic/Object/Behavior/SlowDeathBehavior.cpp	2853	15	2	0	1	12	2417	66.7	0	named
+62	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdlio.cpp	2760	5	0	0	0	5	2760		0	named
+63	src/Code/GameEngine/Source/Common/System/SaveGame/GameState.cpp	2735	19	0	1	0	18	2692		0	named
+64	src/Code/GameEngine/Source/GameLogic/Map/SidesList.cpp	2631	26	2	0	0	24	2559		0	named
+65	src/Code/Libraries/Source/WWVegas/WWLib/cpudetect.cpp	2621	7	0	0	0	7	2621		0	named
+66	src/unk/O000A3367.cpp	2613	2	0	0	0	2	2613		0	unk
+67	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineCustomMatch.cpp	2603	18	0	1	0	17	2556		0	named
+68	src/Code/Libraries/Source/Apt/Apt.cpp	2573	26	0	0	3	23	2440	31.8	0	named
+69	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	2518	15	0	0	0	15	2518		0	named
+70	src/Code/Libraries/Source/Apt/AptMovie.cpp	2512	3	0	0	0	3	2512		0	named
+71	src/Code/GameEngine/Source/Common/RTS/Team.cpp	2505	25	0	1	0	24	2496		0	named
+72	src/fesl/source/blobservice.cpp	2500	12	0	0	0	12	2500		0	named
+73	src/Code/GameEngine/Source/GameClient/Gui/GameFont.cpp	2479	22	10	0	0	12	1732		0	named
+74	src/Code/GameEngine/Source/Common/RTS/ScoreKeeper.cpp	2385	17	1	0	1	15	2060	94.9	0	named
+75	src/Code/GameEngine/Source/GameNetwork/LANAPICallbacks.cpp	2380	7	0	0	0	7	2380		0	named
+76	src/Code/GameEngine/Source/Common/RTS/Player.cpp	2379	38	0	5	0	33	2283		0	named
+77	src/Code/Libraries/Source/WWVegas/WW3D2/meshgeometry.cpp	2370	8	0	0	0	8	2370		0	named
+78	src/Code/GameEngine/Source/GameLogic/Object/ObjectCreationList.cpp	2342	19	0	1	3	15	1636	51.9	0	named
+79	src/unk/O00320C6F.cpp	2301	2	0	0	0	2	2301		0	unk
+80	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSaveLoad.cpp	2286	10	0	0	0	10	2286		0	named
+81	src/unk/O0024EEBB.cpp	2248	35	0	0	1	34	2164	36.8	0	unk
+82	src/Code/Libraries/Source/WWVegas/WW3D2/meshmatdesc.cpp	2219	12	0	0	0	12	2219		0	named
+83	src/Code/Libraries/Source/WWVegas/WW3D2/ww3d.cpp	2218	9	0	0	0	9	2218		0	named
+84	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	2197	19	0	1	0	18	2184		0	named
+85	src/Code/GameEngine/Source/GameClient/InGameUI.cpp	2168	16	0	0	2	14	2073	60.9	0	named
+86	src/Code/Libraries/Source/WWVegas/WWDownload/Ftp.cpp	2076	4	0	0	0	4	2076		0	named
+87	src/Code/GameEngine/Source/Common/Recorder.cpp	2060	10	0	1	0	9	1889		0	named
+88	src/Code/GameEngine/Source/GameLogic/Object/Behavior/GateOpenAndCloseBehavior.cpp	2059	8	2	1	0	5	1744		0	named
+89	src/unk/O0073F895.cpp	1966	3	0	0	0	3	1966		0	unk
+90	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldLogic.cpp	1960	23	0	1	0	22	1937		0	named
+91	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DScene.cpp	1960	5	0	0	0	5	1960		0	named
+92	src/unk/O0004268C.cpp	1956	4	0	0	0	4	1956		0	unk
+93	src/Code/GameEngine/Source/Common/Thing/ModuleFactory.cpp	1946	23	0	0	0	23	1946		0	named
+94	src/Code/GameEngine/Source/GameLogic/Object/Contain/GarrisonContain.cpp	1940	6	0	0	0	6	1940		0	named
+95	src/Code/Libraries/Source/WWVegas/WW3D2/render2dsentence.cpp	1928	12	0	0	0	12	1928		0	named
+96	src/Code/GameEngine/Source/Common/System/Radar.cpp	1926	7	0	0	0	7	1926		0	named
+97	src/Code/GameEngine/Source/GameClient/Input/Mouse.cpp	1925	10	0	0	0	10	1925		0	named
+98	src/Code/GameEngine/Source/GameLogic/Object/Update/StructureToppleUpdate.cpp	1895	7	0	0	0	7	1895		0	named
+99	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DStatusCircle.cpp	1876	2	0	0	0	2	1876		0	named
+100	src/Code/GameEngine/Source/GameLogic/Object/Update/RespawnUpdate.cpp	1801	9	0	0	0	9	1801		0	named
+101	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyDetailsMovieClip.cpp	1794	9	0	0	0	9	1794		0	named
+102	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptSkirmish.cpp	1783	10	1	0	1	8	1110	69.7	0	named
+103	src/Code/Libraries/Source/WWVegas/WW3D2/dx8renderer.cpp	1783	10	0	0	0	10	1783		0	named
+104	src/unk/O00191140.cpp	1736	1	0	0	0	1	1736		0	unk
+105	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameSetup.cpp	1688	8	0	0	0	8	1688		0	named
+106	src/Code/GameEngine/Source/GameLogic/ScriptEngine/ScriptEngineSupport.cpp	1682	15	0	0	0	15	1682		0	named
+107	src/Code/Libraries/Source/WWVegas/WW3D2/camera.cpp	1682	5	0	0	0	5	1682		0	named
+108	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineLogin.cpp	1677	38	0	0	0	38	1677		0	named
+109	src/Code/GameEngine/Source/GameLogic/Object/ExperienceTracker.cpp	1664	24	13	3	0	8	761		0	named
+110	src/Code/GameEngine/Source/GameClient/Terrain/TerrainRoads.cpp	1653	8	0	0	0	8	1653		0	named
+111	src/Code/GameEngine/Source/GameNetwork/FirewallHelper.cpp	1649	7	0	0	0	7	1649		0	named
+112	src/Code/Libraries/Source/Apt/AptDisplayList.cpp	1644	4	0	0	0	4	1644		0	named
+113	src/Code/GameEngine/Source/GameClient/Gui/GameWindowTransitions.cpp	1623	10	2	0	0	8	1274		0	named
+114	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DMouse.cpp	1617	12	0	0	0	12	1617		0	named
+115	src/Code/Libraries/Source/WWVegas/WW3D2/agg_def.cpp	1590	5	0	0	0	5	1590		0	named
+116	src/Code/Libraries/Source/WWVegas/WW3D2/dxwrapper.cpp	1562	8	0	0	0	8	1562		1	named
+117	src/Code/Libraries/Source/WWVegas/WW3D2/matinfo.cpp	1551	7	2	0	0	5	716		0	named
+118	src/unk/G005D9D81.cpp	1547	4	0	0	0	4	1547		0	unk
+119	src/Code/GameEngine/Source/GameNetwork/DisconnectManager.cpp	1535	2	0	0	0	2	1535		0	named
+120	src/Code/GameEngine/Source/Common/Thing/ThingTemplate.cpp	1528	11	0	0	0	11	1528		0	named
+121	src/Code/GameEngine/Source/GameLogic/Object/Update/BoneFXUpdate.cpp	1521	6	0	0	0	6	1521		0	named
+122	src/Code/Libraries/Source/debug/debug_except.cpp	1515	4	0	0	0	4	1515		0	named
+123	src/Code/GameEngine/Source/GameLogic/System/ObjectFilter.cpp	1502	8	0	0	0	8	1502		0	named
+124	src/Code/Libraries/Source/Apt/AptLoad.cpp	1502	8	0	0	0	8	1502		0	named
+125	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerSB.c	1494	7	0	0	0	7	1494		0	named
+126	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenBWZoomFilter.cpp	1494	3	1	0	0	2	1056		0	named
+127	src/Code/GameEngine/Source/GameNetwork/GameInfo.cpp	1488	7	2	1	0	4	975		0	named
+128	src/Code/GameEngine/Source/GameLogic/Object/Contain/OpenContain.cpp	1484	10	2	1	0	7	1209		0	named
+129	src/Code/GameEngine/Source/GameLogic/AI/ai.cpp	1478	14	0	4	1	9	1013	91.8	0	named
+130	src/Code/GameEngine/Source/GameClient/Gui/IMEManager.cpp	1453	6	0	0	0	6	1453		0	named
+131	src/Code/Libraries/Source/GameSpy/GameSpy/chat/chatMain.c	1451	6	0	0	0	6	1451		0	named
+132	src/Code/GameEngine/Source/GameClient/GlobalLanguage.cpp	1446	4	2	0	0	2	498		0	named
+133	src/Code/GameEngine/Source/GameClient/Gui/GameWindowManagerScript.cpp	1444	5	0	0	0	5	1444		0	named
+134	src/Code/GameEngine/Source/GameLogic/Object/WeaponSet.cpp	1442	5	0	0	0	5	1442		0	named
+135	src/Code/Libraries/Source/WWVegas/WW3D2/part_ldr.cpp	1438	5	3	1	0	1	768		0	named
+136	src/Code/GameEngine/Source/Common/System/GameMemory.cpp	1436	9	0	0	0	9	1436		0	named
+137	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DozerAIUpdate.cpp	1413	7	0	0	0	7	1413		0	named
+138	src/Code/Libraries/Source/Apt/AptObject/AptScriptColour.cpp	1412	3	0	0	0	3	1412		0	named
+139	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BridgeBehavior.cpp	1394	9	0	0	0	9	1394		0	named
+140	src/Code/GameEngine/Source/GameNetwork/GameSpy/Chat.cpp	1393	3	0	2	0	1	674		0	named
+141	src/Code/Libraries/Source/profile/profile_cmd.cpp	1391	1	0	0	0	1	1391		0	named
+142	src/Code/Libraries/Source/WWVegas/WWLib/pk.cpp	1390	3	0	0	0	3	1390		0	named
+143	src/Code/GameEngine/Source/GameLogic/System/GameLogic.cpp	1383	12	0	0	0	12	1383		0	named
+144	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	1382	16	0	0	2	14	1092	84.7	0	named
+145	src/Code/GameEngineDevice/Source/MilesAudioDevice/MilesAudioManager.cpp	1365	18	0	0	0	18	1365		0	named
+146	src/Code/GameEngine/Source/Common/RTS/ActionManager.cpp	1359	4	0	0	0	4	1359		0	named
+147	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/WOLLoginMenu.cpp	1358	8	0	0	0	8	1358		0	named
+148	src/Code/GameEngine/Source/GameLogic/Object/Behavior/SpawnBehavior.cpp	1339	9	2	1	2	4	651	86.2	0	named
+149	src/Code/GameEngine/Source/Common/GameEngine.cpp	1328	22	0	0	0	22	1328		0	named
+150	src/unk/O0055A0DD.cpp	1317	3	0	0	0	3	1317		0	unk
+151	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DScriptedModelDraw.cpp	1312	11	0	0	0	11	1312		0	named
+152	src/unk/G004AFC5F.cpp	1283	3	3	0	0	0	0		0	unk
+153	src/Code/GameEngine/Source/GameNetwork/LANAPI.cpp	1244	5	0	0	0	5	1244		0	named
+154	src/Code/GameEngine/Source/GameNetwork/PortNegotiationSchema.cpp	1243	6	0	0	0	6	1243		0	named
+155	src/Code/GameEngine/Source/GameClient/Gui/Gadget/GadgetPushButton.cpp	1243	1	0	0	0	1	1243		0	named
+156	src/unk/O000A3E43.cpp	1241	3	0	0	0	3	1241		0	unk
+157	src/Code/Libraries/Source/Apt/AptValue.cpp	1235	7	0	0	0	7	1235		0	named
+158	src/Code/GameEngine/Source/GameNetwork/GameSpy/StagingRoomGameInfo.cpp	1231	5	2	0	0	3	693		0	named
+159	src/Code/GameEngine/Source/GameNetwork/Network.cpp	1227	8	4	1	0	3	406		0	named
+160	src/unk/O001B21DE.cpp	1226	6	0	6	0	0	0		0	unk
+161	src/unk/O0044C5C7.cpp	1219	2	0	0	0	2	1219		0	unk
+162	src/Code/Libraries/Source/WWVegas/WW3D2/composite.cpp	1208	4	0	0	1	3	466	85.1	0	named
+163	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldRegion.cpp	1202	20	1	1	0	18	1032		0	named
+164	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerKeys.c	1201	5	0	0	0	5	1201		0	named
+165	src/unk/O000F5AD4.cpp	1200	4	1	0	0	3	1029		1	unk
+166	src/Code/GameEngine/Source/GameLogic/Object/Update/ArrowStormUpdate.cpp	1193	6	0	0	0	6	1193		0	named
+167	src/Code/GameEngine/Source/Common/System/XferSave.cpp	1192	8	0	0	2	6	774	28.1	0	named
+168	src/Code/GameEngine/Source/GameNetwork/GameSpy/LadderDefs.cpp	1179	3	0	0	0	3	1179		0	named
+169	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionUpdate.cpp	1175	6	0	1	0	5	1164		0	named
+170	src/Code/GameEngine/Source/Common/RTS/PlayerList.cpp	1174	5	0	0	0	5	1174		0	named
+171	src/Code/GameEngine/Source/GameLogic/AI/AIGuard.cpp	1173	3	0	0	0	3	1173		0	named
+172	src/Code/Libraries/Source/WWVegas/WW3D2/render2d.cpp	1172	14	0	0	0	14	1172		0	named
+173	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBar.cpp	1172	10	1	0	0	9	1123		0	named
+174	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DTankDraw.cpp	1167	4	0	0	0	4	1167		0	named
+175	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerAutoMatch.c	1165	6	0	0	0	6	1165		0	named
+176	src/Code/GameEngine/Source/Common/RTS/ResourceGatheringManager.cpp	1153	7	0	0	0	7	1153		0	named
+177	src/Code/GameEngine/Source/GameLogic/Object/Contain/SiegeEngineContain.cpp	1153	6	2	1	0	3	815		0	named
+178	src/Code/Libraries/Source/WWVegas/WW3D2/meshmdl.cpp	1152	4	0	0	0	4	1152		0	named
+179	src/Code/GameEngine/Source/GameLogic/Object/Update/StealthUpdate.cpp	1150	3	0	0	0	3	1150		0	named
+180	src/Code/GameEngine/Source/GameLogic/Object/Damage/TransitionDamageFX.cpp	1149	5	2	0	0	3	1002		0	named
+181	src/Code/Libraries/Source/WWVegas/WW3D2/streakRender.cpp	1147	1	0	0	0	1	1147		0	named
+182	src/Code/Libraries/Source/WWVegas/WW3D2/line3d.cpp	1130	3	0	0	0	3	1130		0	named
+183	src/Code/GameEngine/Source/Common/Thing/ThingFactory.cpp	1129	17	1	0	0	16	1084		0	named
+184	src/Code/GameEngine/Source/GameLogic/Object/Contain/RiderChangeContain.cpp	1122	6	2	0	0	4	876		0	named
+185	src/Code/GameEngine/Source/GameLogic/Object/Update/CommandButtonHuntUpdate.cpp	1119	5	0	0	0	5	1119		0	named
+186	src/Code/GameEngine/Source/GameLogic/Object/CreateAHeroHero.cpp	1113	8	3	0	0	5	699		0	named
+187	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/AssaultTransportAIUpdate.cpp	1112	4	3	1	0	0	0		0	named
+188	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerGlobalCallbacks.c	1110	4	0	0	0	4	1110		0	named
+189	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Water/W3DWaterTracks.cpp	1099	10	0	0	1	9	1083	28.6	0	named
+190	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBuildQueueDetailsMovieClip.cpp	1087	9	0	0	0	9	1087		0	named
+191	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIRingHeroTactic.cpp	1087	9	0	0	0	9	1087		0	named
+192	src/Code/Libraries/Source/Apt/AptObject/AptScriptFunction.cpp	1087	7	0	0	0	7	1087		0	named
+193	src/Code/GameEngine/Source/Common/INI/inihelp.cpp	1080	9	0	0	1	8	858	93.5	0	named
+194	src/unk/O00718690.cpp	1080	1	0	0	0	1	1080		0	unk
+195	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTerrainBackground.cpp	1072	5	0	0	0	5	1072		0	named
+196	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplayString.cpp	1070	4	0	0	0	4	1070		0	named
+197	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIReturnTheRingTactic.cpp	1067	12	3	0	0	9	899		0	named
+198	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHeroManager.cpp	1061	10	0	0	0	10	1061		0	named
+199	src/Code/GameEngine/Source/Common/MessageStream.cpp	1056	13	0	0	0	13	1056		0	named
+200	src/Code/GameEngine/Source/GameNetwork/GameSpy/MainMenuUtils.cpp	1051	9	0	0	0	9	1051		0	named
+201	src/Code/GameEngineDevice/Source/W3DDevice/GameLogic/W3DGhostObject.cpp	1043	9	0	0	1	8	931	66.7	0	named
+202	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptScoreScreen.cpp	1030	7	1	1	0	5	824		0	named
+203	src/Code/GameEngine/Source/GameNetwork/GameSpy/BuddyDefs.cpp	1028	6	1	0	0	5	792		0	named
+204	src/Code/Libraries/Source/subsystem/SubsystemInterface.cpp	1017	8	0	0	2	6	697	80.4	0	named
+205	src/Code/Libraries/Source/WWVegas/WWLib/ffactory.cpp	1016	3	0	0	1	2	359	63.7	0	named
+206	src/Code/GameEngine/Source/GameLogic/Object/Update/DockUpdate/DockUpdate.cpp	1006	4	0	0	0	4	1006		0	named
+207	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDChecklistUIImpl.cpp	1003	15	0	3	0	12	847		0	named
+208	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DBridgeBuffer.cpp	999	5	0	0	0	5	999		0	named
+209	src/Code/GameEngine/Source/GameLogic/AI/AISkirmishPlayer.cpp	994	4	0	0	0	4	994		0	named
+210	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarScheme.cpp	987	9	0	0	0	9	987		0	named
+211	src/Code/GameEngine/Source/GameLogic/Object/Update/DetachableRiderUpdate.cpp	987	3	2	1	0	0	0		0	named
+212	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ObjectCreationUpgrade.cpp	973	5	0	1	0	4	948		0	named
+213	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/MapSelectMenu.cpp	973	3	0	0	0	3	973		0	named
+214	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarCommand.cpp	968	1	0	0	0	1	968		0	named
+215	src/Code/Libraries/Source/WWVegas/WW3D2/streak.cpp	966	4	0	0	0	4	966		0	named
+216	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldRegionManager.cpp	965	20	0	0	0	20	965		0	named
+217	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMapPreview.cpp	956	5	0	0	0	5	956		0	named
+218	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpClans.cpp	953	5	0	0	0	5	953		0	named
+219	src/unk/O000A43BC.cpp	950	3	0	0	0	3	950		0	unk
+220	src/Code/GameEngine/Source/GameNetwork/LANAPIhandlers.cpp	948	2	0	0	0	2	948		0	named
+221	src/Code/Libraries/Source/WWVegas/WW3D2/assetinit.cpp	945	6	0	0	0	6	945		0	named
+222	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/SubObjectsUpgrade.cpp	936	7	0	0	0	7	936		0	named
+223	src/unk/O004B018E.cpp	933	4	1	0	0	3	848		0	unk
+224	src/unk/O0002F720.cpp	913	14	0	0	0	14	913		0	unk
+225	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAIManager.cpp	902	11	1	0	0	10	787		0	named
+226	src/Code/Libraries/Source/Apt/AptValueGCAllocator.cpp	901	5	0	0	0	5	901		0	named
+227	src/Code/GameEngine/Source/Common/INI/INIMapCache.cpp	892	2	1	0	0	1	51		0	named
+228	src/Code/GameEngine/Source/GameLogic/System/CrateSystem.cpp	884	8	7	0	0	1	49		0	named
+229	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/PingThread.cpp	870	9	1	0	0	8	817		0	named
+230	src/Code/GameEngine/Source/GameClient/MapUtil.cpp	855	7	3	0	1	3	446	94.1	0	named
+231	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMainMenu.cpp	849	6	0	0	0	6	849		0	named
+232	src/unk/O0075ACEE.cpp	849	1	0	0	0	1	849		0	unk
+233	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDCommandButtonMovieClip.cpp	839	12	0	0	1	11	767	82.2	0	named
+234	src/Code/GameEngine/Source/GameClient/Drawable/Update/BeaconClientUpdate.cpp	839	4	0	0	0	4	839		0	named
+235	src/Code/GameEngine/Source/GameClient/MessageStream/HotKey.cpp	833	7	0	1	0	6	806		0	named
+236	src/Code/GameEngine/Source/GameLogic/Object/Behavior/FireWeaponWhenDamagedBehavior.cpp	820	2	0	0	0	2	820		0	named
+237	src/Code/GameEngine/Source/GameLogic/AI/AIGuardRetaliate.cpp	812	4	0	0	0	4	812		0	named
+238	src/Code/GameEngine/Source/GameLogic/Object/Update/SlavedUpdate.cpp	805	3	1	0	0	2	708		0	named
+239	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptAux.cpp	805	3	0	0	0	3	805		0	named
+240	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/SpecialPowerModule.cpp	804	3	0	0	0	3	804		0	named
+241	src/Code/Libraries/Source/WWVegas/WW3D2/part_emt.cpp	800	3	3	0	0	0	0		0	named
+242	src/Code/Libraries/Source/file/Win32LocalFileSystem.cpp	795	7	0	7	0	0	0		0	named
+243	src/Code/Libraries/Source/WWVegas/WWLib/widestring.cpp	795	6	0	0	0	6	795		0	named
+244	src/unk/O000A2197.cpp	791	2	0	0	0	2	791		0	unk
+245	src/Code/GameEngine/Source/Common/RTS/TunnelTracker.cpp	784	8	0	0	0	8	784		0	named
+246	src/Code/GameEngine/Source/GameClient/Snow.cpp	782	2	0	0	0	2	782		0	named
+247	src/Code/Libraries/Source/WWVegas/WW3D2/texture.cpp	776	7	0	1	0	6	734		0	named
+248	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptDisconnectScreen.cpp	769	6	1	0	0	5	632		0	named
+249	src/Code/Libraries/Source/WWVegas/WW3D2/rendobj.cpp	768	3	0	0	0	3	768		0	named
+250	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DPropBuffer.cpp	765	1	0	0	0	1	765		0	named
+251	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DSnow.cpp	764	5	5	0	0	0	0		0	named
+252	src/Code/GameEngine/Source/GameNetwork/HeroTransfer.cpp	763	2	0	0	1	1	493	95.7	0	named
+253	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/QueueProductionExitUpdate.cpp	759	5	0	0	0	5	759		0	named
+254	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineHome.cpp	750	8	0	0	0	8	750		0	named
+255	src/Code/Libraries/Source/WWVegas/WW3D2/mesh.cpp	748	5	0	0	0	5	748		0	named
+256	src/Code/GameEngine/Source/Common/Thing/Thing.cpp	746	1	0	0	1	0	0	88.3	0	named
+257	src/Code/GameEngine/Source/GameClient/Eva.cpp	742	10	3	0	1	6	478	65.5	0	named
+258	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineQuickMatch.cpp	742	7	0	0	0	7	742		0	named
+259	src/Code/GameEngine/Source/GameClient/MessageStream/WindowXlat.cpp	741	1	0	0	0	1	741		0	named
+260	src/Code/Libraries/Source/WWVegas/WW3D2/animobj.cpp	740	3	0	0	0	3	740		0	named
+261	src/Code/GameEngine/Source/Common/StateMachine.cpp	736	6	0	0	0	6	736		0	named
+262	src/unk/G003213F0.cpp	733	2	0	0	0	2	733		0	unk
+263	src/Code/Libraries/Source/WWVegas/WW3D2/light.cpp	732	4	0	0	0	4	732		0	named
+264	src/Code/GameEngine/Source/GameClient/Gui/AnimateWindowManager.cpp	727	4	0	0	0	4	727		0	named
+265	src/Code/GameEngine/Source/GameLogic/AI/TurretAI.cpp	727	4	2	0	0	2	103		0	named
+266	src/Code/GameEngine/Source/GameLogic/Object/Update/OneRingPenaltyUpdate.cpp	718	3	0	0	0	3	718		0	named
+267	src/Code/GameEngine/Source/GameLogic/SkirmishAI/SkirmishAI.cpp	713	7	0	0	0	7	713		0	named
+268	src/Code/GameEngine/Source/GameLogic/Object/Behavior/ReplenishUnitsBehavior.cpp	712	3	0	0	0	3	712		0	named
+269	src/Code/GameEngine/Source/GameLogic/Object/Update/EmotionTrackerUpdate.cpp	712	3	0	0	0	3	712		0	named
+270	src/unk/O0047BEF8.cpp	708	3	1	0	0	2	524		0	unk
+271	src/Code/GameEngine/Source/GameLogic/Object/Update/HeightDieUpdate.cpp	706	3	0	0	0	3	706		0	named
+272	src/Code/GameEngine/Source/GameClient/Gui/Shell/ShellMenuScheme.cpp	692	7	0	1	0	6	669		0	named
+273	src/unk/O0049A67C.cpp	684	6	2	3	0	1	335		0	unk
+274	src/unk/O00311431.cpp	679	1	0	0	0	1	679		0	unk
+275	src/Code/GameEngine/Source/GameClient/Gui/WindowVideoManager.cpp	677	6	0	0	1	5	541	82.8	0	named
+276	src/Code/GameEngine/Source/GameClient/Gui/Gadget/GadgetListBox.cpp	677	1	0	0	0	1	677		0	named
+277	src/Code/Libraries/Source/WWVegas/WW3D2/hanim.cpp	673	4	0	0	0	4	673		0	named
+278	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaignObjects.cpp	671	3	0	0	0	3	671		0	named
+279	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionDetailsMovieClip.cpp	669	8	1	1	0	6	598		0	named
+280	src/Code/GameEngine/Source/GameLogic/AI/Squad.cpp	667	8	0	0	0	8	667		0	named
+281	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeGarrisonContain.cpp	664	9	0	0	0	9	664		0	named
+282	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenGlowFilter.cpp	664	3	0	0	0	3	664		0	named
+283	src/Code/GameEngine/Source/GameClient/RadiusDecal.cpp	664	2	0	0	0	2	664		0	named
+284	src/Code/GameEngine/Source/GameLogic/Object/Update/BoredUpdate.cpp	649	4	3	0	0	1	130		0	named
+285	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/ProductionQueueHordeContain.cpp	647	9	2	0	0	7	496		0	named
+286	src/Code/GameEngine/Source/Common/System/Upgrade.cpp	643	6	0	0	0	6	643		0	named
+287	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GrabPassengerSpecialPower.cpp	641	1	0	0	0	1	641		0	named
+288	src/Code/Libraries/Source/debug/debug_io_con.cpp	640	3	0	0	0	3	640		0	named
+289	src/Code/GameEngine/Source/GameClient/GameText.cpp	637	5	4	0	0	1	228		0	named
+290	src/unk/O00418BE3.cpp	630	6	0	1	0	5	534		0	unk
+291	src/Code/Libraries/Source/WWVegas/WWMath/wwmath.cpp	630	3	0	0	0	3	630		0	named
+292	src/unk/O00548FAC.cpp	627	5	2	2	1	0	0	67.9	0	unk
+293	src/unk/O0045B134.cpp	626	3	0	0	0	3	626		0	unk
+294	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerPing.c	622	6	0	0	0	6	622		0	named
+295	src/Code/Libraries/Source/Apt/AptAnimation.cpp	621	2	0	0	0	2	621		0	named
+296	src/Code/GameEngine/Source/Common/RTS/PlayerTemplate.cpp	619	7	0	0	1	6	494	97.6	0	named
+297	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeSwarm.cpp	616	7	0	1	0	6	573		0	named
+298	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIRoamingDefenseTactic.cpp	616	6	0	0	0	6	616		0	named
+299	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIFarmKillSquad.cpp	615	7	0	0	0	7	615		0	named
+300	src/unk/O005D91D2.cpp	614	2	0	0	0	2	614		0	unk
+301	src/Code/GameEngine/Source/Common/Audio/AudioEventRTS.cpp	613	5	2	1	0	2	189		0	named
+302	src/unk/O006F36F0.cpp	607	2	0	0	0	2	607		0	unk
+303	src/unk/O000F839B.cpp	604	2	0	0	0	2	604		0	unk
+304	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessenger.cpp	601	6	0	0	0	6	601		0	named
+305	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/BuddyThread.cpp	601	6	0	0	0	6	601		0	named
+306	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarObserver.cpp	597	1	0	0	0	1	597		0	named
+307	src/Code/GameEngine/Source/GameClient/GameClient.cpp	596	11	0	0	2	9	526	40.5	0	named
+308	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/WanderAIUpdate.cpp	594	3	0	0	0	3	594		0	named
+309	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/WorkerAIUpdate.cpp	594	3	1	1	0	1	11		0	named
+310	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/SlaughterHordeContain.cpp	591	5	3	0	0	2	284		0	named
+311	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerOperations.c	590	2	0	0	0	2	590		0	named
+312	src/Code/Libraries/Source/WWVegas/WW3D2/segline.cpp	589	4	0	0	0	4	589		0	named
+313	src/Code/GameEngine/Source/Common/MultiplayerSettings.cpp	588	5	0	0	0	5	588		0	named
+314	src/Code/GameEngine/Source/Common/DamageFX.cpp	587	6	0	0	0	6	587		0	named
+315	src/Code/GameEngine/Source/GameLogic/System/EmotionNugget.cpp	587	3	0	1	0	2	560		0	named
+316	src/Code/GameEngine/Source/GameLogic/Object/Armor.cpp	579	2	0	0	1	1	397	89.8	0	named
+317	src/unk/O004962EA.cpp	577	3	0	0	0	3	577		0	unk
+318	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/FlatHeightMap.cpp	576	2	0	0	0	2	576		0	named
+319	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/CommandButton.cpp	575	5	0	0	0	5	575		0	named
+320	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/SupplyTruckAIUpdate.cpp	575	2	1	0	0	1	452		0	named
+321	src/unk/O0059668D.cpp	555	3	3	0	0	0	0		0	unk
+322	src/Code/GameEngine/Source/GameLogic/ScriptEngine/LuaScriptEngine.cpp	550	3	0	0	0	3	550		0	named
+323	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarMultiSelect.cpp	550	1	0	0	0	1	550		0	named
+324	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/VeterancyCrateCollide.cpp	541	3	0	0	0	3	541		0	named
+325	src/Code/GameEngine/Source/Common/RTS/SpecialPower.cpp	541	1	0	0	0	1	541		0	named
+326	src/Code/Libraries/Source/WWVegas/WW3D2/aabtree.cpp	538	4	0	0	0	4	538		0	named
+327	src/Code/GameEngine/Source/GameClient/BuffManager.cpp	527	9	3	2	0	4	354		0	named
+328	src/unk/O0047CB89.cpp	527	2	0	0	0	2	527		0	unk
+329	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveBattleBonus.cpp	526	3	1	0	0	2	486		0	named
+330	src/Code/GameEngine/Source/GameLogic/System/GlobalWeatherSystem.cpp	520	5	0	0	0	5	520		0	named
+331	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDDynamicAutoResolvePlayerPanelMovieClip.cpp	519	6	0	0	0	6	519		0	named
+332	src/unk/G00507548.cpp	515	3	3	0	0	0	0		0	unk
+333	src/unk/O0055A914.cpp	502	6	0	0	0	6	502		0	unk
+334	src/Code/Libraries/Source/WWVegas/WWLib/multilist.cpp	500	5	0	0	0	5	500		0	named
+335	src/Code/GameEngine/Source/GameLogic/Object/Update/PickupStuffUpdate.cpp	498	5	0	0	0	5	498		0	named
+336	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/SalvageCrateCollide.cpp	494	3	0	0	0	3	494		0	named
+337	src/unk/O006CB780.cpp	492	1	0	0	0	1	492		0	unk
+338	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp	490	5	0	0	0	5	490		0	named
+339	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionDetailsArmiesMovieClip.cpp	483	10	0	0	0	10	483		0	named
+340	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DProjectedShadow.cpp	483	9	0	1	0	8	476		0	named
+341	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DGameFont.cpp	483	3	0	0	0	3	483		0	named
+342	src/unk/O0047B993.cpp	481	2	0	0	0	2	481		0	unk
+343	src/unk/O004C4022.cpp	480	3	0	0	0	3	480		0	unk
+344	src/unk/G002A77C1.cpp	480	2	0	0	0	2	480		0	unk
+345	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptTimeLine.cpp	479	3	0	0	0	3	479		0	named
+346	src/Code/GameEngine/Source/GameClient/MessageStream/SelectionXlat.cpp	479	3	2	0	0	1	129		0	named
+347	src/Code/GameEngine/Source/GameLogic/Object/Behavior/PropagandaTowerBehavior.cpp	478	1	0	0	0	1	478		0	named
+348	src/Code/GameEngine/Source/GameLogic/System/CaveSystem.cpp	475	4	0	0	0	4	475		0	named
+349	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GiveUpgradeUpdate.cpp	470	4	1	0	0	3	396		0	named
+350	src/Code/GameEngine/Source/Common/INI/INIVictorySystem.cpp	467	3	0	0	0	3	467		0	named
+351	src/unk/O0049BFD7.cpp	467	3	1	1	0	1	342		0	unk
+352	src/Code/GameEngine/Source/GameLogic/AI/AIDock.cpp	465	1	1	0	0	0	0		0	named
+353	src/unk/O003A44ED.cpp	461	1	1	0	0	0	0		0	unk
+354	src/Code/GameEngine/Source/GameLogic/System/TerrainResourceManager.cpp	460	3	0	0	0	3	460		0	named
+355	src/Code/GameEngine/Source/Common/Audio/DynamicAudioEventInfo.cpp	458	1	0	0	0	1	458		0	named
+356	src/Code/GameEngine/Source/GameClient/MessageStream/GUICommandTranslator.cpp	457	3	0	0	0	3	457		0	named
+357	src/Code/GameEngine/Source/GameLogic/AI/AITNGuard.cpp	457	2	0	0	0	2	457		0	named
+358	src/unk/O003FE60F.cpp	454	6	0	0	0	6	454		0	unk
+359	src/Code/GameEngine/Source/GameLogic/Object/Behavior/InstantDeathBehavior.cpp	454	2	0	0	0	2	454		0	named
+360	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DFileSystem.cpp	453	6	0	0	0	6	453		0	named
+361	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DFire.cpp	453	3	0	0	0	3	453		0	named
+362	src/unk/O00499F45.cpp	453	2	0	0	0	2	453		0	unk
+363	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookShroudReveal.cpp	453	1	0	0	0	1	453		0	named
+364	src/Code/GameEngine/Source/Common/INI/INIWater.cpp	452	2	0	0	0	2	452		0	named
+365	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/GiantBirdAIUpdate.cpp	447	5	1	0	0	4	436		0	named
+366	src/unk/O00490D70.cpp	445	2	0	0	0	2	445		0	unk
+367	src/unk/O00421744.cpp	443	5	0	4	0	1	302		0	unk
+368	src/Code/GameEngine/Source/GameClient/Gui/InGame/InGameHelpBoxMovieClip.cpp	443	4	0	0	0	4	443		0	named
+369	src/unk/O005EE816.cpp	440	2	0	0	0	2	440		0	unk
+370	src/unk/O004C1866.cpp	437	2	1	1	0	0	0		0	unk
+371	src/unk/O004A750A.cpp	436	3	2	0	0	1	149		0	unk
+372	src/Code/GameEngine/Source/GameLogic/System/ArmySummary.cpp	431	10	1	0	0	9	266		0	named
+373	src/unk/O0008E187.cpp	430	2	1	1	0	0	0		0	unk
+374	src/Code/GameEngine/Source/GameNetwork/Connection.cpp	430	1	0	0	0	1	430		0	named
+375	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AIFlankAttackTactic.cpp	429	3	0	0	0	3	429		0	named
+376	src/unk/O0009DC05.cpp	428	3	0	1	0	2	399		0	unk
+377	src/unk/O00214ACC.cpp	426	3	0	0	0	3	426		0	unk
+378	src/unk/O00599435.cpp	424	3	0	0	0	3	424		0	unk
+379	src/unk/O004CD11B.cpp	421	3	2	0	0	1	275		0	unk
+380	src/Code/GameEngine/Source/GameClient/LanguageFilter.cpp	420	4	0	0	0	4	420		0	named
+381	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/FoundationAIUpdate.cpp	418	5	1	1	1	2	297	66.7	0	named
+382	src/unk/O004B7B81.cpp	417	5	2	2	0	1	141		0	unk
+383	src/unk/O0040A16E.cpp	412	6	1	0	0	5	219		0	unk
+384	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIStartWoTRBattleTactic.cpp	412	5	0	0	0	5	412		0	named
+385	src/Code/Libraries/Source/WWVegas/WWLib/bufffile.cpp	412	4	0	0	0	4	412		0	named
+386	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/TerrainTex.cpp	412	1	0	0	0	1	412		0	named
+387	src/unk/O005CD841.cpp	411	6	0	0	0	6	411		0	unk
+388	src/unk/O0048C258.cpp	411	3	0	0	0	3	411		0	unk
+389	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpGameRules.cpp	407	6	0	0	0	6	407		0	named
+390	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptInGameChat.cpp	405	3	1	0	0	2	289		0	named
+391	src/Code/Libraries/Source/Apt/string/StringPool.cpp	405	1	0	0	0	1	405		0	named
+392	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBattlePromptArmyPanelMovieClip.cpp	404	7	0	0	0	7	404		0	named
+393	src/unk/O000B1EEB.cpp	404	1	0	0	0	1	404		0	unk
+394	src/unk/G00484739.cpp	401	3	0	0	0	3	401		0	unk
+395	src/unk/G004DD489.cpp	400	1	1	0	0	0	0		0	unk
+396	src/Code/Libraries/Source/WWVegas/WW3D2/statistics.cpp	399	11	0	1	0	10	223		0	named
+397	src/Code/GameEngine/Source/GameLogic/Object/Update/FireSpreadUpdate.cpp	399	2	0	0	0	2	399		0	named
+398	src/Code/GameEngine/Source/GameNetwork/GameSpy/Thread/PersistentStorageThread.cpp	397	5	0	3	0	2	161		0	named
+399	src/unk/O0070F6E0.cpp	396	3	0	0	0	3	396		0	unk
+400	src/unk/O0048E0F4.cpp	395	5	0	0	0	5	395		0	unk
+401	src/unk/O004A3871.cpp	395	5	2	2	0	1	277		0	unk
+402	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUnitBuilder/AIBuildableUnit.cpp	395	4	1	0	0	3	342		0	named
+403	src/unk/O00461EA0.cpp	395	2	0	0	0	2	395		0	unk
+404	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptQuitMenu.cpp	394	8	0	0	0	8	394		0	named
+405	src/Code/GameEngine/Source/GameLogic/Object/Update/BattlePlanUpdate.cpp	394	3	2	0	0	1	17		0	named
+406	src/Code/GameEngine/Source/GameLogic/System/ArmySummaryEntry.cpp	391	7	0	1	0	6	366		0	named
+407	src/unk/O004B68B6.cpp	390	2	0	0	0	2	390		0	unk
+408	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp	389	2	1	0	0	1	72		0	named
+409	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/OptionsMenu.cpp	388	2	0	0	0	2	388		0	named
+410	src/unk/O0050B32D.cpp	385	3	0	0	0	3	385		0	unk
+411	src/Code/GameEngineDevice/Source/W3DDevice/Common/System/W3DRadar.cpp	381	1	0	0	0	1	381		0	named
+412	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DDebrisDraw.cpp	380	3	0	0	0	3	380		0	named
+413	src/Code/GameEngine/Source/GameClient/Gui/ProcessAnimateWindow.cpp	378	6	0	0	0	6	378		0	named
+414	src/Code/Libraries/Source/WWVegas/WWMath/colmath.cpp	372	1	0	0	0	1	372		0	named
+415	src/Code/GameEngine/Source/GameLogic/Object/Update/StructureCollapseUpdate.cpp	371	4	0	0	0	4	371		0	named
+416	src/Code/GameEngine/Source/Common/StatsCollector.cpp	371	2	0	0	0	2	371		0	named
+417	src/unk/O003A70A9.cpp	368	4	2	0	0	2	217		0	unk
+418	src/Code/GameEngine/Source/GameClient/Gui/HeaderTemplate.cpp	365	4	0	0	0	4	365		0	named
+419	src/Code/GameEngine/Source/GameClient/Gui/AptCallbackAdders.cpp	361	6	0	0	0	6	361		0	named
+420	src/Code/GameEngine/Source/Common/TerrainTypes.cpp	361	3	0	0	0	3	361		0	named
+421	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHero.cpp	360	4	1	0	0	3	312		0	named
+422	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionDetailsStructuresMovieClip.cpp	359	7	0	0	0	7	359		0	named
+423	src/Code/Libraries/Source/WWVegas/WWLib/rawfile.cpp	356	3	0	0	0	3	356		0	named
+424	src/unk/O005EE0F4.cpp	356	3	0	0	0	3	356		0	unk
+425	src/unk/O00008D60.cpp	355	4	0	0	0	4	355		0	unk
+426	src/unk/O003A7BEA.cpp	354	4	2	0	0	2	203		0	unk
+427	src/Code/Libraries/Source/Apt/AptRenderingContext.cpp	353	3	0	0	0	3	353		0	named
+428	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyUnitSwapperMovieClip.cpp	352	4	0	0	0	4	352		0	named
+429	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DTreeDraw.cpp	352	3	0	0	0	3	352		0	named
+430	src/Code/GameEngine/Source/Common/GameLOD.cpp	352	2	0	0	0	2	352		0	named
+431	src/Code/Libraries/Source/WWVegas/WWMath/v3_rnd.cpp	351	8	4	0	0	4	161		0	named
+432	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldPlayer.cpp	351	6	0	1	0	5	305		0	named
+433	src/Code/GameEngine/Source/GameNetwork/DownloadManager.cpp	351	2	0	0	0	2	351		0	named
+434	src/unk/G0030F14C.cpp	351	1	0	0	1	0	0	77.4	0	unk
+435	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/Palantir.cpp	350	5	0	3	0	2	122		0	named
+436	src/unk/O005F8E37.cpp	349	7	0	0	0	7	349		0	unk
+437	src/Code/GameEngine/Source/GameLogic/Object/Update/DynamicShroudClearingRangeUpdate.cpp	348	2	0	0	0	2	348		0	named
+438	src/unk/G005EE9CE.cpp	347	2	0	0	0	2	347		0	unk
+439	src/Code/Libraries/Source/Apt/AptGC.cpp	346	1	0	0	0	1	346		0	named
+440	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyUnitIconMovieClip.cpp	343	2	0	0	0	2	343		0	named
+441	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBattlePromptPlayerPageMovieClip.cpp	341	3	0	0	0	3	341		0	named
+442	src/unk/G004B8840.cpp	341	1	0	0	0	1	341		0	unk
+443	src/Code/GameEngine/Source/GameLogic/Object/Update/FireWeaponUpdate.cpp	340	3	0	0	0	3	340		0	named
+444	src/Code/Libraries/Source/WWVegas/WW3D2/scene.cpp	340	2	0	0	0	2	340		0	named
+445	src/Code/Libraries/Source/geometry/Geometry.cpp	339	3	0	1	1	1	60	33.6	0	named
+446	src/unk/O0055F72C.cpp	339	1	1	0	0	0	0		0	unk
+447	src/unk/O004C8AB5.cpp	336	2	0	0	0	2	336		0	unk
+448	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/ToggleHiddenSpecialAbilityUpdate.cpp	335	2	1	0	0	1	279		0	named
+449	src/unk/G00535403.cpp	335	2	0	0	0	2	335		0	unk
+450	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIWallBuilder/AIWall.cpp	334	2	0	0	0	2	334		0	named
+451	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpecialPowerInstances/AISpecialPowerSelfAoEHealHeros.cpp	334	1	0	0	0	1	334		0	named
+452	src/unk/O00374FD5.cpp	334	1	0	0	0	1	334		0	unk
+453	src/unk/G0024A7B0.cpp	330	4	0	0	0	4	330		0	unk
+454	src/unk/G004BB547.cpp	327	1	0	1	0	0	0		0	unk
+455	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDSelectionUIImpl.cpp	324	4	0	0	0	4	324		0	named
+456	src/Code/GameEngine/Source/Common/RTS/Science.cpp	323	3	0	0	1	2	273	60.4	0	named
+457	src/Code/GameEngine/Source/GameLogic/Object/Contain/CaveContain.cpp	323	3	0	0	0	3	323		0	named
+458	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderparameterbinder.cpp	321	4	1	2	0	1	124		0	named
+459	src/Code/Libraries/Source/debug/debug_io_flat.cpp	321	3	0	0	0	3	321		0	named
+460	src/Code/GameEngine/Source/Common/PartitionSolver.cpp	321	1	1	0	0	0	0		0	named
+461	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderrenderer.cpp	320	3	0	0	0	3	320		0	named
+462	src/unk/G00380200.cpp	320	3	0	0	0	3	320		0	unk
+463	src/Code/GameEngine/Source/GameClient/Gui/ControlBar/ControlBarResizer.cpp	319	2	0	0	0	2	319		0	named
+464	src/unk/G004C888D.cpp	318	1	0	0	0	1	318		0	unk
+465	src/Code/GameEngine/Source/GameLogic/Object/Behavior/DynamicPortalBehaviour.cpp	317	5	2	1	0	2	110		0	named
+466	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerMain.c	317	4	0	1	0	3	310		0	named
+467	src/unk/O004B0876.cpp	317	3	0	0	0	3	317		0	unk
+468	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDHeroArmyDetailsMovieClip.cpp	316	6	0	0	0	6	316		0	named
+469	src/unk/O004AB415.cpp	316	2	0	0	0	2	316		0	unk
+470	src/Code/GameEngineDevice/Source/Win32Device/GameClient/Win32DIKeyboard.cpp	314	4	2	0	0	2	204		0	named
+471	src/Code/GameEngine/Source/GameLogic/Object/PartitionManager.cpp	313	10	0	2	0	8	244		0	named
+472	src/unk/G006D3230.cpp	312	5	0	0	0	5	312		0	unk
+473	src/unk/O00314C13.cpp	307	4	0	4	0	0	0		0	unk
+474	src/Code/GameEngine/Source/GameLogic/Object/Behavior/AutoHealBehavior.cpp	307	3	1	1	0	1	189		0	named
+475	src/Code/Libraries/Source/NameKey/NameKey.cpp	307	3	0	0	0	3	307		0	named
+476	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDBattlePromptPlayerTabsMovieClip.cpp	306	3	0	0	0	3	306		0	named
+477	src/unk/O003A6B8F.cpp	305	3	2	0	0	1	154		0	unk
+478	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUpgrade/AIUpgrade.cpp	304	6	2	1	0	3	189		0	named
+479	src/unk/O004A8D17.cpp	304	4	0	0	0	4	304		0	unk
+480	src/unk/O0042643D.cpp	303	4	0	1	0	3	214		0	unk
+481	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AIBasePenetrationTroopsTactic.cpp	301	5	0	0	0	5	301		0	named
+482	src/Code/GameEngine/Source/GameLogic/Object/FiringTracker.cpp	299	3	0	0	1	2	235	30.6	0	named
+483	src/unk/O003EC953.cpp	297	6	0	0	0	6	297		0	unk
+484	src/Code/GameEngine/Source/GameNetwork/NetCommandMsg.cpp	294	3	0	0	1	2	277	62.1	0	named
+485	src/unk/G0048104D.cpp	291	2	0	0	0	2	291		0	unk
+486	src/Code/GameEngine/Source/GameClient/Gui/AptComponents.cpp	290	6	0	0	0	6	290		0	named
+487	src/unk/O00425DDD.cpp	290	2	0	0	0	2	290		0	unk
+488	src/Code/GameEngine/Source/GameLogic/Object/CreateAHero.cpp	289	6	0	0	0	6	289		0	named
+489	src/unk/O0050BBCC.cpp	288	1	0	0	0	1	288		0	unk
+490	src/unk/G00309DF6.cpp	287	8	1	0	0	7	281		0	unk
+491	src/unk/G00177923.cpp	287	1	0	0	0	1	287		0	unk
+492	src/unk/O0017FAFB.cpp	285	4	2	0	0	2	142		0	unk
+493	src/Code/Libraries/Source/WWVegas/WW3D2/renderasset.cpp	281	5	0	0	0	5	281		0	named
+494	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveArmor.cpp	281	1	1	0	0	0	0		0	named
+495	src/unk/O004B837F.cpp	280	2	0	0	0	2	280		0	unk
+496	src/unk/O005D4867.cpp	279	6	0	0	0	6	279		0	unk
+497	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/WeaponFireSpecialAbilityUpdate.cpp	278	2	0	0	0	2	278		0	named
+498	src/unk/G003BA233.cpp	277	4	0	0	0	4	277		0	unk
+499	src/unk/O00452F9F.cpp	277	2	2	0	0	0	0		0	unk
+500	src/Code/GameEngine/Source/GameLogic/System/CarryoverUnit.cpp	276	3	0	0	0	3	276		0	named
+501	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/TargetlessTactics/AIStructureCreepTactic.cpp	275	3	0	0	0	3	275		0	named
+502	src/Code/Libraries/Source/WWVegas/WW3D2/hrawanim.cpp	275	2	0	0	0	2	275		0	named
+503	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDisplay.cpp	273	4	0	2	0	2	253		1	named
+504	src/unk/G004D6F86.cpp	273	1	0	0	0	1	273		0	unk
+505	src/unk/O004C2419.cpp	271	1	0	0	0	1	271		0	unk
+506	src/unk/O0049ACC5.cpp	270	3	3	0	0	0	0		0	unk
+507	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDEndTurnButtonImpl.cpp	269	5	0	0	0	5	269		0	named
+508	src/Code/GameEngine/Source/GameLogic/Object/GhostObject.cpp	269	3	0	0	0	3	269		0	named
+509	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/SpawnPointProductionExitUpdate.cpp	269	2	0	0	0	2	269		0	named
+510	src/Code/GameEngine/Source/GameLogic/System/RankInfo.cpp	269	1	0	0	0	1	269		0	named
+511	src/Code/GameEngine/Source/GameLogic/Object/Helper/ObjectGuardingHelper.cpp	265	5	0	0	0	5	265		0	named
+512	src/unk/O00656300.cpp	264	6	0	0	0	6	264		0	unk
+513	src/unk/G001A465B.cpp	264	1	0	0	0	1	264		0	unk
+514	src/Code/Libraries/Source/Apt/AptValue/AptBoolean.cpp	263	1	0	0	0	1	263		0	named
+515	src/Code/Libraries/Source/Apt/AptValue/AptFloat.cpp	263	1	0	0	0	1	263		0	named
+516	src/Code/Libraries/Source/Apt/AptValue/AptInteger.cpp	263	1	0	0	0	1	263		0	named
+517	src/Code/GameEngine/Source/Common/RTS/UnitRevivalTracker.cpp	262	6	0	0	0	6	262		0	named
+518	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDStatsDisplayImpl.cpp	262	4	0	3	0	1	82		0	named
+519	src/unk/G0047BD4C.cpp	262	3	0	1	0	2	208		0	unk
+520	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DBuffBuffer.cpp	261	4	0	0	0	4	261		1	named
+521	src/Code/GameEngine/Source/Common/INI/INICommandButton.cpp	261	2	0	0	0	2	261		0	named
+522	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITargetChooser/AITargetHeuristics/AITargetHeuristicExpansionBase.cpp	261	2	0	0	0	2	261		0	named
+523	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DWaypointBuffer.cpp	260	1	1	0	0	0	0		0	named
+524	src/Code/GameEngine/Source/GameClient/Display.cpp	259	3	1	2	0	0	0		0	named
+525	src/unk/O005C78C9.cpp	259	3	0	0	0	3	259		0	unk
+526	src/Code/GameEngine/Source/GameLogic/System/InvisibilityManager.cpp	259	2	0	0	0	2	259		0	named
+527	src/unk/O004CE037.cpp	258	3	2	0	0	1	177		0	unk
+528	src/Code/Libraries/Source/taintmanager/taintmanager_impl.cpp	258	2	2	0	0	0	0		0	named
+529	src/unk/G0025F406.cpp	258	2	0	0	0	2	258		0	unk
+530	src/Code/GameEngine/Source/GameClient/Gui/InGame/AptLoadMovieFrame.cpp	257	5	0	0	0	5	257		0	named
+531	src/unk/O001810D0.cpp	257	3	0	2	0	1	101		0	unk
+532	src/unk/G000CA1EE.cpp	256	1	0	0	0	1	256		0	unk
+533	src/unk/O0056BDC8.cpp	255	1	0	0	0	1	255		0	unk
+534	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DRopeDraw.cpp	254	2	0	0	0	2	254		0	named
+535	src/Code/Libraries/Source/debug/debug_io_net.cpp	253	3	0	0	0	3	253		0	named
+536	src/Code/GameEngine/Source/GameLogic/Object/Contain/TunnelContain.cpp	252	3	2	0	0	1	87		0	named
+537	src/unk/O00050B2A.cpp	252	3	1	1	0	1	63		0	unk
+538	src/Code/GameEngine/Source/GameClient/Gui/GameWindow.cpp	251	2	0	0	0	2	251		0	named
+539	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/CostModifierUpgrade.cpp	251	2	0	0	0	2	251		0	named
+540	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DHordeModelDraw.cpp	250	3	0	0	0	3	250		0	named
+541	src/Code/GameEngine/Source/GameLogic/Object/partitionfilter.cpp	250	1	0	0	0	1	250		0	named
+542	src/unk/G0032739B.cpp	250	1	0	0	0	1	250		0	unk
+543	src/unk/O0056C716.cpp	250	1	0	0	0	1	250		0	unk
+544	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/OCLSpecialPower.cpp	247	5	0	0	0	5	247		0	named
+545	src/Code/GameEngine/Source/Common/DiscreteCircle.cpp	247	3	0	0	0	3	247		0	named
+546	src/Code/GameEngine/Source/Common/Audio/AudioEventInfo.cpp	246	2	0	0	0	2	246		0	named
+547	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Water/W3DWater.cpp	246	2	0	0	0	2	246		0	named
+548	src/unk/G0054D438.cpp	246	2	0	0	0	2	246		0	unk
+549	src/unk/O004185E4.cpp	246	2	2	0	0	0	0		0	unk
+550	src/Code/Libraries/Source/WWVegas/WW3D2/hcanim.cpp	245	2	0	0	0	2	245		0	named
+551	src/Code/GameEngine/Source/GameClient/View.cpp	244	3	1	1	1	0	0	87.9	0	named
+552	src/unk/G0013C5D0.cpp	243	6	0	0	0	6	243		0	unk
+553	src/Code/GameEngine/Source/GameLogic/Object/Behavior/FireWeaponWhenDeadBehavior.cpp	242	2	0	0	0	2	242		0	named
+554	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BezierProjectileBehavior.cpp	242	1	0	0	0	1	242		0	named
+555	src/unk/G004C55B2.cpp	241	2	0	0	0	2	241		0	unk
+556	src/unk/O004AD9DA.cpp	239	2	1	0	0	1	165		0	unk
+557	src/unk/O00548B70.cpp	238	6	0	0	0	6	238		0	unk
+558	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDSelectionDetailsUIImpl.cpp	236	6	0	2	0	4	217		0	named
+559	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptComponentColorPicker.cpp	235	1	0	0	0	1	235		0	named
+560	src/unk/G004A53BF.cpp	233	3	0	0	0	3	233		0	unk
+561	src/Code/Libraries/Source/WWVegas/WWLib/registry.cpp	233	1	1	0	0	0	0		0	named
+562	src/unk/O004AE4DC.cpp	232	2	1	0	0	1	183		0	unk
+563	src/unk/G00566D83.cpp	232	1	0	0	0	1	232		0	unk
+564	src/unk/O0075A5C5.cpp	231	6	0	0	0	6	231		0	unk
+565	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/ActivateModuleSpecialPower.cpp	228	3	0	0	0	3	228		0	named
+566	src/unk/O0045A291.cpp	226	3	1	1	0	1	73		0	unk
+567	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUD.cpp	225	8	0	0	0	8	225		0	named
+568	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptGuiFX.cpp	225	4	1	0	0	3	158		0	named
+569	src/unk/G004AC03D.cpp	225	2	0	0	0	2	225		0	unk
+570	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DGameClient.cpp	221	4	0	0	0	4	221		0	named
+571	src/Code/Libraries/Source/debug/debug_io_ods.cpp	221	3	0	0	0	3	221		0	named
+572	src/unk/G00326F9B.cpp	221	2	2	0	0	0	0		0	unk
+573	src/Code/GameEngine/Source/GameLogic/Object/Behavior/RebuildHoleBehavior.cpp	220	2	0	0	0	2	220		0	named
+574	src/unk/O00508F0C.cpp	220	2	0	0	0	2	220		0	unk
+575	src/Code/GameEngine/Source/GameClient/System/Image.cpp	219	3	0	0	0	3	219		0	named
+576	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIBuildable.cpp	218	3	0	2	0	1	147		0	named
+577	src/unk/O000A47DE.cpp	218	2	0	0	0	2	218		0	unk
+578	src/Code/GameEngineDevice/Source/W3DDevice/GameLogic/W3DTerrainLogic.cpp	217	3	2	1	0	0	0		0	named
+579	src/unk/G00190F8E.cpp	217	1	0	0	0	1	217		0	unk
+580	src/Code/Libraries/Source/VideoPlayer/VideoPlayer.cpp	216	5	0	0	0	5	216		0	named
+581	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AISiegeGatesTactic.cpp	216	4	0	0	0	4	216		0	named
+582	src/Code/GameEngine/Source/GameLogic/ScriptEngine/VictoryConditions.cpp	214	5	3	2	0	0	0		0	named
+583	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/OffensiveTactics/AISimpleSiegeTactic.cpp	211	4	3	0	0	1	67		0	named
+584	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTerrainVisual.cpp	209	7	0	0	0	7	209		0	named
+585	src/Code/GameEngine/Source/GameLogic/AI/AIPathfind.cpp	209	2	0	0	0	2	209		0	named
+586	src/Code/GameEngine/Source/GameNetwork/RankPointValue.cpp	207	2	0	0	0	2	207		0	named
+587	src/unk/G0047A2A9.cpp	207	1	0	0	0	1	207		0	unk
+588	src/Code/Libraries/Source/WWVegas/WW3D2/nullrobj.cpp	203	3	0	0	0	3	203		0	named
+589	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DeployStyleAIUpdate.cpp	202	2	0	0	0	2	202		0	named
+590	src/Code/GameEngine/Source/GameLogic/Object/Update/RadiusDecalUpdate.cpp	202	2	0	0	0	2	202		0	named
+591	src/Code/GameEngine/Source/Common/INI/INITerrain.cpp	202	1	0	0	0	1	202		0	named
+592	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeAmoeba.cpp	199	6	0	1	0	5	150		0	named
+593	src/Code/GameEngine/Source/GameClient/System/Smudge.cpp	198	3	0	0	0	3	198		0	named
+594	src/unk/O00331759.cpp	196	1	0	0	0	1	196		0	unk
+595	src/unk/O000D1743.cpp	195	3	0	0	0	3	195		0	unk
+596	src/unk/O004ACE11.cpp	195	2	2	0	0	0	0		0	unk
+597	src/unk/O005EC09B.cpp	195	2	1	0	0	1	74		0	unk
+598	src/nbench/Benchmark/emfloat.c	193	4	0	0	0	4	193		0	named
+599	src/Code/GameEngine/Source/Common/UserPreferences.cpp	192	4	0	0	0	4	192		0	named
+600	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HorseHordeContain.cpp	191	2	2	0	0	0	0		0	named
+601	src/unk/G00238895.cpp	191	1	0	0	0	1	191		0	unk
+602	src/unk/O005E39F3.cpp	190	6	0	0	0	6	190		0	unk
+603	src/Code/GameEngine/Source/GameLogic/Object/Die/KeepObjectDie.cpp	190	2	0	0	0	2	190		0	named
+604	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveHandicaps.cpp	190	2	0	0	0	2	190		0	named
+605	src/unk/O0057C042.cpp	190	1	0	0	0	1	190		0	unk
+606	src/Code/GameEngine/Source/GameNetwork/LANGameInfo.cpp	187	2	0	0	0	2	187		0	named
+607	src/unk/O004CCDB0.cpp	186	3	2	0	0	1	105		0	unk
+608	src/Code/GameEngine/Source/GameClient/MessageStream/MetaEvent.cpp	185	2	0	0	0	2	185		0	named
+609	src/unk/O00402C0F.cpp	185	2	0	0	0	2	185		0	unk
+610	src/unk/O0050B4E2.cpp	185	2	0	0	0	2	185		0	unk
+611	src/unk/O004FBE7A.cpp	184	1	0	0	0	1	184		0	unk
+612	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveBattle.cpp	181	2	0	0	0	2	181		0	named
+613	src/Code/Libraries/Source/WWVegas/WW3D2/static_sort_list.cpp	181	2	0	0	0	2	181		0	named
+614	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_cell.cpp	180	5	0	0	0	5	180		0	named
+615	src/unk/G002D1E55.cpp	180	3	0	0	0	3	180		0	unk
+616	src/unk/O003FA776.cpp	180	2	0	0	0	2	180		0	unk
+617	src/unk/O0043283C.cpp	180	2	1	1	0	0	0		0	unk
+618	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AIUnitBuilder/AIUnitBuilder.cpp	179	3	0	0	0	3	179		0	named
+619	src/unk/G005CB91E.cpp	179	1	0	0	0	1	179		0	unk
+620	src/Code/GameEngine/Source/Common/INI/INIMultiplayer.cpp	178	1	0	0	0	1	178		0	named
+621	src/Code/GameEngine/Source/Common/System/xferhelp.cpp	178	1	0	0	1	0	0	92.2	0	named
+622	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DDynamicLight.cpp	178	1	0	0	0	1	178		0	named
+623	src/unk/O00484628.cpp	177	2	0	0	0	2	177		0	unk
+624	src/Code/GameEngine/Source/GameClient/Gui/LoadScreen.cpp	176	2	0	2	0	0	0		0	named
+625	src/unk/O004AD554.cpp	176	2	2	0	0	0	0		0	unk
+626	src/unk/O0025588E.cpp	175	2	0	0	0	2	175		0	unk
+627	src/unk/O004C2127.cpp	175	2	0	0	0	2	175		0	unk
+628	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DLaserDraw.cpp	175	1	0	0	0	1	175		0	named
+629	src/unk/O003A6E4E.cpp	175	1	0	0	0	1	175		0	unk
+630	src/unk/O002C5556.cpp	174	3	0	0	0	3	174		0	unk
+631	src/unk/O0018021C.cpp	174	2	0	1	0	1	92		0	unk
+632	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignReview.cpp	173	2	1	0	0	1	48		0	named
+633	src/unk/O0030BAF8.cpp	173	2	0	0	0	2	173		0	unk
+634	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/DominateEnemySpecialPower.cpp	171	2	0	0	0	2	171		0	named
+635	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/AnimalAIUpdate.cpp	170	2	0	0	0	2	170		0	named
+636	src/unk/O00572C95.cpp	170	1	0	0	0	1	170		0	unk
+637	src/unk/O0049188D.cpp	167	1	0	0	0	1	167		0	unk
+638	src/unk/O0030CC3B.cpp	166	2	0	1	0	1	31		0	unk
+639	src/unk/O004AB897.cpp	166	2	2	0	0	0	0		0	unk
+640	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDCommandUIImpl.cpp	165	1	0	0	0	1	165		0	named
+641	src/Code/GameEngine/Source/GameLogic/Object/Update/CritterEmitter.cpp	163	3	0	0	0	3	163		0	named
+642	src/Code/GameEngine/Source/GameLogic/System/AttributeModifierStore.cpp	162	3	0	1	0	2	78		0	named
+643	src/unk/G004BB176.cpp	162	2	0	0	0	2	162		0	unk
+644	src/Code/GameEngine/Source/GameLogic/Object/Behavior/MineshaftPortalBehaviour.cpp	161	4	1	2	0	1	32		0	named
+645	src/unk/O0010713A.cpp	161	3	0	3	0	0	0		0	unk
+646	src/unk/O000D0496.cpp	161	2	0	0	0	2	161		0	unk
+647	src/unk/O004CD3D5.cpp	158	3	0	0	0	3	158		0	unk
+648	src/unk/O003ECCD0.cpp	157	3	2	0	0	1	23		0	unk
+649	src/Code/GameEngine/Source/GameLogic/Object/Helper/ObjectSMCHelper.cpp	157	1	0	0	0	1	157		0	named
+650	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLoadScreen.cpp	156	1	0	0	0	1	156		0	named
+651	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldCampaign.cpp	156	1	0	0	0	1	156		0	named
+652	src/unk/G002555AC.cpp	154	2	2	0	0	0	0		0	unk
+653	src/unk/G00508D2F.cpp	154	2	0	0	0	2	154		0	unk
+654	src/unk/G0023D0E3.cpp	154	1	0	0	0	1	154		0	unk
+655	src/Code/GameEngine/Source/GameLogic/Object/Update/AutoPickUpUpdate.cpp	153	2	0	0	0	2	153		0	named
+656	src/Code/GameEngine/Source/GameLogic/Object/Behavior/PoisonedBehavior.cpp	152	2	0	0	0	2	152		0	named
+657	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/DefaultProductionExitUpdate.cpp	152	2	0	0	0	2	152		0	named
+658	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionExitUpdate/SupplyCenterProductionExitUpdate.cpp	152	2	0	0	0	2	152		0	named
+659	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/MaxHealthUpgrade.cpp	151	4	0	0	0	4	151		0	named
+660	src/unk/O004A13E0.cpp	151	3	2	1	0	0	0		0	unk
+661	src/unk/O003A7AB2.cpp	151	2	0	0	0	2	151		0	unk
+662	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/ExpansionTactics/AISimpleExpansionTactic.cpp	150	3	0	0	0	3	150		0	named
+663	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeMeleeFormation.cpp	150	2	0	2	0	0	0		0	named
+664	src/Code/GameEngine/Source/GameClient/Gui/Shell/Shell.cpp	150	1	0	0	0	1	150		0	named
+665	src/Code/GameEngine/Source/GameLogic/Object/Update/ToppleUpdate.cpp	150	1	0	0	0	1	150		0	named
+666	src/unk/G000CED4B.cpp	150	1	0	0	0	1	150		0	unk
+667	src/unk/G00477003.cpp	149	1	1	0	0	0	0		0	unk
+668	src/unk/G004AFB4E.cpp	149	1	0	0	0	1	149		0	unk
+669	src/Code/GameEngine/Source/GameLogic/Object/Update/LargeGroupBonusUpdate.cpp	147	2	1	1	0	0	0		0	named
+670	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHeroAppearance.cpp	147	1	0	0	0	1	147		0	named
+671	src/Code/GameEngine/Source/GameLogic/Map/PolygonTrigger.cpp	146	4	0	0	0	4	146		0	named
+672	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/ElvenWoodSpecialPower.cpp	146	2	0	0	0	2	146		0	named
+673	src/Code/Libraries/Source/WWVegas/WW3D2/dx8caps.cpp	146	1	0	0	0	1	146		0	named
+674	src/Code/GameEngine/Source/GameClient/Gui/AptUtils.cpp	145	3	1	0	0	2	53		0	named
+675	src/unk/O004C679A.cpp	145	2	0	2	0	0	0		0	unk
+676	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DProjectileStreamDraw.cpp	145	1	1	0	0	0	0		0	named
+677	src/unk/O00537E7C.cpp	145	1	0	1	0	0	0		0	unk
+678	src/unk/O0054C770.cpp	142	2	2	0	0	0	0		0	unk
+679	src/Code/GameEngine/Source/GameLogic/Object/Update/StealthDetectorUpdate.cpp	141	2	0	0	0	2	141		0	named
+680	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BridgeScaffoldBehavior.cpp	141	1	0	0	0	1	141		0	named
+681	src/Code/Libraries/Source/WWVegas/WW3D2/rinfo.cpp	141	1	0	0	0	1	141		0	named
+682	src/unk/O005AA647.cpp	140	3	0	0	0	3	140		0	unk
+683	src/unk/G003FB602.cpp	140	1	0	0	0	1	140		0	unk
+684	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DBibBuffer.cpp	139	1	0	0	0	1	139		0	named
+685	src/unk/O00485EE3.cpp	138	4	2	1	0	1	35		0	unk
+686	src/unk/O003A6986.cpp	138	2	2	0	0	0	0		0	unk
+687	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDDynamicAutoResolveMovieClip.cpp	137	5	0	0	0	5	137		0	named
+688	src/Code/GameEngine/Source/GameClient/Gui/RadialMenuLayoutController.cpp	137	2	1	0	0	1	75		0	named
+689	src/unk/O0044DFE0.cpp	137	2	0	0	0	2	137		0	unk
+690	src/unk/O005E0B8F.cpp	137	2	0	0	0	2	137		0	unk
+691	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptFileTransferPopup.cpp	137	1	0	0	0	1	137		0	named
+692	src/unk/G006E6C00.cpp	137	1	0	0	0	1	137		0	unk
+693	src/Code/Libraries/Source/assetmanager/assetmanager.cpp	136	5	0	0	0	5	136		0	named
+694	src/unk/O00432FEF.cpp	136	2	0	0	0	2	136		0	unk
+695	src/unk/O00180778.cpp	135	2	0	2	0	0	0		0	unk
+696	src/Code/GameEngine/Source/Common/System/FunctionLexicon.cpp	135	1	0	0	0	1	135		0	named
+697	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCreateAHeroPowers.cpp	134	3	2	0	1	0	0	83.3	0	named
+698	src/Code/GameEngine/Source/GameLogic/Pathfinder/pathfinder_path.cpp	134	1	0	0	0	1	134		0	named
+699	src/Code/Libraries/Source/Apt/AptValue/AptValueVector.cpp	134	1	0	0	0	1	134		0	named
+700	src/unk/O0055AB41.cpp	134	1	0	0	0	1	134		0	unk
+701	src/unk/O00255371.cpp	133	2	0	0	0	2	133		0	unk
+702	src/unk/O00413D46.cpp	133	2	0	0	0	2	133		0	unk
+703	src/Code/Libraries/Source/WWVegas/WW3D2/motchan.cpp	133	1	0	0	0	1	133		0	named
+704	src/unk/G003304A4.cpp	132	1	1	0	0	0	0		0	unk
+705	src/unk/O00492C8A.cpp	132	1	0	1	0	0	0		0	unk
+706	src/unk/O0049125E.cpp	131	2	0	0	0	2	131		0	unk
+707	src/unk/O004FBDDF.cpp	131	1	0	0	0	1	131		0	unk
+708	src/Code/GameEngine/Source/GameLogic/System/LinearCampaignManager.cpp	130	7	0	1	0	6	117		0	named
+709	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadernamespaceww3d.cpp	130	2	0	0	0	2	130		0	named
+710	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/UnpauseSpecialPowerUpgrade.cpp	129	4	0	0	0	4	129		0	named
+711	src/Code/Libraries/Source/shroudmanager/shroudmanager_impl.cpp	129	2	0	0	0	2	129		0	named
+712	src/unk/G00200FE3.cpp	129	1	0	0	0	1	129		0	unk
+713	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BehaviorModule.cpp	128	3	2	0	0	1	27		0	named
+714	src/unk/O0059D1A9.cpp	127	3	0	0	0	3	127		0	unk
+715	src/Code/GameEngine/Source/GameLogic/Object/BuffLogic.cpp	126	2	0	1	0	1	60		0	named
+716	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/GUI/W3DAptComponentView3D.cpp	126	1	0	0	0	1	126		0	named
+717	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionAwardMovieClip.cpp	125	1	0	0	0	1	125		0	named
+718	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITacticsGenerator.cpp	125	1	0	0	0	1	125		0	named
+719	src/unk/O00402F28.cpp	125	1	0	0	0	1	125		0	unk
+720	src/unk/O004B4A86.cpp	125	1	0	0	0	1	125		0	unk
+721	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BridgeTowerBehavior.cpp	124	2	2	0	0	0	0		0	named
+722	src/Code/GameEngine/Source/GameClient/Drawable/Behavior/RandomSoundSelectorClientBehavior.cpp	124	1	0	0	0	1	124		0	named
+723	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMpChat.cpp	124	1	0	0	0	1	124		0	named
+724	src/Code/GameEngine/Source/GameLogic/System/AwardSystem.cpp	123	2	0	0	0	2	123		0	named
+725	src/unk/G004C4257.cpp	123	1	0	0	0	1	123		0	unk
+726	src/unk/G004C861E.cpp	123	1	1	0	0	0	0		0	unk
+727	src/unk/O004AB246.cpp	123	1	0	0	0	1	123		0	unk
+728	src/Code/GameEngine/Source/GameLogic/Object/Body/InactiveBody.cpp	122	2	0	0	0	2	122		0	named
+729	src/unk/O004C6F71.cpp	122	2	0	0	0	2	122		0	unk
+730	src/unk/O004C63D8.cpp	121	2	2	0	0	0	0		0	unk
+731	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShader/W3DScreenSmokeGlowFilter.cpp	121	1	0	0	0	1	121		0	named
+732	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveResourceBonus.cpp	120	1	0	0	0	1	120		0	named
+733	src/Code/GameEngine/Source/GameClient/System/Anim2D.cpp	119	2	0	0	0	2	119		0	named
+734	src/unk/O00225AD5.cpp	119	2	1	0	0	1	108		0	unk
+735	src/unk/G0049B517.cpp	118	1	0	0	0	1	118		0	unk
+736	src/unk/O00004FC8.cpp	117	2	1	1	0	0	0		0	unk
+737	src/unk/O00255B09.cpp	117	2	0	0	0	2	117		0	unk
+738	src/Code/GameEngine/Source/GameLogic/Map/FireLogicSystem.cpp	116	4	0	0	0	4	116		0	named
+739	src/unk/O005E704E.cpp	116	4	0	0	0	4	116		0	unk
+740	src/Code/GameEngine/Source/GameLogic/Object/Damage/BoneFXDamage.cpp	116	3	2	0	0	1	25		0	named
+741	src/unk/O00483C63.cpp	116	2	2	0	0	0	0		0	unk
+742	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/camerashakesystem.cpp	116	1	0	0	0	1	116		0	named
+743	src/unk/G00375A6C.cpp	116	1	0	0	0	1	116		0	unk
+744	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ModelConditionUpgrade.cpp	115	3	0	0	0	3	115		0	named
+745	src/unk/O004DE5A4.cpp	115	2	0	1	0	1	71		0	unk
+746	src/unk/O001007D5.cpp	115	1	0	0	0	1	115		0	unk
+747	src/Code/GameEngine/Source/Common/LadderPreferences.cpp	114	2	0	0	0	2	114		0	named
+748	src/Code/GameEngine/Source/GameLogic/Pathfinder/PathfinderPosGoalManager.cpp	114	2	0	0	0	2	114		0	named
+749	src/Code/GameEngine/Source/GameClient/LivingWorld/LivingWorldSound.cpp	114	1	0	0	0	1	114		0	named
+750	src/unk/O0037E09A.cpp	114	1	0	0	0	1	114		0	unk
+751	src/unk/O005BE20B.cpp	114	1	0	0	0	1	114		0	unk
+752	src/Code/GameEngine/Source/GameLogic/Object/Behavior/ShipSlowDeathBehavior.cpp	113	2	0	0	0	2	113		0	named
+753	src/unk/G00418573.cpp	113	2	0	0	0	2	113		0	unk
+754	src/unk/O0045ADDA.cpp	113	2	0	0	0	2	113		0	unk
+755	src/Code/GameEngine/Source/Common/MapObject.cpp	112	2	0	0	0	2	112		0	named
+756	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DVegetationBufferBase.cpp	112	2	0	0	0	2	112		0	named
+757	src/unk/O004848E6.cpp	112	1	1	0	0	0	0		0	unk
+758	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/BuildingNuggets/LivingWorldBuildingNuggetSpawnArmy.cpp	111	3	0	1	0	2	105		0	named
+759	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ExperienceScalarUpgrade.cpp	110	3	0	0	0	3	110		0	named
+760	src/unk/G004C1395.cpp	110	1	0	0	0	1	110		0	unk
+761	src/Code/GameEngine/Source/Common/AreaPolygon.cpp	109	2	0	0	0	2	109		0	named
+762	src/Code/GameEngine/Source/GameLogic/Object/Body/DetachableRiderBody.cpp	109	1	0	0	0	1	109		0	named
+763	src/unk/G005D81A4.cpp	109	1	0	0	0	1	109		0	unk
+764	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShroud.cpp	108	3	0	0	0	3	108		0	named
+765	src/Code/GameEngine/Source/GameLogic/Object/Collide/FireWeaponCollide.cpp	108	1	0	0	0	1	108		0	named
+766	src/unk/G00486687.cpp	108	1	0	0	0	1	108		0	unk
+767	src/unk/O00306AA7.cpp	108	1	0	0	0	1	108		0	unk
+768	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptOnlineShell.cpp	107	3	0	0	0	3	107		0	named
+769	src/unk/G0060D4C9.cpp	107	1	0	1	0	0	0		0	unk
+770	src/Code/GameEngine/Source/GameClient/Gui/Transitions/FreezePostLoadSoundsTransition.cpp	106	2	0	2	0	0	0		0	named
+771	src/Code/GameEngine/Source/GameLogic/Object/SimpleObjectIterator.cpp	106	2	0	0	0	2	106		0	named
+772	src/unk/O002A75DA.cpp	106	2	0	0	0	2	106		0	unk
+773	src/unk/O00538782.cpp	106	2	0	1	0	1	53		0	unk
+774	src/Code/GameEngine/Source/GameLogic/System/ExperienceLevelSystem.cpp	106	1	0	0	0	1	106		0	named
+775	src/unk/O004B3E15.cpp	106	1	0	0	0	1	106		0	unk
+776	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptCampaignMenu.cpp	105	2	1	0	0	1	26		0	named
+777	src/Code/GameEngine/Source/Common/RTS/ProductionPrerequisite.cpp	105	1	0	0	0	1	105		0	named
+778	src/unk/O004ACCB1.cpp	105	1	1	0	0	0	0		0	unk
+779	src/Code/Libraries/Source/WWVegas/WW3D2/matpass.cpp	104	1	0	0	0	1	104		0	named
+780	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DPropDraw.cpp	103	3	0	0	0	3	103		0	named
+781	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITargetChooser/AIEnemyManager.cpp	102	1	0	0	0	1	102		0	named
+782	src/unk/O00494A97.cpp	102	1	0	0	0	1	102		0	unk
+783	src/Code/Libraries/Source/subsystem/SubsystemLegend.cpp	100	2	0	0	1	1	77	85.1	0	named
+784	src/Code/GameEngine/Source/GameLogic/Object/Update/DeletionUpdate.cpp	100	1	0	0	0	1	100		0	named
+785	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITargetChooser/AITargetChooser.cpp	100	1	0	0	0	1	100		0	named
+786	src/Code/Libraries/Source/GameSpy/GameSpy/peer/peerMangle.c	100	1	0	0	0	1	100		0	named
+787	src/unk/O00433B96.cpp	99	2	0	0	0	2	99		0	unk
+788	src/unk/O004B7F21.cpp	99	2	0	0	0	2	99		0	unk
+789	src/Code/GameEngine/Source/GameLogic/Object/Contain/TransportContain.cpp	99	1	0	1	0	0	0		0	named
+790	src/unk/O0022576A.cpp	99	1	1	0	0	0	0		0	unk
+791	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/SpellStore.cpp	98	4	0	0	0	4	98		0	named
+792	src/unk/O0030F2CB.cpp	98	2	0	0	0	2	98		0	unk
+793	src/unk/O00106781.cpp	98	1	0	0	0	1	98		0	unk
+794	src/unk/O0047FE25.cpp	98	1	1	0	0	0	0		0	unk
+795	src/unk/G003A664A.cpp	97	3	0	0	0	3	97		0	unk
+796	src/unk/O005C4352.cpp	97	3	0	1	0	2	91		0	unk
+797	src/unk/O00101EF5.cpp	97	1	0	0	0	1	97		0	unk
+798	src/unk/O003A78FF.cpp	97	1	1	0	0	0	0		0	unk
+799	src/unk/O004CC653.cpp	97	1	1	0	0	0	0		0	unk
+800	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DShrubBuffer.cpp	96	3	0	1	0	2	88		0	named
+801	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/TransportAIUpdate.cpp	95	2	0	0	0	2	95		0	named
+802	src/unk/O0049053E.cpp	95	2	0	0	0	2	95		0	unk
+803	src/unk/G003FD7CE.cpp	95	1	0	0	0	1	95		0	unk
+804	src/unk/G005088C8.cpp	93	3	0	0	0	3	93		0	unk
+805	src/Code/GameEngine/Source/GameLogic/Object/Update/DockUpdate/SupplyWarehouseDockUpdate.cpp	93	2	0	0	0	2	93		0	named
+806	src/unk/G004B6011.cpp	93	1	0	0	0	1	93		0	unk
+807	src/unk/O0054D55E.cpp	93	1	0	0	0	1	93		0	unk
+808	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDRegionStatsTrayMovieClip.cpp	92	2	0	0	0	2	92		0	named
+809	src/unk/G001809EA.cpp	92	1	0	0	0	1	92		0	unk
+810	src/unk/G0057F34D.cpp	92	1	0	0	0	1	92		0	unk
+811	src/Code/GameEngine/Source/GameLogic/Object/Update/RainOfFireUpdate.cpp	91	1	0	0	0	1	91		0	named
+812	src/unk/G004B6A3C.cpp	91	1	0	0	0	1	91		0	unk
+813	src/unk/O00481F82.cpp	91	1	0	0	0	1	91		0	unk
+814	src/unk/G004AC5F5.cpp	90	2	0	0	0	2	90		0	unk
+815	src/unk/O005E8CF8.cpp	90	2	0	0	0	2	90		0	unk
+816	src/unk/G00512678.cpp	90	1	1	0	0	0	0		0	unk
+817	src/Code/GameEngine/Source/GameLogic/System/DOTManager.cpp	89	2	2	0	0	0	0		0	named
+818	src/Code/GameEngine/Source/GameClient/Gui/InGame/Tactical/AptInGameSpellBookInterface.cpp	89	1	0	0	0	1	89		0	named
+819	src/Code/GameEngine/Source/GameLogic/Object/Update/ProjectileStreamUpdate.cpp	89	1	0	0	0	1	89		0	named
+820	src/unk/G00001000.cpp	89	1	0	0	0	1	89		0	unk
+821	src/unk/G006D2D90.cpp	89	1	0	0	0	1	89		0	unk
+822	src/unk/O00458FFC.cpp	89	1	0	0	0	1	89		0	unk
+823	src/unk/O00255836.cpp	88	2	0	0	0	2	88		0	unk
+824	src/unk/G0050BB0E.cpp	88	1	0	0	0	1	88		0	unk
+825	src/unk/G0055AC1F.cpp	88	1	0	0	0	1	88		0	unk
+826	src/unk/G00075295.cpp	87	4	0	3	0	1	12		1	unk
+827	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessageBox.cpp	87	1	1	0	0	0	0		0	named
+828	src/Code/GameEngine/Source/GameClient/Gui/Transitions/ImageFadeTransition.cpp	87	1	0	1	0	0	0		0	named
+829	src/Code/GameEngine/Source/GameClient/Gui/Transitions/SoundFadeTransition.cpp	87	1	0	1	0	0	0		0	named
+830	src/unk/O000CFA3C.cpp	87	1	0	0	0	1	87		0	unk
+831	src/unk/O004FF408.cpp	86	2	0	0	0	2	86		0	unk
+832	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DShadowMapManager.cpp	86	1	0	0	0	1	86		1	named
+833	src/unk/O003B1A09.cpp	85	2	0	0	0	2	85		0	unk
+834	src/unk/O003EF5FB.cpp	85	2	0	0	0	2	85		0	unk
+835	src/unk/O004E7B13.cpp	85	2	0	0	0	2	85		0	unk
+836	src/Code/GameEngine/Source/GameLogic/Object/AISpecialPower/AISpecialPowerUpdate.cpp	85	1	0	0	0	1	85		0	named
+837	src/unk/G005C3000.cpp	85	1	0	0	0	1	85		0	unk
+838	src/unk/G005D366A.cpp	85	1	0	0	0	1	85		0	unk
+839	src/unk/O004B89C4.cpp	84	2	0	0	0	2	84		0	unk
+840	src/unk/O004CEAB7.cpp	84	2	0	0	0	2	84		0	unk
+841	src/Code/GameEngine/Source/GameClient/LivingWorld/InGameUI/StrategicInGameUIBattlePromptLocalPlayerPage.cpp	84	1	0	0	0	1	84		0	named
+842	src/Code/GameEngine/Source/GameLogic/Object/Contain/HealContain.cpp	84	1	0	0	0	1	84		0	named
+843	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/SiegeDeploySpecialPower.cpp	84	1	0	0	0	1	84		0	named
+844	src/unk/G004B4A17.cpp	84	1	1	0	0	0	0		0	unk
+845	src/unk/O0012D2D0.cpp	83	2	0	0	0	2	83		0	unk
+846	src/Code/GameEngine/Source/GameLogic/Object/Body/SymbioticStructureBody.cpp	83	1	1	0	0	0	0		0	named
+847	src/unk/G001B20E5.cpp	83	1	0	0	0	1	83		0	unk
+848	src/unk/O004CBE66.cpp	82	2	0	0	0	2	82		0	unk
+849	src/unk/G002206F9.cpp	82	1	0	0	0	1	82		0	unk
+850	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/ArmorUpgrade.cpp	81	2	0	0	0	2	81		0	named
+851	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/CommandSetUpgrade.cpp	81	2	0	0	0	2	81		0	named
+852	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/LocomotorSetUpgrade.cpp	81	2	0	0	0	2	81		0	named
+853	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/RadarUpgrade.cpp	81	2	0	0	0	2	81		0	named
+854	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/StatusBitsUpgrade.cpp	81	2	0	0	0	2	81		0	named
+855	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/StealthUpgrade.cpp	81	2	0	0	0	2	81		0	named
+856	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/WeaponBonusUpgrade.cpp	81	2	0	0	0	2	81		0	named
+857	src/unk/O004B3C0A.cpp	81	2	0	0	0	2	81		0	unk
+858	src/unk/O004B3D3B.cpp	81	2	0	0	0	2	81		0	unk
+859	src/unk/O004B4BA1.cpp	81	2	0	0	0	2	81		0	unk
+860	src/unk/O004B57CE.cpp	81	2	0	0	0	2	81		0	unk
+861	src/unk/O004B66B3.cpp	81	2	0	0	0	2	81		0	unk
+862	src/unk/O004B67DC.cpp	81	2	0	0	0	2	81		0	unk
+863	src/unk/O004B79AD.cpp	81	2	0	0	0	2	81		0	unk
+864	src/unk/O004B85D4.cpp	81	2	0	0	0	2	81		0	unk
+865	src/Code/Libraries/Source/assetmanager/assetmanager_impl.cpp	81	1	0	0	0	1	81		0	named
+866	src/unk/G0024BF24.cpp	81	1	0	0	0	1	81		0	unk
+867	src/unk/G004AB1F5.cpp	81	1	0	0	0	1	81		0	unk
+868	src/unk/G00538C0E.cpp	81	1	0	0	0	1	81		0	unk
+869	src/Code/GameEngine/Source/GameClient/System/RayEffect.cpp	80	1	0	0	0	1	80		0	named
+870	src/unk/O005EB77D.cpp	80	1	0	0	0	1	80		0	unk
+871	src/unk/O003A4322.cpp	79	1	1	0	0	0	0		0	unk
+872	src/Code/GameEngine/Source/GameLogic/Object/Create/CreateModule.cpp	78	2	0	0	0	2	78		0	named
+873	src/Code/Libraries/Source/shroudmanager/shroudmanager_data.cpp	78	2	0	1	0	1	37		0	named
+874	src/unk/O000D0B63.cpp	78	2	1	0	0	1	47		0	unk
+875	src/unk/O00426378.cpp	78	2	0	0	0	2	78		0	unk
+876	src/unk/G00318A87.cpp	78	1	0	0	0	1	78		0	unk
+877	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITactic.cpp	77	2	0	0	0	2	77		0	named
+878	src/Code/Libraries/Source/WWVegas/WW3D2/dx8webbrowser.cpp	77	2	0	2	0	0	0		0	named
+879	src/Code/Libraries/Source/WWVegas/WWMath/gridcull.cpp	77	1	0	0	0	1	77		0	named
+880	src/unk/G00509DA5.cpp	77	1	0	0	0	1	77		0	unk
+881	src/unk/G0050A7E5.cpp	77	1	0	0	0	1	77		0	unk
+882	src/unk/G0050AAEA.cpp	77	1	0	0	0	1	77		0	unk
+883	src/unk/G0050B16F.cpp	77	1	0	0	0	1	77		0	unk
+884	src/unk/G0050B426.cpp	77	1	0	0	0	1	77		0	unk
+885	src/unk/G0050B6F8.cpp	77	1	0	0	0	1	77		0	unk
+886	src/unk/G0050B8DB.cpp	77	1	0	0	0	1	77		0	unk
+887	src/unk/O00360917.cpp	77	1	0	1	0	0	0		0	unk
+888	src/unk/O00508B9E.cpp	77	1	0	0	0	1	77		0	unk
+889	src/unk/O004CAB6C.cpp	76	2	0	0	0	2	76		0	unk
+890	src/Code/GameEngine/Source/GameLogic/Object/Die/SpecialPowerCompletionDie.cpp	75	2	0	0	0	2	75		0	named
+891	src/unk/O002A88EE.cpp	75	2	0	0	0	2	75		0	unk
+892	src/unk/O00596389.cpp	75	2	0	2	0	0	0		0	unk
+893	src/fesl/source/transactor.cpp	74	2	0	0	0	2	74		0	named
+894	src/Code/GameEngine/Source/GameLogic/Object/Update/HijackerUpdate.cpp	74	1	0	0	0	1	74		0	named
+895	src/unk/O00001705.cpp	74	1	0	0	0	1	74		0	unk
+896	src/unk/O00403A5B.cpp	73	1	1	0	0	0	0		0	unk
+897	src/unk/G00427810.cpp	72	1	0	0	0	1	72		0	unk
+898	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/CrateCollide.cpp	71	2	0	0	0	2	71		0	named
+899	src/Code/GameEngine/Source/GameLogic/Object/Update/AutoFindHealingUpdate.cpp	71	2	0	0	0	2	71		0	named
+900	src/unk/O000CEE5D.cpp	71	2	2	0	0	0	0		0	unk
+901	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptStrategicPlayerStatus.cpp	70	3	0	0	0	3	70		0	named
+902	src/unk/G001EA3AE.cpp	70	1	0	0	0	1	70		0	unk
+903	src/unk/O004AC767.cpp	70	1	0	0	0	1	70		0	unk
+904	src/Code/GameEngine/Source/Common/INI/INIDrawGroupInfo.cpp	69	2	0	0	0	2	69		0	named
+905	src/unk/G004B9508.cpp	69	1	1	0	0	0	0		0	unk
+906	src/unk/G004C68C1.cpp	68	2	0	0	0	2	68		0	unk
+907	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/AutoResolve/LivingWorldAutoResolveWeapon.cpp	68	1	0	0	0	1	68		0	named
+908	src/unk/O000CF074.cpp	68	1	1	0	0	0	0		0	unk
+909	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/HealCrateCollide.cpp	67	2	0	0	0	2	67		0	named
+910	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/MoneyCrateCollide.cpp	67	2	0	0	0	2	67		0	named
+911	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/UnitCrateCollide.cpp	67	2	0	0	0	2	67		0	named
+912	src/Code/GameEngine/Source/GameLogic/Object/Collide/SquishCollide.cpp	67	2	0	0	0	2	67		0	named
+913	src/Code/GameEngine/Source/GameLogic/Object/Create/LockWeaponCreate.cpp	67	2	0	0	0	2	67		0	named
+914	src/Code/GameEngine/Source/GameLogic/Object/Die/CreateCrateDie.cpp	67	2	0	0	0	2	67		0	named
+915	src/Code/GameEngine/Source/GameLogic/Object/Die/CrushDie.cpp	67	2	0	0	0	2	67		0	named
+916	src/Code/GameEngine/Source/GameLogic/Object/Die/DestroyDie.cpp	67	2	0	0	0	2	67		0	named
+917	src/Code/GameEngine/Source/GameLogic/Object/Die/FXListDie.cpp	67	2	0	0	0	2	67		0	named
+918	src/Code/GameEngine/Source/GameLogic/Object/Die/UpgradeDie.cpp	67	2	0	0	0	2	67		0	named
+919	src/unk/O004851FE.cpp	67	2	0	0	0	2	67		0	unk
+920	src/unk/O004969E7.cpp	67	2	0	0	0	2	67		0	unk
+921	src/unk/O004B9452.cpp	67	2	0	0	0	2	67		0	unk
+922	src/unk/O004BAB36.cpp	67	2	0	0	0	2	67		0	unk
+923	src/unk/O004C227A.cpp	67	2	0	0	0	2	67		0	unk
+924	src/Code/GameEngine/Source/GameClient/Gui/GameWindowTransitionsStyles.cpp	67	1	0	0	0	1	67		0	named
+925	src/Code/GameEngine/Source/GameLogic/Object/Update/DockUpdate/RepairDockUpdate.cpp	67	1	0	0	0	1	67		0	named
+926	src/unk/G004270FA.cpp	67	1	0	0	0	1	67		0	unk
+927	src/unk/O004B5D0B.cpp	67	1	0	0	0	1	67		0	unk
+928	src/Code/Libraries/Source/WWVegas/WW3D2/fxshaderasset.cpp	66	1	0	0	0	1	66		0	named
+929	src/unk/O004318D8.cpp	66	1	0	0	0	1	66		0	unk
+930	src/unk/G005DC722.cpp	65	3	0	0	0	3	65		0	unk
+931	src/unk/G00456489.cpp	65	1	0	0	0	1	65		0	unk
+932	src/unk/O004B8732.cpp	65	1	1	0	0	0	0		0	unk
+933	src/unk/G0030000C.cpp	64	1	0	0	0	1	64		0	unk
+934	src/unk/G005D796F.cpp	64	1	0	0	0	1	64		0	unk
+935	src/Code/GameEngine/Source/GameLogic/AI/AIHarvest.cpp	63	2	1	1	0	0	0		0	named
+936	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Menus/SkirmishGameOptionsMenu.cpp	63	1	0	0	0	1	63		0	named
+937	src/unk/G0030B831.cpp	63	1	0	0	0	1	63		0	unk
+938	src/unk/O004B6FF7.cpp	63	1	0	0	0	1	63		0	unk
+939	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldScoreKeeper.cpp	62	2	0	0	0	2	62		0	named
+940	src/unk/G0053863E.cpp	62	1	0	0	0	1	62		0	unk
+941	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldTutorial.cpp	61	2	0	0	0	2	61		0	named
+942	src/unk/O001B2E46.cpp	61	2	0	0	0	2	61		0	unk
+943	src/unk/G000D0737.cpp	61	1	0	0	0	1	61		0	unk
+944	src/unk/O00542B61.cpp	61	1	0	0	0	1	61		0	unk
+945	src/unk/O005D1064.cpp	61	1	0	0	0	1	61		0	unk
+946	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDArmyMemberIconMovieClip.cpp	60	3	0	0	0	3	60		0	named
+947	src/Code/GameEngine/Source/GameClient/LivingWorld/LivingWorldManager.cpp	60	2	0	1	0	1	40		0	named
+948	src/unk/G0033A3EE.cpp	60	1	0	0	0	1	60		0	unk
+949	src/Code/GameEngine/Source/Common/GlobalData.cpp	59	1	0	1	0	0	0		0	named
+950	src/unk/G004CD34E.cpp	59	1	0	0	0	1	59		0	unk
+951	src/unk/O00494D60.cpp	58	1	0	0	0	1	58		0	unk
+952	src/unk/O004DF983.cpp	57	2	0	1	0	1	41		0	unk
+953	src/unk/G003FE881.cpp	57	1	0	0	0	1	57		0	unk
+954	src/nbench/Benchmark/nbench0.c	56	1	0	0	0	1	56		0	named
+955	src/unk/G00485125.cpp	56	1	0	0	0	1	56		0	unk
+956	src/unk/O004C15F1.cpp	56	1	1	0	0	0	0		0	unk
+957	src/unk/O004C693D.cpp	56	1	1	0	0	0	0		0	unk
+958	src/unk/O004C6C56.cpp	56	1	0	0	0	1	56		0	unk
+959	src/unk/O004C9DC9.cpp	56	1	1	0	0	0	0		0	unk
+960	src/Code/GameEngineDevice/Source/Win32Device/Common/Win32GameEngine.cpp	55	2	2	0	0	0	0		0	named
+961	src/Code/GameEngine/Source/GameClient/Gui/InGame/AptMovieClipFrame.cpp	55	1	0	0	0	1	55		0	named
+962	src/Code/GameEngine/Source/GameLogic/Object/Die/CreateObjectDie.cpp	55	1	1	0	0	0	0		0	named
+963	src/unk/G0050BD45.cpp	55	1	0	0	0	1	55		0	unk
+964	src/unk/G0055FA5F.cpp	54	3	0	0	0	3	54		0	unk
+965	src/unk/G00559D0C.cpp	54	2	0	0	0	2	54		0	unk
+966	src/unk/G002C5DBD.cpp	54	1	0	0	0	1	54		0	unk
+967	src/unk/O002CE6C5.cpp	54	1	0	0	0	1	54		0	unk
+968	src/Code/GameEngine/Source/GameLogic/Object/Update/RadarUpdate.cpp	53	1	0	0	0	1	53		0	named
+969	src/unk/O004B6AB9.cpp	53	1	0	0	1	0	0	61.7	0	unk
+970	src/Code/GameEngine/Source/Common/CommandLine.cpp	52	2	0	0	0	2	52		0	named
+971	src/Code/Libraries/Source/Apt/AptObject/AptXml.cpp	52	2	0	2	0	0	0		0	named
+972	src/unk/G00254BF7.cpp	52	1	0	0	0	1	52		0	unk
+973	src/unk/G004BD6DA.cpp	52	1	0	1	0	0	0		0	unk
+974	src/unk/O002553F6.cpp	52	1	0	0	0	1	52		0	unk
+975	src/Code/GameEngine/Source/GameLogic/Object/Update/FloatUpdate.cpp	51	1	0	0	0	1	51		0	named
+976	src/unk/O003557B7.cpp	51	1	0	0	0	1	51		0	unk
+977	src/unk/O0050B107.cpp	51	1	0	0	0	1	51		0	unk
+978	src/unk/G004DF7DB.cpp	50	2	0	0	0	2	50		0	unk
+979	src/Code/Libraries/Source/WWVegas/WWLib/pipe.cpp	50	1	0	0	0	1	50		0	named
+980	src/unk/G004EF5BE.cpp	50	1	0	0	0	1	50		0	unk
+981	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptPlayerTribute.cpp	49	2	0	0	0	2	49		0	named
+982	src/unk/G0000111F.cpp	49	2	0	0	0	2	49		0	unk
+983	src/Code/GameEngine/Source/GameLogic/Object/Body/StructureBody.cpp	49	1	0	0	0	1	49		0	named
+984	src/Code/GameEngine/Source/GameLogic/Object/Update/ReplaceObjectUpdate.cpp	49	1	0	0	0	1	49		0	named
+985	src/unk/O004333C0.cpp	49	1	0	0	0	1	49		0	unk
+986	src/unk/O0045CE86.cpp	49	1	0	0	0	1	49		0	unk
+987	src/unk/O00462151.cpp	49	1	0	0	0	1	49		0	unk
+988	src/unk/O00494F15.cpp	49	1	0	0	0	1	49		0	unk
+989	src/unk/O004B82A5.cpp	49	1	0	0	0	1	49		0	unk
+990	src/unk/O004C2B3F.cpp	49	1	0	0	0	1	49		0	unk
+991	src/Code/GameEngine/Source/GameLogic/AI/GroupOrders/MoveToFormationGroupOrder.cpp	48	2	0	1	0	1	10		0	named
+992	src/unk/O005468AB.cpp	48	2	0	0	0	2	48		0	unk
+993	src/unk/O00546B08.cpp	48	2	0	0	0	2	48		0	unk
+994	src/unk/O00546C7F.cpp	48	2	0	0	0	2	48		0	unk
+995	src/unk/O00546F2F.cpp	48	2	0	0	0	2	48		0	unk
+996	src/unk/G004CCD34.cpp	48	1	0	0	0	1	48		0	unk
+997	src/unk/O000633E5.cpp	48	1	0	0	0	1	48		0	unk
+998	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeSiegeEngineContain.cpp	47	1	0	0	0	1	47		0	named
+999	src/unk/G00355C39.cpp	46	2	0	0	0	2	46		0	unk
+1000	src/Code/GameEngine/Source/GameLogic/Object/Update/ProneUpdate.cpp	46	1	0	0	0	1	46		0	named
+1001	src/unk/O004C54AB.cpp	46	1	1	0	0	0	0		0	unk
+1002	src/unk/O00330B50.cpp	45	2	0	0	0	2	45		0	unk
+1003	src/unk/O003A6306.cpp	45	1	0	0	0	1	45		0	unk
+1004	src/unk/O00459154.cpp	45	1	0	0	0	1	45		0	unk
+1005	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMyHero.cpp	44	2	0	0	0	2	44		0	named
+1006	src/Code/GameEngine/Source/GameClient/MessageStream/CommandXlat.cpp	44	1	0	0	0	1	44		0	named
+1007	src/unk/G0030E67C.cpp	44	1	0	0	0	1	44		0	unk
+1008	src/unk/G002A87EA.cpp	43	5	0	0	0	5	43		0	unk
+1009	src/unk/G004AD4F2.cpp	43	1	0	0	0	1	43		0	unk
+1010	src/unk/G004CD061.cpp	43	1	0	0	0	1	43		0	unk
+1011	src/unk/G004E3FF0.cpp	43	1	0	0	0	1	43		0	unk
+1012	src/Code/GameEngine/Source/GameLogic/Object/Behavior/GettingBuiltBehavior.cpp	42	1	0	0	0	1	42		0	named
+1013	src/Code/GameEngine/Source/GameLogic/Object/Body/ImmortalBody.cpp	42	1	0	0	0	1	42		0	named
+1014	src/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/ShroudCrateCollide.cpp	42	1	0	0	0	1	42		0	named
+1015	src/Code/GameEngine/Source/GameLogic/Object/Create/GrantUpgradeCreate.cpp	42	1	0	0	0	1	42		0	named
+1016	src/Code/GameEngine/Source/GameLogic/Object/Create/PreorderCreate.cpp	42	1	0	0	0	1	42		0	named
+1017	src/Code/GameEngine/Source/GameLogic/Object/Create/SpecialPowerCreate.cpp	42	1	0	0	0	1	42		0	named
+1018	src/Code/GameEngine/Source/GameLogic/Object/Create/SupplyCenterCreate.cpp	42	1	0	0	0	1	42		0	named
+1019	src/Code/GameEngine/Source/GameLogic/Object/Create/SupplyWarehouseCreate.cpp	42	1	0	0	0	1	42		0	named
+1020	src/Code/GameEngine/Source/GameLogic/Object/Die/RebuildHoleExposeDie.cpp	42	1	0	0	0	1	42		0	named
+1021	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/CashHackSpecialPower.cpp	42	1	0	0	0	1	42		0	named
+1022	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/DefectorSpecialPower.cpp	42	1	0	0	0	1	42		0	named
+1023	src/unk/G001022F5.cpp	42	1	0	0	0	1	42		0	unk
+1024	src/unk/G004B917B.cpp	42	1	0	0	0	1	42		0	unk
+1025	src/unk/G004C6E49.cpp	42	1	1	0	0	0	0		0	unk
+1026	src/unk/G004EC83F.cpp	42	1	0	0	0	1	42		0	unk
+1027	src/unk/O004BC325.cpp	42	1	0	0	0	1	42		0	unk
+1028	src/unk/G0057FD5F.cpp	41	3	0	0	0	3	41		0	unk
+1029	src/unk/O0002FB00.cpp	41	2	0	0	0	2	41		0	unk
+1030	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDChecklistUIItemMovieClip.cpp	41	1	0	0	0	1	41		0	named
+1031	src/unk/O0044BD34.cpp	41	1	0	0	0	1	41		0	unk
+1032	src/unk/O0059DF60.cpp	41	1	0	0	0	1	41		0	unk
+1033	src/fesl/source/servicehub.cpp	40	5	0	0	0	5	40		0	named
+1034	src/unk/O0050B6D1.cpp	40	2	0	0	0	2	40		0	unk
+1035	src/unk/G001732E2.cpp	40	1	0	0	0	1	40		0	unk
+1036	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DFXParticleSystem.cpp	38	1	0	1	0	0	0		0	named
+1037	src/unk/G004C999D.cpp	38	1	0	0	0	1	38		0	unk
+1038	src/unk/G00509522.cpp	38	1	0	0	0	1	38		0	unk
+1039	src/unk/O00406BB0.cpp	38	1	0	0	0	1	38		0	unk
+1040	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AITacticalAI/AITacticsGenerator/AITacticDefensive.cpp	37	2	0	0	0	2	37		0	named
+1041	src/unk/G0006E153.cpp	36	4	0	0	0	4	36		0	unk
+1042	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessengerOnline.cpp	36	1	1	0	0	0	0		0	named
+1043	src/unk/G005480E8.cpp	36	1	0	0	0	1	36		0	unk
+1044	src/Code/GameEngine/Source/GameLogic/Object/Update/LargeGroupAudioUpdate.cpp	35	1	0	0	0	1	35		0	named
+1045	src/unk/G001DCCDE.cpp	35	1	0	0	0	1	35		0	unk
+1046	src/unk/G005625C5.cpp	35	1	0	0	0	1	35		0	unk
+1047	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DTerrainTracks.cpp	34	1	0	0	0	1	34		0	named
+1048	src/unk/G00214983.cpp	34	1	0	1	0	0	0		0	unk
+1049	src/unk/G004CBBB4.cpp	34	1	0	0	0	1	34		0	unk
+1050	src/unk/G00581194.cpp	33	2	0	0	0	2	33		0	unk
+1051	src/Code/GameEngine/Source/GameLogic/System/LivingWorld/LivingWorldArmy.cpp	33	1	0	0	0	1	33		0	named
+1052	src/unk/G0039ABC5.cpp	33	1	0	0	0	1	33		0	unk
+1053	src/Code/GameEngine/Source/Common/System/SaveGame/GameStateMap.cpp	32	1	0	0	0	1	32		0	named
+1054	src/Code/GameEngine/Source/GameLogic/Object/Upgrade/WeaponSetUpgrade.cpp	32	1	0	0	0	1	32		0	named
+1055	src/unk/G000424F8.cpp	32	1	0	0	0	1	32		2	unk
+1056	src/unk/G0050968B.cpp	32	1	0	0	0	1	32		0	unk
+1057	src/unk/O000CEE01.cpp	32	1	0	0	0	1	32		0	unk
+1058	src/unk/O0030B9F3.cpp	32	1	0	0	0	1	32		0	unk
+1059	src/unk/O004B362D.cpp	32	1	0	0	0	1	32		0	unk
+1060	src/unk/O004B84EA.cpp	32	1	0	0	0	1	32		0	unk
+1061	src/unk/O004BBEDD.cpp	32	1	0	0	0	1	32		0	unk
+1062	src/unk/O004CDC2D.cpp	32	1	1	0	0	0	0		0	unk
+1063	src/Code/Libraries/Source/profile/profile_funclevel.cpp	31	1	0	0	0	1	31		0	named
+1064	src/unk/G0070E5D0.cpp	30	1	0	0	0	1	30		0	unk
+1065	src/unk/O000033B0.cpp	30	1	0	0	0	1	30		0	unk
+1066	src/unk/O003A616F.cpp	30	1	0	0	0	1	30		0	unk
+1067	src/Code/GameEngineDevice/Source/W3DDevice/Common/Thing/W3DThingFactory.cpp	29	2	0	0	0	2	29		0	named
+1068	src/Code/GameEngine/Source/GameClient/MessageStream/PlaceEventTranslator.cpp	29	1	0	0	0	1	29		0	named
+1069	src/Code/GameEngine/Source/Common/Thing/DrawModule.cpp	28	1	0	0	0	1	28		0	named
+1070	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookArmyBreaker.cpp	28	1	0	0	0	1	28		0	named
+1071	src/Code/GameEngine/Source/GameLogic/SkirmishAI/AISpecialPowers/AISpellBookPowers/AISpellBookAssistBattle.cpp	28	1	0	0	0	1	28		0	named
+1072	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/Draw/W3DDefaultDraw.cpp	28	1	0	0	0	1	28		0	named
+1073	src/unk/G0055D2E8.cpp	28	1	0	1	0	0	0		0	unk
+1074	src/unk/O00459553.cpp	28	1	0	0	0	1	28		0	unk
+1075	src/unk/G00483C1A.cpp	27	1	0	0	0	1	27		0	unk
+1076	src/unk/O00373CB1.cpp	25	1	0	0	0	1	25		0	unk
+1077	src/unk/O004561BB.cpp	25	1	0	0	1	0	0	26.7	0	unk
+1078	src/unk/O004B2394.cpp	25	1	0	0	0	1	25		0	unk
+1079	src/unk/O004C4502.cpp	25	1	1	0	0	0	0		0	unk
+1080	src/unk/O004C48C0.cpp	25	1	1	0	0	0	0		0	unk
+1081	src/unk/O004C4BCB.cpp	25	1	1	0	0	0	0		0	unk
+1082	src/unk/O004C4DE3.cpp	25	1	1	0	0	0	0		0	unk
+1083	src/unk/O004C86DE.cpp	25	1	1	0	0	0	0		0	unk
+1084	src/unk/G000A262E.cpp	24	4	0	0	0	4	24		0	unk
+1085	src/Code/GameEngine/Source/GameClient/Gui/InGame/InGameNotificationBoxMovieClip.cpp	24	1	0	0	0	1	24		0	named
+1086	src/unk/G00265173.cpp	24	1	0	0	0	1	24		0	unk
+1087	src/unk/G002A89D2.cpp	24	1	0	0	0	1	24		0	unk
+1088	src/unk/G0032884A.cpp	22	3	0	0	0	3	22		0	unk
+1089	src/Code/GameEngine/Source/Common/System/WatchdogThread.cpp	22	1	0	0	0	1	22		0	named
+1090	src/unk/G00458F7C.cpp	22	1	0	0	0	1	22		0	unk
+1091	src/Code/GameEngine/Source/GameClient/ArmySummaryDescription.cpp	21	1	0	0	0	1	21		0	named
+1092	src/Code/GameEngine/Source/GameClient/Gui/InGame/InGameNotificationType.cpp	21	1	0	0	0	1	21		0	named
+1093	src/unk/O00507C0F.cpp	21	1	0	1	0	0	0		0	unk
+1094	src/unk/G000421F2.cpp	20	2	0	0	0	2	20		5	unk
+1095	src/unk/G00201D34.cpp	20	2	0	0	0	2	20		0	unk
+1096	src/unk/G003B93BC.cpp	20	2	0	0	0	2	20		0	unk
+1097	src/unk/O0040FD38.cpp	19	1	0	1	0	0	0		0	unk
+1098	src/Code/GameEngine/Source/GameClient/CrowdResponseSystem.cpp	18	1	0	0	0	1	18		0	named
+1099	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptConnectionScreen.cpp	18	1	0	0	0	1	18		0	named
+1100	src/Code/Libraries/Source/WWVegas/WW3D2/shader.cpp	18	1	0	0	1	0	0	82.1	0	named
+1101	src/unk/G005613A6.cpp	18	1	0	0	0	1	18		0	unk
+1102	src/unk/O00437E72.cpp	18	1	0	0	0	1	18		0	unk
+1103	src/unk/O0054C742.cpp	18	1	0	0	0	1	18		0	unk
+1104	src/Code/Libraries/Source/file/TextFile.cpp	17	1	0	0	0	1	17		0	named
+1105	src/unk/O0014D3BB.cpp	17	1	0	1	0	0	0		0	unk
+1106	src/unk/O00452D52.cpp	17	1	0	0	0	1	17		0	unk
+1107	src/unk/O004B9201.cpp	17	1	0	0	0	1	17		0	unk
+1108	src/unk/O004BAC83.cpp	17	1	0	0	0	1	17		0	unk
+1109	src/unk/O005C1A8D.cpp	17	1	0	1	0	0	0		0	unk
+1110	src/unk/O001B55E0.cpp	16	2	0	0	0	2	16		0	unk
+1111	src/Code/GameEngine/Source/GameLogic/LargeGroupAudio/LargeGroupAudio.cpp	16	1	0	1	0	0	0		0	named
+1112	src/unk/G006DBB20.cpp	15	2	0	2	0	0	0		0	unk
+1113	src/Code/Libraries/Source/WWVegas/WWLib/thread.cpp	15	1	0	0	0	1	15		0	named
+1114	src/unk/G0008523A.cpp	15	1	0	0	0	1	15		1	unk
+1115	src/unk/O00104D97.cpp	13	1	0	1	0	0	0		0	unk
+1116	src/unk/O00417AB8.cpp	12	2	0	0	0	2	12		0	unk
+1117	src/Code/GameEngine/Source/GameLogic/System/DelayedExperienceLevelGrantSystem.cpp	12	1	0	0	0	1	12		0	named
+1118	src/Code/GameEngineDevice/Source/MilesAudioDevice/MilesAudioCache.cpp	12	1	0	0	0	1	12		0	named
+1119	src/Code/GameEngineDevice/Source/MilesAudioDevice/MilesStreamHandleWrapperImplementation.cpp	12	1	0	0	0	1	12		0	named
+1120	src/unk/O0008FC63.cpp	12	1	0	1	0	0	0		0	unk
+1121	src/unk/G001F34F6.cpp	11	1	0	0	0	1	11		0	unk
+1122	src/unk/G003B94CD.cpp	11	1	0	0	0	1	11		0	unk
+1123	src/Code/GameEngine/Source/GameLogic/AI/GroupOrders/MoveToGroupOrder.cpp	10	1	0	0	0	1	10		0	named
+1124	src/Code/Libraries/Source/WWVegas/WW3D2/fxshadergeometry.cpp	10	1	0	0	0	1	10		0	named
+1125	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptMessageBoxMovieClip.cpp	8	1	0	0	0	1	8		0	named
+1126	src/Code/GameEngine/Source/Common/Audio/GameAudio.cpp	7	1	0	0	0	1	7		0	named
+1127	src/Code/GameEngine/Source/GameLogic/Object/WeaponEffects/ProjectileNugget.cpp	7	1	0	1	0	0	0		0	named
+1128	src/unk/G0006577F.cpp	7	1	0	0	1	0	0	34.5	0	unk
+1129	src/unk/G000D1A9A.cpp	7	1	0	0	0	1	7		0	unk
+1130	src/Code/GameEngine/Source/GameClient/LivingWorld/LivingWorld.cpp	6	1	0	1	0	0	0		0	named
+1131	src/fesl/source/hubsingle.cpp	6	1	0	0	0	1	6		0	named
+1132	src/unk/G000E0E64.cpp	6	1	0	0	0	1	6		2	unk
+1133	src/unk/G00171522.cpp	6	1	0	0	0	1	6		0	unk
+1134	src/unk/G001EF348.cpp	6	1	0	0	0	1	6		0	unk
+1135	src/unk/G00215C48.cpp	6	1	0	0	0	1	6		0	unk
+1136	src/unk/G0029A23E.cpp	6	1	0	0	0	1	6		0	unk
+1137	src/unk/G002C8E52.cpp	6	1	0	0	0	1	6		0	unk
+1138	src/unk/G00376D10.cpp	6	1	0	0	0	1	6		0	unk
+1139	src/unk/G003EE6F7.cpp	6	1	0	0	0	1	6		0	unk
+1140	src/unk/G00404715.cpp	6	1	0	0	0	1	6		0	unk
+1141	src/unk/G004FD9EA.cpp	6	1	0	0	0	1	6		0	unk
+1142	src/unk/G0051E2B7.cpp	6	1	0	0	0	1	6		0	unk
+1143	src/unk/G0056A983.cpp	6	1	0	0	0	1	6		0	unk
+1144	src/unk/G0056B767.cpp	6	1	0	0	0	1	6		0	unk
+1145	src/unk/O000907A1.cpp	6	1	0	0	0	1	6		0	unk
+1146	src/unk/O00200BBA.cpp	6	1	0	0	0	1	6		0	unk
+1147	src/unk/O0020D4E3.cpp	6	1	0	0	0	1	6		0	unk
+1148	src/unk/O0041E6BE.cpp	6	1	0	0	0	1	6		0	unk
+1149	src/unk/O00420977.cpp	6	1	0	0	0	1	6		0	unk
+1150	src/Code/GameEngine/Source/GameClient/Gui/InGame/Strategic/StrategicHUDPalantir.cpp	4	1	0	1	0	0	0		0	named
+1151	src/unk/G001D7520.cpp	3	1	0	1	0	0	0		0	unk
