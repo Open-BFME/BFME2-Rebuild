@@ -54,6 +54,19 @@ void AIGuardInnerState::xfer(Xfer *xfer)
 		*xfer == m_unk0x44;
 }
 
+void AIGuardAttackAggressorState::onExit(StateExitType status)
+{
+	Object *obj = getMachineOwner();
+	if (m_attackState)
+	{
+		m_attackState->onExit(status);
+		::delete m_attackState;
+		m_attackState = NULL;
+	}
+	if (obj->getTeam())
+		obj->getTeam()->setTeamTargetObject(NULL);
+}
+
 // FUNCTION: BFME2 0x00542D06 size=31 name=?xfer@AIGuardReturnState@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void AIGuardReturnState::xfer(Xfer *xfer)
 {
