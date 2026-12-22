@@ -312,6 +312,11 @@ void AptValue::SetString(const char *text)
     static_cast<AptString *>(this)->mString = value;
 }
 
+AptValue ***AptValueVector::GetData()
+{
+    return &mpValues;
+}
+
 // FUNCTION: BFME2 0x006CBFE0 size=26 name=??0AptValueNameEntry@@QAE@ABVEAStringC@@H@Z evidence=N:ledger tier=A
 AptValueNameEntry::AptValueNameEntry(const EAStringC &name, int index)
     : mName(name)
