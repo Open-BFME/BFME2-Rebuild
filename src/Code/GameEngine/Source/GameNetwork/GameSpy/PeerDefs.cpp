@@ -889,6 +889,10 @@ void GameSpyInfo::setCurrentGroupRoom(Int groupID)
 
 
 // FUNCTION: BFME2 0x003862ED size=30 name=?get@Rva003862EDField@@QBE?AVRva003862EDMember@@XZ evidence=?:placeholder tier=A
+PSPlayerStats GameSpyInfo::getCachedLocalPlayerStats()
+{
+	return m_cachedLocalPlayerStats;
+}
 
 // FUNCTION: BFME2 0x003864CC size=53 name=?createNewGameSpyInfoInterface@GameSpyInfoInterface@@SAPAV1@XZ evidence=N:ledger tier=A
 GameSpyInfoInterface *GameSpyInfoInterface::createNewGameSpyInfoInterface()

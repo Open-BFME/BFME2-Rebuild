@@ -83,6 +83,7 @@ class PSPlayerStats
 {
 public:
 	PSPlayerStats(Int playerID = 0);			// 0x0055621F
+	PSPlayerStats(const PSPlayerStats &);	// out of line; the getter copies through it
 	~PSPlayerStats();							// out of line (GameSpyInfo's constructor registers it for unwinding, so it releases strings)
 	void reset();								// 0x00552CB8 (the map spells it on a placeholder class)
 	void setID(Int playerID);
