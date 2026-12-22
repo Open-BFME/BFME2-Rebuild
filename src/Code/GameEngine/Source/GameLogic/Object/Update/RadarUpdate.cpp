@@ -32,6 +32,17 @@ RadarUpdate::RadarUpdate(Thing *thing, const ModuleData *moduleData) :
 	m_unk0x24 = false;
 }
 
+void RadarUpdate::xfer(Xfer *xfer)
+{
+	UpdateModule::xfer(xfer);
+	if (xfer->IsLightCRC())
+		return;
+	xfer->Version1();
+	*xfer == m_unk0x20;
+	*xfer == m_unk0x24;
+	*xfer == m_unk0x25;
+}
+
 // FUNCTION: BFME2 0x004A0D0F size=80 name=?extendRadar@RadarUpdate@@QAEXXZ evidence=N:ledger tier=B hypothesis:Z
 void RadarUpdate::extendRadar()
 {
