@@ -1,4 +1,4 @@
-# measured_utc=2026-12-22 revision=5b8bf079f3fee0f941ad82386da1ee60b41b0f5e body_checked_against=5b8bf079f3 left_out_written=45
+# measured_utc=2026-12-22 revision=5b8bf079f3fee0f941ad82386da1ee60b41b0f5e body_checked_against=23f8e6045c left_out_written=46
 referrers	state	rva	file	symbol	first_referrer	body_check
 35	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	none-found
 28	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -246,7 +246,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 2	owned:MISSING	0x0045569D	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/FoundationAIUpdate.cpp	?construct@FoundationAIUpdate@@UAEPAVObject@@PBVThingTemplate@@PBVCoord3D@@MPAVPlayer@@H_N@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/FoundationAIUpdate.cpp	none-found
 2	owned:MISSING	0x0045C850	src/Code/GameEngine/Source/GameLogic/Object/Behavior/BezierProjectileBehavior.cpp	??0BezierProjectileBehavior@@QAE@PAVThing@@PBVModuleData@@@Z	src/unk/G0024A7B0.cpp	none-found
 2	owned:MISSING	0x0046094C	src/Code/GameEngine/Source/GameLogic/Object/Behavior/DynamicPortalBehaviour.cpp	?rva0046094C@DynamicPortalBehaviour@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Behavior/DynamicPortalBehaviour.cpp	none-found
-2	owned:MISSING	0x00468B5B	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?rva00468B5B@HordeContain@@UAEMM@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp	none-found
 2	owned:MISSING	0x004690D0	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?rva004690D0@HordeContain@@UAEXH@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp	none-found
 2	owned:MISSING	0x004691B7	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?parseMeleeBehavior@HordeContainModuleData@@SAXPAVINI@@PAX1PBX@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	none-found
 2	owned:MISSING	0x00469967	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?rva00469967@HordeContain@@UAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp	none-found
