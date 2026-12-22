@@ -41,6 +41,16 @@ void DataChunkOutput::closeDataChunk()
 	::delete chunk;
 }
 
+void DataChunkOutput::writeInt(Int value)
+{
+	::fwrite(&value, sizeof(Int), 1, m_tmp_file);
+}
+
+void DataChunkOutput::writeReal(Real value)
+{
+	::fwrite(&value, sizeof(Real), 1, m_tmp_file);
+}
+
 // FUNCTION: BFME2 0x00306D17 size=24 name=?writeByte@DataChunkOutput@@QAEXE@Z evidence=N:ledger
 void DataChunkOutput::writeByte(UnsignedByte value)
 {
