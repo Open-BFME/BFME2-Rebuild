@@ -1224,6 +1224,11 @@ HLodClass::~HLodClass(void)
 	Free();
 }
 
+int HLodClass::Class_ID(void) const
+{
+	return CLASSID_HLOD;
+}
+
 // FUNCTION: BFME2 0x0019F040 size=332 name=?Remove_Sub_Object@HLodClass@@UAEHPAVRenderObjClass@@@Z evidence=N:ledger tier=A
 int HLodClass::Remove_Sub_Object(RenderObjClass * removeme)
 {

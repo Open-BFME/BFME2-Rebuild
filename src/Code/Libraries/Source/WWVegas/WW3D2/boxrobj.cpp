@@ -15,6 +15,7 @@
 #include "WWMath/CollisionMath.h"
 #include "WWMath/CastResultStruct.h"
 #include "WWMath/Matrix3.h"
+#include "WWMath/wwmath.h"
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/VertexFormats.h"
@@ -261,6 +262,11 @@ bool AABoxRenderObjClass::Cast_Ray(RayCollisionTestClass &raytest)
 	return false;
 }
 
+void AABoxRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
+{
+	box.Init(ObjSpaceCenter, ObjSpaceExtent);
+}
+
 // FUNCTION: BFME2 0x001758C0 size=251 name=?update_cached_box@OBBoxRenderObjClass@@MAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void OBBoxRenderObjClass::update_cached_box()
 {
@@ -404,6 +410,11 @@ void OBBoxRenderObjClass::Render(RenderInfoClass &rinfo)
 {
 	DXWrapper::Set_Transform(D3DTS_WORLD, Matrix4x4(Transform));
 	render_box(rinfo, ObjSpaceCenter, ObjSpaceExtent);
+}
+
+void AABoxRenderObjClass::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const
+{
+	sphere.Init(ObjSpaceCenter, ObjSpaceExtent.Length());
 }
 
 // FUNCTION: BFME2 0x001762A0 size=87 name=??0AABoxRenderObjClass@@QAE@ABV0@@Z evidence=N:ledger tier=B hypothesis:cohesion
