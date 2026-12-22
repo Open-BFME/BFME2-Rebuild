@@ -182,6 +182,13 @@ void PeerThreadClass::setUnk0x4A8(Bool value)
 	m_unk0x4A8 = value;
 }
 
+Bool GameSpyPeerMessageQueue::isConnected()
+{
+	if (m_thread)
+		return m_thread->m_isConnected;
+	return false;
+}
+
 // FUNCTION: BFME2 0x003889F6 size=14 name=?isConnecting@GameSpyPeerMessageQueue@@UAE_NXZ evidence=N:ledger tier=B hypothesis:cohesion
 Bool GameSpyPeerMessageQueue::isConnecting()
 {
