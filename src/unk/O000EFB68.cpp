@@ -134,6 +134,12 @@ void W3DShadowGeometryMesh::deleteNeighbors(void)
 }
 
 // FUNCTION: BFME2 0x000EFDBB size=59 name=?addSilhouetteIndices@W3DVolumetricShadow@@IAEXHFF@Z evidence=N:ledger tier=B hypothesis:K
+void W3DVolumetricShadow::addSilhouetteIndices(Int meshIndex, Short edgeStart, Short edgeEnd)
+{
+	// Append both ends of the edge to the mesh's silhouette index list.
+	m_silhouetteIndex[meshIndex][m_numSilhouetteIndices[meshIndex]++] = edgeStart;
+	m_silhouetteIndex[meshIndex][m_numSilhouetteIndices[meshIndex]++] = edgeEnd;
+}
 
 // FUNCTION: BFME2 0x000EFDF6 size=1115 name=?constructVolume@W3DVolumetricShadow@@IAEXPAVVector3@@MHH@Z evidence=N:ledger tier=B hypothesis:K
 
