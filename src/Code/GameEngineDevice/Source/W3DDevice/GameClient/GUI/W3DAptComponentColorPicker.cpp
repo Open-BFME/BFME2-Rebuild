@@ -5,7 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=rests-on:profile; proof_first=false
 // Hypothesis rules: hypothesis:K
-#include "Draft/W3DAptComponentColorPicker.h"
+#include "GameClient/W3DAptComponentColorPicker.h"
 #include <stdio.h>
 
 // FUNCTION: BFME2 0x00740EA1 size=77 name=?Rva00740EA1DistanceSquared@@YAHPBE0@Z evidence=?:placeholder tier=B hypothesis:K
