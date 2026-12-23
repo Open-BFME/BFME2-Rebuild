@@ -49,6 +49,7 @@ public:
 	Int GetNextPortalID();
 	Bool hasPortalNode();													// Caches whether any node carries a portal id
 	Bool rva001E3591();													// whether the current node's successor (or the node itself) carries a portal id
+	Bool hasPortalAtCurrentNode() const;									// whether the current node itself carries a portal id
 	void updateLastNode(const Coord3D *pos);
 	void SetLastNodePortal(Int id);
 	Int computeSegmentCount(Real a, Real b);								// 0x003641AE (provisional name)
