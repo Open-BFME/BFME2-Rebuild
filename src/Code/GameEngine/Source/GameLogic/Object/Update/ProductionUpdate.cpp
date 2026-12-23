@@ -283,7 +283,7 @@ ProductionUpdateInterface *ProductionUpdate::getProductionUpdateInterfaceFromObj
 // FUNCTION: BFME2 0x0049CF25 size=121 name=?rva0049CF25@ProductionUpdate@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0049CF9E size=11 name=?get@Rva0049CF9ESub@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
-Bool ProductionUpdate::pslot30() const
+Bool ProductionUpdate::get() const
 {
 	return getProductionUpdateModuleData()->m_secondaryQueue ? true : false;
 }

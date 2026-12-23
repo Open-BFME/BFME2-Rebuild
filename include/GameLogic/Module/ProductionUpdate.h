@@ -165,7 +165,7 @@ public:
 	virtual Real pslot27(const ThingTemplate *) = 0;														// 27 0x0049D244
 	virtual Real pslot28(UnsignedByte) = 0;																	// 28 0x0049D2BE
 	virtual Real pslot29(UnsignedByte) = 0;																	// 29 0x0049D33D
-	virtual Bool pslot30() const = 0;																		// 30 0x0049CF9E
+	virtual Bool get() const = 0;																			// 30 0x0049CF9E
 };
 
 // The constructor installs the death interface at +0x24.
@@ -199,7 +199,7 @@ public:
 	virtual Real pslot27(const ThingTemplate *);	// ProductionUpdateInterface slot 27, retail word 0x0049D244
 	virtual Real pslot28(UnsignedByte);	// ProductionUpdateInterface slot 28, retail word 0x0049D2BE
 	virtual Real pslot29(UnsignedByte);	// ProductionUpdateInterface slot 29, retail word 0x0049D33D
-	virtual Bool pslot30() const;	// ProductionUpdateInterface slot 30, retail word 0x0049CF9E
+	virtual Bool get() const;	// ProductionUpdateInterface slot 30, retail word 0x0049CF9E
 	virtual UpdateSleepTime update();	// 0x0049E3B5
 
 	// UpdateModuleInterface slot 1 reads the data mask (0x0049E1A3).
