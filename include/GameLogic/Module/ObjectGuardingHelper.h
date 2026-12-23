@@ -10,7 +10,7 @@
 #define BFME2_OBJECTGUARDINGHELPER_H
 
 #include "GameLogic/Module/ObjectHelper.h"
-#include "Common/ObjectIDList.h"
+#include "Common/ObjectIDListType.h"
 
 class Object;
 class Thing;
@@ -30,6 +30,7 @@ public:
 	Bool hasGuarders() const;											// 0x004DF49C
 	void addGuarder(Object *guarder);									// 0x004DF4B5 (Object::rva0028BC05 forwards here)
 	void disbandAllGuarders();
+	Bool get() const;													// true while this object guards another
 
 protected:
 	virtual const char *GetSnapshotName() const;						// slot 2, 0x004DF34B

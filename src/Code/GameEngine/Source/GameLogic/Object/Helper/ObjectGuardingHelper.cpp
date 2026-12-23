@@ -8,6 +8,7 @@
 // Hypothesis rules: hypothesis:K
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Module/ObjectGuardingHelper.h"
+#include "Common/ObjectIDList.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/AIUpdate.h"
