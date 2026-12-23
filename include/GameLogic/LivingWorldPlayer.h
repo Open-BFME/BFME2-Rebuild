@@ -54,6 +54,7 @@ public:
 	Int getBannerColorARGB() const;			// the +0x19C banner colour, fully opaque
 	int rva002E199E(const ThingTemplate *unitTemplate);
 	bool isHuman() const;
+	int getTeam() const { return m_team; }
 	bool rva0020E301(int playerID);
 	bool rva0020E312(const LivingWorldPlayer *other) const;	// 0x0020E312: the negation of rva002E071E
 	bool rva002E0687() const;				// 0x002E0687: whether this is the campaign's local player
