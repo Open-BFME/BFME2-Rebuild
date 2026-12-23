@@ -512,6 +512,10 @@ public:
 			rva0028AE6D();
 		}
 	}
+	void clearAndSetModelConditionState(UnsignedInt clearBit, UnsignedInt setBit)
+	{
+		clearAndSetCondition(clearBit, setBit);
+	}
 	// Single-condition set/clear. Both test the byte that holds the bit and
 	// clear/set the containing word, which is how PhysicsBehavior 0x00390629 and
 	// 0x003906BF reach the flags.

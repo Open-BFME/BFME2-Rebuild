@@ -710,6 +710,8 @@ Rva001E4912 *Rva001E4912::rva001E4912(Int unused, UnsignedInt first, UnsignedInt
 void (Thing::*ObjectSetModelConditionState)(UnsignedInt) = static_cast<void (Thing::*)(UnsignedInt)>(&Object::setModelConditionState);
 
 // FUNCTION: BFME2 0x001E49E5 size=105 name=?clearAndSetModelConditionState@Object@@QAEXII@Z evidence=N:ledger tier=A
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+void (Thing::*ObjectClearAndSetModelConditionState)(UnsignedInt, UnsignedInt) = static_cast<void (Thing::*)(UnsignedInt, UnsignedInt)>(&Object::clearAndSetModelConditionState);
 
 // FUNCTION: BFME2 0x001E4A4E size=21 name=?rva001E4A4E@Rva001E4A4E@@QAE_NH@Z evidence=?:placeholder tier=A
 Bool Object::rva001E4A4E(Int type)
