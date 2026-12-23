@@ -1,5 +1,9 @@
 // cl: /O1
-#include "Draft/FXParticleSystem/GpuDrawModuleInfo.h"
+#include "Common/INI.h"
+#include "Common/Xfer.h"
+#include "Common/INI/FieldParse.h"
+#include "GameClient/FXParticleSystem.h"
+#include "GameClient/FXParticleSystem/ModuleInfos.h"
 #include "Draft/FXParticleSystem/LifeEventModuleInfo.h"
 #include "Draft/FXParticleSystem/TerrainCollisionModuleInfo.h"
 
@@ -11,7 +15,50 @@ Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 // FUNCTION: BFME2 0x0056285E size=7 name=?get@Rva0056285EByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00562865 size=12 name=?address@Rva00562865Receiver@@QAEPAXI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00562871 size=194 name=?DoXfer@RenderObjectDrawModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::RenderObjectDrawModuleInfo::DoXfer(Xfer &xfer)
+{
+	xfer.Version1();
+	xfer == m_multiRenderObjects;
+	xfer == m_renderGroup1;
+	xfer == m_numObjects1;
+	xfer == m_percent1;
+	XferParticleShaderType(&xfer, &m_shader1);
+	xfer == m_renderGroup2;
+	xfer == m_numObjects2;
+	xfer == m_percent2;
+	XferParticleShaderType(&xfer, &m_shader2);
+	xfer == m_renderGroup3;
+	xfer == m_numObjects3;
+	xfer == m_percent3;
+	XferParticleShaderType(&xfer, &m_shader3);
+	xfer == m_sinkOnTerrainCollision;
+	xfer == m_sinkRate;
+}
 // FUNCTION: BFME2 0x00562933 size=18 name=?parse@RenderObjectDrawModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::RenderObjectDrawModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "MultiRenderObjects", INI::parseBool, 0, offsetof(RenderObjectDrawModuleTemplate, m_multiRenderObjects) },
+		{ "RenderGroup1", INI::parseAsciiString, 0, offsetof(RenderObjectDrawModuleTemplate, m_renderGroup1) },
+		{ "NumObjects1", INI::parseInt, 0, offsetof(RenderObjectDrawModuleTemplate, m_numObjects1) },
+		{ "Percent1", INI::parseReal, 0, offsetof(RenderObjectDrawModuleTemplate, m_percent1) },
+		{ "Shader1", INI::parseIndexList, ParticleShaderTypeNames, offsetof(RenderObjectDrawModuleTemplate, m_shader1) },
+		{ "RenderGroup2", INI::parseAsciiString, 0, offsetof(RenderObjectDrawModuleTemplate, m_renderGroup2) },
+		{ "NumObjects2", INI::parseInt, 0, offsetof(RenderObjectDrawModuleTemplate, m_numObjects2) },
+		{ "Percent2", INI::parseReal, 0, offsetof(RenderObjectDrawModuleTemplate, m_percent2) },
+		{ "Shader2", INI::parseIndexList, ParticleShaderTypeNames, offsetof(RenderObjectDrawModuleTemplate, m_shader2) },
+		{ "RenderGroup3", INI::parseAsciiString, 0, offsetof(RenderObjectDrawModuleTemplate, m_renderGroup3) },
+		{ "NumObjects3", INI::parseInt, 0, offsetof(RenderObjectDrawModuleTemplate, m_numObjects3) },
+		{ "Percent3", INI::parseReal, 0, offsetof(RenderObjectDrawModuleTemplate, m_percent3) },
+		{ "Shader3", INI::parseIndexList, ParticleShaderTypeNames, offsetof(RenderObjectDrawModuleTemplate, m_shader3) },
+		{ "SinkOnTerrainCollision", INI::parseBool, 0, offsetof(RenderObjectDrawModuleTemplate, m_sinkOnTerrainCollision) },
+		{ "SinkRate", INI::parseReal, 0, offsetof(RenderObjectDrawModuleTemplate, m_sinkRate) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, dataFieldParse);
+}
 // FUNCTION: BFME2 0x00562945 size=28 name=?rva00562945@Rva00562945@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005629B7 size=506 name=??D@YA?AVMatrix3x3@@ABV0@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00562BF7 size=484 name=?rva00562BF7@Rva00562BF7Owner@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -19,6 +66,19 @@ Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 // FUNCTION: BFME2 0x005635C1 size=12 name=?touch@Rva005635C1SingletonTouch@@QAEPAU1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00563655 size=675 name=?writeINI@RenderObjectDrawModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005638F8 size=18 name=?parse@GpuDrawModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::GpuDrawModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "FramesPerRow", INI::parseInt, 0, offsetof(GpuDrawModuleTemplate, m_first) },
+		{ "TotalFrames", INI::parseInt, 0, offsetof(GpuDrawModuleTemplate, m_second) },
+		{ "DetailTexture", INI::parseAsciiString, 0, offsetof(GpuDrawModuleTemplate, m_name) },
+		{ "SpeedMultiplier", INI::parseReal, 0, offsetof(GpuDrawModuleTemplate, m_scale) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, dataFieldParse);
+}
 // FUNCTION: BFME2 0x0056390A size=64 name=?DoXfer@GpuDrawModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void FXParticleSystem::GpuDrawModuleInfo::DoXfer(Xfer &xfer)
 {

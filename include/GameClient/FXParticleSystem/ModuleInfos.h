@@ -1,5 +1,5 @@
 // ModuleInfos.h: FXParticleSystem module descriptions (the *ModuleInfo
-// classes) and the lightning draw module template that carries one.
+// classes) and the module templates that carry them.
 //
 // Retail facts (game.dat 1.06):
 // - An Info table has four slots: destructor, an empty slot, GetSnapshotName
@@ -13,7 +13,10 @@
 //   at offset 8, and the template's copy assignment assigns only that base.
 // - INI field tables give the member names: "OffsetX".."TileTexture" for the
 //   lightning draw module, "StartSizeX".."Rotation" for the render object
-//   update module.
+//   update module, "MultiRenderObjects".."SinkRate" for the render object
+//   draw module.
+// - The render object draw Info is naturally aligned: its DoXfer transfers
+//   a float at +0x8 and a string at +0x10, each behind a one-byte flag.
 // - The streak draw Info holds only its vptr; its copy constructor is out of line
 //   and non-throwing, so the template's copy constructor needs no unwind frame.
 // - `#include <new>`: the vector deleting destructor calls operator delete[],
@@ -23,6 +26,8 @@
 #define BFME2_FXPARTICLESYSTEM_MODULEINFOS_H
 
 #include <new>
+#include <stddef.h>
+#include "Common/AsciiString.h"
 #include "Common/RandomValue.h"
 #include "GameClient/FXParticleSystem.h"
 #include "GameClient/FXParticleSystem/ModuleTemplate.h"
@@ -90,6 +95,44 @@ public:
 	int m_rotation;	// a RotationType; XferRotationType transfers it as an int
 };
 
+class RenderObjectDrawModuleInfo {
+public:
+	virtual ~RenderObjectDrawModuleInfo();
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+
+	Bool m_sinkOnTerrainCollision;
+	Real m_sinkRate;
+	Bool m_multiRenderObjects;
+	AsciiString m_renderGroup1;
+	Int m_numObjects1;
+	Real m_percent1;
+	Int m_shader1;	// ParticleShaderTypeNames
+	AsciiString m_renderGroup2;
+	Int m_numObjects2;
+	Real m_percent2;
+	Int m_shader2;
+	AsciiString m_renderGroup3;
+	Int m_numObjects3;
+	Real m_percent3;
+	Int m_shader3;
+};
+
+class GpuDrawModuleInfo {
+public:
+	GpuDrawModuleInfo();
+	virtual ~GpuDrawModuleInfo();
+	virtual void loadPostProcess();
+	virtual const char *GetSnapshotName();
+	virtual void DoXfer(Xfer &xfer);
+
+	int m_first;	// FramesPerRow
+	int m_second;	// TotalFrames
+	AsciiString m_name;	// DetailTexture
+	float m_scale;	// SpeedMultiplier
+};
+
 class LightningDrawModuleTemplate : public CategoryModuleTemplate<6>, public LightningDrawModuleInfo {
 public:
 	LightningDrawModuleTemplate();
@@ -106,6 +149,18 @@ public:
 	void parse(INI *ini);
 };
 
+class RenderObjectDrawModuleTemplate : public CategoryModuleTemplate<6>, public RenderObjectDrawModuleInfo {
+public:
+	virtual void writeINI(File &file, unsigned int indent) const;
+	void parse(INI *ini);
+};
+
+class GpuDrawModuleTemplate : public CategoryModuleTemplate<6>, public GpuDrawModuleInfo {
+public:
+	virtual void writeINI(File &file, unsigned int indent) const;
+	void parse(INI *ini);
+};
+
 class QuadDrawModuleTemplate : public CategoryModuleTemplate<6> {
 public:
 	void parse(INI *ini);
@@ -117,5 +172,8 @@ public:
 };
 
 } // namespace FXParticleSystem
+
+typedef char RenderObjectDrawModuleInfoShader3Offset[(offsetof(FXParticleSystem::RenderObjectDrawModuleInfo, m_shader3) == 0x3C) ? 1 : -1];
+typedef char GpuDrawModuleInfoScaleOffset[(offsetof(FXParticleSystem::GpuDrawModuleInfo, m_scale) == 0x10) ? 1 : -1];
 
 #endif // BFME2_FXPARTICLESYSTEM_MODULEINFOS_H
