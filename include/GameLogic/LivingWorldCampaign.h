@@ -14,6 +14,7 @@ class INI;
 class LivingWorldCampaign : public Snapshot
 {
     friend class LivingWorldCampaignManager; // looks campaigns up by m_name
+    friend class LivingWorldLogic;	// getStartingMoney 0x002B47B1 and rva002B479F read the RTS starting cash
 public:
     explicit LivingWorldCampaign(const AsciiString &name);
     virtual ~LivingWorldCampaign();
