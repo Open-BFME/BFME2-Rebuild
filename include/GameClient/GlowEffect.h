@@ -11,6 +11,7 @@ struct FieldParse;
 struct GlowEffect
 {
 	static const FieldParse m_fieldParseTable[];
+	GlowEffect *initDefaults();
 
 	Bool m_glowEnabled;
 	Int m_glowDiameter;

@@ -11,6 +11,7 @@ struct FieldParse;
 struct RingEffect
 {
 	static const FieldParse m_fieldParseTable[];
+	RingEffect *initDefaults();
 
 	Real m_a;
 	Real m_b;
