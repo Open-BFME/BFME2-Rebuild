@@ -20,12 +20,12 @@
 #include "Common/UnicodeString.h"
 #include "Common/AsciiString.h"
 #include "GameClient/AptOnline.h"
-int Rva00524EF4AptCall(AptPlayer *, void *, const char *, const char *);
+int Rva00524EF4AptCall(AptPlayer *, int, const char *, const char *);
 void Rva00433D07(GameWindow *, int);
 void Rva0032060D(GameWindow *, int);
 extern int g_currentAptOnlineCustomMatch;
 extern int g_009C0758;
-int Rva0043DB23(AptPlayer *, void *, const char *);
+int Rva0043DB23(AptPlayer *, int, const char *);
 void _bfme_closeAptScreen(const AsciiString &);
 extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime(void);
 enum GSOverlayType { GSOVERLAY_PLAYERINFO, GSOVERLAY_MAPSELECT, GSOVERLAY_BUDDY, GSOVERLAY_PAGE, GSOVERLAY_GAMEOPTIONS, GSOVERLAY_GAMEPASSWORD, GSOVERLAY_LADDERSELECT, GSOVERLAY_OPTIONS, GSOVERLAY_MAX };
@@ -124,7 +124,7 @@ void AptOnlineCustomMatch::CancelPopUpJoin(int)
 {
 	if (m_state == 10)
 	{
-		void *level = m_screen->m_callbackOwner;
+		int level = m_screen->getAptLevel();
 		Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "ClosePassword");
 		m_state = 1;
 		m_x4A0 = false;
@@ -141,7 +141,7 @@ void AptOnlineCustomMatch::CancelPopUpCreate(const char *)
 // FUNCTION: BFME2 0x0059ED2C size=61 name=?CancelPopUpHost@AptOnlineCustomMatch@@QAEXPBD@Z evidence=N:ledger tier=A
 void AptOnlineCustomMatch::CancelPopUpHost(const char *)
 {
-	void *level = m_screen->m_callbackOwner;
+	int level = m_screen->getAptLevel();
 	Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "ClosePassword");
 	m_state = 1;
 	m_x4A0 = false;
@@ -182,15 +182,15 @@ void AptOnlineCustomMatch::setPlayButtonEnabled(unsigned char enabled, unsigned 
 	if (force || m_playButtonEnabled != enabled)
 	{
 		m_playButtonEnabled = enabled;
-		void *level;
+		int level;
 		if (enabled)
 		{
-			level = m_screen->m_callbackOwner;
+			level = m_screen->getAptLevel();
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "EnableButtonPlayGame");
 		}
 		else
 		{
-			level = m_screen->m_callbackOwner;
+			level = m_screen->getAptLevel();
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "DisableButtonPlayGame");
 		}
 	}
@@ -360,7 +360,7 @@ void AptOnlineCustomMatch::OpenConnectionScreen(bool open)
 {
 	if (!g_bfmeAptWindowManager)
 		return;
-	void *level;
+	int level;
 	if (open)
 	{
 		if (m_connectingPopupCount == 0)
@@ -370,7 +370,7 @@ void AptOnlineCustomMatch::OpenConnectionScreen(bool open)
 				Rva0059F20BSet(i, UnicodeString(L" "));
 				Rva0059F296Set(i, UnicodeString(L" "));
 			}
-			level = m_screen->m_callbackOwner;
+			level = m_screen->getAptLevel();
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "PopUpConnectingOpen");
 		}
 		++m_connectingPopupCount;
@@ -379,7 +379,7 @@ void AptOnlineCustomMatch::OpenConnectionScreen(bool open)
 	{
 		if (--m_connectingPopupCount == 0)
 		{
-			level = m_screen->m_callbackOwner;
+			level = m_screen->getAptLevel();
 			Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "PopUpConnectingClose");
 		}
 	}
@@ -1001,10 +1001,10 @@ void AptOnlineCustomMatch::AcceptJoinGame(const char *)
 	m_x4A0 = false;
 	m_gameNameEntry->winEnable(false);
 	m_gamePasswordEntry->winEnable(false);
-	void *level;
+	int level;
 	if (password.isEmpty())
 	{
-		level = m_screen->m_callbackOwner;
+		level = m_screen->getAptLevel();
 		Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "ClosePassword");
 		m_state = 1;
 		GSMessageBoxOk(TheGameText->fetch("GUI:JoinFailedDefault"), TheGameText->fetch("GUI:JoinFailedBadPassword"), 0);
@@ -1013,7 +1013,7 @@ void AptOnlineCustomMatch::AcceptJoinGame(const char *)
 	GameSpyStagingRoom *room = GetGameToJoin();
 	if (!room)
 	{
-		level = m_screen->m_callbackOwner;
+		level = m_screen->getAptLevel();
 		Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "ClosePassword");
 		m_state = 1;
 		GSMessageBoxOk(TheGameText->fetch("GUI:JoinFailedDefault"), TheGameText->fetch("GUI:HostLeft"), 0);
@@ -1060,7 +1060,7 @@ int AptOnlineCustomMatch::rva005A6582(int window, int msg, unsigned char key, in
 					return 0;
 				case 3:
 				{
-					void *level = m_screen->m_callbackOwner;
+					int level = m_screen->getAptLevel();
 					Rva00524EF4AptCall(g_bfmeAptWindowManager, level, slot10(), "EscapeKeyPressed");
 					m_state = 1;
 					m_x4A0 = false;
@@ -1071,7 +1071,7 @@ int AptOnlineCustomMatch::rva005A6582(int window, int msg, unsigned char key, in
 					if (!m_connectionsOpen)
 						OnBttnCancel(0);
 					else
-						Rva0043DB23(g_bfmeAptWindowManager, m_screen->m_callbackOwner, "CloseConnectionsScreen");
+						Rva0043DB23(g_bfmeAptWindowManager, m_screen->getAptLevel(), "CloseConnectionsScreen");
 					return 1;
 				case 10:
 					CancelPopUpJoin(0);

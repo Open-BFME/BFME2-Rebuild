@@ -9,7 +9,7 @@
 #include "Common/UnicodeString.h"
 #include "GameClient/AptPlayer.h"
 
-int Rva00524EF4AptCall(AptPlayer *player, unsigned int level, const char *clip, const char *function);
+int Rva00524EF4AptCall(AptPlayer *player, int level, const char *clip, const char *function);
 
 // FUNCTION: BFME2 0x0057C042 size=13 name=?OnDone@Rva0057C04F@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 void TurnNumberAnimation::OnDone(const char *path)
