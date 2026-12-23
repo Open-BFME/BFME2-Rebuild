@@ -61,7 +61,9 @@ protected:
     AnimateWindowManager *m_animateWindowManager; //60
     ShellMenuSchemeManager *m_schemeManager; //64
     unsigned int m_audioHandle; //68: isCurrentlyPlaying caller35BD5D
+public:
     bool m_unknown6C,m_unknown6D;
+protected:
     WindowLayout *m_saveLoadMenuLayout,*m_popupReplayLayout; //70/74
 };
 typedef char ShellSizeCheck[sizeof(Shell)==0x78?1:-1];
