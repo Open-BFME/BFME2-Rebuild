@@ -549,6 +549,14 @@ bool ScreenToTerrainSet::isSameAs(ScreenToTerrainSet &other)
 	return true;
 }
 
+AudioAreaCorner::AudioAreaCorner()
+{
+	m_position.x = 0.0f;
+	m_position.y = 0.0f;
+	m_position.z = 0.0f;
+	m_valid = false;
+}
+
 // FUNCTION: BFME2 0x00051E6A size=19 name=?rva00051E6A@Rva00051E6A@@QBE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00051E7D size=69 name=?getAppropriateStreamLoopCount@@YIHPAXPBVAudioEventRTS@@@Z evidence=N:ledger tier=A
@@ -866,8 +874,14 @@ void MilesAudioManager::GlobalVolumeData::setGlobalSystemVolume(int channel, flo
 // FUNCTION: BFME2 0x000526C5 size=140 name=?getAppropriateSampleHandleForPlayingAudio@MilesAudioManager@@QAEXAAVPlayingAudioRef@@PAPAX1@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00052751 size=27 name=??0ScreenToTerrainSet@@QAE@XZ evidence=N:ledger tier=A
+ScreenToTerrainSet::ScreenToTerrainSet()
+{
+}
 
 // FUNCTION: BFME2 0x0005276C size=16 name=??1ScreenToTerrainSet@@QAE@XZ evidence=N:ledger tier=A
+ScreenToTerrainSet::~ScreenToTerrainSet()
+{
+}
 
 // FUNCTION: BFME2 0x000527C7 size=27 name=?deleteAudioRequest@MilesAudioManager@@QAEXPAX@Z evidence=N:ledger tier=A
 
