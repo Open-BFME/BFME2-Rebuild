@@ -17,6 +17,10 @@ class Matrix3D;
 
 struct Rva0030B72CPoint	// one polygon corner or centre: two floats (the map's name for the vertex type)
 {
+	Rva0030B72CPoint() {}
+	Rva0030B72CPoint(const Rva0030B72CPoint &that) : x(that.x), y(that.y) {}
+	Rva0030B72CPoint(Real px, Real py) : x(px), y(py) {}
+	~Rva0030B72CPoint() {}
 	Real x;
 	Real y;
 };
