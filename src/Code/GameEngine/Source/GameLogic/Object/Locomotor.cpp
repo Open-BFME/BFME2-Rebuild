@@ -36,6 +36,8 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "GameLogic/AIPathfind.h"
+#include "GameClient/InGameUI.h"
+#include "Common/ThingFactory.h"
 extern float g_secondsPerLogicFrame;
 
 // The locomotor store singleton (retail VA 0x00DFDC5C).
@@ -43,7 +45,34 @@ extern float g_secondsPerLogicFrame;
 // parse (.rdata 0x007DE300) and by Parameter::getUiText; the bit order of LocomotorTemplate::m_surfaces.
 const char *Surfaces[] = { "GROUND", "WATER", "CLIFF", "AIR", "RUBBLE", "OBSTACLE", "IMPASSABLE", "DEEP_WATER", "WALL_RAILING", NULL };
 
+// The names that locomotor.ini accepts for Appearance, ZAxisBehavior and FormationPriority.
+const char *TheLocomotorAppearanceNames[] =
+{
+	"TWO_LEGS", "FOUR_WHEELS", "HOVER", "WINGS", "FOUR_LEGS_HUGE",
+	"GIANT_BIRD", "HORDE", "HUGE_TWO_LEGS", "TREADS", "SHIP",
+	"OTHER",
+	NULL
+};
+const char *TheLocomotorBehaviorZNames[] =
+{
+	"NO_Z_MOTIVE_FORCE", "SEA_LEVEL", "SURFACE_RELATIVE_HEIGHT", "ABSOLUTE_HEIGHT", "FIXED_SURFACE_RELATIVE_HEIGHT",
+	"FIXED_ABSOLUTE_HEIGHT", "FIXED_RELATIVE_TO_GROUND_AND_BUILDINGS", "RELATIVE_TO_HIGHEST_LAYER", "FLOATING_Z", "SCALING_WALLS",
+	NULL
+};
+const char *TheFormationPriorityNames[] =
+{
+	"NO_FORMATION", "CAVALRY1", "CAVALRY2", "CAVALRY3", "MELEE1",
+	"MELEE2", "MELEE3", "RANGED1", "RANGED2", "RANGED3",
+	"ARTILLERY1", "ARTILLERY2", "ARTILLERY3", "UNUSED",
+	NULL
+};
+
 LocomotorStore *TheLocomotorStore = 0;
+
+// Set by LocomotorStore::attemptReload, reported once by attemptRefresh.
+static Bool g_locomotorsReloaded;
+// Set when a reload replaces a template that a map had overridden.
+static Bool g_locomotorReloadNeedsRestart;
 
 // The override-copy guard byte (VA 0x00E01EA8): written around every override
 // copy, never read; the map still names it by address.
@@ -211,8 +240,116 @@ void parseCanMoveBackwards(INI *ini, void * /*instance*/, void *store, const voi
 }
 
 // FUNCTION: BFME2 0x001E392E size=6 name=?Rva001E392EGet@@YAHXZ evidence=?:placeholder tier=A
+// Every field that a Locomotor block of locomotor.ini may set.
+const FieldParse *LocomotorTemplate::getFieldParse() const
+{
+	static const FieldParse myFieldParse[] =
+	{
+		{ "Surfaces", INI::parseBitString32, Surfaces, offsetof(LocomotorTemplate, m_surfaces) },
+		{ "Speed", INI::parseVelocityReal, NULL, offsetof(LocomotorTemplate, m_speed) },
+		{ "LookAheadMult", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_lookAheadMult) },
+		{ "NonDirtyTransform", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_nonDirtyTransform) },
+		{ "SpeedDamaged", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_speedDamaged) },
+		{ "TurnTime", INI::parseDurationUnsignedInt, NULL, offsetof(LocomotorTemplate, m_turnTime) },
+		{ "TurnTimeDamaged", INI::parseDurationUnsignedInt, NULL, offsetof(LocomotorTemplate, m_turnTimeDamaged) },
+		{ "SlowTurnRadius", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_slowTurnRadius) },
+		{ "FastTurnRadius", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_fastTurnRadius) },
+		{ "TurnThreshold", INI::parseAngleReal, NULL, offsetof(LocomotorTemplate, m_turnThreshold) },
+		{ "TurnThresholdHS", INI::parseAngleReal, NULL, offsetof(LocomotorTemplate, m_turnThresholdHS) },
+		{ "Acceleration", INI::parseDurationUnsignedInt, NULL, offsetof(LocomotorTemplate, m_acceleration) },
+		{ "Lift", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_lift) },
+		{ "LiftDamaged", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_liftDamaged) },
+		{ "Braking", INI::parseDurationUnsignedInt, NULL, offsetof(LocomotorTemplate, m_braking) },
+		{ "MinSpeed", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_minSpeed) },
+		{ "MinTurnSpeed", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_minTurnSpeed) },
+		{ "PreferredHeight", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_preferredHeight) },
+		{ "PreferredHeightDamping", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_preferredHeightDamping) },
+		{ "PreferredAttackHeight", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_preferredAttackHeight) },
+		{ "CirclingRadius", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_circlingRadius) },
+		{ "SpeedLimitZ", INI::parseVelocityReal, NULL, offsetof(LocomotorTemplate, m_speedLimitZ) },
+		{ "MaxThrustAngle", INI::parseAngleReal, NULL, offsetof(LocomotorTemplate, m_maxThrustAngle) },
+		{ "ZAxisBehavior", INI::parseIndexList, TheLocomotorBehaviorZNames, offsetof(LocomotorTemplate, m_zAxisBehavior) },
+		{ "Appearance", INI::parseIndexList, TheLocomotorAppearanceNames, offsetof(LocomotorTemplate, m_appearance) },
+		{ "FormationPriority", INI::parseIndexList, TheFormationPriorityNames, offsetof(LocomotorTemplate, m_formationPriority) },
+		{ "AccDecTrigger", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_accDecTrigger) },
+		{ "WalkDistance", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_walkDistance) },
+		{ "MaxOverlappedHeight", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_maxOverlappedHeight) },
+		{ "MaxTurnWithoutReform", INI::parseAngleReal, NULL, offsetof(LocomotorTemplate, m_maxTurnWithoutReform) },
+		{ "AccelerationPitchLimit", INI::parseAngleReal, NULL, offsetof(LocomotorTemplate, m_accelerationPitchLimit) },
+		{ "BounceAmount", INI::parseAngularVelocityReal, NULL, offsetof(LocomotorTemplate, m_bounceAmount) },
+		{ "PitchStiffness", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_pitchStiffness) },
+		{ "RollStiffness", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_rollStiffness) },
+		{ "PitchDamping", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_pitchDamping) },
+		{ "RollDamping", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_rollDamping) },
+		{ "PitchInDirectionOfZVelFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_pitchInDirectionOfZVelFactor) },
+		{ "ForwardVelocityPitchFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_forwardVelocityPitchFactor) },
+		{ "LateralVelocityRollFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_lateralVelocityRollFactor) },
+		{ "ForwardAccelerationPitchFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_forwardAccelerationPitchFactor) },
+		{ "LateralAccelerationRollFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_lateralAccelerationRollFactor) },
+		{ "UniformAxialDamping", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_uniformAxialDamping) },
+		{ "TurnPivotOffset", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_turnPivotOffset) },
+		{ "Apply2DFrictionWhenAirborne", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_apply2DFrictionWhenAirborne) },
+		{ "DownhillOnly", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_downhillOnly) },
+		{ "AllowAirborneMotiveForce", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_allowAirborneMotiveForce) },
+		{ "LocomotorWorksWhenDead", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_locomotorWorksWhenDead) },
+		{ "AirborneTargetingHeight", INI::parseInt, NULL, offsetof(LocomotorTemplate, m_airborneTargetingHeight) },
+		{ "StickToGround", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_stickToGround) },
+		{ "CanMoveBackwards", parseCanMoveBackwards, NULL, offsetof(LocomotorTemplate, m_canMoveBackwards) },
+		{ "HasSuspension", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_hasSuspension) },
+		{ "FrontWheelTurnAngle", INI::parseAngleReal, NULL, offsetof(LocomotorTemplate, m_frontWheelTurnAngle) },
+		{ "MaximumWheelExtension", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_maximumWheelExtension) },
+		{ "MaximumWheelCompression", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_maximumWheelCompression) },
+		{ "CloseEnoughDist", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_closeEnoughDist) },
+		{ "CloseEnoughDist3D", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_closeEnoughDist3D) },
+		{ "SlideIntoPlaceTime", INI::parseDurationReal, NULL, offsetof(LocomotorTemplate, m_slideIntoPlaceTime) },
+		{ "CrewPowered", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_crewPowered) },
+		{ "UseTerrainSmoothing", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_useTerrainSmoothing) },
+		{ "WanderWidthFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_wanderWidthFactor) },
+		{ "WanderLengthFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_wanderLengthFactor) },
+		{ "WanderAboutPointRadius", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_wanderAboutPointRadius) },
+		{ "BurningDeathRadius", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_burningDeathRadius) },
+		{ "BurningDeathIsCavalry", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_burningDeathIsCavalry) },
+		{ "ChargeSpeed", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_chargeSpeed) },
+		{ "ChargeAvailable", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_chargeAvailable) },
+		{ "ChargeIgnoresCondition", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_chargeIgnoresCondition) },
+		{ "EnableHighSpeedTurnModelconditions", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_enableHighSpeedTurnModelconditions) },
+		{ "WaitForFormation", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_waitForFormation) },
+		{ "RudderCorrectionDegree", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_rudderCorrectionDegree) },
+		{ "RudderCorrectionRate", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_rudderCorrectionRate) },
+		{ "ElevatorCorrectionDegree", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_elevatorCorrectionDegree) },
+		{ "ElevatorCorrectionRate", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_elevatorCorrectionRate) },
+		{ "AeleronCorrectionDegree", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_aeleronCorrectionDegree) },
+		{ "AeleronCorrectionRate", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_aeleronCorrectionRate) },
+		{ "SwoopStandoffRadius", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_swoopStandoffRadius) },
+		{ "SwoopStandoffHeight", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_swoopStandoffHeight) },
+		{ "SwoopTerminalVelocity", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_swoopTerminalVelocity) },
+		{ "SwoopAccelerationRate", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_swoopAccelerationRate) },
+		{ "SwoopSpeedTuningFactor", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_swoopSpeedTuningFactor) },
+		{ "BackingUpSpeed", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_backingUpSpeed) },
+		{ "BackingUpStopWhenTurning", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_backingUpStopWhenTurning) },
+		{ "BackingUpDistanceMin", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_backingUpDistanceMin) },
+		{ "BackingUpDistanceMax", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_backingUpDistanceMax) },
+		{ "BackingUpAngle", INI::parseReal, NULL, offsetof(LocomotorTemplate, m_backingUpAngle) },
+		{ "RiverModifier", INI::parsePercentToReal, NULL, offsetof(LocomotorTemplate, m_riverModifier) },
+		{ "ScalesWalls", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_scalesWalls) },
+		{ "TurnWhileMoving", INI::parseBool, NULL, offsetof(LocomotorTemplate, m_turnWhileMoving) },
+		{ NULL, NULL, NULL, 0 }
+	};
+	return myFieldParse;
+}
 
 // FUNCTION: BFME2 0x001E3934 size=33 name=?rva001E3934@Rva001E72B4@@QAE_NXZ evidence=?:placeholder tier=A
+// Moves the thing templates from the retired locomotor templates to their replacements.
+Bool LocomotorStore::attemptRefresh()
+{
+	if (g_locomotorsReloaded)
+	{
+		TheThingFactory->rva002CF1C9();
+		g_locomotorsReloaded = false;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x001E3955 size=927 name=??4LocomotorTemplate@@QAEAAV0@ABV0@@Z evidence=N:ledger tier=A
 LocomotorTemplate &LocomotorTemplate::operator=(const LocomotorTemplate &rhs)
@@ -921,6 +1058,22 @@ LocomotorTemplate::LocomotorTemplate(const LocomotorTemplate &rhs) : Overridable
 }
 
 // FUNCTION: BFME2 0x001E51AC size=96 name=?rva001E51AC@Rva001E72B4@@QAE_NPA_N@Z evidence=?:placeholder tier=A
+Bool LocomotorStore::attemptReload(Bool *needsRestart)
+{
+	g_locomotorReloadNeedsRestart = false;
+	if (loadIniFilesFromLegend())
+	{
+		if (TheInGameUI)
+			TheInGameUI->multiplayerMessage(UnicodeString(L"RIF: Locomotor reloaded"));
+		g_locomotorsReloaded = true;
+	}
+	if (g_locomotorReloadNeedsRestart)
+	{
+		*needsRestart = true;
+		g_locomotorReloadNeedsRestart = false;
+	}
+	return g_locomotorsReloaded;
+}
 
 // FUNCTION: BFME2 0x001E520C size=78 name=?newOverride@LocomotorStore@@QAEPAVLocomotorTemplate@@PAV2@@Z evidence=N:ledger tier=A
 // Zero Hour's newOverride: a new template copied from this one (under the override-copy

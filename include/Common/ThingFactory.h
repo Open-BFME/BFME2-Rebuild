@@ -54,6 +54,7 @@ public:
 	const ThingTemplate *findByTemplateID(UnsignedShort id);					// 0x002CF1FB (Zero Hour name; callers pass the factory in ecx, the walk reads +0x0C, +0x484 and +0x5D8)
 	Drawable *newDrawable(const ThingTemplate *,Int,Int);						// 0x002CF21B
 	Object *newObject(const ThingTemplate *,Team *,const CreateMask *,ObjectID);	// 0x002D0A23
+	void rva002CF1C9();														// 0x002CF1C9 takes every template to the reloaded locomotor templates
 	ThingTemplate *firstTemplate() const { return m_firstTemplate; }			// inline in retail: ScriptEngine::setPriorityKind 0x0020611D reads +0x0C and walks ThingTemplate::friend_getNextTemplate
 
 private:
