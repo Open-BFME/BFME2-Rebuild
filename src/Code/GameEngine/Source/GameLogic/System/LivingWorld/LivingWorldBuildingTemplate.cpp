@@ -42,6 +42,12 @@ void LivingWorldBuildingTemplate::appendDisplayCommandPointBonus(UnicodeString &
 }
 
 // FUNCTION: BFME2 0x002DFE36 size=104 name=?rva002DFE36@LivingWorldBuildingTemplate@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
+UnicodeString LivingWorldBuildingTemplate::rva002DFE36()
+{
+	UnicodeString text = TheGameText->fetch(m_unk0x24);
+	appendDisplayCommandPointBonus(text);
+	return text;
+}
 
 // FUNCTION: BFME2 0x002DFE9E size=529 name=?getConstructButtonHelp@LivingWorldBuildingTemplate@@QBE?AVUnicodeString@@PAVRva003F1C22@@@Z evidence=N:ledger tier=A
 
