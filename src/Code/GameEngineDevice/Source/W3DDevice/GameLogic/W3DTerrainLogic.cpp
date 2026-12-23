@@ -11,6 +11,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:cohesion, hypothesis:name:Z
+#include "GameLogic/AI.h"
+#include "GameLogic/Bridge.h"
+#include "GameLogic/AIPathfind.h"
+void Rva000ABD70Clear();
+
 // FUNCTION: BFME2 0x00062A7E size=70 name=??0W3DTerrainLogic@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 W3DTerrainLogic::W3DTerrainLogic()
 	: m_mapMinZ(0),
@@ -37,6 +42,15 @@ W3DTerrainLogic::~W3DTerrainLogic()
 // FUNCTION: BFME2 0x00062B17 size=45 name=?init@W3DTerrainLogic@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00062B44 size=49 name=?reset@W3DTerrainLogic@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DTerrainLogic::reset( void )
+{
+	TerrainLogic::reset();
+	m_unk0x18[1] = 0;
+	m_unk0x18[2] = 0;
+	m_mapMinZ = 0;
+	m_mapMaxZ = 1;
+	Rva000ABD70Clear();
+}  // end reset
 
 // FUNCTION: BFME2 0x00062B75 size=34 name=?newMap@W3DTerrainLogic@@UAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DTerrainLogic::newMap(Bool saveGame)
@@ -90,6 +104,37 @@ Real W3DTerrainLogic::getGroundHeight(Real x, Real y, Coord3D *normal) const
 }
 
 // FUNCTION: BFME2 0x00062C95 size=255 name=?getLayerHeight@W3DTerrainLogic@@UBEMMMW4PathfindLayerEnum@@PAVCoord3D@@_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+Real W3DTerrainLogic::getLayerHeight(Real x, Real y, PathfindLayerEnum layer, Coord3D *normal, Bool clip) const
+{
+	if (normal)
+	{
+		normal->x = 0.0f;
+		normal->y = 0.0f;
+		normal->z = 1.0f;
+	}
+	if (!TheTerrainRenderObject)
+		return 0.0f;
+
+	if (layer != LAYER_GROUND)
+	{
+		Coord3D loc;
+		loc.x = x;
+		loc.y = y;
+		loc.z = 0.0f;
+		if (layer >= LAYER_RAMP)
+			return TheAI->pathfinder()->GetWallHeight(layer, &loc, normal);
+		Bridge *bridge = findBridgeLayerAt(&loc, layer, clip);
+		if (bridge)
+		{
+			Real height = bridge->getBridgeHeight(&loc, normal);
+			if (height > TheTerrainRenderObject->getHeightMapHeight(x, y, normal))
+				return height;
+		}
+		else
+			return TheAI->pathfinder()->rva002E7482(layer);
+	}
+	return TheTerrainRenderObject->getHeightMapHeight(x, y, normal);
+}
 
 // FUNCTION: BFME2 0x00062D94 size=31 name=?isCliffCell@W3DTerrainLogic@@UBE_NMM@Z evidence=N:ledger tier=B hypothesis:cohesion
 Bool W3DTerrainLogic::isCliffCell(Real x, Real y) const
