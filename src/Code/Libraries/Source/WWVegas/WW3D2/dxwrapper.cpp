@@ -620,6 +620,120 @@ void DXWrapper::Draw_Sorting_IB_VB(unsigned primitive_type, unsigned start_index
 }
 
 // FUNCTION: BFME2 0x0011D930 size=746 name=?Apply_Render_State_Changes@DXWrapper@@SAXXZ evidence=N:ledger tier=A
+void DXWrapper::Apply_Render_State_Changes()
+{
+	if (!render_state_changed) return;
+
+	// The fixed-function state (shader, textures, material, lights, world and view) is left alone while it is skipped.
+	if (!SkipFixedFunctionState) {
+		if (render_state_changed & SHADER_CHANGED) {
+			render_state.shader.Apply();
+		}
+
+		unsigned mask = TEXTURE0_CHANGED;
+		for (int i = 0; i < CurrentCaps->Get_Max_Textures_Per_Pass(); ++i, mask <<= 1) {
+			if (render_state_changed & mask) {
+				render_state.Textures[i].Apply(i);
+			}
+		}
+
+		if (render_state_changed & MATERIAL_CHANGED) {
+			VertexMaterialClass *material = render_state.material;
+			if (material) {
+				material->Apply();
+			}
+			else VertexMaterialClass::Apply_Null();
+		}
+
+		if (render_state_changed & LIGHTS_CHANGED) {
+			unsigned mask = LIGHT0_CHANGED;
+			for (unsigned index = 0; index < 4; ++index, mask <<= 1) {
+				if (render_state_changed & mask) {
+					if (render_state.LightEnable[index]) {
+						Set_DX8_Light(index, &render_state.Lights[index]);
+					}
+					else {
+						Set_DX8_Light(index, NULL);
+					}
+				}
+			}
+		}
+
+		if (render_state_changed & WORLD_CHANGED) {
+			matrix_changes++;
+			DX8_SET_TRANSFORM(_Get_D3D_Device8(), D3DTS_WORLD, &render_state.world);
+			number_of_DX8_calls++;
+		}
+		if (render_state_changed & VIEW_CHANGED) {
+			matrix_changes++;
+			DX8_SET_TRANSFORM(_Get_D3D_Device8(), D3DTS_VIEW, &render_state.view);
+			number_of_DX8_calls++;
+		}
+	}
+
+	if (render_state_changed & VERTEX_BUFFER_CHANGED) {
+		for (unsigned i = 0; i < MAX_VERTEX_STREAMS; ++i) {
+			if (render_state.vertex_buffers[i]) {
+				switch (render_state.vertex_buffer_types[i]) {
+				case BUFFER_TYPE_DX8:
+				case BUFFER_TYPE_DYNAMIC_DX8:
+					_Get_D3D_Device8()->SetStreamSource(
+						i,
+						static_cast<DX8VertexBufferClass *>(render_state.vertex_buffers[i])->Get_DX8_Vertex_Buffer(),
+						0,
+						render_state.vertex_buffers[i]->FVF_Info().Get_FVF_Size());
+					number_of_DX8_calls++;
+					vertex_buffer_changes++;
+					// A dynamic buffer's format is set by the dynamic allocator.
+					if (!render_state.vertex_buffers[i]->DynamicFlag) {
+						_Get_D3D_Device8()->SetFVF(render_state.vertex_buffers[i]->FVF_Info().Get_FVF());
+						number_of_DX8_calls++;
+					}
+					break;
+				case BUFFER_TYPE_SORTING:
+				case BUFFER_TYPE_DYNAMIC_SORTING:
+					break;
+				default:
+					break;
+				}
+			}
+			else {
+				_Get_D3D_Device8()->SetStreamSource(i, NULL, 0, 0);
+				number_of_DX8_calls++;
+				vertex_buffer_changes++;
+			}
+		}
+	}
+	if (render_state_changed & INDEX_BUFFER_CHANGED) {
+		if (render_state.index_buffer) {
+			switch (render_state.index_buffer_type) {
+			case BUFFER_TYPE_DX8:
+			case BUFFER_TYPE_DYNAMIC_DX8:
+				_Get_D3D_Device8()->SetIndices(static_cast<DX8IndexBufferClass *>(render_state.index_buffer)->Get_DX8_Index_Buffer());
+				number_of_DX8_calls++;
+				index_buffer_changes++;
+				break;
+			case BUFFER_TYPE_SORTING:
+			case BUFFER_TYPE_DYNAMIC_SORTING:
+				break;
+			default:
+				break;
+			}
+		}
+		else {
+			_Get_D3D_Device8()->SetIndices(NULL);
+			number_of_DX8_calls++;
+			index_buffer_changes++;
+		}
+	}
+
+	if (SkipFixedFunctionState) {
+		render_state_changed &= ((unsigned)WORLD_IDENTITY | (unsigned)VIEW_IDENTITY | (unsigned)SHADER_CHANGED | (unsigned)MATERIAL_CHANGED | (unsigned)TEXTURES_CHANGED | (unsigned)LIGHTS_CHANGED | (unsigned)WORLD_CHANGED | (unsigned)VIEW_CHANGED);
+	}
+	else {
+		render_state_changed &= ((unsigned)WORLD_IDENTITY | (unsigned)VIEW_IDENTITY);
+	}
+}
 
 // FUNCTION: BFME2 0x0011DC20 size=58 name=?bfmeStepTDB@@YAXXZ evidence=N:ledger tier=A
 // Re-sends the vertex format of the first stream's buffer to the device, for a static or dynamic DX8 buffer whose format the
