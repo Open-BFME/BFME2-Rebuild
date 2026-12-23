@@ -1114,7 +1114,7 @@ bool AptOnlineCustomMatch::rva005A6697()
 	case 1:
 		return false;
 	case 2:
-		return rva005A5B38();
+		return Run();
 	default:
 		m_state = 1;
 		return false;
