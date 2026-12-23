@@ -40,6 +40,7 @@
 
 #include <stddef.h>
 #include "Common/GameType.h"
+#include "Common/Xfer.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 
 class Thing;
@@ -60,7 +61,7 @@ public:
 protected:
 	virtual void loadPostProcess() { SpecialPowerModule::loadPostProcess(); }
 	virtual const char *GetSnapshotName() const;
-	virtual void xfer(Xfer *xfer);
+	virtual void xfer(Xfer *xfer) { xfer->Version1(); SpecialPowerModule::xfer(xfer); }
 	virtual ~UntamedAllegianceSpecialPower();
 
 public:
