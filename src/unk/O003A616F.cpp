@@ -5,7 +5,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include <new>
-#include "Draft/FXParticleSystem/DefaultAlphaModuleInfo.h"
+#include "GameClient/FXParticleSystem/DefaultAlphaModuleInfo.h"
 
 // FUNCTION: BFME2 0x003A616F size=30 name=??0DefaultAlphaModuleInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
 void copyConstructDefaultAlphaModuleInfo(FXParticleSystem::DefaultAlphaModuleInfo *dest, const FXParticleSystem::DefaultAlphaModuleInfo &source)
