@@ -105,6 +105,16 @@ Bool SkirmishAI::isAPartialBrain()
 // FUNCTION: BFME2 0x002C6845 size=52 name=?rva002C6845@Rva002C6845@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002C6879 size=85 name=?doSpecialSlaveAIUpdate@SkirmishAI@@QAEXXZ evidence=N:ledger tier=A
+void SkirmishAI::doSpecialSlaveAIUpdate()
+{
+	Player *master = ThePlayerList->getNthPlayer(m_masterPlayerIndex);
+	Real points = m_player->getSkillPoints();
+	if (points > 0.0f)
+	{
+		m_player->resetRank();
+		master->rva003805BB(points, false);
+	}
+}
 
 // FUNCTION: BFME2 0x002C68CE size=109 name=?resetMaster@SkirmishAI@@QAEHXZ evidence=N:ledger tier=A
 Int SkirmishAI::resetMaster()
