@@ -61,6 +61,8 @@ Bool Rva000B2CBDGet();
 #define TWO_PI 6.28318530718f
 #include "Common/StringConcat.h"
 #include <string.h>
+#include "GameLogic/GameLogic.h"
+#include "Common/GameState.h"
 // The HLod animation modes by value, as buildPlayingAnimationStringInfo prints them.
 static const char *animationModeNames[] = { "MANUAL", "LOOP", "ONCE", "LOOP_PINGPONG", "PLAY_TO_FRAME", "LOOP_BACKWARDS", "ONCE_BACKWARDS", NULL };
 extern Real MSEC_PER_LOGICFRAME_REAL;
@@ -156,6 +158,10 @@ void Rva000B2BFFClamp(Real *angle, Real target)
 		*angle += TWO_PI;
 }
 // FUNCTION: BFME2 0x000B2CBD size=40 name=?Rva000B2CBDGet@@YAHXZ evidence=?:placeholder tier=A
+Bool Rva000B2CBDGet()
+{
+	return (TheGameLogic && TheGameLogic->m_unk0x70) || (TheGameState && TheGameState->m_unk0xE18);
+}
 
 // FUNCTION: BFME2 0x000B2D3A size=19 name=?rva000B2D3A@@YAXPAUGapWord15C@@H@Z evidence=?:placeholder tier=A
 
