@@ -226,7 +226,7 @@ DataChunkOutput::DataChunkOutput(OutputStream *pOut) : m_pOut(pOut)
 }
 
 // FUNCTION: BFME2 0x00307033 size=91 name=?writeAsciiString@DataChunkOutput@@QAEXABVAsciiString@@@Z evidence=N:ledger
-void DataChunkOutput::writeAsciiString(const AsciiString &textValue) throw()
+void DataChunkOutput::writeAsciiString(const AsciiString &textValue)
 {
 	UnsignedShort length = (UnsignedShort)textValue.getLength();
 	::fwrite(&length, 2, 1, m_tmp_file);
