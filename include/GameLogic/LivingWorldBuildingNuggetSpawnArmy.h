@@ -2,6 +2,7 @@
 #ifndef BFME2_LIVINGWORLDBUILDINGNUGGETSPAWNARMY_H
 #define BFME2_LIVINGWORLDBUILDINGNUGGETSPAWNARMY_H
 
+#include "Common/Snapshot.h"
 #include "Common/Vector.h"
 
 class LivingWorldBuilding;
@@ -24,12 +25,6 @@ struct SpawnArmyUnitSource
 	int m_unitID;				// +0x4C
 };
 
-class SpawnArmyNuggetNamed
-{
-public:
-	const char *name() const;
-};
-
 class SpawnArmyNuggetProductionList
 {
 public:
@@ -41,10 +36,9 @@ public:
 	unsigned int m_maxQueued;				// +0x14
 };
 
-class SpawnArmyNuggetBase
+class SpawnArmyNuggetBase : public Snapshot
 {
 public:
-	virtual void vfunc_0x00();
 	LivingWorldPlayer *getOwningPlayer();
 	LivingWorldBuilding *m_building;				// +0x04
 	SpawnArmyNuggetProductionList *m_production;			// +0x08
@@ -69,12 +63,15 @@ public:
 	_STL::vector<int> m_queued;	// +0x14
 };
 
-class SpawnArmyNugget : public SpawnArmyNuggetBase, public SpawnArmyNuggetQueue
+class LivingWorldBuildingNuggetSpawnArmy : public SpawnArmyNuggetBase, public SpawnArmyNuggetQueue
 {
 public:
 	virtual bool hasProduction();
 	virtual bool findEntry(int unitID, SpawnArmyProductionEntry *out);
 	virtual void removeQueued(int id);
+
+protected:
+	virtual const char *GetSnapshotName() const;
 };
 
 #endif
