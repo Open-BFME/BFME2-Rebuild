@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // ScriptTemplate.h: the table entry that describes one script condition or action type
 // (its UI name, its UI strings and its parameter types). Zero Hour's Scripts.h declares
 // the same classes under the same names; BFME 2's layout differs by one word at the front.
@@ -37,6 +38,17 @@ inline ScriptTemplateFlags operator|(ScriptTemplateFlags a, ScriptTemplateFlags 
 class Template
 {
 public:
+	Template()
+		: m_unk0x00(SCRIPT_TEMPLATE_FLAG_1),
+		  m_uiName("UNUSED/(placeholder)/placeholder"),
+		  m_internalNameKey(NAMEKEY_INVALID),
+		  m_numUiStrings(0),
+		  m_numParameters(0)
+	{
+		for (Int i = 0; i < MAX_PARMS; ++i)
+			m_parameters[i] = Parameter::INT;
+	}
+
 	Int getUiStrings(AsciiString strings[MAX_PARMS]) const;				// 0x003B276B
 	Parameter::ParameterType getParameterType(Int ndx) const;			// 0x003B27A3
 
