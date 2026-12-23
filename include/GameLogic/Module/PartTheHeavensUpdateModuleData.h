@@ -15,6 +15,7 @@
 #include "GameLogic/Module/ModuleData.h"
 #include "Common/AsciiString.h"
 #include "Common/FunctionCurve.h"
+#include "Common/GameMemory.h"
 
 class INI;
 class MultiIniFieldParse;
@@ -23,7 +24,7 @@ class Rva002BF807 : public Rva00504EADCurve
 {
 public:
 	Rva002BF807() throw();
-	~Rva002BF807() { if (m_keys.m_begin) delete m_keys.m_begin; }
+	~Rva002BF807() { if (m_keys.m_begin) freeBlock(m_keys.m_begin); }
 };
 
 class PartTheHeavensUpdateModuleData : public ModuleData

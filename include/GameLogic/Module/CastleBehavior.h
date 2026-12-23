@@ -69,6 +69,8 @@ public:
 
 protected:
 	virtual const char *GetSnapshotName() const;
+	// Primary slot 3 transfers the castle state and owned objects.
+	virtual void xfer(Xfer *xfer);
 
 public:
 	void registerOwnedObject(Object *object);
