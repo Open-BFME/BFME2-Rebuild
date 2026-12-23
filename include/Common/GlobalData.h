@@ -587,6 +587,7 @@ public:
 	AsciiString m_picturePath;
 	AsciiString m_userDataLeafName;				// +0x124C UserDataLeafName
 	GlobalData *m_next;					// +0x1250 the override chain reset 0x00235736 walks
+	Bool rva00235312(TimeOfDay from, TimeOfDay to, Real t);
 };
 // SIZE 0x1254
 typedef char GlobalDataSize[(sizeof(GlobalData) == 0x1254) ? 1 : -1];

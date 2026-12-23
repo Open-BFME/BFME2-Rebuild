@@ -445,6 +445,78 @@ Bool GlobalData::setTimeOfDay(TimeOfDay tod)
 }
 
 // FUNCTION: BFME2 0x00235312 size=1060 name=?rva00235312@GlobalData@@QAE_NW4TimeOfDay@@0M@Z evidence=?:placeholder
+Bool GlobalData::rva00235312(TimeOfDay from, TimeOfDay to, Real t)
+{
+	if (from >= TIME_OF_DAY_COUNT || from < TIME_OF_DAY_FIRST)
+		return false;
+	if (to >= TIME_OF_DAY_COUNT || to < TIME_OF_DAY_FIRST)
+		return false;
+
+	// Blends two times of day into the TIME_OF_DAY_INTERPOLATE slot. Retail stores
+	// each blue blend into red, and blends the object lighting's diffuse twice in
+	// place of its ambient; both are kept as shipped.
+	Real inv = (Real)(1.0 - (double)t);
+	Int i;
+	for (i = 0; i < 3; i++)
+	{
+		const TerrainLighting &a = m_terrainLighting[from][i];
+		const TerrainLighting &b = m_terrainLighting[to][i];
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].ambient.red = a.ambient.red * inv + b.ambient.red * t;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].ambient.green = a.ambient.green * inv + b.ambient.green * t;
+		// Read through volatile so both operands load before the multiply, as retail does.
+		const volatile Real *blueFrom = &a.ambient.blue;
+		const volatile Real *blueTo = &b.ambient.blue;
+		Real blueFromValue = *blueFrom;
+		Real blueToValue = *blueTo;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].ambient.red = blueFromValue * inv + blueToValue * t;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = a.diffuse.red * inv + b.diffuse.red * t;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.green = a.diffuse.green * inv + b.diffuse.green * t;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = a.diffuse.blue * inv + b.diffuse.blue * t;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].lightPos.x = a.lightPos.x * inv + b.lightPos.x * t;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].lightPos.y = a.lightPos.y * inv + b.lightPos.y * t;
+		Real sourceZ = a.lightPos.z;
+		Real blendedZ = sourceZ * inv + b.lightPos.z * t;
+		m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].lightPos.z = blendedZ;
+
+		{
+		const TerrainLighting &oa = m_terrainObjectsLighting[from][i];
+		const TerrainLighting &ob = m_terrainObjectsLighting[to][i];
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = inv * oa.diffuse.red + t * ob.diffuse.red;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.green = inv * oa.diffuse.green + t * ob.diffuse.green;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = inv * oa.diffuse.blue + t * ob.diffuse.blue;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = inv * oa.diffuse.red + t * ob.diffuse.red;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.green = inv * oa.diffuse.green + t * ob.diffuse.green;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = inv * oa.diffuse.blue + t * ob.diffuse.blue;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].lightPos.x = oa.lightPos.x * inv + ob.lightPos.x * t;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].lightPos.y = oa.lightPos.y * inv + ob.lightPos.y * t;
+		m_terrainObjectsLighting[TIME_OF_DAY_INTERPOLATE][i].lightPos.z = oa.lightPos.z * inv + ob.lightPos.z * t;
+		}
+
+		{
+		const TerrainLighting &ua = m_unk0x650[from][i];
+		const TerrainLighting &ub = m_unk0x650[to][i];
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].ambient.red = ua.ambient.red * inv + ub.ambient.red * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].ambient.green = ua.ambient.green * inv + ub.ambient.green * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].ambient.red = ua.ambient.blue * inv + ub.ambient.blue * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = ua.diffuse.red * inv + ub.diffuse.red * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].diffuse.green = ua.diffuse.green * inv + ub.diffuse.green * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].diffuse.red = ua.diffuse.blue * inv + ub.diffuse.blue * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].lightPos.x = ua.lightPos.x * inv + ub.lightPos.x * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].lightPos.y = ua.lightPos.y * inv + ub.lightPos.y * t;
+		m_unk0x650[TIME_OF_DAY_INTERPOLATE][i].lightPos.z = ua.lightPos.z * inv + ub.lightPos.z * t;
+		}
+	}
+
+	m_timeOfDay = TIME_OF_DAY_INTERPOLATE;
+	for (i = 0; i < MAX_GLOBAL_LIGHTS; i++)
+	{
+		m_terrainAmbient[i] = m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].ambient;
+		m_terrainDiffuse[i] = m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].diffuse;
+		m_terrainLightPos[i] = m_terrainLighting[TIME_OF_DAY_INTERPOLATE][i].lightPos;
+	}
+	return true;
+}
+
 
 // FUNCTION: BFME2 0x00235736 size=52 name=?reset@GlobalData@@UAEXXZ evidence=N:ledger
 void GlobalData::reset()
