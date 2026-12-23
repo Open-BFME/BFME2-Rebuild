@@ -698,6 +698,12 @@ ParticleSystemHandle ParticleSystemManager::findParticleSystemByID(ParticleSyste
 }
 
 // FUNCTION: BFME2 0x001F5B79 size=69 name=?destroyParticleSystemByID@ParticleSystemManager@@QAEXW4ParticleSystemID@@@Z evidence=N:ledger tier=A
+void ParticleSystemManager::destroyParticleSystemByID(ParticleSystemID id)
+{
+	ParticleSystemHandle handle = findParticleSystemByID(id);
+	if (handle.m_system)
+		handle.m_system->destroy();
+}
 
 // FUNCTION: BFME2 0x001F5BBE size=123 name=?rva001F5BBE@Rva001F58D4@@QAEXPAURva001F5BBEArg@@@Z evidence=?:placeholder tier=A
 
