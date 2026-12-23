@@ -11,13 +11,12 @@
 // may live in one of eight 256-byte temporary slots guarded by a lock word
 // (Get_String 0x00610B00). The array destructor 0x0011F6B0 and
 // VectorClass<StringClass> 0x0011F980 use a 4-byte element stride.
-// Out of line in retail (rowed): constructor (const StringClass &) 0x00129BF0,
-// operator= 0x000F0E8D (const char *) and 0x00121450, operator+= 0x001214C0
+// Out of line in retail (rowed): operator= 0x000F0E8D (const char *) and 0x00121450, operator+= 0x001214C0
 // (const char *), 0x00129C80, 0x006133D0 (char), Get_Length 0x0011FB10, Is_Empty
 // 0x00130FEA, Get_Buffer 0x0013B190, Compare_No_Case 0x00154190, Format_Args
 // 0x00610D70, Format 0x00610DD0, Copy_Wide 0x00610E30 and the private helpers
 // at 0x006109F0..0x00610CF0. The constructors (int,bool) 0x00065F34 and (bool)
-// 0x00187CB0 are comdat bodies, and (const char *,bool) 0x000F0ED1 is both
+// 0x00187CB0 and the copy constructor 0x00129BF0 are comdat bodies, and (const char *,bool) 0x000F0ED1 is both
 // emitted and expanded in place, so those three are defined inline here.
 // Donor facts: names follow Zero Hour's WWLib/wwstring.h (GPL), naming only.
 #pragma once
@@ -159,6 +158,12 @@ inline StringClass::StringClass(int initial_len, bool hint_temporary) : m_Buffer
 {
 	Get_String(initial_len, hint_temporary);
 	m_Buffer[0] = m_NullChar;
+}
+
+inline StringClass::StringClass(const StringClass &string, bool hint_temporary) : m_Buffer(m_EmptyString)
+{
+	if (hint_temporary || string.Get_Length() > 0) Get_String(string.Get_Length() + 1, hint_temporary);
+	(*this) = string;
 }
 
 inline StringClass::StringClass(const char *string, bool hint_temporary) : m_Buffer(m_EmptyString)

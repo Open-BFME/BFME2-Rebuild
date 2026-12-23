@@ -142,20 +142,21 @@ FileClass *SimpleFileFactoryClass::Get_File(const char *filename)
 		CriticalSectionClass::LockClass lock(Mutex);
 		if (!SubDirectory.Is_Empty()) {
 			StringClass directories(SubDirectory, true);
-			if (strchr(directories, ';') != 0) {
+			if (strchr(directories, ';')) {
 				// Several directories: take the first one in which the file opens.
-				char *dir = strtok((char *)(const char *)directories, ";");
-				while (dir != 0) {
-					full_name.Format("%s%s", dir, (const char *)stripped);
+				char *tokstart = directories.Peek_Buffer();
+				const char *tok;
+				while ((tok = strtok(tokstart, ";")) != 0) {
+					tokstart = 0;
+					full_name.Format("%s%s", tok, stripped.Peek_Buffer());
 					file->Set_Name(full_name);
-					if (file->Open(1)) {
+					if (file->Open()) {
 						file->Close();
 						break;
 					}
-					dir = strtok(0, ";");
 				}
 			} else {
-				full_name.Format("%s%s", (const char *)SubDirectory, (const char *)stripped);
+				full_name.Format("%s%s", SubDirectory, stripped);
 			}
 		}
 	}
