@@ -5,15 +5,38 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameLogic/SkirmishAI/AIBuildable.h"
+#include "Common/Xfer.h"
+
 // FUNCTION: BFME2 0x0055AED6 size=205 name=?Rva0055AED6@AIBuildable@@UAEXPAVXfer@@PAX@Z evidence=S:strong (agent) tier=B hypothesis:mm1-neighbour-pointers-mixed
+void AIBuildable::Rva0055AED6(Xfer *xfer, void *owner)
+{
+	Xfer::Version version(1, 3);
+	*xfer == version;
+	*xfer == m_unk0x04;
+	XferObjectID(xfer, &m_unk0x08);
+	*xfer == m_templateName;
+	UnsignedInt state = m_unk0x10;
+	*xfer == state;
+	m_unk0x10 = state;
+	*xfer == m_unk0x18;
+	*xfer == m_unk0x20;
+	*xfer == m_unk0x21;
+	if (version.m_minimum >= 2)
+		XferObjectID(xfer, &m_unk0x24);
+	if (version.m_minimum >= 3)
+		*xfer == m_unk0x28;
+
+	// Restore the builder registration of state 1 after a load.
+	if (xfer->IsLoading() && m_unk0x10 == 1 && owner != NULL)
+		registerWithBuilder(static_cast<Player *>(owner), true);
+}
 // FUNCTION: BFME2 0x0055AFA3 size=28 name=?rva0055AFA3@AIBuildable@@QAEXXZ evidence=S:strong (agent) tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x0055AFBF size=50 name=?rva0055AFBF@Rva0055AFBF@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0055AFF1 size=46 name=?rva0055AFF1@Rva0055AFF1@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0055B01F size=41 name=?rva0055B01F@Rva0055B0CC@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
-
-#include "GameLogic/SkirmishAI/AIBuildable.h"
 
 // FUNCTION: BFME2 0x0055B0B9 size=19 name=?rva0055B0B9@Rva0055B0B9@@QBEMXZ evidence=?:placeholder tier=B hypothesis:K
 Real AIBuildable::getPriority() const
