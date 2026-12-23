@@ -7,6 +7,11 @@
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "GameClient/LivingWorldRegionEffectsManager.h"
 // FUNCTION: BFME2 0x003EE72E size=6 name=?Rva003EE72EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+const FieldParse *getRegionEffectsParseTable()
+{
+	return LivingWorldRegionEffectsManager::s_parseTable;
+}
+
 // FUNCTION: BFME2 0x003EE746 size=124 name=?color@LivingWorldRegionEffectsManager@@UAE?AURva003EE746Color@@PBURva003EE746Region@@@Z evidence=X:proven (vtable) tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x003EE7CA size=23 name=?rva003EE7CA@LivingWorldRegionEffectsManager@@QAEHHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x003EE7E1 size=105 name=?rva003EE7E1@Rva003EE7E1@@QAEXH@Z evidence=?:placeholder tier=A

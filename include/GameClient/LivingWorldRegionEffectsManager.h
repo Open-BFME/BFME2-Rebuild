@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include "Common/AsciiString.h"
+#include "Common/INI/FieldParse.h"
 #include "Common/RGBColor.h"
 #include "Common/Vector.h"
 
@@ -21,6 +22,8 @@ public:
 class LivingWorldRegionEffectsManager
 {
 public:
+	static FieldParse s_parseTable[];
+
 	explicit LivingWorldRegionEffectsManager(const AsciiString &name);
 	~LivingWorldRegionEffectsManager();
 
