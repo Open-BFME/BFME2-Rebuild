@@ -4140,6 +4140,33 @@ StateReturnType AIAttackState::onEnter()
 }
 
 // FUNCTION: BFME2 0x0034B889 size=201 name=?onExit@AIAttackState@@UAEXW4StateExitType@@@Z evidence=N:ledger tier=A
+void AIAttackState::onExit(StateExitType status)
+{
+	if (m_attackMachine)
+	{
+		::delete m_attackMachine;
+		m_attackMachine = NULL;
+	}
+
+	Object *obj = getMachineOwner();
+	obj->setStatus(OBJECT_STATUS_IS_FIRING_WEAPON, false);
+	obj->setStatus(OBJECT_STATUS_IS_AIMING_WEAPON, false);
+	obj->setStatus(OBJECT_STATUS_IS_ATTACKING, false);
+	obj->setStatus(OBJECT_STATUS_IGNORING_STEALTH, false);
+	obj->setStatus(OBJECT_STATUS_IS_MELEE_ATTACKING, false);
+	obj->clearModelConditionState(37);
+	obj->clearModelConditionState(38);
+	obj->clearModelConditionState(39);
+	obj->rva0028BC4D();
+
+	AIUpdateInterface *ai = obj->getAI();
+	if (ai)
+	{
+		ai->setCurrentVictim(NULL);
+		ai->setTurretTargetObject(TURRET_MAIN, NULL, false);
+		ai->friend_setGoalObject(NULL);
+	}
+}
 
 // FUNCTION: BFME2 0x0034BA20 size=63 name=?createMachine@Rva0034BA20Owner@@QAEPAVRva0034B952@@XZ evidence=?:placeholder tier=A
 
@@ -5636,6 +5663,62 @@ const char *AIStateMachine::GetSnapshotName() const
 // FUNCTION: BFME2 0x00351761 size=39 name=?bfmeGoCDF@BfmeThingCDF@@QAEPAU1@PAU1@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00351788 size=449 name=?update@AIAttackAimAtTargetState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIAttackAimAtTargetState::onEnter()
+{
+	Object *source = getMachineOwner();
+	const Weapon *weapon = source->getCurrentWeapon();
+	Object *victim = getMachineGoalObject();
+	const Coord3D *targetPos = getMachine()->getGoalPosition();
+	AIUpdateInterface *sourceAI = source->getAI();
+	AIUpdateInterface *victimAI = victim ? victim->getAI() : NULL;
+
+	Locomotor *curLoco = sourceAI->m_curLocomotor;
+	m_setLocomotor = false;
+	m_canTurnInPlace = curLoco ? curLoco->getMinSpeed(source) == 0.0f : false;
+	source->rva0028ACEE(source->getPosition(), source->rva0028B511());
+
+	char inFiringRange;
+	Object *containedBy = source->getContainedBy();
+	if (containedBy && weapon)
+	{
+		ContainModuleInterface *contain = containedBy->getContain();
+		if (victim)
+			inFiringRange = contain->attemptBestFirePointPosition(source, const_cast<Weapon *>(weapon), victim);
+		else
+			inFiringRange = contain->attemptBestFirePointPosition(source, const_cast<Weapon *>(weapon), targetPos);
+	}
+	else if (victim && weapon)
+		inFiringRange = weapon->isWithinAttackRange(static_cast<const Object *>(source), victim, 0.0f, 1);
+	else if (weapon)
+		inFiringRange = weapon->isWithinAttackRange(source, const_cast<Coord3D *>(targetPos), 0.0f, 1);
+	else
+		return STATE_FAILURE;
+
+	if (victimAI)
+		victimAI->vslot129(source->getID(), true);
+
+	WhichTurretType turret = sourceAI->getWhichTurretForCurWeapon();
+	if (turret != TURRET_INVALID)
+	{
+		if (m_unk0x20)
+			sourceAI->setTurretTargetObject(turret, victim, m_unk0x23);
+		else
+			sourceAI->setTurretTargetPosition(turret, getMachine()->getGoalPosition());
+	}
+	else
+	{
+		Bool preventing = victimAI && victimAI->vslot130();
+		if (weapon->getTemplate()->isContactWeapon() && inFiringRange && !preventing)
+			return STATE_SUCCESS;
+		if (weapon->getTemplate()->isMeleeWeapon() && !inFiringRange)
+			return STATE_FAILURE;
+	}
+
+	if (source->testStatus(OBJECT_STATUS_RUNNING_DOWN_FROM_BEHIND))
+		return STATE_SUCCESS;
+	source->setStatus(OBJECT_STATUS_IS_AIMING_WEAPON, true);
+	return updateInternal(true);
+}
 
 // FUNCTION: BFME2 0x00351949 size=8 name=?rva00351949@Rva00351949Host@@QAEXXZ evidence=?:placeholder tier=A
 

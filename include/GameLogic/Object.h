@@ -372,6 +372,7 @@ public:
 	void rva0028ACDC(Int a);						// 0x0028ACDC
 	Weapon *findWaypointFollowingCapableWeapon();			// 0x0028AEEA (thunk to WeaponSet::findWaypointFollowingCapableWeapon 0x002C741C; ScriptActions::doNamedFireWeaponFollowingWaypointPath 0x003C9206)
 	void rva0028ACEE(Int a, Int b);					// 0x0028ACEE
+	void rva0028ACEE(const Coord3D *position, Int layer);
 	void rva0028AD00(Int a, Real angle, Int b);		// 0x0028AD00 (SetGoal)
 	void rva0028AD22();								// 0x0028AD22
 	void rva0028AD32();								// 0x0028AD32
@@ -413,6 +414,7 @@ public:
 	Bool rva0028B7C8() const;	// 0x0028B7C8: 1 when rva0028AC7D() is above the global threshold (DeflectSpecialPower::update 0x004C55FC)
 	Bool testBit(Int bit) const;	// 0x0028D891 (map ?testBit@Object@@QBE_NH@Z; ScriptConditions::evaluateUnitHasToggledWeapon 0x003E89A9 calls it with 0x18, 0x19, 0x1A)
 	void setStatus(ObjectStatusTypes bit, Bool set);
+	void rva0028BC4D();
 	void setScriptStatus(ObjectScriptStatusBit bit, Bool set);	// 0x00292969 (ScriptActions 0x003C058A, 0x003C05DE, 0x003BBD39, 0x003BBD61)
 	void clearScriptStatus(ObjectScriptStatusBit bit);	// 0x002934D9: Zero Hour's setScriptStatus(bit, false), out of line in retail
 	Bool canUnloadOnLandAt(Coord3D *pos);	// 0x0028ECDB: an amphibious ship transport with a contain module that can unload at a land point (AIUpdateInterface::privateFollowWaypointPath 0x0026B8E5, privateFollowPath 0x0026BA84)
