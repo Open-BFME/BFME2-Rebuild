@@ -166,22 +166,22 @@ void Rva0051B11CEnable(void)
 }
 
 // FUNCTION: BFME2 0x0051B125 size=57 name=?rva0051B125@AptQuitMenu@@QAEHHEH@Z evidence=?:placeholder tier=A
-int AptQuitMenu::rva0051B125(int message, unsigned char key, int state)
+WindowMsgHandledType AptQuitMenu::input(unsigned int message, unsigned int key, unsigned int state)
 {
 	if (message != 0x15)
-		return 0;
-	switch (key)
+		return MSG_IGNORED;
+	switch (static_cast<unsigned char>(key))
 	{
 	case 1:
 		if (AptSaveLoad::s_instance == 0 && AptOptions::s_instance == 0)
 		{
 			if (state & 1)
 				Rva0051AF0BEnable(0);
-			return 1;
+			return MSG_HANDLED;
 		}
 		break;
 	}
-	return 0;
+	return MSG_IGNORED;
 }
 
 // FUNCTION: BFME2 0x0051B15E size=512 name=??1AptQuitMenu@@UAE@XZ evidence=N:ledger tier=A
