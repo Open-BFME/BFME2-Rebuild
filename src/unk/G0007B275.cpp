@@ -10,6 +10,8 @@
 bool (*WWMathFastIsFloatPositive)(const float &) = &WWMath::Fast_Is_Float_Positive;
 // FUNCTION: BFME2 0x0007B2AC size=49 name=??K@YA?AVVector2@@ABV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B2DD size=40 name=??H@YA?AVVector2@@ABV0@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Vector2 (*Vector2AddEntry)(const Vector2 &, const Vector2 &) = &operator+;
 // FUNCTION: BFME2 0x0007B305 size=40 name=??G@YA?AVVector2@@ABV0@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0007B32D size=21 name=?Perp_Dot_Product@Vector2@@SAMABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
