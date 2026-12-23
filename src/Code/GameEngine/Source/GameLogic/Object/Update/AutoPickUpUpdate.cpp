@@ -222,8 +222,8 @@ UpdateSleepTime AutoPickUpUpdate::update()
 		Coord3D position = *object->getPosition();
 		if (const_cast<ObjectFilter&>(data->m_pickUpFilter).testKindOf(&KindOfMaskType(KindOfMaskType::kInit, 0x5E),0,0))
 		{
-			const Coord3D *point = (const Coord3D *)TheTerrainLogic->rva0027F108(&position,
-				getAutoPickUpUpdateModuleData()->m_scanDistance, 1, 1);
+			const Coord3D *point = TheTerrainLogic->rva0027F108(&position,
+				getAutoPickUpUpdateModuleData()->m_scanDistance, true, 1);
 			SpecialPowerModuleInterface *power = m_object->findSpecialPowerModuleInterface((SpecialPowerType)0x27);
 			if (power && point)
 			{

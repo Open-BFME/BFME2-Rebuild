@@ -95,13 +95,6 @@ struct TBridgeAttackInfo
 	Coord3D attackPoint2;
 };
 
-// What TerrainLogic::rva0027F108 hands back: the address of a Coord3D in terrain storage, in an integer return.
-union TerrainPointResult
-{
-	int raw;
-	const Coord3D *coord;
-};
-
 class TerrainLogic : public Snapshot, public SubsystemInterface,
 	public AreaSetObserver<StandingWaterArea>, public AreaSetObserver<RiverArea>
 {
@@ -190,7 +183,7 @@ protected:
 	AreaSet<WaterWaveArea> *getWaterWaveAreas() { return m_waterWaveAreas; }
 
 public:
-	int rva0027F108(void *, float, int, int);
+	Coord3D *rva0027F108(const Coord3D *pos, Real radius, Bool skipFlagged, Int filterMode);	// the position of the nearest tree, NULL without one
 	Coord3D *rva0027F13C(Object *truck, const Coord3D *from, Real radius);	// 0x0027F13C (ResourceGatheringManager::rva004F5A67: the tree position found near the truck)
 	Int rva0027F171(PolygonTrigger *trigger);
 	void rva0027F1DD(const Coord3D *pos, Real radius);
