@@ -1242,6 +1242,7 @@ class AIMoveToAndEvacuateState : public AIMoveToState
 public:
 	AIMoveToAndEvacuateState(StateMachine *machine);		// 0x00342DF9
 	virtual void onExit(StateExitType status);
+	virtual StateReturnType onEnter();
 
 protected:
 	virtual const char *GetSnapshotName() const;			// 0x00342E11
