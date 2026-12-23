@@ -29,6 +29,7 @@ class DeletionUpdate : public UpdateModule
 {
 public:
 	DeletionUpdate(Thing *thing, const ModuleData *moduleData);
+	virtual ~DeletionUpdate();
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 
 	virtual NameKeyType getModuleNameKey() const;

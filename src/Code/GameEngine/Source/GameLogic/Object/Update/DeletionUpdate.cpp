@@ -29,12 +29,8 @@
 // frame, so an object always lives at least one countdown step.
 //
 // Delay to frame conversion is the identity (UPDATE_SLEEP), so the wake frame
-// is the delay itself. Nothing else in this unit touches the game clock.
-//
-// Keep this comment block at its present length: the random draw below must stay
-// on line 55 so that its __LINE__ argument matches the retail line.
-// (Each line of this block is part of the layout note; do not shorten it.)
-//
+// is the delay itself. The random draw below must stay on line 55 so that its
+// __LINE__ argument matches the retail line.
 #include "GameLogic/Module/DeletionUpdate.h"
 #include "GameLogic/Module/DeletionUpdateModuleData.h"
 #include "Common/NameKeyGenerator.h"
@@ -42,6 +38,10 @@
 #include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+
+DeletionUpdate::~DeletionUpdate()
+{
+}
 
 // FUNCTION: BFME2 0x00488351 size=6 name=?GetSnapshotName@DeletionUpdate@@MBEPBDXZ evidence=N:ledger tier=B hypothesis:cohesion
 const char *DeletionUpdate::GetSnapshotName() const
