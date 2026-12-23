@@ -581,6 +581,21 @@ bool INI::scanBool(const char *token)
 // FUNCTION: BFME2 0x0002D669 size=143 name=?readLine@INI@@IAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0002D6F8 size=176 name=?rva0002D6F8@INI@@QAE?AVAsciiString@@XZ evidence=?:placeholder tier=A
+AsciiString INI::rva0002D6F8()
+{
+	// gathers the following lines up to the end-script line
+	AsciiString text;
+	for (;;)
+	{
+		readLine();
+		AsciiString line(m_buffer);
+		const char *token = strtok(m_buffer, m_seps);
+		if (token != NULL && _strcmpi(m_endScriptToken, token) == 0)
+			break;
+		text.concat(line);
+	}
+	return text;
+}
 
 // FUNCTION: BFME2 0x0002D7A8 size=675 name=?initFromINIMulti@INI@@QAEXPAXABVMultiIniFieldParse@@@Z evidence=N:ledger tier=A
 void INI::initFromINIMulti(void *what, const MultiIniFieldParse &parseTableList)

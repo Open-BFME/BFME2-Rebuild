@@ -94,6 +94,7 @@ public:
     int getLineNum() const; // target2BBED
     int getPreviousLineNum() const; // 0x0002BBDE (map ?rva0002BBDE@INI@@QBEHXZ, placeholder): the line number of the file index at +0x0C
     AsciiString getPreviousFilename() const; // 0x0002BFE5 (map ?rva0002BFE5@INI@@QBE?AVAsciiString@@XZ, placeholder): the file name of the file index at +0x0C
+    AsciiString rva0002D6F8();
     int scanIndexList(const char *,const char *const *);
 	void parseLine(AsciiString &line);	// 0x0002C0F5: parses one line of the file
 	const char *getNextToken(const char *seps = 0);
