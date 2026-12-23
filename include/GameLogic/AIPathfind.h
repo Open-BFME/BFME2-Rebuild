@@ -474,6 +474,7 @@ public:
 	Path * FindGroundPath(Object *, const Coord3D *, const Coord3D *, Int);	// 0x002f95f6 N:ledger
 	Path * GetMoveAwayFromPath(Object *, Object *, Path *, Object *, Path *);	// 0x002f9dba N:ledger
 	Bool AdjustHordeMeleeDestination(Object *, const LocomotorSet &, Coord3D *);
+	Bool rva002ECC0D(Object *obj, const Coord3D *pos);	// 0x002ecc0d N:ledger
 	Path * FindClosestPath(Object *, const LocomotorSet &, const Coord3D *, Coord3D *, Bool, Real, Bool);	// 0x002fa3f1 N:ledger
 	Path * PatchPath(Object *, const LocomotorSet &, Path *, Bool);	// 0x002fb558 N:ledger
 	Path * FindSafePath(Object *, const LocomotorSet &, const Coord3D *, const Coord3D *, const Coord3D *, Real);	// 0x002fb997 N:ledger
