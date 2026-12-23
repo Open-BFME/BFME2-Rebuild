@@ -38,9 +38,9 @@ extern "C" void __cdecl free(void *);
 void Rva00446A67Set(unsigned char); // 0x00446A67 (the map spells it with the Set suffix and a byte argument)
 void Rva00511730(int);
 AsciiString Rva00222834Get(int);
-int Rva0043F1A4(AptPlayer *, void *, const char *, const int &, const char *const &);
+int Rva0043F1A4(AptPlayer *, int, const char *, const int &, const char *const &);
 void MessageBoxOk(UnicodeString, UnicodeString, void (*)());
-int Rva0043DB23(AptPlayer *, void *, const char *);
+int Rva0043DB23(AptPlayer *, int, const char *);
 int Rva0043DDF8(int);
 extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *);
 void Rva0043E8F1Tooltip(GameWindow *, WinInstanceData *, unsigned int);
@@ -221,7 +221,7 @@ int Rva0043DDBE(void)
 	AptMpGameSetup *panel = (AptMpGameSetup *)g_Va00E0333C;
 	if (panel == 0)
 		return -1;
-	return (int)panel->m_owner->getOwnerId();
+	return panel->m_owner->getOwnerId();
 }
 
 // FUNCTION: BFME2 0x0043DDD3 size=7 name=?rva0043DDD3@Rva0043DDD3@@QAEHXZ evidence=?:placeholder tier=A

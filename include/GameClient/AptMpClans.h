@@ -18,7 +18,7 @@ public:
 	virtual ~AptMpClans();
 
 	virtual void onClanChanged() = 0;
-	virtual void *getOwnerId() = 0;
+	virtual int getOwnerId() = 0;
 
 	void WebSite(const char *name);
 	void rva0057F538(UnicodeString errorText);
@@ -46,7 +46,7 @@ public:
 	explicit AptMpSetupClans(AptRefTarget *target);
 	virtual ~AptMpSetupClans();
 	virtual void onClanChanged();
-	virtual void *getOwnerId();
+	virtual int getOwnerId();
 };
 
 // The clans panel's reset (retail 0x0057F34D).

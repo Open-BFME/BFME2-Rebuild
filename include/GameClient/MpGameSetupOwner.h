@@ -51,7 +51,7 @@ public:
 	virtual void slot18(bool, int);												// slot 18
 	virtual int slot19(GameSlot *);											// slot 19 (PlayerTooltip 0x0043DF71 passes the slot under the mouse)
 	virtual AptRefTarget *slot20();														// slot 20
-	virtual void *getOwnerId();												// slot 21
+	virtual int getOwnerId();												// slot 21
 	virtual void slot22();														// slot 22
 
 	AptRefTarget *getTarget(int index);											// 0x0043F103: m_targets[index]
