@@ -55,6 +55,7 @@ public:
 	Vector2 Get_UV_Offset_Rate();
 	void Reset_Line();
 	ShaderClass Get_Shader();
+	void Get_Color(Vector3 &color);
 	float Get_Opacity();
 	int Is_Merge_Intersections();
 	int Is_Freeze_Random();
