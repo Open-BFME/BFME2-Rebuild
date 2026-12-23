@@ -74,6 +74,7 @@ private:
 	{
 		SurfaceClass Surface;
 		DynamicVectorClass<Render2DClass *> Renderers;
+		PendingSurfaceStruct &operator=(const PendingSurfaceStruct &other);
 		bool operator==(const PendingSurfaceStruct &other) const;
 	};
 
