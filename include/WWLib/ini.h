@@ -47,6 +47,7 @@ public:
 	bool Clear(const char *section = 0, const char *entry = 0);
 	bool Is_Loaded() const;
 	bool Is_Present(const char *section, const char *entry = 0) const;
+	int Section_Count() const;
 	int Entry_Count(const char *section) const;
 	const char *Get_Entry(const char *section, int index) const;
 	unsigned Enumerate_Entries(const char *section, const char *entry_prefix, unsigned startnumber = 0, unsigned endnumber = (unsigned)-1);
