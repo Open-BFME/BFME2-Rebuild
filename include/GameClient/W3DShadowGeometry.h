@@ -126,6 +126,7 @@ class W3DVolumetricShadowManager
 {
 public:
 	void reset(void);
+	void invalidateCachedLightPositions(void);
 
 protected:
 	void renderStencilShadows(void);
