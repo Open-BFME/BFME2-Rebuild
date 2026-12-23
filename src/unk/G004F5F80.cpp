@@ -2,3 +2,7 @@
 // object=G004F5F80 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x004F5F80 size=10 name=?Rva004F5F80@@YA_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool Rva004F5F80(int value)
+{
+	return value == 0;
+}
