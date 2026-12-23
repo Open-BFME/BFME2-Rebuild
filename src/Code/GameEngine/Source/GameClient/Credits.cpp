@@ -12,6 +12,13 @@
 
 // FUNCTION: BFME2 0x005B729F size=6 name=?Rva005B729FGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x005B72A5 size=25 name=?parseCredits@INI@@SAXPAV1@@Z evidence=N:ledger tier=B hypothesis:K
+void INI::parseCredits(INI *ini)
+{
+	if (!g_Va00E06474)
+		return;
+
+	ini->initFromINI(g_Va00E06474, CreditsManager::m_creditsFieldParseTable);
+}
 
 // FUNCTION: BFME2 0x005B736E size=184 name=?load@CreditsManager@@UAE_NXZ evidence=N:ledger tier=A
 
