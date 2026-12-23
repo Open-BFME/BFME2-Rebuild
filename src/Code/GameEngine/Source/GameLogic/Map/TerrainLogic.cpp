@@ -82,6 +82,12 @@ static inline Waypoint *linkFromID(Int id)
 }
 
 extern Waypoint *TheWaypointListHead;	// 0x00DFEC54: the head of the waypoint list (TerrainLogic::getFirstWaypoint, slot 33, returns it)
+
+// The shared empty body (an identical-code fold), out of line because W3DTerrainLogic::init calls it.
+void TerrainLogic::init()
+{
+}
+
 // FUNCTION: BFME2 0x0027C79C size=447 name=?isCellOnEnd@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0027C95B size=548 name=?isCellOnSide@Bridge@@QAE_NPBURegion2D@@@Z evidence=N:ledger tier=A
