@@ -5,9 +5,19 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/GadgetTextEntryWindow.h"
+
 // FUNCTION: BFME2 0x0009FDF5 size=6 name=?Rva0009FDF5Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory GadgetTextEntryWindow::getWindowFactory()
+{
+	return &GadgetTextEntryWindow::create;
+}
 
 // FUNCTION: BFME2 0x0009FDFB size=6 name=?Rva0009FDFBGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+GameWindowFactory GadgetImageTextEntryWindow::getWindowFactory()
+{
+	return &GadgetImageTextEntryWindow::create;
+}
 
 // FUNCTION: BFME2 0x0009FE01 size=72 name=?Rva0009FE01Get@@YAHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 #include "Common/Color.h"
@@ -26,6 +36,16 @@ int Rva0009FE01Get(int color)
 // FUNCTION: BFME2 0x000A0581 size=748 name=?W3DGadgetTextEntryImageDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000A086D size=18 name=?draw@Rva000A086DWindow@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetTextEntryWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetTextEntryDraw(this, instData);
+	return 1;
+}
 
 // FUNCTION: BFME2 0x000A087F size=18 name=?draw@Rva000A087FWindow@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetImageTextEntryWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetTextEntryImageDraw(this, instData);
+	return 1;
+}
 
