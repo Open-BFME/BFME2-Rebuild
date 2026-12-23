@@ -68,6 +68,8 @@ public:
 class UpgradeModuleInterface
 {
 public:
+	UpgradeModuleInterface() {}
+
 	virtual Bool isAlreadyUpgraded() const = 0;							// slot 0
 	virtual Bool attemptUpgrade(const BitFlags<128> &keyMask) = 0;		// slot 1
 	virtual Bool wouldUpgrade(const BitFlags<128> &keyMask) const = 0;	// slot 2
