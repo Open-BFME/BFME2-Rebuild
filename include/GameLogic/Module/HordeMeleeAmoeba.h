@@ -14,7 +14,9 @@ struct HordeMeleeAmoebaUnit
 	Bool m_needsNewAttackPos;
 	unsigned char m_unk0x0D[0x3];
 	Int m_unk0x10;
-	unsigned char m_unk0x14[0x25];
+	unsigned char m_unk0x14[0x20];
+	UnsignedInt m_unk0x34;
+	Bool m_unk0x38;
 	Bool m_attackPositionValid;  // +0x39: getUnitAttackPosition requires it
 	unsigned char m_unk0x3A[0x2];
 };
