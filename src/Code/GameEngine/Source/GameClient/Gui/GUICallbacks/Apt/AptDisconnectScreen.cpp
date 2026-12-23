@@ -240,20 +240,20 @@ void AptDisconnectScreen::OnBttnEnterText(const char *)
 }
 
 // FUNCTION: BFME2 0x00513449 size=78 name=?rva00513449@AptDisconnectScreen@@UAEHHII@Z evidence=?:placeholder tier=A
-int AptDisconnectScreen::rva00513449(int message, unsigned int data1, unsigned int data2)
+WindowMsgHandledType AptDisconnectScreen::system(unsigned int message, unsigned int data1, unsigned int data2)
 {
 	if (rva0051274F(message, data1, data2) == 1)
-		return 1;
+		return MSG_HANDLED;
 	switch (message)
 	{
 	case 0x4008:
-		return 1;
+		return MSG_HANDLED;
 	case 0x4031:
 		if ((GameWindow *)data1 == m_chatEntry && data2 == 0)
 			OnBttnEnterText(0);
-		return 1;
+		return MSG_HANDLED;
 	}
-	return 0;
+	return MSG_IGNORED;
 }
 
 // FUNCTION: BFME2 0x00513497 size=193 name=?rva00513497@Rva00513497@@QAEXHVUnicodeString@@@Z evidence=?:placeholder tier=A

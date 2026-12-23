@@ -166,7 +166,7 @@ void Rva005118F3Show(int tab, bool clear)
 }
 
 // FUNCTION: BFME2 0x00511990 size=84 name=?rva00511990@AptMessenger@@QAEHHII@Z evidence=?:placeholder tier=A
-int AptMessenger::rva00511990(int message, unsigned int data1, unsigned int data2)
+WindowMsgHandledType AptMessenger::system(unsigned int message, unsigned int data1, unsigned int data2)
 {
 	int result = rva0051274F(message, data1, data2);
 	for (int i = 0; i < 2; ++i)
@@ -179,7 +179,7 @@ int AptMessenger::rva00511990(int message, unsigned int data1, unsigned int data
 			++result;
 		}
 	}
-	return result;
+	return static_cast<WindowMsgHandledType>(result);
 }
 
 // FUNCTION: BFME2 0x005119E4 size=27 name=?OnButtonSend@AptMessenger@@QAEXPBD@Z evidence=N:ledger tier=A
