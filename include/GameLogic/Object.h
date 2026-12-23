@@ -453,6 +453,7 @@ public:
 	Bool chooseBestWeaponForTarget(const Object *victim, WeaponChoiceCriteria criteria, CommandSourceType commandSource);	// 0x0028AF4A
 	Real getLargestWeaponRange() const;	// 0x0028AE13
 	void calcNaturalRallyPoint(Coord2D *pt);	// 0x0028B65F (Zero Hour's)
+	void setFormationOffset(const Coord2D *offset);	// 0x0036CB40: copies the offset into m_414 (Zero Hour's m_formationOffset)
 	void reactToTurretChange(WhichTurretType turret, Real oldRotation, Real oldPitch);	// 0x0028B141 (Zero Hour's; TurretAI 0x004D8B14)
 	// +0x380: Weapon::computeBonus 0x002C9A6F ORs it into the bonus conditions.
 	UnsignedInt getWeaponBonusCondition() const { return m_weaponBonusCondition; }
