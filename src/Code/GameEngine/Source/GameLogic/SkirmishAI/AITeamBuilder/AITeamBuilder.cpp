@@ -12,6 +12,17 @@
 #include "GameLogic/Object.h"
 
 // FUNCTION: BFME2 0x00599F74 size=54 name=?rva00599F74@AITeamBuilder@@QAEPAVTeam@@PAVTeamPrototype@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
+Team *AITeamBuilder::rva00599F74(TeamPrototype *prototype)
+{
+	Team *team = NULL;
+	for (DLINK_ITERATOR<Team> iter = prototype->iterate_TeamInstanceList(); !iter.done(); iter.advance())
+	{
+		if (team == NULL)
+			team = iter.cur();
+	}
+	return team;
+}
+
 // FUNCTION: BFME2 0x00599FAA size=45 name=?rva00599FAA@Rva00599FAA@@QAEXPAUNode00599FAA@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00599FD7 size=69 name=?getCurNumUnits@AITeamBuilder@@QAEHPAVTeam@@@Z evidence=N:ledger tier=B hypothesis:K
