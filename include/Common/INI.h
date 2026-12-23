@@ -51,6 +51,7 @@ public:
     bool isEOF() const { return m_endOfFile; }
     static void parseMappedImageDefinition(INI *);
     static void parseMouseDefinition(INI *);        // 0x001EE050: initFromINI(TheMouse, TheMouseFieldParseTable)
+    static void parseCredits(INI *);
     static void parseMouseCursorDefinition(INI *);  // 0x001EF2CB: names one CursorInfo of TheMouse and parses its table
     static void Rva001FDD33_ParseResourceModifierValues(INI *ini, void *instance, void *store, const void *userData); // 0x001FDD33: appends every integer on the line to the vector at store
     static void Rva0033A49B_ParseDecal(INI *ini, void *instance, void *store, const void *userData); // 0x0033A49B: a decal's Texture, Width and Height (ThingTemplate.cpp)
