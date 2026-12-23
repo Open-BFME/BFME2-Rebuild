@@ -10,24 +10,25 @@
 FXParticleSystem::LightningEmissionInfo &FXParticleSystem::LightningEmissionInfo::operator=(const LightningEmissionInfo &other)
 {
   m_isHollow = other.m_isHollow;
-  m_v0 = other.m_v0;
-  m_v1 = other.m_v1;
-  m_v2 = other.m_v2;
-  m_v3 = other.m_v3;
-  m_v4 = other.m_v4;
-  m_v5 = other.m_v5;
-  m_v6 = other.m_v6;
-  m_v7 = other.m_v7;
-  m_v8 = other.m_v8;
-  m_v9 = other.m_v9;
-  m_v10 = other.m_v10;
+  m_startPoint = other.m_startPoint;
+  m_endPoint = other.m_endPoint;
+  m_amplitude1 = other.m_amplitude1;
+  m_frequency1 = other.m_frequency1;
+  m_phase1 = other.m_phase1;
+  m_amplitude2 = other.m_amplitude2;
+  m_frequency2 = other.m_frequency2;
+  m_phase2 = other.m_phase2;
+  m_amplitude3 = other.m_amplitude3;
+  m_frequency3 = other.m_frequency3;
+  m_phase3 = other.m_phase3;
   return *this;
 }
 // FUNCTION: BFME2 0x003A6AF5 size=154 name=??0LightningEmissionInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 FXParticleSystem::LightningEmissionInfo::LightningEmissionInfo(const LightningEmissionInfo &other)
-  : EmissionVolumeInfo(other), m_v0(other.m_v0), m_v1(other.m_v1), m_v2(other.m_v2), m_v3(other.m_v3),
-    m_v4(other.m_v4), m_v5(other.m_v5), m_v6(other.m_v6), m_v7(other.m_v7), m_v8(other.m_v8),
-    m_v9(other.m_v9), m_v10(other.m_v10)
+  : EmissionVolumeInfo(other), m_startPoint(other.m_startPoint), m_endPoint(other.m_endPoint),
+    m_amplitude1(other.m_amplitude1), m_frequency1(other.m_frequency1), m_phase1(other.m_phase1),
+    m_amplitude2(other.m_amplitude2), m_frequency2(other.m_frequency2), m_phase2(other.m_phase2),
+    m_amplitude3(other.m_amplitude3), m_frequency3(other.m_frequency3), m_phase3(other.m_phase3)
 {
 }
 // FUNCTION: BFME2 0x003A6B8F size=124 name=??4LightningEmissionInfo@FXParticleSystem@@QAEAAV01@ABV01@@Z evidence=N:ledger tier=B hypothesis:name:invented
