@@ -290,6 +290,8 @@
 #include "GameLogic/Module/ToggleDeploySpecialAbilityUpdate.h"
 #include "GameLogic/Module/DetachableRiderUpdate.h"
 #include "GameLogic/Module/ObjectCreationUpgrade.h"
+#include "GameLogic/Module/SpawnUnitBehavior.h"
+#include "GameLogic/Module/SupplyWarehouseDockUpdateModuleData.h"
 // FUNCTION: BFME2 0x0024EE77 size=68 name=??0SupplyTruckAIUpdateModuleData@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 SupplyTruckAIUpdateModuleData::SupplyTruckAIUpdateModuleData()
 {
@@ -358,6 +360,13 @@ Module *SupplyWarehouseDockUpdate::friend_newModuleInstance(Thing *thing, const 
 	return new SupplyWarehouseDockUpdate(thing, moduleData);
 }
 // FUNCTION: BFME2 0x0024F02F size=81 name=?friend_newModuleData@SupplyWarehouseDockUpdateModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger tier=A
+ModuleData *SupplyWarehouseDockUpdateModuleData::friend_newModuleData(INI *ini)
+{
+	SupplyWarehouseDockUpdateModuleData *data = new SupplyWarehouseDockUpdateModuleData;
+	if (ini)
+		ini->initFromINIMultiProc(data, SupplyWarehouseDockUpdateModuleData::buildFieldParse);
+	return data;
+}
 // FUNCTION: BFME2 0x0024F080 size=56 name=?friend_newModuleInstance@ToppleUpdate@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 Module *ToppleUpdate::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
@@ -1059,6 +1068,10 @@ Module *CommandPointsUpgrade::friend_newModuleInstance(Thing *thing, const Modul
 	return new CommandPointsUpgrade(thing, moduleData);
 }
 // FUNCTION: BFME2 0x00250926 size=56 name=?friend_newModuleInstance@SpawnUnitBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
+Module *SpawnUnitBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
+{
+	return new SpawnUnitBehavior(thing, moduleData);
+}
 // FUNCTION: BFME2 0x0025095E size=56 name=?friend_newModuleInstance@OathbreakersFadeAwayBehavior@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 Module *OathbreakersFadeAwayBehavior::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {

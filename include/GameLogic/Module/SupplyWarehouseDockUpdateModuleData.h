@@ -12,7 +12,9 @@
 class SupplyWarehouseDockUpdateModuleData : public DockUpdateModuleData
 {
 public:
+	SupplyWarehouseDockUpdateModuleData();
 	static void buildFieldParse(MultiIniFieldParse &parse);
+	static ModuleData *friend_newModuleData(INI *ini);
 
 	Int StartingBoxes;						// 0x10
 	Bool DeleteWhenEmpty;					// 0x14
