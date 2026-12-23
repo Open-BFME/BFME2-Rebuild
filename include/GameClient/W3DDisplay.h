@@ -153,3 +153,8 @@ public:
 	static RTS3DScene *m_3DScene;																	// VA 0x00DE1B34 (W3DDebrisDraw dtor 0x000B1CE2 removes its render object through it)
 };
 typedef char W3DDisplaySize[(sizeof(W3DDisplay) == 0x2B0) ? 1 : -1];
+
+// Shared frame-sync accumulators advanced by W3DDisplay::draw, cleared by W3DDisplay::reset,
+// and read/updated by W3DModelDraw and W3DScriptedModelDraw animation sync.
+extern UnsignedInt syncTime;
+extern UnsignedInt lastFrame;

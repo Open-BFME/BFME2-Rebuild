@@ -37,6 +37,7 @@
 #include "WW3D2/DX8DeviceLock.h"
 #include "WW3D2/dxwrapper.h"
 #include "WW3D2/RenderObjClass.h"
+#include "WW3D2/StreakRendererClass.h"
 #include "WW3D2/statistics.h"
 #include "Common/FileSystem.h"
 #include "Common/File.h"
@@ -50,6 +51,8 @@ extern ParticleSystemManager *TheFXParticleSystemManager;
 
 void _bfme_debugRecordCallsite(int kind);
 
+void Rva0012641FClear();
+
 extern void *ApplicationHWnd;	// retail VA 0x00DDE024
 
 // The pathfinder's cell size (Zero Hour's AIPathfind.h macro).
@@ -57,6 +60,11 @@ static const Real PATHFIND_CELL_SIZE_F = 10.0f;
 
 // State word toggled by 0x0004538C (retail data at VA 0x00DE1B28).
 static int s_rva0004538CState = 0;
+
+// Shared frame-sync accumulators advanced by W3DDisplay::draw, cleared by W3DDisplay::reset,
+// and consumed by W3DModelDraw / W3DScriptedModelDraw animation sync (Zero Hour draw's syncTime/lastFrame).
+UnsignedInt syncTime = 0;
+UnsignedInt lastFrame = ~0u;
 
 // The 3D scene (retail .bss 0x00DE1B34; W3DDebrisDraw and W3DRopeDraw reach it through W3DDisplay).
 // .bss 0x00DE1B2C and 0x00DE1B30, between the state word and m_3DScene (data rows of this object, no reader written yet).
@@ -166,6 +174,42 @@ void W3DDisplay::setHeight(UnsignedInt height)
 }
 
 // FUNCTION: BFME2 0x00043418 size=249 name=?reset@W3DDisplay@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void W3DDisplay::reset()
+{
+	Display::reset();
+
+	TheWritableGlobalData->m_runFast = false;
+
+	SceneIterator *sceneIter = m_3DScene->Create_Iterator();
+	sceneIter->First();
+	while (!sceneIter->Is_Done())
+	{
+		RenderObjClass *robj = sceneIter->Current_Item();
+		if (robj)
+		{
+			robj->Add_Ref();
+			m_3DScene->Remove_Render_Object(robj);
+			robj->Release_Ref();
+		}
+		sceneIter->Next();
+	}
+	m_3DScene->Destroy_Iterator(sceneIter);
+
+	m_isClippedEnabled = false;
+
+	if (TheWritableGlobalData)
+		TheWritableGlobalData->m_drawSkyBox = 0.0f;
+
+	syncTime = 0;
+	lastFrame = ~0u;
+
+	DX8DeviceLock lock;
+	HRESULT hr = DXWrapper::_Get_D3D_Device8()->EvictManagedResources();
+	if (hr != D3D_OK)
+		Log_DX8_ErrorCode(hr);
+	Rva0012641FClear();
+	SimpleStreakRendererClass::Init(TheWritableGlobalData->m_useShadowMapping);
+}
 
 // FUNCTION: BFME2 0x00043511 size=43 name=?rva00043511@Rva00043511@@QAEXXZ evidence=?:placeholder tier=A
 void W3DDisplay::LightTransition::reset()

@@ -119,4 +119,11 @@ private:
 // SIZE 0x4C
 typedef char StreakRendererClassSize[(sizeof(StreakRendererClass) == 0x4C) ? 1 : -1];
 
+// The simple streak renderer's setup switch, called with the shadow-mapping setting when the display resets.
+class SimpleStreakRendererClass
+{
+public:
+	static void Init(bool enabled);
+};
+
 #endif
