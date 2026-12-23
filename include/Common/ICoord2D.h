@@ -7,6 +7,8 @@ struct ICoord2D
     int x; // 0x0
     int y; // 0x4
 
+    ICoord2D &operator*=(int scale);
+    ICoord2D &operator/=(int divisor);
     ICoord2D &MoveBy(int dx);
 };
 typedef char ICoord2DSize[(sizeof(ICoord2D) == 8) ? 1 : -1];
