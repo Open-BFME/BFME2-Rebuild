@@ -24,6 +24,10 @@ static const FieldParse s_runOffMapBehaviorModuleDataFieldParse[] =
 
 
 
+RunOffMapBehavior::~RunOffMapBehavior()
+{
+}
+
 // FUNCTION: BFME2 0x0046216A size=17 name=?buildFieldParse@RunOffMapBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger tier=B hypothesis:K
 void RunOffMapBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
 {
