@@ -2991,6 +2991,22 @@ void Object::rva0029130C(Int value)
 }
 
 // FUNCTION: BFME2 0x0029137E size=109 name=?rva0029137E@Object@@QAE_NAAVAsciiString@@@Z evidence=?:placeholder tier=A
+Bool Object::rva0029137E(AsciiString &name)
+{
+	if (!rva0028F518())
+		return false;
+	Player *localPlayer = ThePlayerList->getLocalPlayer();
+	Team *team = getTeam();
+	if (localPlayer == NULL || team == NULL)
+		return false;
+	if (localPlayer->isPlayerActive() && team->getRelationship(localPlayer->getDefaultTeam()) == ALLIES)
+		return false;
+	const ThingTemplate *tmpl = getTemplate();
+	if (tmpl == NULL)
+		return false;
+	name = tmpl->m_displayNameInvisibleForEnemy;
+	return !name.isEmpty();
+}
 
 // FUNCTION: BFME2 0x002913EB size=41 name=?rva002913EB@Rva002913EB@@QAEXXZ evidence=?:placeholder tier=A
 

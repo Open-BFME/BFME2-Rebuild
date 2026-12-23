@@ -364,6 +364,7 @@ protected:
 	void setID(ObjectID id);					// 0x0028B532 (IAE): re-keys the GameLogic lookup table
 public:
 	void rva0028B95F();							// 0x0028B95F: sets +0x48C and stamps the frame at +0x490
+	Bool rva0029137E(AsciiString &name);
 	void rva0028BA85() const;					// 0x0028BA85: hands +0x45C to every behavior (slot 46)
 	void rva0028BAAE(Int value);				// 0x0028BAAE: stores +0x45C, then rva0028BA85
 	void friend_setUndetectedDefector(Bool set);	// 0x0028AC34: bit 2 of +0x438
