@@ -482,6 +482,7 @@ public:
 	Bool getSingleLogicalBonePosition(const char *boneName, Coord3D *pos, Matrix3D *transform) const;	// 0x0028BEE0
 	Bool getSingleLogicalBonePositionOnTurret(WhichTurretType turret, const char *boneName, Coord3D *pos, Matrix3D *transform) const;	// 0x0028E1AC
 	Int getMultiLogicalBonePosition(const char *boneNamePrefix, Int maxBones, Coord3D *positions, Matrix3D *transforms, Bool worldSpace, Int turretIndex) const;	// 0x0028BF81 (ActiveBody::createParticleSystems 0x004BE24A calls it at 0x004BE2B1)
+	const AsciiString &rva00292330(const AsciiString &powerName);
 
 	// Model conditions at +0x10C..+0x158. Zero Hour's Object runs the same clear/set
 	// sequence and notifies through 0x0028AE6D only when the clear bit is set
