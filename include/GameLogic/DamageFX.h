@@ -29,6 +29,7 @@ class Object;
 class DamageFX
 {
 public:
+	DamageFX();
 	~DamageFX();
 	enum { DAMAGEFX_TYPE_COUNT = 30, DAMAGEFX_LEVEL_COUNT = 4 };
 
@@ -50,6 +51,7 @@ public:
 		const FXList *m_minorDamageFXList;				// 0x8
 		UnsignedInt m_damageFXThrottleTime;				// 0xC
 
+		DFX() : m_amountForMajorFX(0.0f), m_majorDamageFXList(0), m_minorDamageFXList(0), m_damageFXThrottleTime(0) {}
 		void clear();
 	};
 
