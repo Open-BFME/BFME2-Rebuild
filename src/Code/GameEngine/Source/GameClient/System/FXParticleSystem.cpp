@@ -225,11 +225,11 @@ void FXParticleSystem::ParticleSystemTemplate::setSlaveSystemName(const AsciiStr
 // FUNCTION: BFME2 0x001F45DF size=16 name=?get@Rva001F45DFSlot@@QBEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F45F4 size=56 name=?rva001F45F4@ParticleSystem@@QAEX_N@Z evidence=?:placeholder tier=A
-void ParticleSystem::setPaused(Bool paused)
+void ParticleSystem::setSaveable(Bool saveable)
 {
-	m_isPaused = paused;
+	m_isSaveable = saveable;
 	if (m_slaveSystem)
-		m_slaveSystem->setPaused(paused);
+		m_slaveSystem->setSaveable(saveable);
 }
 
 // FUNCTION: BFME2 0x001F462C size=50 name=?destroy@ParticleSystem@@QAEXXZ evidence=N:ledger tier=A

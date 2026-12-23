@@ -99,7 +99,6 @@ public:
 	void rotateLocalTransformZ(Real z);
 	void start();
 	void setSaveable(Bool saveable);
-	void setPaused(Bool paused);
 	void setTintColor(UnsignedInt color);
 	void setControlParticle(FXParticleSystem::CPUParticle *particle);
 	Bool updateStorageAndLifetime();
@@ -195,8 +194,8 @@ public:
 	Bool m_isStopped;
 	Bool m_isDestroyed;
 	Bool m_isFirstPos;
-	Bool m_isPaused;
 	Bool m_isSaveable;
+	Bool m_isPaused;
 	Bool m_skipParentXfrm;
 	FXParticleSystem::ParticleSystemModules m_modules;
 };
