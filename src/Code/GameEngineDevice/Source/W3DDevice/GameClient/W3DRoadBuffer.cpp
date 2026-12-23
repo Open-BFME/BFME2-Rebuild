@@ -1,4 +1,5 @@
 // cl: /O1
+// dxsdk
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WW3D2/DX8DeviceLock.h"
 #include "GameClient/W3DRoadBuffer.h"
@@ -12,6 +13,7 @@
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/IndexBufferClass.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
+#include <d3d9.h>
 #include <math.h>
 #include <stdlib.h>
 
@@ -23,7 +25,13 @@ static const Real TEE_WIDTH_ADJUSTMENT = 1.03f;
 #define TIGHT_CORNER_RADIUS (0.5f)
 
 static Bool warnSegments = true;
+static Bool s_dynamic = false;
 #define CHECK_SEGMENTS {if (m_numRoads >= m_maxRoadSegments) { warnSegments = false; return;}}
+
+static inline VertexBufferClass *roadTypeVB(RoadType *roadType) { return roadType->m_vertexRoad; }
+static inline DX8IndexBufferClass *roadTypeIB(RoadType *roadType) { return roadType->m_indexRoad; }
+static inline void roadTypeSetNumVertices(RoadType *roadType, Int num) { roadType->m_numRoadVertices = num; }
+static inline void roadTypeSetNumIndices(RoadType *roadType, Int num) { roadType->m_numRoadIndices = num; }
 
 static Int xpSign(const Vector2 &v1, const Vector2 &v2) {
 	Real xpdct = v1.X * v2.Y - v1.Y * v2.X;
@@ -240,6 +248,34 @@ RoadType::~RoadType()
 }
 
 // FUNCTION: BFME2 0x000D4FBB size=275 name=?loadRoadsInVertexAndIndexBuffers@W3DRoadBuffer@@IAEXXZ evidence=N:ledger tier=B hypothesis:K
+void W3DRoadBuffer::loadRoadsInVertexAndIndexBuffers()
+{
+	if (!m_initialized) {
+		return;
+	}
+	m_curNumRoadVertices = 0;
+	m_curNumRoadIndices = 0;
+	// Lock the buffers.
+	if (roadTypeIB(&m_roadTypes[m_unk0x30]) == NULL) {
+		roadTypeSetNumVertices(&m_roadTypes[m_unk0x30], 0);
+		roadTypeSetNumIndices(&m_roadTypes[m_unk0x30], 0);
+		return;
+	}
+	DX8IndexBufferClass::WriteLockClass lockIdxBuffer(roadTypeIB(&m_roadTypes[m_unk0x30]), s_dynamic ? D3DLOCK_DISCARD : 0);
+	DX8VertexBufferClass::WriteLockClass lockVtxBuffer(roadTypeVB(&m_roadTypes[m_unk0x30]), s_dynamic ? D3DLOCK_DISCARD : 0);
+	VertexFormatXYZDUV1 *vb = lockVtxBuffer.Get_Formatted_XYZDUV1_Array();
+	UnsignedShort *ib = lockIdxBuffer.Get_Index_Array();
+
+	for (TCorner corner = SEGMENT; corner < NUM_JOINS; corner = (TCorner)(corner + 1)) {
+		for (Int curRoad = 0; curRoad < m_numRoads; curRoad++) {
+			if (m_roads[curRoad].m_type == corner) {
+				loadRoadSegment(ib, vb, &m_roads[curRoad]);
+			}
+		}
+	}
+	roadTypeSetNumVertices(&m_roadTypes[m_unk0x30], m_curNumRoadVertices);
+	roadTypeSetNumIndices(&m_roadTypes[m_unk0x30], m_curNumRoadIndices);
+}
 
 // FUNCTION: BFME2 0x000D5149 size=417 name=?updateCounts@W3DRoadBuffer@@IAEXPAVRoadSegment@@@Z evidence=N:ledger tier=B hypothesis:K
 void W3DRoadBuffer::updateCounts(RoadSegment *pRoad)
