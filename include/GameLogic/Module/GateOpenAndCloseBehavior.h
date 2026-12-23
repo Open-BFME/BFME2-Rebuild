@@ -23,9 +23,11 @@ class Thing;
 class ModuleData;
 struct Rva00498DF3Arg;
 
-// The gate's primary interface, 4 bytes at +0 of the gate. Slots 1 and 6..10 are named by the rows
-// that call or implement them; the others are unidentified and stay gaps.
-class GatePrimary
+// The gate's primary interface, 4 bytes at +0 of the gate. AIGateUpdate::getOpener returns the
+// module found by findGateOpenAndCloseBehavior unadjusted, and its retail signature types that
+// result as GateOpener. Slots 1 and 6..10 are named by the rows that call or implement them; the
+// others are unidentified and stay gaps.
+class GateOpener
 {
 public:
 	virtual void gap0();							// slot 0, not identified
@@ -41,7 +43,7 @@ public:
 	virtual unsigned char slot10() const = 0;			// slot 10 (+0x28), open and close test it
 };
 
-class GateOpenAndCloseBehavior : public GatePrimary, public UpdateModule
+class GateOpenAndCloseBehavior : public GateOpener, public UpdateModule
 {
 public:
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
@@ -98,6 +100,6 @@ GateOpenAndCloseBehavior *findGateOpenAndCloseBehavior(Object *object);
 // 0x00498B8B: whether the gate may push this object aside (exists, not KindOf bit 2, ground layer).
 unsigned char isPushableByGate(Object *object);
 // The primary is a bare vptr: 4 bytes.
-typedef char GatePrimary_size[(sizeof(GatePrimary) == 4) ? 1 : -1];
+typedef char GateOpener_size[(sizeof(GateOpener) == 4) ? 1 : -1];
 
 #endif
