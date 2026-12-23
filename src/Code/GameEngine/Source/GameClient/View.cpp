@@ -212,7 +212,7 @@ void View::setHeightAboveGround(Real height)
 }
 
 // FUNCTION: BFME2 0x0025EF23 size=206 name=?bfmeTailBFG@BfmeThingBFG@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
-void View::resetState()
+void View::bfmeTailBFG()
 {
 	m_minZoom = 0.2f;
 	m_originX = 0;
@@ -258,7 +258,7 @@ void View::init()
 {
 	m_width = 640;
 	m_height = 480;
-	resetState();
+	bfmeTailBFG();
 }
 
 // FUNCTION: BFME2 0x0025F020 size=749 name=?xfer@View@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
@@ -401,7 +401,7 @@ void View::removeCameraMarker(const CameraMarker *marker)
 // FUNCTION: BFME2 0x0025F3F3 size=19 name=?rva0025F3F3@BfmeThingBFG@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void View::reset()
 {
-	resetState();
+	bfmeTailBFG();
 	clearCameraMarkers();
 	m_mouseLocked = false;
 }
