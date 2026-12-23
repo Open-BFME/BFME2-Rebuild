@@ -29,7 +29,7 @@ extern ScienceStore *TheScienceStore;
 #include "GameLogic/PartitionFilterSameMapStatus.h"
 #include "GameLogic/Rva00261058.h"
 #include "GameLogic/Rva002614DFFilter.h"
-#include "Draft/PartitionFilterWithinAttackRange.h"
+#include "GameLogic/PartitionFilterWithinAttackRange.h"
 #include "Draft/PartitionFilterLiveMapEnemies.h"
 #include "GameLogic/PartitionFilterPlayerAffiliation.h"
 #include "Common/Player.h"
