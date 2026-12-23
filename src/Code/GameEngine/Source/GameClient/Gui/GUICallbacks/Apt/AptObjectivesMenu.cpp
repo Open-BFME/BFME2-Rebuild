@@ -144,6 +144,30 @@ void AptPlayerStatus::Externs(int index, char *buffer, bool query)
 // FUNCTION: BFME2 0x004E4446 size=131 name=?Objective@AptPlayerStatus@@QAEXHPAD_N@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004E44C9 size=50 name=?Rva004E44C9Check@@YGHHEE@Z evidence=?:placeholder tier=A
+WindowMsgHandledType AptObjectivesMenu::input(unsigned int message, unsigned int key, unsigned int state)
+{
+	if (message != 0x15)
+		return MSG_IGNORED;
+	switch (static_cast<unsigned char>(key))
+	{
+	case 1:
+		if (state & 1)
+			Rva004E40A6Enable(0);
+		break;
+	case 0x0F:
+		if (state & 1)
+			Rva004E40A6Enable(0);
+		break;
+	case 0x1C:
+		if (state & 1)
+			Rva004E40A6Enable(0);
+		break;
+	default:
+		return MSG_IGNORED;
+	}
+	return MSG_HANDLED;
+}
+
 // FUNCTION: BFME2 0x004E44FB size=88 name=?Rva004E44FBSet@@YGXHHABVUnicodeString@@@Z evidence=?:placeholder tier=A
 void __stdcall Rva004E44FBSet(int row, int column, const UnicodeString &text)
 {

@@ -24,6 +24,8 @@
 class StrategicPlayerStatus : public _bfme_AptGameWindow
 {
 public:
+	virtual WindowMsgHandledType input(unsigned int message, unsigned int key, unsigned int state);	// The Escape, Tab and Enter keys close the screen
+
 	void OnCloseWindow(const char *);
 	void rva00523438(int, char *, bool);			// Extern handler, writes "%d" of m_stat[index]
 	void rva0052373A(int, char *, bool);			// Extern handler, writes "0x%x" of an enemy colour
