@@ -39,6 +39,9 @@ public:
 
 	const StringClass &operator=(const StringClass &string);		// 0x00121450
 	const StringClass &operator=(const char *string);			// 0x000F0E8D
+	// Inline char* assignment matching retail's inlined 0x000F0E8D body in owned callers
+	// (CPUDetectClass::Init_OS 0x006123F0); the out-of-line copy above is unchanged.
+	inline const StringClass &bfmeAssignInline(const char *string);
 	const StringClass &operator+=(const StringClass &string);		// 0x00129C80
 	const StringClass &operator+=(const char *string);			// 0x001214C0
 	const StringClass &operator+=(char ch);					// 0x006133D0
@@ -140,6 +143,17 @@ inline int StringClass::Get_Length() const
 		}
 	}
 	return length;
+}
+
+inline const StringClass &StringClass::bfmeAssignInline(const char *string)
+{
+	if (string != 0) {
+		int len = strlen(string);
+		Uninitialised_Grow(len + 1);
+		Store_Length(len);
+		::memcpy(m_Buffer, string, (len + 1) * sizeof(char));
+	}
+	return (*this);
 }
 
 inline StringClass operator+(const char *string1, const StringClass &string2)
