@@ -133,7 +133,14 @@ struct BfmeThingVKE
 };
 typedef char BfmeThingVKESize[(sizeof(BfmeThingVKE) == 0x58) ? 1 : -1];
 
-class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface
+// The one-slot interface at +0x10 of the model draw modules, under the ledger's names for its slot 0. Slot 0 takes a model condition set.
+class Rva000BFB76Interface
+{
+public:
+	virtual void rva000BFB76(const ModelConditionFlags &condition, Bool arg1, Int arg2) = 0;
+};
+
+class W3DScriptedModelDraw : public DrawModule, public ObjectDrawInterface, public Rva000BFB76Interface
 {
 public:
 	W3DScriptedModelDraw(Thing *thing, const ModuleData *moduleData);		// 0x000C0DD8
@@ -188,6 +195,8 @@ public:
 	virtual void vslot57();													// 57
 	virtual void vslot58(Bool a);											// 58
 	virtual void vslot59(void *a);											// 59
+	virtual Bool vslot60();												// 60: forwards to the slot 30 of the object at +4
+	virtual void rva000BFB76(const ModelConditionFlags &condition, Bool arg1, Int arg2);	// the +0x10 interface slot 0
 	virtual void vslot61();													// 61
 
 	// ObjectDrawInterface (table 0x007CC588): every slot is this class's
@@ -242,11 +251,11 @@ public:
 	virtual Bool vslot44(Int a, void *b);									// 44
 	virtual void vslot45();													// 45
 	virtual void vslot46();													// 46
-	virtual Bool vslot47(Int *a, void *b) { return true; }					// 47: the shared `mov al,1; ret 8` 0x0050B5F1
+	virtual Bool vslot47(Int *a, void *b);					// 47: the shared `mov al,1; ret 8` 0x0050B5F1
 	virtual void vslot48(Int a) const;										// 48
 
 	// Slot 63 is public: the ledger spells W3DTankDraw's and W3DTruckDraw's overrides UAE.
-	virtual void onRenderObjRecreated() {}									// 63: the shared `ret`; W3DTruckDraw and W3DTankDraw override it (map names, Zero Hour's)
+	virtual void onRenderObjRecreated();									// 63: the shared `ret`; W3DTruckDraw and W3DTankDraw override it (map names, Zero Hour's)
 
 protected:
 	virtual ~W3DScriptedModelDraw();										// 0x000C79C9
@@ -286,11 +295,9 @@ public:
 	void applySubObjectVisibility(SubObjectVisibility *info, RenderObjClass *subObject, Int subObjectIndex);	// one show/hide entry
 
 	// The module's own members. The spans between the known ones are not recovered;
-	// the 4 bytes at 0x10 stand for the one-slot interface's vtable pointer, whose
-	// base class is not declared yet. The object is 0x2E8 bytes in retail. The
+	// the one-slot interface's vtable pointer at 0x10 belongs to Rva000BFB76Interface. The object is 0x2E8 bytes in retail. The
 	// setPauseAnimation offsets are interface-relative in its body (the interface
 	// subobject sits at +0x0C), which is why they read 0x44/0x75/0x78 there.
-	UnsignedByte m_unk0x10[4];
 	const ModelSMConditionInfo *m_curState;	// Zero Hour's member; getButtonImage reads the state's image names
 	const BfmePod248 *m_curAnimState;		// the animation state getCurrentAnimFraction requires
 	UnsignedByte m_padBeforeShroud[0x49 - 0x1C];

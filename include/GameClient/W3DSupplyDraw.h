@@ -16,11 +16,11 @@ public:
 	W3DSupplyDraw(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
 	static ModuleData *friend_newModuleData(INI *ini);
+	virtual ~W3DSupplyDraw();												// 0: scalar deleting 0x000CAF6E
 	virtual NameKeyType getModuleNameKey() const;							// 4: 0x000CAE7B
 	virtual void updateDrawModuleSupplyStatus(Int maxSupply, Int currentSupply);	// ObjectDrawInterface 8: 0x000CAFA6
 
 protected:
-	virtual ~W3DSupplyDraw();												// 0: scalar deleting 0x000CAF6E
 	virtual void loadPostProcess();											// 1: 0x000CA132
 	virtual const char *GetSnapshotName() const;							// 2: 0x000CAEC0
 	virtual void xfer(Xfer *xfer);											// 3: 0x000CAEDF
