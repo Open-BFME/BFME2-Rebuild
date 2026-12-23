@@ -26,6 +26,7 @@
 #ifndef BFME2_HANIM_H
 #define BFME2_HANIM_H
 
+#include "WWLib/nstrdup.h"
 #include "WWLib/mempool.h"
 
 #include "WWLib/RefCountClass.h"
@@ -91,8 +92,16 @@ public:
 	{
 		char *Name;
 		float Weight;
-		bool operator==(const WeightInfoStruct &) { return false; }
-		bool operator!=(const WeightInfoStruct &) { return true; }
+		WeightInfoStruct() : Name(0) {}
+		WeightInfoStruct &operator=(const WeightInfoStruct &that)
+		{
+			if (Name) delete [] Name;
+			Name = nstrdup(that.Name);
+			Weight = that.Weight;
+			return *this;
+		}
+		bool operator==(const WeightInfoStruct &that) const { return &that == this; }
+		bool operator!=(const WeightInfoStruct &that) const { return &that != this; }
 		~WeightInfoStruct() { if (Name) delete [] Name; }
 	};
 
