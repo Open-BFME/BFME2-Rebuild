@@ -2235,6 +2235,17 @@ void Object::forceEmotion(Int index, Real value, Int flag)
 }
 
 // FUNCTION: BFME2 0x0028ECDB size=62 name=?rva0028ECDB@Rva0028ECDBHost@@QAE_NPAX@Z evidence=?:placeholder tier=A
+// An amphibious ship carrying a contain module may put its passengers ashore
+// anywhere the ground pathfinding layer is not water.
+Bool Object::canUnloadOnLandAt(Coord3D *pos)
+{
+	if (isKindOf(KINDOF_SHIP) && isKindOf(KINDOF_AMPHIBIOUS) && m_contain != NULL)
+	{
+		if (!TheAI->pathfinder()->IsWaterCell((Int)pos, LAYER_GROUND))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028ED19 size=671 name=?rva0028ED19@Object@@QBEMPBVCoord3D@@PBX0@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
