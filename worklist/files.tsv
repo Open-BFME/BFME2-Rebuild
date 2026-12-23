@@ -1276,6 +1276,7 @@ src/unk/O004C48C0.cpp	4	2	67	1	address-named	1
 src/unk/O004C4BCB.cpp	4	2	67	1	address-named	1
 src/unk/O004C4DE3.cpp	4	2	67	1	address-named	1
 src/unk/O004C86DE.cpp	4	2	67	1	address-named	1
+src/unk/G0049B517.cpp	3	2	73	1	address-named	0
 src/unk/O004CDC2D.cpp	5	2	81	1	address-named	1
 src/unk/O0050AD97.cpp	2	2	87	1	address-named	0
 src/unk/G007095F0.cpp	2	2	111	1	address-named	0
@@ -1433,7 +1434,6 @@ src/unk/G003FA6FF.cpp	2	2	70	0	address-named	0
 src/unk/O0011C6F0.cpp	4	2	70	0	address-named	0
 src/unk/G0053EBF3.cpp	2	2	71	0	address-named	0
 src/unk/O0041513D.cpp	2	2	71	0	address-named	0
-src/unk/G0049B517.cpp	3	2	73	0	address-named	0
 src/unk/O002A7677.cpp	2	2	74	0	address-named	0
 src/unk/G0059E2AB.cpp	2	2	77	0	address-named	0
 src/unk/O0052B1EF.cpp	2	2	78	0	address-named	0

@@ -19,8 +19,8 @@ text{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
 <text class="t1" x="24" y="182" font-size="24" font-weight="600">Linking</text>
 <text class="t1" x="806" y="182" font-size="30" font-weight="600" text-anchor="end">66.0%</text>
 <rect class="track" x="24" y="192" width="782" height="20" rx="10"/>
-<rect class="fill" x="24" y="192" width="516.3" height="20" rx="10"/>
-<text class="t2" x="24" y="231" font-size="15">8,645 of 13,095 names · daily build of 22 December 2026</text>
+<rect class="fill" x="24" y="192" width="516.4" height="20" rx="10"/>
+<text class="t2" x="24" y="231" font-size="15">8,650 of 13,098 names · daily build of 23 December 2026</text>
 <text class="t1" x="24" y="267" font-size="19" font-weight="600">Code proven</text>
 <text class="t1" x="806" y="267" font-size="19" font-weight="600" text-anchor="end">32.1%</text>
 <rect class="track" x="24" y="277" width="782" height="12" rx="6"/>

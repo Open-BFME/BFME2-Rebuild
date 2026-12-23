@@ -1,4 +1,4 @@
-# generated=2026-12-22 standalone=5b8bf079f3fee0f941ad82386da1ee60b41b0f5e
+# generated=2026-12-23 standalone=d4b755ce67119375ac0f7d1961fd510738682628
 referrers	state	rva	file	symbol	first_referrer
 35	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp
 28	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp
@@ -296,7 +296,6 @@ referrers	state	rva	file	symbol	first_referrer
 2	owned:MISSING	0x0044D986	src/unk/G0044D330.cpp	?rva0044D986@GameModePreferences@@QAE?AVAsciiString@@XZ	src/Code/GameEngine/Source/GameClient/Gui/GUICallbacks/Apt/AptLanLobby.cpp
 2	owned:MISSING	0x0045537F	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/FoundationAIUpdate.cpp	?rva0045537F@FoundationAIUpdate@@UAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/FoundationAIUpdate.cpp
 2	owned:MISSING	0x0046094C	src/Code/GameEngine/Source/GameLogic/Object/Behavior/DynamicPortalBehaviour.cpp	?rva0046094C@DynamicPortalBehaviour@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Behavior/DynamicPortalBehaviour.cpp
-2	owned:MATCH	0x00468B5B	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?rva00468B5B@HordeContain@@UAEMM@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp
 2	owned:MISSING	0x004690D0	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?rva004690D0@HordeContain@@UAEXH@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp
 2	owned:MISSING	0x00469967	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?rva00469967@HordeContain@@UAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp
 2	owned:MISSING	0x0046AAB8	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/HordeContain.cpp	?rva0046AAB8@HordeContain@@UAE_NXZ	src/Code/GameEngine/Source/GameLogic/Object/Contain/HordeContain/AODHordeContain.cpp
@@ -760,6 +759,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x00446A71	src/unk/O00446A95.cpp	?Rva00446A71Get@@YAEXZ	src/Code/GameEngine/Source/GameNetwork/LANAPICallbacks.cpp
 1	owned:MISSING	0x00464574	src/Code/GameEngine/Source/GameLogic/Object/Contain/OpenContain.cpp	?Rva00464574Parse@@YAXPAVINI@@PAX1PBX@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/OpenContain.cpp
 1	owned:MISSING	0x00468908	src/Code/GameEngine/Source/GameLogic/Object/Contain/TransportContain.cpp	?Rva00468908Parse@@YAXPAVINI@@PAX1PBX@Z	src/Code/GameEngine/Source/GameLogic/Object/Contain/TransportContain.cpp
+1	owned:MISSING	0x0049B51E	src/unk/G0049B517.cpp	?Rva0049B51EParse@@YAXPAVINI@@PAX1PBX@Z	src/unk/O0049B750.cpp
 1	owned:MISSING	0x0049DE6D	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionUpdate.cpp	?Rva0049DE6DParse@@YAXPAVINI@@PAX1PBX@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionUpdate.cpp
 1	owned:MISSING	0x0049FDF9	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionUpdate.cpp	?Rva0049FDF9Parse@@YAXPAVINI@@PAVProductionUpdateModuleData@@@Z	src/Code/GameEngine/Source/GameLogic/Object/Update/ProductionUpdate.cpp
 1	owned:WRONG_REFERENCE	0x004AEB84	src/Code/GameEngine/Source/GameLogic/Object/Update/DetachableRiderUpdate.cpp	?Rva004AEB84Parse@@YAXPAVINI@@PAX1PBX@Z	src/unk/G004AEF05.cpp
@@ -917,7 +917,6 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x00283E9C	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp	?buildBeacons@TerrainLogic@@IAEXXZ	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp
 1	owned:MISSING	0x0008A653	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	?buildCameraTransform@W3DView@@AAEXPAVMatrix3D@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp
 1	owned:MISSING	0x00396311	src/Code/GameEngine/Source/GameLogic/System/CastleSystem.cpp	?buildCastleStructure@CastleBehavior@@QAEPAVObject@@PAVBuildListInfo@@_N@Z	src/Code/GameEngine/Source/GameLogic/System/CastleSystem.cpp
-1	owned:MATCH	0x0049BBB3	src/unk/O0049B750.cpp	?buildFieldParse@AttributeModifierAuraUpdateModuleData@@SAXAAVMultiIniFieldParse@@@Z	src/unk/G0024E36B.cpp
 1	owned:MISSING	0x003952D8	src/Code/GameEngine/Source/Common/System/BuildAssistant.cpp	?buildObjectNow@BuildAssistant@@UAEPAVObject@@PAV2@PBVThingTemplate@@PBVCoord3D@@MPAVPlayer@@@Z	src/Code/GameEngine/Source/Common/System/BuildAssistant.cpp
 1	owned:MISSING	0x000F2963	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp	?buildPolygonNeighbors@W3DShadowGeometryMesh@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp
 1	owned:MISSING	0x000F28C3	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp	?buildPolygonNormals@W3DShadowGeometryMesh@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp
