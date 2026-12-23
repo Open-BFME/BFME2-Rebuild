@@ -107,6 +107,7 @@ enum DisabledType;
 enum ObjectScriptStatusBit;
 enum KindOfType;
 enum WeaponSetType;
+enum VeterancyLevel;
 enum ArmorSetType;
 enum ObjectStatusTypes;
 enum WeaponSlotType;
@@ -286,6 +287,7 @@ public:
 	Int getLastVictimID() const;	// 0x0028AF86 (the map spells the result int: ?getLastVictimID@Object@@QBEHXZ)
 	Int getFiringTrackerLastFrame() const;	// 0x0028AF76: the firing tracker's +0x44 frame, 0 without a tracker
 	void onCapture(Player *oldOwner, Player *newOwner);	// 0x002966A0 (Zero Hour's)
+	void onVeterancyLevelChanged(VeterancyLevel oldLevel, VeterancyLevel newLevel);
 	void updateUpgradeModules();	// 0x00292EEA (Player::onUpgradeCompleted 0x002AD93A calls it for every member; Zero Hour's name)
 	void rva00293003(const UpgradeTemplate *upgrade);	// 0x00293003 (CastleUpgrade::upgradeImplementation calls it on the keep)
 	void giveUpgrade(const UpgradeTemplate *upgrade);	// 0x00293077 (GrantUpgradeCreate::onBuildComplete 0x004B9093 calls it)
@@ -444,6 +446,7 @@ public:
 	const BitFlags<11> &getDisabledFlags() const { return m_disabledMask; }
     void setDisabled(DisabledType);
     bool clearDisabled(DisabledType);
+    void preFireCurrentWeapon(const Object *victim, const Coord3D *pos);
     bool setWeaponLock(WeaponSlotType, WeaponLockType);
     void releaseWeaponLock(WeaponLockType);
 	// 0x0028AF65: the weapon set's current lock status is non-zero (Weapon::isAmmoReady
