@@ -806,6 +806,73 @@ void ThingTemplate::parseReplaceModule(INI *ini, void *instance, void *, const v
 // FUNCTION: BFME2 0x0033D553 size=785 name=?addModuleInfo@ModuleInfo@@QAEXPAVThingTemplate@@ABVAsciiString@@1PBVModuleData@@H_N3@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0033D865 size=713 name=?parseModuleName@ThingTemplate@@KAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
+void ThingTemplate::parseModuleName(INI *ini, void *instance, void *store, const void *userData)
+{
+	ThingTemplate *self = static_cast<ThingTemplate *>(instance);
+	ModuleInfo *mi = static_cast<ModuleInfo *>(store);
+	ModuleType type = (ModuleType)(UnsignedInt)userData;
+	AsciiString tokenStr = ini->getNextToken();
+	AsciiString moduleTagStr;
+	try
+	{
+		moduleTagStr = ini->getNextToken();
+	}
+	catch (...)
+	{
+		throw;
+	}
+
+	const Int MODULEINTERFACE_BODY = 0x20;
+	Int interfaceMask;
+	if (type == 999)
+	{
+		type = MODULETYPE_BEHAVIOR;
+		interfaceMask = TheModuleFactory->findModuleInterfaceMask(tokenStr, type);
+		if (!(interfaceMask & MODULEINTERFACE_BODY))
+			throw INIException(3, "Only Body allowed here");
+	}
+	else
+	{
+		interfaceMask = TheModuleFactory->findModuleInterfaceMask(tokenStr, type);
+		if (interfaceMask & MODULEINTERFACE_BODY)
+			throw INIException(3, "No Body allowed here");
+	}
+
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+	{
+		if (self->m_moduleParsingMode != MODULEPARSE_ADD_REMOVE_REPLACE)
+			throw INIException(3, "You must use AddModule to add modules in override INI files.");
+	}
+	else if (ini->getLoadType() != 4)
+	{
+		self->m_behaviorModuleInfo.rva0033C84A(interfaceMask);
+		self->m_drawModuleInfo.rva0033C84A(interfaceMask);
+		self->m_clientUpdateModuleInfo.rva0033C84A(interfaceMask);
+		self->m_clientBehaviorModuleInfo.rva0033C84A(interfaceMask);
+	}
+
+	if (self->m_moduleParsingMode == MODULEPARSE_ADD_REMOVE_REPLACE &&
+		self->m_moduleBeingReplacedName.isNotEmpty() && self->m_moduleBeingReplacedName != tokenStr)
+	{
+		throw INIException(3, "ReplaceModule must replace modules with another module of the same type, but you are attempting to replace a %s with a %s for object %s.",
+			self->m_moduleBeingReplacedName.str(), tokenStr.str(), self->getName().str());
+	}
+	if (self->m_moduleParsingMode == MODULEPARSE_ADD_REMOVE_REPLACE &&
+		self->m_moduleBeingReplacedTag.isNotEmpty() && self->m_moduleBeingReplacedTag == moduleTagStr)
+	{
+		throw INIException(3, "ReplaceModule must specify a new unique tag for the replaced module, but you are not doing so for %s (%s) for object %s.",
+			moduleTagStr.str(), self->m_moduleBeingReplacedName.str(), self->getName().str());
+	}
+
+	ModuleData *data = TheModuleFactory->newModuleDataFromINI(ini, tokenStr, type, moduleTagStr);
+	Bool overrideableByLikeKind = ini->getLoadType() == 4;
+	if (data->isAiModuleData())
+		mi->clearAiModuleInfo();
+	if (data->slot07() && overrideableByLikeKind)
+		mi->rva0033C8B5();
+	Bool inheritable = self->m_moduleParsingMode == MODULEPARSE_INHERITABLE;
+	mi->addModuleInfo(self, tokenStr, moduleTagStr, data, interfaceMask, inheritable, overrideableByLikeKind);
+}
 
 // FUNCTION: BFME2 0x0033DB2F size=154 name=?parseArbitraryFXIntoMap@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
