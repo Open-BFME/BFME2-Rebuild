@@ -66,6 +66,7 @@ public:
     int getStance(int);
     void rva0035B6FA(ObjectID, bool);
     void cacheButtonImage();
+    void rva0035B3E7();
     void setButtonImage(const Image *image);	// 0x0035B750 (Zero Hour's name; ControlBar::updateSlotExitImage 0x0031BE58 calls it)
     void copyImagesFrom(const CommandButton *button, bool markUIDirtyFlag);
 
