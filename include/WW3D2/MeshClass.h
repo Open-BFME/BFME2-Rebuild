@@ -87,6 +87,7 @@ public:
 	void Get_Deformed_Vertices(Vector3 *dst_vert);					// 0x00149A10
 	bool Load_W3D(ChunkLoadClass &cload);
 	void Generate_Culling_Tree(void);
+	void Set_Fog_Color(const Vector3 &color);				// 0x001492B0: stores the colour in Field_314
 	void Set_Lighting_Environment(LightEnvironmentClass *light_env);
 	LightEnvironmentClass *Get_Lighting_Environment(void) { return LightEnvironment; }
 	int Get_Draw_Call_Count(void) const;
