@@ -26,6 +26,7 @@ public:
 	void SetPlayerName(int index, const UnicodeString &text);
 	void SelectPlayer(int index);
 	void SetPlayerCount(int count);
+	void rva005ED8D1(const UnicodeString &text);
 
 	struct PlayerEntry
 	{
@@ -44,7 +45,8 @@ private:
 	AsciiString m_movieName;                      // +0x08
 	AptCommandMapAdder m_commands;                // +0x0C
 	AptCallbackAdders m_icons;
-	int m_unknown24[2];                           // +0x24
+	int m_unknown24;                              // +0x24
+	UnicodeString m_unknown28;                    // +0x28
 	UnicodeString m_bonusText[4];                 // +0x2C
 	int m_unknown3C[2];                           // +0x3C
 	_STL::vector<PlayerEntry> m_players;
