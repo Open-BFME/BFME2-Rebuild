@@ -8,6 +8,11 @@
 
 // FUNCTION: BFME2 0x00366E2E size=1339 name=?ClassifyBridgeCells@PathfindLayer@@QAEXXZ evidence=N:ledger tier=A
 
+PathfindLayer::~PathfindLayer()
+{
+	reset();
+}
+
 // FUNCTION: BFME2 0x0036736E size=39 name=?rva0036736E@Rva0036666B@@QAE_N_N@Z evidence=?:placeholder tier=A
 Bool PathfindLayer::setDestroyed(Bool destroyed)
 {
