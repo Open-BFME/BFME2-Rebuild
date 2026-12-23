@@ -18,6 +18,7 @@ public:
 
 	void xfer(Xfer *xfer);
 
+	Bool isValidUnitType(Object *obj);
 	unsigned int getID() const { return m_id; }
 	void addLink(Waypoint *way);
 	Waypoint *getLink(Int index) const
