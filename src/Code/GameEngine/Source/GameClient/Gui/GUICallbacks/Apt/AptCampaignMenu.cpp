@@ -16,6 +16,23 @@ extern "C" unsigned char *__cdecl _mbscpy(unsigned char *, const unsigned char *
 // Edges: left=unknown-rows right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:K
 // FUNCTION: BFME2 0x00521116 size=25 name=?rva00521116@AptCampaignMenu@@QAEHHII@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+int AptCampaignMenu::rva00521116(int message, unsigned data1, unsigned data2)
+{
+	switch (message)
+	{
+	case 0x15:
+		switch (static_cast<unsigned char>(data1))
+		{
+		case 1:
+			return 1;
+		default:
+			return 0;
+		}
+	default:
+		return 0;
+	}
+}
+
 // FUNCTION: BFME2 0x0052112F size=48 name=?Victorious@AptCampaignMenu@@QAEXHPAD_N@Z evidence=N:ledger tier=B hypothesis:K
 void AptCampaignMenu::Victorious(int query, char *text, bool set)
 {

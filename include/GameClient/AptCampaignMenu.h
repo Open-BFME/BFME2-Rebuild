@@ -35,6 +35,7 @@ public:
 	AptCampaignMenuNames m_names;					// +0x27C
 	bool m_victorious;								// +0x284
 	unsigned char m_pad285[3];
+	int rva00521116(int message, unsigned data1, unsigned data2);
 };
 extern AptCampaignMenu *TheAptCampaignMenu;			// VA 0x00E0492C
 typedef char AptCampaignMenuSizeCheck[sizeof(AptCampaignMenu)==0x288 ? 1 : -1];
