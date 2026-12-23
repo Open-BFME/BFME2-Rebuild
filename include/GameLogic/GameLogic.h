@@ -151,6 +151,7 @@ public:
 	void lastHeardFrom(Int playerId);	// 0x0023CF1C
 	void processProgress(Int playerId, Int percentage);	// 0x0023D740
 	void processProgressComplete(Int playerId);	// 0x0023D76E
+	void CallPlayerGiveMoney(Int fromIndex, Int toIndex, Int amount);
 	// Handles a type-30 save-game command message from the network; the ledger spells the message class as the placeholder Rva0023E928.
 	void ProcessSaveGameCommand(Rva0023E928 *cmd, Bool isLocal);
 	void clearGameData(Bool showScoreScreen, Bool unknown);	// 0x00376E92
