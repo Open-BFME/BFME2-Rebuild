@@ -49,7 +49,7 @@ AptXml::AptXml(AptXmlObjectImpl *impl)
 // FUNCTION: BFME2 0x006F1E70 size=182 name=??0Rva006F1E70@@QAE@PAVBfmeAptValue006DCD20@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x006F1F30 size=25 name=?release@Rva008B3990@@QAEXXZ evidence=?:placeholder tier=A
-void AptXml::ReleaseImpl()
+void AptXml::PreDestroy()
 {
     delete mpImpl;
     mpImpl = 0;

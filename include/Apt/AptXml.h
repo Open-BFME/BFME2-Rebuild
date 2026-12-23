@@ -51,6 +51,9 @@ class AptXmlNode : public AptObject
 {
 public:
     AptXmlNode(AptVirtualFunctionTable_Indices type, AptXmlObjectImpl *impl); // 0x006F1310
+    virtual AptValue *objectMemberLookup(AptValue *const self, const EAStringC *const name) const;
+    virtual bool objectMemberSet(AptValue *const self, const EAStringC *const name, AptValue *const value);
+    virtual void PreDestroy();
     AptXmlObjectImpl *mpImpl; // 0x20
     int mnReserved;           // 0x24 (cleared by the constructor; no reader recovered)
 };
@@ -59,7 +62,8 @@ class AptXml : public AptXmlNode
 {
 public:
     explicit AptXml(AptXmlObjectImpl *impl); // 0x006F1E50
-    void ReleaseImpl();                      // slot 10 (0x006F1F30)
+    virtual AptValue *objectMemberLookup(AptValue *const self, const EAStringC *const name) const;
+    virtual void PreDestroy();
     static AptValue *sMethod_load(AptValue *self, int argc);     // 0x006F1FD0
     static AptValue *sMethod_parseXml(AptValue *self, int argc); // 0x006F2080
 };
