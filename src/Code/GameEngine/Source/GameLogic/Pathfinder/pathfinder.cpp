@@ -70,6 +70,9 @@ Debug &operator<<(Debug &debug, const Coord3D &coord);
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:init-votes
+#include "Lib/trig.h"
+#include "GameLogic/AIStateMachine.h"
+
 // FUNCTION: BFME2 0x002E6BA1 size=65 name=?rva002E6BA1@Rva002E6BA1@@QAEXHPAUIn002E6BA1@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x002E6BE2 size=34 name=?bfmeUnlink@MixFileInfoBuffer@@AAEXXZ evidence=N:ledger tier=A
 void PathfindCellInfo::bfmeUnlink()
@@ -1374,6 +1377,130 @@ Bool Pathfinder::rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnu
 // FUNCTION: BFME2 0x002EA0BA size=656 name=?rva002EA0BA@Pathfinder@@QAE_NPAVObject@@PAVPathfindCell@@AAUTCheckMovementInfo@@PAW4ObjectID@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002EA34A size=782 name=?checkForMovement@Pathfinder@@QAE_NPAVObject@@AAUTCheckMovementInfo@@@Z evidence=N:ledger tier=A
+Bool Pathfinder::checkForMovement(Object *obj, TCheckMovementInfo &info)
+{
+	info.allyFixedCount = 0;
+	info.allyMoving = false;
+	info.allyGoal = false;
+	info.enemyFixed = false;
+	info.blocked = 0;
+
+	Int numCellsAbove = info.radius;
+	if (info.centerInCell)
+		numCellsAbove++;
+	ObjectID lastUnitID = INVALID_ID;
+	for (Int i = info.cell.x - info.radius; i < info.cell.x + numCellsAbove; i++)
+	{
+		for (Int j = info.cell.y - info.radius; j < info.cell.y + numCellsAbove; j++)
+		{
+			PathfindCell *cell = getCell(info.layer, i, j);
+			if (cell == NULL)
+				return false;	// off the map, so can't place here.
+			// The one-cell test (rva002EA0BA), written out.
+			if (cell->getType() == PathfindCell::CELL_BRIDGE_IMPASSABLE)
+				info.blocked++;
+			if (cell->getFlag18() && obj->rva0028AFBB())
+				info.blocked++;
+			if (info.acceptableSurfaces & 8)
+			{
+				Int cellLayer = cell->getLayer();
+				if (info.layer != cellLayer)
+				{
+					if ((info.layer == LAYER_GROUND && cellLayer != 16) || (isWallLayer(info.layer) && cellLayer != 16))
+						info.blocked++;
+				}
+			}
+			if (info.acceptableSurfaces & 4)
+			{
+				if (!validMovementPosition(&info.moveCheck, cell))
+					info.blocked++;
+			}
+			if (cell->hasObjectsInList0())
+				info.allyGoal = true;
+
+			for (PathfindCellObjectLink *link = cell->m_info ? cell->m_info->m_objectLists[3] : NULL; link; link = link->m_next)
+			{
+				Object *unit = link->m_object;
+				if (unit == obj)
+					continue;	// we got it.
+				if (unit->getID() == info.ignoreObstacleID)
+					continue;	// we are ignoring this one.
+				if (unit->getID() == lastUnitID)
+					continue;
+				lastUnitID = unit->getID();
+
+				Bool check = false;
+				Bool isAlly;
+				if (cell->hasObjectsInList3())
+				{
+					// order matters: we want to know if I consider it to be an ally, not vice versa
+					isAlly = obj->getRelationship(unit) == ALLIES;
+					if (isAlly)
+						info.allyMoving = true;
+					if (info.considerTransient)
+						check = true;
+					if (!isAlly && (info.acceptableSurfaces & 0x10))
+						check = true;
+				}
+				if (unit->IsAtGoalPosition())
+				{
+					isAlly = obj->getRelationship(unit) == ALLIES;
+					check = true;
+				}
+				if (!check)
+					continue;
+
+				if (isAlly && obj->isKindOf(KINDOF_PATH_THROUGH_EACH_OTHER) && unit->isKindOf(KINDOF_PATH_THROUGH_EACH_OTHER))
+					continue;
+				if (obj->isKindOf(KINDOF_PATH_THROUGH_INFANTRY) && unit->isKindOf(KINDOF_INFANTRY))
+					continue;	// Infantry can run through infantry.
+				if ((isAlly && obj->isKindOf(KINDOF_LARGE_RECTANGLE_PATHFIND) && !unit->isKindOf(KINDOF_LARGE_RECTANGLE_PATHFIND)) || obj->isKindOf(KINDOF_SUBMARINE))
+				{
+					info.allyGoal = false;
+					continue;
+				}
+				if (isAlly)
+				{
+					if (!unit->getAI())
+						return false;	// can't path through not-idle units.
+					if (info.acceptableSurfaces & 2)
+						return false;
+					info.allyFixedCount = 1;
+					if (unit->isKindOf(KINDOF_LARGE_RECTANGLE_PATHFIND) && !obj->isKindOf(KINDOF_LARGE_RECTANGLE_PATHFIND))
+						return false;
+					continue;
+				}
+				if (obj->canCrushOrSquishNoAlly(unit, 2))
+					continue;
+				if (!(info.acceptableSurfaces & 0x11))
+					continue;
+				// An enemy blocks unless it is what the object is going for.
+				AIUpdateInterface *ai = obj->getAI();
+				if (!ai)
+					return false;
+				Object *goal = ai->getStateMachine()->getGoalObject();
+				if (goal)
+				{
+					if (unit == goal || unit->getContainedBy() == goal)
+						continue;
+					if (goal->getContainedBy() && (unit == goal->getContainedBy() || unit->getContainedBy() == goal->getContainedBy()))
+						continue;
+				}
+				Object *victim = ai->getCurrentVictim();
+				if (!victim)
+					return false;
+				if (unit == victim || unit->getContainedBy() == victim)
+					continue;
+				if (!victim->getContainedBy())
+					return false;
+				if (unit == victim->getContainedBy() || unit->getContainedBy() == victim->getContainedBy())
+					continue;
+				return false;
+			}
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x002EA658 size=1001 name=?rva002EA658@Pathfinder@@QAE_NPAVObject@@AAUTCheckMovementInfo@@PBUICoord2D@@@Z evidence=?:placeholder tier=A
 
@@ -2109,6 +2236,26 @@ void Pathfinder::rva002EFB3A()
 // FUNCTION: BFME2 0x002F00E9 size=1197 name=?CheckDestination@Pathfinder@@QAE_NPAVObject@@HHW4PathfindLayerEnum@@H_NPAH2@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002F0596 size=249 name=?BuildActualPath@Pathfinder@@QAEPAVPath@@PAVObject@@HPBVCoord3D@@PAVPathfindCell@@_N33@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Path *Pathfinder::BuildActualPath(Object *obj, Int acceptableSurfaces, const Coord3D *fromPos, PathfindCell *goalCell, Bool center, Bool blocked, Bool useDirection)
+{
+	Path *path = new Path;
+	PrependCells(path, fromPos, goalCell, center);
+	Real direction[2] = { 0.0f, 0.0f };
+	if (m_unk0x1BEB6[0])
+	{
+		Real angle = goalCell->rva0052DD75(obj->getOrientation(), 10, 0.5f);
+		direction[0] = Cos(angle);
+		direction[1] = Sin(angle);
+	}
+	path->rva00364551(obj, acceptableSurfaces, blocked, m_unk0x1BEB6[0] ? direction : NULL);
+	if (useDirection)
+	{
+		Coord3D facing;
+		facing = *obj->getUnitDirectionVector2D();
+		path->rva00365E98(obj, &facing, acceptableSurfaces, blocked);
+	}
+	return path;
+}
 
 // FUNCTION: BFME2 0x002F068F size=20 name=?rva002F068F@Pathfinder@@QAEPAVPathfindCell@@XZ evidence=?:placeholder tier=A
 

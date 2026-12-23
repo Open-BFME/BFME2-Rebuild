@@ -95,6 +95,7 @@ public:
 
 	~PathfindCell();
 
+	Real rva0052DD75(Real angle, Int count, Real step);
 	UnsignedInt getType() const { return m_type; }
 	UnsignedInt getLayer() const { return m_layer; }
 	Bool getPinched() const { return m_pinched; }
