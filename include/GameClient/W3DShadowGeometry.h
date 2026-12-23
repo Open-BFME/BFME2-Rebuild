@@ -125,6 +125,7 @@ private:
 class W3DVolumetricShadowManager
 {
 public:
+	void invalidateCachedLightPositions(void);
 	void reset(void);
 
 protected:

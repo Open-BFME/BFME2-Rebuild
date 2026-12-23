@@ -20,6 +20,7 @@ protected:
   void buildSilhouette(int meshIndex, Vector3 *lightPosWorld);
   void resetSilhouette(int meshIndex);
 public:
+  void rva000EFB68(int lightIndex, int meshIndex, const Vector3 &pos);
   void Update(bool forceUpdate);
   virtual void slot01(); // retail vtable slot 1
 
@@ -29,7 +30,9 @@ public:
   RenderObjClass *m_robj; // 0x74
   char m_unknown_0x78[0x08];
   float m_robjExtent; // 0x80
-  char m_unknownVolumeData[0x4180 - 0x84];
+  char m_unknownVolumeData[0x1200 - 0x84];
+  Vector3 m_lightPosHistory[1][MAX_SHADOW_CASTER_MESHES];
+  char m_unk0x1980[0x4180 - 0x1980];
   short *m_silhouetteIndex[MAX_SHADOW_CASTER_MESHES]; // per-mesh silhouette edge indices
   short m_numSilhouetteIndices[MAX_SHADOW_CASTER_MESHES];
   short m_maxSilhouetteEntries[MAX_SHADOW_CASTER_MESHES];
