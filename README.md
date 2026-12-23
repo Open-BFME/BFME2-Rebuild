@@ -2,7 +2,7 @@
 
 How much of the original game (version 1.06) has been rebuilt as source code that compiles back to the same machine code. Measured automatically after every change; nobody edits this page.
 
-Measured **30 December 2026**. The code figures describe commit [`d4b755ce6711`](https://github.com/Open-BFME/BFME2-Rebuild/commit/d4b755ce67119375ac0f7d1961fd510738682628) (23 December 2026, 19:59 UTC); the build checks run every day.
+Measured **31 December 2026**. The code figures describe commit [`d4b755ce6711`](https://github.com/Open-BFME/BFME2-Rebuild/commit/d4b755ce67119375ac0f7d1961fd510738682628) (23 December 2026, 19:59 UTC); the build checks run every day.
 
 ![Progress](progress.svg)
 
@@ -25,7 +25,7 @@ Functions that are proven, sit in a properly named source file, and belong to a 
 
 ## Does the rebuilt game run?
 
-Nightly build of commit [`d4b755ce6711`](https://github.com/Open-BFME/BFME2-Rebuild/commit/d4b755ce67119375ac0f7d1961fd510738682628) (30 December 2026): Compiles; the game run is not live yet (3,242 of 3,242 source files compile, 1,018 of them match the original completely).
+Nightly build of commit [`d4b755ce6711`](https://github.com/Open-BFME/BFME2-Rebuild/commit/d4b755ce67119375ac0f7d1961fd510738682628) (31 December 2026): The nightly build failed.
 
 - Starts: not run yet
 - Reaches the main menu: not run yet
@@ -75,7 +75,7 @@ Byte-matched functions whose name comes from an allowlisted evidence family (`N:
 | Subtotal proven | 24.6% (1,555,077 of 6,333,397 bytes), 12,078 functions |
 | Subtotal not yet proven | 8.8% (560,309 of 6,333,397 bytes), 2,828 functions |
 
-Adjusted for emission forcers: historical (nightly d4b755ce6711): not applied to this commit (the retained reference-base projection is not complete and bound). Historical is the normal case; the figure above is unadjusted.
+Adjusted for emission forcers: unavailable (no emission-forcers.json for this night). The figure above is unadjusted.
 
 Ceiling of the allowlisted, placeholder-free functions: 63.8% (4,043,503 of 6,333,397 bytes), 19,765 functions (62.2% (3,936,397 of 6,333,397 bytes), 19,673 functions in the 3,241 files the state measures).
 
