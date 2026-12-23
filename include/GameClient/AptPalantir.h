@@ -24,6 +24,7 @@ public:
 	AptPalantir(RadarWindowOverrideSource *owner, int level);
 	virtual ~AptPalantir();
 
+	void OnBttnMovie(const char *name);
 	void OnBttnSpellStore(const char *name);
 	void OnBttnOptions(const char *name);
 	void OnBttnObjectives(const char *name);

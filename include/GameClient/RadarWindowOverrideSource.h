@@ -12,6 +12,7 @@ public:
 	bool hasOverrideWindow() const;
 	bool isSidebarClosed() const;	// 0x002D35E6: the closed bit OnClosed sets on the owned sidebar
 	GameWindow *getOverrideWindow() const;
+	void rva002D35F2();
 	void setScrollHidden(Bool hidden);	// 0x002D3615: the script actions at 0x003BB7E2/0x003BB7F0 clear and set it
 	// The script actions' forwarders (ScriptActions 0x003BD270..0x003BD459: each calls one of these through TheRadarWindowOverrideSource;
 	// the map spells them on one placeholder class each). Names are roles from the callers (the control-bar buttons they flash).

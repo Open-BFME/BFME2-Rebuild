@@ -24,6 +24,7 @@ public:
 	Coord3D &GetXVector(Coord3D &result) const;
 	Coord3D &GetYVector(Coord3D &result) const;
 	Coord3D &GetZVector(Coord3D &result) const;
+	Coord3D &GetTranslationVector(Coord3D &result) const;
 
 	float m[4][4];	// 0x00
 };

@@ -389,6 +389,10 @@ Real *RadarWindowOverrideSource::getRadarViewBoxCorner(Int corner)
 // FUNCTION: BFME2 0x002D3E84 size=91 name=?rva002D3E84@AptPalantir@@QAEXPBD@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002D3EDF size=11 name=?OnBttnMovie@AptPalantir@@QAEXPBD@Z evidence=N:ledger tier=A
+void AptPalantir::OnBttnMovie(const char *)
+{
+	m_owner->rva002D35F2();
+}
 
 // FUNCTION: BFME2 0x002D3EEA size=146 name=?OnHelpBoxLoaded@AptPalantir@@QAEXPBD@Z evidence=N:ledger tier=A
 
