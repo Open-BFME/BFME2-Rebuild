@@ -610,6 +610,7 @@ public:
 	void clearAndSetModelConditionFlagsForHorde(const int *clear, const int *set);
 	void setWeaponSetFlagForHorde(WeaponSetType flag);	// sets the flag on the horde leader and on every member of its horde
 	void clearWeaponSetFlagForHorde(WeaponSetType flag);	// clears it the same way
+	void setStatusForHorde(const Rva00346BC0 &mask, Bool set);	// sets or clears the mask on the horde leader and every member, or on this object outside a horde
 	void rva0028CFB2(const int *clear, const int *set);
 	void rva0028CFB2(const ModelConditionFlags &clear, const ModelConditionFlags &set);	// the same call with Zero Hour's typed flag sets
 	void rva0028AE6D();
