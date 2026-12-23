@@ -74,6 +74,9 @@ Int localApplyBattlePlanBonusesToObject(Object *obj, void *userData);	// 0x002AC
 // The player's team prototypes (+0x32C).
 typedef _STL::list<TeamPrototype *> ProtoList;
 
+// Retail keeps the Coord3D vector's push_back out of this unit.
+extern template void _STL::vector<Coord3D>::push_back(const Coord3D &);
+
 // VA 0x00BFDC0C (map: _ScienceAvailabilityNames).
 const char *ScienceAvailabilityNames[] = { "Available", "Disabled", "Hidden", NULL };
 
@@ -2477,8 +2480,19 @@ void Player::initPlayerUpgrades()
 // FUNCTION: BFME2 0x002AF33B size=253 name=?rva002AF33B@Player@@QAEXPAVXfer@@PAVRva002AE4C5@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002AF5EF size=37 name=?Rva002AF5EF@@YAHPAVObject@@PAX@Z evidence=?:placeholder tier=A
+// iterateObjects callback: collects the position of every command center into the Coord3D vector.
+int Rva002AF5EF(Object *obj, void *userData)
+{
+	if (obj && obj->getTemplate()->isKindOf(KINDOF_COMMANDCENTER))
+		static_cast<std::vector<Coord3D> *>(userData)->push_back(*obj->getPosition());
+	return 1;
+}
 
 // FUNCTION: BFME2 0x002AF614 size=17 name=?rva002AF614@Player@@QAEXPAX@Z evidence=?:placeholder tier=A
+void Player::rva002AF614(void *positions)
+{
+	iterateObjects(Rva002AF5EF, positions);
+}
 
 // FUNCTION: BFME2 0x002AF729 size=1462 name=?init@Player@@QAEXPBVPlayerTemplate@@@Z evidence=N:ledger tier=A
 
