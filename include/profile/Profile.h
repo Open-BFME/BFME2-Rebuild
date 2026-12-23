@@ -9,12 +9,15 @@
 #ifndef BFME2_PROFILE_H
 #define BFME2_PROFILE_H
 
+class ProfileResultInterface;
+
 class Profile
 {
 	friend class ProfileCmdInterface;
 	Profile();
 
 public:
+	static void AddResultFunction(ProfileResultInterface *(*func)(int, const char *const *), const char *name, const char *arg);
 	static void StartRange(const char *range = 0);
 	static void AppendRange(const char *range = 0);
 	static void StopRange(const char *range = 0);
