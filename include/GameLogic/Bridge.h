@@ -92,5 +92,7 @@ typedef char Bridge_off_m_layer[(offsetof(Bridge, m_layer) == 0xC4) ? 1 : -1];
 typedef char Bridge_off_m_polygonTrigger[(offsetof(Bridge, m_polygonTrigger) == 0xC8) ? 1 : -1];
 // 0x0027EAFC: the 2D point-in-triangle test (Zero Hour's Point_In_Triangle_2D); the last argument receives the edge flags.
 Bool Point_In_Triangle_2D(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &point, Int axis0, Int axis1, UnsignedByte &flags);
+// Clips the 2D segment p1-p2 against a region (Zero Hour's LineInRegion); the bridge cell tests use it.
+Bool LineInRegion(const Coord2D *p1, const Coord2D *p2, const Region2D *clipRegion);
 
 #endif
