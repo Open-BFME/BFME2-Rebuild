@@ -312,9 +312,7 @@ void RTS3DScene::Customized_Render(RenderInfoClass &rinfo)
 
 	if (DXWrapper::Get_Fog_Enable())
 	{
-		rinfo.fog_start = FogColor.X;
-		rinfo.fog_end = FogColor.Y;
-		rinfo.unknown_10 = FogColor.Z;
+		rinfo.fog_color = FogColor;
 	}
 
 	if (m_customPassMode == 0)
