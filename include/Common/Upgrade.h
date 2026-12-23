@@ -13,6 +13,7 @@
 #define BFME2_UPGRADE_H
 #include <stddef.h>
 #include "Common/AsciiString.h"
+#include "Common/INI/FieldParse.h"
 #include "Common/SubsystemInterface.h"
 #include <vector>
 #include "GameLogic/ObjectFilter.h"
@@ -28,6 +29,7 @@ class UpgradeTemplate
 {
 public:
     UpgradeTemplate();
+    const FieldParse *getFieldParse() const;
     virtual ~UpgradeTemplate();
     UpgradeTemplate &operator=(const UpgradeTemplate &);
     unsigned int calcCostToBuild(Player *,unsigned int) const;
@@ -89,6 +91,9 @@ public:
     const Image *m_highlightImage; //90
     bool m_isOverride; //94, parseUpgradeDefinition sets it before replacing a definition
     int m_unk0x98; //98
+
+protected:
+    static const FieldParse m_upgradeFieldParseTable[];
 };
 // SIZE 0x9C
 typedef char UpgradeTemplateSize[sizeof(UpgradeTemplate)==0x9C?1:-1];
