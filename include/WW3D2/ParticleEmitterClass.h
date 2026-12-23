@@ -22,6 +22,7 @@
 
 class ParticleBufferClass;
 class ParticleEmitterDefClass;
+class TextureAsset;
 class Vector3Randomizer;
 class ChunkSaveClass;
 struct NewParticleStruct;
@@ -60,6 +61,7 @@ public:
 	void Stop();
 	bool Is_Stopped();
 	// Accessors that forward to the buffer or read the emitter's own members (out of line in retail: O001A0C30).
+	TextureAsset Get_Texture() const;
 	int Get_Render_Mode() const;
 	int Get_Frame_Mode() const;
 	Vector3 Get_Acceleration() const;
@@ -83,6 +85,7 @@ public:
 	float Get_Merge_Abort_Factor() const;
 	float Get_Texture_Tile_Factor() const;
 	Vector2 Get_UV_Offset_Rate() const;
+	int Get_Burst_Size() const { return BurstSize; }
 	bool Is_Remove_On_Complete_Enabled() { return RemoveOnComplete; }
 	void Enable_Remove_On_Complete(bool onoff) { RemoveOnComplete = onoff; }
 

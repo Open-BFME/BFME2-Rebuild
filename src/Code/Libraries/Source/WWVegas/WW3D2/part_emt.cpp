@@ -480,6 +480,114 @@ void ParticleEmitterClass::Emit(void)
 	}
 }
 // FUNCTION: BFME2 0x001A2B00 size=1486 name=?Build_Definition@ParticleEmitterClass@@QBEPAVParticleEmitterDefClass@@XZ evidence=N:ledger tier=B hypothesis:Z
+ParticleEmitterDefClass *ParticleEmitterClass::Build_Definition() const
+{
+	// Allocate a new emitter definition object
+	ParticleEmitterDefClass *pdefinition = new ParticleEmitterDefClass;
+	if (pdefinition != NULL) {
+
+		// Set the texture's filename
+		TextureAsset ptexture = Get_Texture ();
+		if (ptexture.Has_Factory ()) {
+			pdefinition->Set_Texture_Filename (ptexture.Get_Texture_Name ());
+		}
+
+		// Now fill the definition with data from this emitter instance
+		// Retail expands the emitter's accessors here. This tree keeps them out of line, so the body reads
+		// what they read, and holds a value in a local where the expanded accessor leaves a temporary.
+		pdefinition->Set_Render_Mode (Buffer->Get_Render_Mode ());
+		pdefinition->Set_Frame_Mode (Buffer->Get_Frame_Mode ());
+		pdefinition->Set_Name (Get_Name ());
+		pdefinition->Set_Lifetime (float(Buffer->MaxAge) / 1000.0F);
+		pdefinition->Set_Future_Start_Time (float(Buffer->FutureStartTime) / 1000.0f);
+		pdefinition->Set_Emission_Rate (1000.0f / float(EmitRate));
+		int max_particles = MaxParticles;
+		pdefinition->Set_Max_Emissions (max_particles);
+		pdefinition->Set_Fade_Time ((Buffer->NumColorKeyFrames > 1) ? (float(Buffer->ColorKeyFrameTimes[1]) / 1000.0f) : 0.0f);
+		pdefinition->Set_Gravity (0);
+		pdefinition->Set_Elasticity (0);
+		pdefinition->Set_Velocity (BaseVel * 1000.0F);
+		pdefinition->Set_Acceleration (Vector3 (Buffer->Accel.X * 1000000.0F, Buffer->Accel.Y * 1000000.0F, Buffer->Accel.Z * 1000000.0F));
+		pdefinition->Set_Burst_Count (Get_Burst_Size ());
+		pdefinition->Set_Outward_Vel (OutwardVel * 1000.0F);
+		{
+			float vel_inherit = VelInheritFactor;
+			pdefinition->Set_Vel_Inherit (vel_inherit);
+		}
+		{
+			ShaderClass shader = Buffer->Get_Shader ();
+			pdefinition->Set_Shader (shader);
+		}
+
+		// Pass the creation volume onto the definition
+		Vector3Randomizer *randomizer = Get_Creation_Volume ();
+		pdefinition->Set_Creation_Volume (randomizer);
+
+		// Pass the velocity randomizer onto the definition
+		randomizer = Get_Velocity_Random ();
+		pdefinition->Set_Velocity_Random (randomizer);
+
+		// Pass the color keyframes onto the definition
+		ParticlePropertyStruct<Vector3> colors;
+		Buffer->Get_Color_Key_Frames (colors);
+		pdefinition->Set_Color_Keyframes (colors);
+		if (colors.KeyTimes != NULL) delete [] colors.KeyTimes;
+		if (colors.Values != NULL) delete [] colors.Values;
+
+		// Pass the opacity keyframes onto the definition
+		ParticlePropertyStruct<float> opacities;
+		Buffer->Get_Opacity_Key_Frames (opacities);
+		pdefinition->Set_Opacity_Keyframes (opacities);
+		if (opacities.KeyTimes != NULL) delete [] opacities.KeyTimes;
+		if (opacities.Values != NULL) delete [] opacities.Values;
+
+		// Pass the size keyframes onto the definition
+		ParticlePropertyStruct<float> sizes;
+		Buffer->Get_Size_Key_Frames (sizes);
+		pdefinition->Set_Size_Keyframes (sizes);
+		if (sizes.KeyTimes != NULL) delete [] sizes.KeyTimes;
+		if (sizes.Values != NULL) delete [] sizes.Values;
+
+		// Pass the rotation keyframes onto the definition
+		ParticlePropertyStruct<float> rotations;
+		Buffer->Get_Rotation_Key_Frames (rotations);
+		pdefinition->Set_Rotation_Keyframes (rotations, Buffer->Get_Initial_Orientation_Random ());
+		if (rotations.KeyTimes != NULL) delete [] rotations.KeyTimes;
+		if (rotations.Values != NULL) delete [] rotations.Values;
+
+		// Pass the frame keyframes onto the definition
+		ParticlePropertyStruct<float> frames;
+		Buffer->Get_Frame_Key_Frames (frames);
+		pdefinition->Set_Frame_Keyframes (frames);
+		if (frames.KeyTimes != NULL) delete [] frames.KeyTimes;
+		if (frames.Values != NULL) delete [] frames.Values;
+
+		// Pass the blur time keyframes onto the definition
+		ParticlePropertyStruct<float> blur_times;
+		Buffer->Get_Blur_Time_Key_Frames (blur_times);
+		pdefinition->Set_Blur_Time_Keyframes (blur_times);
+		if (blur_times.KeyTimes != NULL) delete [] blur_times.KeyTimes;
+		if (blur_times.Values != NULL) delete [] blur_times.Values;
+
+		// Set up the line parameters
+		pdefinition->Set_Line_Texture_Mapping_Mode (Buffer->Get_Line_Texture_Mapping_Mode ());
+		pdefinition->Set_Merge_Intersections (Buffer->Is_Merge_Intersections ());
+		pdefinition->Set_Freeze_Random (Buffer->Is_Freeze_Random ());
+		pdefinition->Set_Disable_Sorting (Buffer->Is_Sorting_Disabled ());
+		pdefinition->Set_End_Caps (Buffer->Are_End_Caps_Enabled ());
+		pdefinition->Set_Subdivision_Levels (Buffer->Get_Subdivision_Level ());
+		pdefinition->Set_Noise_Amplitude (Buffer->Get_Noise_Amplitude ());
+		pdefinition->Set_Merge_Abort_Factor (Buffer->Get_Merge_Abort_Factor ());
+		pdefinition->Set_Texture_Tile_Factor (Buffer->Get_Texture_Tile_Factor ());
+		{
+			Vector2 uv_offset_rate = Buffer->Get_UV_Offset_Rate ();
+			pdefinition->Set_UV_Offset_Rate (uv_offset_rate);
+		}
+	}
+
+	// Return a pointer to the new definition
+	return pdefinition;
+}
 
 // FUNCTION: BFME2 0x001A30D0 size=26 name=?Save@ParticleEmitterClass@@QBE_NAAVChunkSaveClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 bool ParticleEmitterClass::Save(ChunkSaveClass &chunk_save) const

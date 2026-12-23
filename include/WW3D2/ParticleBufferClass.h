@@ -106,6 +106,14 @@ public:
 	float Get_Texture_Tile_Factor() const;
 	Vector2 Get_UV_Offset_Rate() const;
 
+	// Copies of the keyframes, for building an emitter definition. The caller frees KeyTimes and Values.
+	void Get_Color_Key_Frames(ParticlePropertyStruct<Vector3> &colors) const;
+	void Get_Opacity_Key_Frames(ParticlePropertyStruct<float> &opacities) const;
+	void Get_Size_Key_Frames(ParticlePropertyStruct<float> &sizes) const;
+	void Get_Rotation_Key_Frames(ParticlePropertyStruct<float> &rotations) const;
+	void Get_Frame_Key_Frames(ParticlePropertyStruct<float> &frames) const;
+	void Get_Blur_Time_Key_Frames(ParticlePropertyStruct<float> &blurtimes) const;
+
 	// Global control of particle LOD.
 	static void Set_LOD_Max_Screen_Size(int lod_level, float max_screen_size);
 	static float Get_LOD_Max_Screen_Size(int lod_level);
