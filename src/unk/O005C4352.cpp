@@ -46,13 +46,13 @@ void LivingWorldBuildingNuggetIncreaseCommandPoints::activate()
 }
 
 // FUNCTION: BFME2 0x005C43C9 size=6 name=?name@Rva005C43C9Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
-const char *LivingWorldBuildingNuggetIncreaseCommandPoints::getNuggetName() const
+const char *LivingWorldBuildingNuggetIncreaseCommandPoints::GetSnapshotName() const
 {
 	return "LivingWorldBuildingNuggetIncreaseCommandPoints";
 }
 
 // FUNCTION: BFME2 0x005C4469 size=58 name=?rva005C4469@Rva005C4469@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-void LivingWorldBuildingNuggetIncreaseCommandPoints::xferNugget(Xfer *xfer)
+void LivingWorldBuildingNuggetIncreaseCommandPoints::xfer(Xfer *xfer)
 {
 	Xfer::Version version(1, 1);
 	*xfer == version;

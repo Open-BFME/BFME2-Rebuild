@@ -7,6 +7,7 @@
 #define BFME2_LIVINGWORLDBUILDINGNUGGETUPGRADETROOPS_H
 
 #include "Common/AsciiString.h"
+#include "Common/Snapshot.h"
 #include "Common/Xfer.h"
 
 class ArmySummaryEntry;
@@ -52,12 +53,17 @@ public:
 };
 
 // The nugget's primary base.
-class Rva004CE6E4
+class Rva004CE6E4 : public Snapshot
 {
 public:
 	virtual ~Rva004CE6E4();
 	void rva004CE6E4(Xfer *xfer);
 
+protected:
+	virtual void loadPostProcess();
+	virtual void xfer(Xfer *xfer);
+
+public:
 	LivingWorldBuilding *m_building;			// +0x04
 	const BuildingNuggetView *m_nuggetTemplate;	// +0x08
 };
@@ -73,6 +79,9 @@ class Rva005C4986 : public Rva004CE6E4, public UpgradeTroopsCounter
 public:
 	Rva005C4986(UnsignedInt id, UnsignedInt settings);
 	virtual Int getLimit() const;
+
+protected:
+	virtual const char *GetSnapshotName() const;
 };
 
 class Rva005C4A1D

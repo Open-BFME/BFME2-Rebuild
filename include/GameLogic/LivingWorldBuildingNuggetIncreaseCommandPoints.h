@@ -13,9 +13,12 @@ class LivingWorldBuildingNuggetIncreaseCommandPoints : public Rva004CE6E4
 public:
 	void adjustCommandPoints(Int delta);
 	void activate();
-	void xferNugget(Xfer *xfer);
-	const char *getNuggetName() const;
 
+protected:
+	virtual const char *GetSnapshotName() const;
+	virtual void xfer(Xfer *xfer);
+
+public:
 	Bool m_activated;	// +0x0C
 };
 
