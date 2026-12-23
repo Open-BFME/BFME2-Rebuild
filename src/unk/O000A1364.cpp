@@ -9,11 +9,16 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/Image.h"
+#include "GameClient/GadgetVerticalSliderWindow.h"
 
 enum { WIN_STATUS_ENABLED = 0x00000008 };
 enum { WIN_STATE_HILITED = 0x00000002 };
 
 // FUNCTION: BFME2 0x000A1364 size=6 name=?Rva000A1364Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:name:invented
+GameWindowFactory GadgetImageVerticalSliderWindow::getWindowFactory()
+{
+	return &GadgetImageVerticalSliderWindow::create;
+}
 
 // FUNCTION: BFME2 0x000A136A size=642 name=?W3DGadgetVerticalSliderImageDraw@@YAXPAVGameWindow@@PAVWinInstanceData@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 void W3DGadgetVerticalSliderImageDraw(GameWindow *window, WinInstanceData *instData)
@@ -128,4 +133,9 @@ void W3DGadgetVerticalSliderImageDraw(GameWindow *window, WinInstanceData *instD
 }
 
 // FUNCTION: BFME2 0x000A15EC size=18 name=?draw@Rva000A15ECWindow@@UAEHPAVWinInstanceData@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+int GadgetImageVerticalSliderWindow::draw(WinInstanceData *instData)
+{
+	W3DGadgetVerticalSliderImageDraw(this, instData);
+	return 1;
+}
 
