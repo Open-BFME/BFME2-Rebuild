@@ -69,6 +69,7 @@ public:
 
 protected:
 	virtual const char *GetSnapshotName() const;
+	virtual void xfer(Xfer *xfer);
 
 public:
 	void registerOwnedObject(Object *object);
