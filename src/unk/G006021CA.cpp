@@ -3,7 +3,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include <string.h>
 #include "Common/GameMemory.h"
-#include "Draft/MemoryWriteFile.h"
+#include "Common/MemoryWriteFile.h"
 
 // FUNCTION: BFME2 0x006021CA size=139 name=?write@MemoryWriteFile@@UAEHPBXH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 int MemoryWriteFile::write(const void *buffer, int bytes)
