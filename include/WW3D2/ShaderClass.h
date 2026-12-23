@@ -132,8 +132,9 @@ public:
 	static bool Is_Backface_Culling_Inverted(void);					// 0x001381F0
 	// Shaders compare by their bits (MaterialCollectorClass::Add_Shader 0x0016FCD0
 	// compares the dword against the last and each stored shader).
-	bool operator==(const ShaderClass &that) const { return ShaderBits == that.ShaderBits; }
-	bool operator!=(const ShaderClass &that) const { return ShaderBits != that.ShaderBits; }
+	// Not const, as in Zero Hour's shader.h; the retail copies carry the non-const names.
+	bool operator==(const ShaderClass &that) { return ShaderBits == that.ShaderBits; }
+	bool operator!=(const ShaderClass &that) { return ShaderBits != that.ShaderBits; }
 
 	// Zero Hour's inline: the next Apply reloads every render state (DXWrapper::Invalidate_Cached_Render_States 0x0011FD10 stores
 	// 1 at 0x009B621C).

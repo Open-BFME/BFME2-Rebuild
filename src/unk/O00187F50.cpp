@@ -4,7 +4,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
+#include "WW3D2/MeshMatDescClass.h"
+
 // FUNCTION: BFME2 0x00187F50 size=26 name=?Has_UV@MeshMatDescClass@@QAE_NHH@Z evidence=N:ledger tier=B hypothesis:name:invented
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+bool (MeshMatDescClass::*MeshMatDescClassHasUV)(int, int) = &MeshMatDescClass::Has_UV;
 
 // FUNCTION: BFME2 0x00187F70 size=16 name=?Has_Color_Array@MeshMatDescClass@@QAE_NH@Z evidence=N:ledger tier=B hypothesis:Z
 
