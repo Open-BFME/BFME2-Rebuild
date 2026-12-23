@@ -16,12 +16,12 @@ GeometryInfo::GeometryInfo(GeometryType type, Bool isSmall, Real height, Real ma
 	m_unk0x08 = 0.0f;
 	m_unk0x0C = 0.0f;
 	set(type, isSmall, height, majorRadius, minorRadius);
-	m_unk0x44 = 0.0f;
-	m_unk0x48 = 0.0f;
-	m_unk0x4C = height * 0.5f;
-	m_unk0x50 = 0.0f;
-	m_unk0x54 = 0.0f;
-	m_unk0x58 = 0.0f;
+	m_unk0x44.x = 0.0f;
+	m_unk0x44.y = 0.0f;
+	m_unk0x44.z = height * 0.5f;
+	m_innermostContactPoint.x = 0.0f;
+	m_innermostContactPoint.y = 0.0f;
+	m_innermostContactPoint.z = 0.0f;
 	m_records.clear();
 }
 
