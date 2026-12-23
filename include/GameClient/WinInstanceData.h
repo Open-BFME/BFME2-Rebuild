@@ -23,7 +23,6 @@ public:
     int getTextLength();
     int getTooltipTextLength();
     void setVideoBuffer(VideoBuffer *);    // 0x00322167
-    WinInstanceData &operator=(const WinInstanceData &);
     int m_id; // 04
     unsigned int m_state, m_style, m_status; // 08,0C,10
     GameWindow *m_owner; // 14
