@@ -35,6 +35,7 @@ public:
 #pragma pack(push, 2)
 	struct DictPair
 	{
+		AsciiString *asAsciiString() { return reinterpret_cast<AsciiString *>(&m_string); }
 		void clear();										// 0x0031334A
 		void setNameAndType(Int key, DataType type);		// 0x00313376
 		void copyFrom(DictPair *src);						// 0x00313404

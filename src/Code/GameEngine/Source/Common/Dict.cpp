@@ -153,7 +153,7 @@ void Dict::DictPair::clear()
 			m_int = 0;
 			break;
 		case DICT_ASCIISTRING:
-			reinterpret_cast<AsciiString *>(&m_string)->clear();
+			asAsciiString()->clear();
 			break;
 		case DICT_UNICODESTRING:
 			reinterpret_cast<UnicodeString *>(&m_string)->clear();
@@ -212,7 +212,7 @@ void Dict::DictPair::copyFrom(DictPair *src)
 			}
 		} else {
 			m_nameAndType = src->m_nameAndType;
-			reinterpret_cast<AsciiString *>(&m_string)->set(*reinterpret_cast<AsciiString *>(&src->m_string));
+			asAsciiString()->set(*src->asAsciiString());
 		}
 		return;
 	}
@@ -281,6 +281,19 @@ Dict::Dict(Int size)
 		ensureUnique(size, false, 0);
 }
 
+AsciiString Dict::getAsciiString(Int key, Bool *exists) const
+{
+	DictPair *pair = findPairByKey(key);
+	if (pair && pair->m_type == DICT_ASCIISTRING) {
+		if (exists)
+			*exists = true;
+		return *pair->asAsciiString();
+	}
+	if (exists)
+		*exists = false;
+	return AsciiString::TheEmptyString;
+}
+
 // FUNCTION: BFME2 0x003135E6 size=71 name=?getUnicodeString@Dict@@QBE?AVUnicodeString@@HPA_N@Z evidence=N:ledger tier=B hypothesis:Z
 UnicodeString Dict::getUnicodeString(Int key, Bool *exists) const
 {
@@ -302,7 +315,7 @@ AsciiString Dict::getNthAsciiString(Int index) const
 	if (m_data)
 		pair = &m_data->m_pairs[index];
 	if (pair && pair->m_type == DICT_ASCIISTRING)
-		return *reinterpret_cast<AsciiString *>(&pair->m_string);
+		return *pair->asAsciiString();
 	return AsciiString::TheEmptyString;
 }
 
@@ -361,7 +374,7 @@ void Dict::setReal(Int key, Real value)
 void Dict::setAsciiString(Int key, const AsciiString &value)
 {
 	DictPair *pair = setPrep(key, DICT_ASCIISTRING);
-	AsciiString &text = *reinterpret_cast<AsciiString *>(&pair->m_string);
+	AsciiString &text = *pair->asAsciiString();
 	text.set(value);
 	sortPairs();
 }
