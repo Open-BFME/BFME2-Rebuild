@@ -16,11 +16,13 @@
 
 class LargeGroupAudioAudioMap;
 class INI;
+class Overridable;
 
 class LargeGroupAudio : public SubsystemInterface, public Snapshot
 {
 public:
 	UnsignedByte rva0020DA21(INI *ini);
+	Overridable *removeOverrides();							// 0x0020DEB0
 	virtual void init();									// slot 1
 	virtual Bool attemptRefresh();							// slot 5: reports the INI refresh latch once
 	virtual void reset();									// slot 9
