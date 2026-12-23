@@ -377,6 +377,7 @@ public:
  void reset(); // 0x002F462C (Zero Hour name; AI::reset calls it first)
  int GetGroundLayer(const Coord3D *);
  bool rva002EDFF9(Object *,Coord3D *);
+	bool rva002EF3EE(Object *obj, Coord3D *position, Object *horde, bool flag);	// moves the position to a spot for a member of the horde
 	// (map placeholder name; Zero Hour's checkDestination, counting) whether the object's footprint fits on the cell,
 	// counting in allyCount the allies whose goal is in it and, three each, the allies present.
 	Bool rva002E9EA7(Object *obj, Int cellX, Int cellY, PathfindLayerEnum layer, Int iRadius, Bool centerInCell, Int *allyCount);
