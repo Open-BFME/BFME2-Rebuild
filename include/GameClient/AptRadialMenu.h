@@ -35,6 +35,14 @@ public:
 			Bool m_inputEnabled;
 		};
 
+		// m_parent points at a holder whose first word is the menu's button counter block.
+		struct ButtonCounters
+		{
+			Int m_unk0x00[3];
+			Int m_nextButtonId;		// +0x0C
+			Int m_liveButtons;		// +0x10
+		};
+
 		Impl(void *aptContext, void *parent);
 		virtual ~Impl();
 
