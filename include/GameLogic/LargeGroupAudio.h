@@ -28,6 +28,7 @@ public:
 
 protected:
 	virtual const char *GetSnapshotName() const;			// Snapshot slot 2
+	virtual void xfer(Xfer *xfer);
 
 public:
 	std::vector<LargeGroupAudioAudioMap *> m_audioMaps;		// +0x10 LargeGroupAudioMap blocks

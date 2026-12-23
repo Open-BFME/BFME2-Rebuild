@@ -114,6 +114,7 @@ public:
 
 protected:
 	virtual const char *GetSnapshotName() const;	// slot 2, 0x0040DBA3
+	virtual void xfer(Xfer *xfer);
 
 private:
 	ArmySummary *findArmySummary(Int id);	// the summary held by the living-world army with this ID
