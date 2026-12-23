@@ -4,5 +4,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "Common/FileSystem.h"
 // FUNCTION: BFME2 0x0002BA86 size=18 name=?rva0002BA86@FileSystem@@QAEPAVFile@@PBDH@Z evidence=?:placeholder tier=B hypothesis:name:invented
+File *FileSystem::rva0002BA86(const char *filename, int access)
+{
+	return openFile(filename, access, 0);
+}
+
 
