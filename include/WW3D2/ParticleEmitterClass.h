@@ -21,6 +21,7 @@
 #include "WWMath/Vector3.h"
 
 class ParticleBufferClass;
+class TextureAsset;
 class ParticleEmitterDefClass;
 class Vector3Randomizer;
 class ChunkSaveClass;
@@ -71,6 +72,7 @@ public:
 	Vector3 Get_Start_Velocity() const;
 	float Get_Outwards_Vel() const;
 	float Get_Velocity_Inherit() const;
+	TextureAsset Get_Texture() const;
 	ShaderClass Get_Shader() const;
 	float Get_Initial_Orientation_Random() const;
 	int Get_Line_Texture_Mapping_Mode() const;
