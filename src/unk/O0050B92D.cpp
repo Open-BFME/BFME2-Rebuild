@@ -4,7 +4,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/SpawnAndFadeNugget.h"
 // FUNCTION: BFME2 0x0050B92D size=46 name=?rva0050B92D@Rva0050B92D@@QAEEPBXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+Bool SpawnAndFadeNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	Bool affects = WeaponEffectNugget::canAffectObject(info, victim);
+	if (affects)
+		affects = m_objectTargetFilter.accepts(victim, NULL) != false;
+	return affects;
+}
 
 // FUNCTION: BFME2 0x0050B95B size=32 name=?rva0050B95B@Rva0050B95B@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
