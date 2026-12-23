@@ -22,6 +22,7 @@
 #include "WWMath/Vector3.h"
 #include "WWLib/WordVector.h"
 #include "WW3D2/FontCharsClassGdiState.h"
+#include "WW3D2/DX8DeviceLock.h"
 #include <math.h>
 
 FontCharsClassGdiState *g_fontCharsGdiState = 0;
@@ -283,6 +284,24 @@ void FontCharsClass::ensureCharPage(unsigned short c)
 // FUNCTION: BFME2 0x001558D0 size=99 name=?rva001558D0@Gen_0093E730@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00155A20 size=173 name=?Reset@Render2DSentenceClass@@UAEXXZ evidence=N:ledger tier=B hypothesis:K
+void Render2DSentenceClass::Reset()
+{
+	DX8DeviceLock lock;
+
+	m_currentSurface.Release();
+
+	while (m_renderers.Count() > 0) {
+		delete m_renderers[0].Renderer;
+		m_renderers.Delete(0);
+	}
+
+	m_cursor.Set(0.0f, 0.0f);
+	m_monoSpaced = false;
+	m_parseHotKey = false;
+
+	Release_Pending_Surfaces();
+	Reset_Sentence_Data();
+}
 
 // FUNCTION: BFME2 0x00155AD0 size=47 name=?rva00155AD0@Rva00155AD0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
