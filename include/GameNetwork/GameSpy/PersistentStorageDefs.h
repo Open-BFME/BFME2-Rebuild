@@ -90,6 +90,7 @@ public:
 	void incorporate(const Rva00385333 *stats);
 	void incorporate(const Rva003844D7 *stats);
 	void incorporate(const Rva0038454E *stats);
+	void rva00552E9E(Int locale);
 
 private:
 	typedef Rva00553E47StatsCore StatsBlock;
