@@ -3,6 +3,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x002C71CA size=23 name=?rva002C71CA@Rva002C71CA@@QBEHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002C71E1 size=8 name=?Rva002C71E1LowBit@@YAII@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+unsigned int Rva002C71E1LowBit(unsigned int value)
+{
+	return value & 1;
+}
+
 // FUNCTION: BFME2 0x002C71E9 size=7 name=?get@Rva002C71E9ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002C71F0 size=12 name=?get@Rva002C71F0CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002C71FC size=7 name=?get@Rva002C71FCByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
