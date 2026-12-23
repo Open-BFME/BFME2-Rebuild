@@ -10,6 +10,10 @@
 #include "GameLogic/Object.h"
 #include <math.h>
 #include "WWMath/FloatToLong.h"
+
+// How many info blocks cells are using. The name is the ledger's, which also calls this class MixFileInfoBuffer.
+extern Int TheMixFileInfoCount;
+
 // FUNCTION: BFME2 0x0052D84C size=464 name=?DoXfer@PathfindCell@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:Z
 void PathfindCell::DoXfer(Xfer *xfer)
 {
@@ -205,12 +209,19 @@ Int PathfindCell::CalcCostToHierGoal(PathfindCell *goal)
 // FUNCTION: BFME2 0x0052DC97 size=170 name=?CalcCostSoFar@PathfindCell@@QAEHPBVRva002E6C79@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0052DD41 size=35 name=?releaseInto@MixFileInfoBuffer@@QAEXPAX@Z evidence=N:ledger tier=A
+void PathfindCellInfo::releaseInto(PathfindCellInfo **head)
+{
+	if (m_listHead)
+		bfmeUnlink();
+	bfmeLinkInto(head);
+	--TheMixFileInfoCount;
+}
 
 // FUNCTION: BFME2 0x0052DD64 size=17 name=??1PathfindCell@@QAE@XZ evidence=N:ledger tier=A
 PathfindCell::~PathfindCell()
 {
 	if (m_info)
-		m_info->ReleaseInto(&PathfindCellInfo::s_freeList);
+		m_info->releaseInto(&PathfindCellInfo::s_freeList);
 }
 
 // FUNCTION: BFME2 0x0052DD75 size=230 name=?rva0052DD75@PathfindCell@@QAEMMHM@Z evidence=?:placeholder tier=A
@@ -232,7 +243,7 @@ void PathfindCell::ReleaseInfo()
 	if (info->m_open || info->m_closed)
 		return;
 
-	info->ReleaseInto(&PathfindCellInfo::s_freeList);
+	info->releaseInto(&PathfindCellInfo::s_freeList);
 	m_info = NULL;
 }
 
