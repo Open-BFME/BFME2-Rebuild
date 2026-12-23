@@ -388,6 +388,7 @@ public:
 	SpawnBehaviorInterface *getSpawnBehaviorInterface() const;	// 0x0028BCD4
 	void leaveGroup();							// 0x0028C01F
 	void enterGroup(AIGroup *group);			// 0x0028E5CA
+	AIGroup *getGroup();
 	Bool hasUpgradeMask(Int maskIndex) const;	// 0x0028D9E5
 	void setTemporaryTeam(Team *team);			// 0x00298480
 private:
