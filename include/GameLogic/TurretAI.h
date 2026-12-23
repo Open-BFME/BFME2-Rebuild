@@ -108,8 +108,8 @@ private:
 };
 
 
-// The turret states (Zero Hour's TurretAI.h). Every concrete state's xfer is the shared version-only body 0x00544AB3 except
-// IdleScan's. State name hashes are the constructors' pushes (0x004D7B98 and its neighbours).
+// The turret states (Zero Hour's TurretAI.h).
+// State name hashes are the constructors' pushes (0x004D7B98 and its neighbours).
 class TurretState : public State
 {
 protected:
@@ -125,7 +125,12 @@ public:
 	virtual StateReturnType update();						// 0x004D88F6
 	virtual const char *GetSnapshotName() const;			// 0x004D7BB9
 protected:
-	virtual void xfer(Xfer *xfer) { xfer->Version1(); }		// the shared 0x00544AB3
+	// Slot 3 transfers the version and the saved frame.
+	virtual void xfer(Xfer *xfer)
+	{
+		xfer->Version1();
+		*xfer == m_nextIdleScan;
+	}
 private:
 	void resetIdleScan();									// 0x004D839A
 	UnsignedInt m_nextIdleScan;								// +0x20
@@ -154,7 +159,7 @@ public:
 	void SetModelAngle(Object *obj, Real angle);			// 0x004D8C23 (sets one of four model-condition bits, 306..309, by the quadrant of the turret angle)
 	virtual const char *GetSnapshotName() const;			// 0x004D7C07
 protected:
-	virtual void xfer(Xfer *xfer) { xfer->Version1(); }
+	virtual void xfer(Xfer *) {}		// Slot 3 returns without transferring data.
 };
 // SIZE 0x20
 
@@ -165,7 +170,7 @@ public:
 	virtual StateReturnType update();						// 0x004D8D25
 	virtual const char *GetSnapshotName() const;			// 0x004D7C2A
 protected:
-	virtual void xfer(Xfer *xfer) { xfer->Version1(); }
+	virtual void xfer(Xfer *) {}		// Slot 3 returns without transferring data.
 };
 // SIZE 0x20
 
@@ -177,7 +182,12 @@ public:
 	virtual StateReturnType update();						// 0x004D8935
 	virtual const char *GetSnapshotName() const;			// 0x004D7C51
 protected:
-	virtual void xfer(Xfer *xfer) { xfer->Version1(); }
+	// Slot 3 transfers the version and the saved frame.
+	virtual void xfer(Xfer *xfer)
+	{
+		xfer->Version1();
+		*xfer == m_timestamp;
+	}
 private:
 	UnsignedInt m_timestamp;								// +0x20
 };
