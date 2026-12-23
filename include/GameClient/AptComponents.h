@@ -80,3 +80,50 @@ class Rva00411523
 public:
 	static void rva00411523();
 };
+
+// One record of the global Apt window table: the window fields precede its name.
+struct WindowRecord;
+class AptWindowTable;
+
+// Forward iterator over the Apt window table; the node and table pointers are its whole state.
+class AptWindowIterator
+{
+public:
+	AptWindowIterator(WindowRecord *record, const AptWindowTable *table)
+		: m_record(record), m_table(table) {}
+	AptWindowIterator(const AptWindowIterator &other)
+		: m_record(other.m_record), m_table(other.m_table) {}
+
+	WindowRecord *m_record;
+	const AptWindowTable *m_table;
+};
+
+// The global table of named Apt windows.
+class AptWindowTable
+{
+public:
+	AptWindowIterator begin() throw();
+	AptWindowIterator end() { return AptWindowIterator(0, this); }
+};
+
+extern AptWindowTable TheAptWindowTable;
+
+// The screen-reference table maps each Apt screen name to its reference-counted screen object.
+class AptScreenRefTable
+{
+public:
+	unsigned int erase(const AsciiString &name) throw();
+};
+
+extern AptScreenRefTable TheAptScreenRefTable;
+
+// Functor passed to the window-table walk: clears the name of every record equal to the closed screen's name.
+struct NameClearFunctor
+{
+	NameClearFunctor(const AsciiString &name) : m_name(name) {}
+	~NameClearFunctor();
+	void operator()(WindowRecord &record);
+	AsciiString m_name;
+};
+
+NameClearFunctor for_each(AptWindowIterator first, AptWindowIterator last, NameClearFunctor func) throw();
