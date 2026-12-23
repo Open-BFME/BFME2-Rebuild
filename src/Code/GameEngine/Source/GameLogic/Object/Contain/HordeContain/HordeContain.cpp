@@ -602,7 +602,7 @@ void HordeContain::notifyContainerOfUnit(Object *unit)
 // FUNCTION: BFME2 0x00469E03 size=300 name=?onRemoving@HordeContain@@UAEXPAVObject@@@Z evidence=N:ledger tier=A
 void HordeContain::onRemoving(Object *obj)
 {
-	TransportContain::onRemoving(obj);
+	OpenContain::onRemoving(obj);
 	const ThingTemplate *tmpl = obj->getTemplate();
 	if (tmpl->isKindOf(KINDOF_MACHINE) || tmpl->isKindOf(KINDOF_HERO) || tmpl->isKindOf(KINDOF_SIEGE_TOWER))
 		obj->setStatus(OBJECT_STATUS_HORDE_MEMBER, false);
