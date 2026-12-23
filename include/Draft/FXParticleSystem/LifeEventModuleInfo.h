@@ -17,6 +17,7 @@ public:
   AsciiString m_eventFXName; // 0x4
   GameClientRandomVariable m_delay; // 0x8
   FXList const * m_eventFX; // 0x14
+  const FXList *getEventFX(); // 0x0056410F: looks m_eventFXName up once and keeps it
 };
 #pragma pack(pop)
 }

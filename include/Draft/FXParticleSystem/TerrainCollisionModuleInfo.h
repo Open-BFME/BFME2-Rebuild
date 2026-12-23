@@ -7,7 +7,7 @@
 class Xfer;
 class FXList;
 namespace FXParticleSystem {
-#pragma pack(push,1) // DRAFT layout policy; all known offsets asserted below
+// Natural alignment: getEventFX 0x0056468E reads m_eventFX at +0x18, after three bytes of padding behind m_flag.
 class TerrainCollisionModuleInfo {
 public:
   virtual ~TerrainCollisionModuleInfo(); // slot=0x0 target=0x003AA02D mangled=??_ETerrainCollisionModuleInfo@FXParticleSystem@@UAEPAXI@Z
@@ -18,9 +18,10 @@ public:
   GameClientRandomVariable m_delay; // 0x8
   bool m_flag; // 0x14
   FXList const * m_eventFX; // 0x18
+  const FXList *getEventFX(); // 0x0056468E: looks m_eventFXName up once and keeps it
 };
-#pragma pack(pop)
 }
+typedef char TerrainCollisionModuleInfoEventFXOffset[(offsetof(FXParticleSystem::TerrainCollisionModuleInfo, m_eventFX) == 0x18) ? 1 : -1];
 // DRAFT STILL NEEDS:
 // - binary allocation size unknown
 // - namespace versus nested-class scope requires confirmation
