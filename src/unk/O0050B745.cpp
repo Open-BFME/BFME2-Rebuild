@@ -4,9 +4,59 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/HordeAttackNugget.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Weapon.h"
+#include "GameLogic/WeaponSet.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x0050B745 size=141 name=?rva0050B745@Made002CCBCA@@UAE_NPBURva0050B7D2Arg@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0050B7D2 size=113 name=?rva0050B7D2@Made002CCBCA@@UAEXPBURva0050B7D2Arg@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void HordeAttackNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	const Int noWeaponSlot = 5;
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (source == NULL)
+		return;
+	ContainModuleInterface *contain = source->getContain();
+	if (contain == NULL)
+		return;
+
+	Int closestMemberOnly = 0;
+	if (m_closestMemberOnly)
+		closestMemberOnly = 1;
+	HordeContainInterface *horde = contain->getHordeContainInterface();
+	if (horde)
+	{
+		if (m_lockWeaponSlot != noWeaponSlot)
+			source->setWeaponLock(static_cast<WeaponSlotType>(m_lockWeaponSlot), LOCKED_TEMPORARILY);
+		horde->attackTargetNow(victim, closestMemberOnly);
+	}
+}
 
 // FUNCTION: BFME2 0x0050B843 size=112 name=?rva0050B843@Made002CCBCA@@UAEXPBURva0050B7D2Arg@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void HordeAttackNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	const Int noWeaponSlot = 5;
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (source == NULL)
+		return;
+	ContainModuleInterface *contain = source->getContain();
+	if (contain == NULL)
+		return;
+
+	Int closestMemberOnly = 0;
+	if (m_closestMemberOnly)
+		closestMemberOnly = 1;
+	HordeContainInterface *horde = contain->getHordeContainInterface();
+	if (horde)
+	{
+		if (m_lockWeaponSlot != noWeaponSlot)
+			source->setWeaponLock(static_cast<WeaponSlotType>(m_lockWeaponSlot), LOCKED_TEMPORARILY);
+		horde->rva00472329(pos, closestMemberOnly);
+	}
+}
 
