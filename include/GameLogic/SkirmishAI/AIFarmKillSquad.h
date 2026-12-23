@@ -20,6 +20,7 @@ public:
 	virtual void run() {} // native 0x000B3FD0
 	virtual void update();
 	virtual AITactic *create();							// Slot 9
+	Bool hasNoTeam();
 	Object *getFarmFinder();
 	Object *findEnemyFortress(Player *enemy);
 	Real distanceBetween(const Coord3D *a, const Coord3D *b);
