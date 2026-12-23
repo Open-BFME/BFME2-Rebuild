@@ -17,6 +17,11 @@ const char *ScaleWallSpecialAbilityUpdate::GetSnapshotName() const
 	return "ScaleWallSpecialAbilityUpdate";
 }
 
+bool ScaleWallSpecialAbilityUpdate::continuePreparation()
+{
+	return SpecialAbilityUpdate::continuePreparation();
+}
+
 // FUNCTION: BFME2 0x00494E26 size=34 name=?triggerAbilityEffect@ScaleWallSpecialAbilityUpdate@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void ScaleWallSpecialAbilityUpdate::triggerAbilityEffect()
 {
@@ -24,6 +29,21 @@ void ScaleWallSpecialAbilityUpdate::triggerAbilityEffect()
 	SpecialPowerModuleInterface *power = rva0044E633();
 	if (power)
 		power->startPowerRecharge(1.0f);
+}
+
+void ScaleWallSpecialAbilityUpdate::startUnpacking()
+{
+	SpecialAbilityUpdate::startUnpacking();
+}
+
+void ScaleWallSpecialAbilityUpdate::onExit(bool a, bool b)
+{
+	SpecialAbilityUpdate::onExit(a, b);
+}
+
+UpdateSleepTime ScaleWallSpecialAbilityUpdate::update()
+{
+	return SpecialAbilityUpdate::update();
 }
 
 // FUNCTION: BFME2 0x00494E57 size=44 name=?xfer@ScaleWallSpecialAbilityUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
