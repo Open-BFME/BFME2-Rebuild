@@ -4,9 +4,24 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/WeaponEffects/GrabNugget.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Object.h"
 // FUNCTION: BFME2 0x0050A832 size=349 name=?rva0050A832@Made002CC907@@QAEXPAVObject@@0@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0050A98F size=99 name=?rva0050A98F@Made002CC907@@QAE_NPBURva0050A9F2Context@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool GrabNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (source && victim && WeaponEffectNugget::canAffectObject(info, victim))
+	{
+		ContainModuleInterface *contain = source->getContain();
+		return contain && contain->isValidContainerFor(victim, true, false) == true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0050A9F2 size=165 name=?rva0050A9F2@Made002CC907@@QAEXPBURva0050A9F2Context@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
