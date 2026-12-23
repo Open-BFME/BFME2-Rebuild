@@ -2143,6 +2143,23 @@ void Drawable::colorTint(const RGBColor *peak)
 }
 
 // FUNCTION: BFME2 0x002754E3 size=98 name=?rva002754E3@Drawable@@QAEXXZ evidence=?:placeholder tier=A
+void Drawable::onSelected()
+{
+	Object *object = getObject();
+	if (object)
+	{
+		TheGameClient->m_unk0xB8 = object->getID();
+		ContainModuleInterface *contain = object->getContain();
+		if (contain)
+			contain->containSlot15();
+
+		HordeContainInterface *horde = object->rva0028C197();
+		if (horde)
+			horde->rva0046C20B();
+		else if (object->isLocallyControlled())
+			rva00272BAB(1, object->bfmeAskBIC());
+	}
+}
 
 // FUNCTION: BFME2 0x00275545 size=83 name=?rva00275545@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 void Drawable::onUnselected()
