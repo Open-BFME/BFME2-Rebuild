@@ -5,15 +5,15 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
-#include "Draft/FXParticleSystem/TerrainFireEmissionInfo.h"
+#include "GameClient/FXParticleSystem/TerrainFireEmissionInfo.h"
 
 // FUNCTION: BFME2 0x003A6D5F size=175 name=??0TerrainFireEmissionInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
 FXParticleSystem::TerrainFireEmissionInfo::TerrainFireEmissionInfo()
 {
-  m_first.setRange(0.0f, 0.0f);
-  m_second.setRange(0.0f, 0.0f);
-  m_third.setRange(0.0f, 0.0f);
-  m_scale = 0.7f;
+  m_xoffset.setRange(0.0f, 0.0f);
+  m_yoffset.setRange(0.0f, 0.0f);
+  m_zoffset.setRange(0.0f, 0.0f);
+  m_cellEmissionChance = 0.7f;
 }
 
 // FUNCTION: BFME2 0x003A6E0E size=64 name=??0TerrainFireEmissionInfo@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
@@ -21,10 +21,10 @@ FXParticleSystem::TerrainFireEmissionInfo::TerrainFireEmissionInfo()
 FXParticleSystem::TerrainFireEmissionInfo &FXParticleSystem::TerrainFireEmissionInfo::operator=(const TerrainFireEmissionInfo &other)
 {
   m_isHollow = other.m_isHollow;
-  m_first = other.m_first;
-  m_second = other.m_second;
-  m_third = other.m_third;
-  m_scale = other.m_scale;
+  m_xoffset = other.m_xoffset;
+  m_yoffset = other.m_yoffset;
+  m_zoffset = other.m_zoffset;
+  m_cellEmissionChance = other.m_cellEmissionChance;
   return *this;
 }
 
