@@ -1629,6 +1629,53 @@ void Drawable::drawEmoticon()
 }
 
 // FUNCTION: BFME2 0x00273808 size=457 name=?drawAmmo@Drawable@@QAEXXZ evidence=N:ledger tier=A
+void Drawable::drawAmmo()
+{
+	const Object *obj = getObject();
+
+	if (!TheWritableGlobalData->m_showObjectHealth)
+		return;
+	if (!isSelected())
+	{
+		if (!TheInGameUI)
+			return;
+		DrawableID id = m_id;
+		if (TheInGameUI->getMousedOverDrawableID() != id)
+			return;
+	}
+	if (obj->getControllingPlayer() != ThePlayerList->getLocalPlayer())
+		return;
+
+	Int numTotal;
+	Int numFull;
+	if (!obj->getAmmoPipShowingInfo(numTotal, numFull))
+		return;
+
+	if (!s_fullAmmo || !s_emptyAmmo)
+		return;
+
+	Real scale = 1.0f;
+	Int boxWidth = (Int)(s_emptyAmmo->getImageWidth() * scale);
+	Int boxHeight = (Int)(s_emptyAmmo->getImageHeight() * scale);
+	const Int SPACING = 1;
+
+	ICoord2D screenCenter;
+	Coord3D pos = *obj->getPosition();
+	pos.x += TheWritableGlobalData->m_ammoPipWorldOffset.x;
+	pos.y += TheWritableGlobalData->m_ammoPipWorldOffset.y;
+	pos.z += TheWritableGlobalData->m_ammoPipWorldOffset.z + obj->getGeometryInfo()->getMaxHeightAbovePosition();
+	if (!TheTacticalView->worldToScreen(&pos, &screenCenter))
+		return;
+
+	Real bounding = obj->getGeometryInfo()->m_minorRadius * scale;
+	Int posx = m_unk0x460.lo.x;
+	Int posy = screenCenter.y + (Int)(TheWritableGlobalData->m_ammoPipScreenOffset.y * bounding);
+	for (Int i = 0; i < numTotal; ++i)
+	{
+		TheDisplay->drawImage(i < numFull ? s_fullAmmo : s_emptyAmmo, posx, posy + 1, posx + boxWidth, posy + 1 + boxHeight);
+		posx += boxWidth + SPACING;
+	}
+}
 
 // FUNCTION: BFME2 0x002739D1 size=630 name=?rva002739D1@Drawable@@QAEXXZ evidence=?:placeholder tier=A
 void Drawable::drawBattlePlans()
