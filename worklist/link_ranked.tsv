@@ -1,4 +1,4 @@
-# measured_utc=2026-12-22 revision=5b8bf079f3fee0f941ad82386da1ee60b41b0f5e body_checked_against=23f8e6045c left_out_written=46
+# measured_utc=2026-12-22 revision=5b8bf079f3fee0f941ad82386da1ee60b41b0f5e body_checked_against=9f6aace27e left_out_written=47
 referrers	state	rva	file	symbol	first_referrer	body_check
 35	owned:MISSING	0x00225301	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	?bfmeSetText@AptPlayer@@QAEXABVAsciiString@@ABVUnicodeString@@_N@Z	src/Code/GameEngine/Source/GameClient/Gui/AptPlayer.cpp	none-found
 28	owned:MISSING	0x0004233A	src/unk/G000421F2.cpp	?Inv_Sqrt@WWMath@@SIMM@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/BaseHeightMap.cpp	none-found
@@ -1169,7 +1169,6 @@ referrers	state	rva	file	symbol	first_referrer	body_check
 1	owned:MISSING	0x00498FAA	src/Code/GameEngine/Source/GameLogic/Object/Behavior/GateOpenAndCloseBehavior.cpp	?rva00498FAA@GateOpenAndCloseBehavior@@AAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/Behavior/GateOpenAndCloseBehavior.cpp	none-found
 1	owned:MISSING	0x0049AEA4	src/unk/O0049ACC5.cpp	?update@HordeWorkerAIUpdate@@UAE?AW4UpdateSleepTime@@XZ	src/unk/O0049ACC5.cpp	none-found
 1	owned:MISSING	0x0049B231	src/unk/O0049ACC5.cpp	?aiDoCommand@HordeWorkerAIUpdate@@UAEXPBUAICommandParms@@@Z	src/unk/O0049ACC5.cpp	none-found
-1	owned:MISSING	0x0049BBB3	src/unk/O0049B750.cpp	?buildFieldParse@AttributeModifierAuraUpdateModuleData@@SAXAAVMultiIniFieldParse@@@Z	src/unk/G0024E36B.cpp	none-found
 1	owned:MISSING	0x0049BCA3	src/unk/O0049B750.cpp	?update@AttributeModifierAuraUpdate@@UAE?AW4UpdateSleepTime@@XZ	src/unk/G0049B517.cpp	none-found
 1	owned:MISSING	0x0049C06C	src/unk/O0049BFD7.cpp	??0RadiateFearUpdateModuleData@@QAE@XZ	src/unk/G0024E36B.cpp	none-found
 1	owned:MISSING	0x0049C73A	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GiveUpgradeUpdate.cpp	?GetDeliveryTarget@GiveUpgradeUpdate@@QAEXXZ	src/Code/GameEngine/Source/GameLogic/Object/SpecialPower/GiveUpgradeUpdate.cpp	none-found

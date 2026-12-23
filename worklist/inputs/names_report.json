@@ -649,6 +649,134 @@
    "game.dat:0x007dd118 RandomlyRotate (src/Code/GameEngine/Source/GameClient/FXList.cpp:186)"
   ],
   [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_affectContainedOnly",
+   332,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 AffectContainedOnly (src/unk/O0049B750.cpp:46)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_affectEvil",
+   329,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 AffectEvil (src/unk/O0049B750.cpp:43)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_affectGood",
+   328,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 AffectGood (src/unk/O0049B750.cpp:42)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_allowPowerWhenAttacking",
+   32,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 AllowPowerWhenAttacking (src/unk/O0049B750.cpp:35)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_allowSelf",
+   331,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 AllowSelf (src/unk/O0049B750.cpp:45)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_antiCategory",
+   320,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 AntiCategory (src/unk/O0049B750.cpp:40)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_antiFX",
+   324,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 AntiFX (src/unk/O0049B750.cpp:41)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_bonusName",
+   8,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 BonusName (src/unk/O0049B750.cpp:31)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_maxActiveRank",
+   336,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 MaxActiveRank (src/unk/O0049B750.cpp:47)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_objectFilter",
+   36,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 ObjectFilter (src/unk/O0049B750.cpp:36)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_range",
+   28,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 Range (src/unk/O0049B750.cpp:33)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_refreshDelay",
+   24,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 RefreshDelay (src/unk/O0049B750.cpp:32)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_requiredConditions",
+   316,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 RequiredConditions (src/unk/O0049B750.cpp:39)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_runWhileDead",
+   330,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 RunWhileDead (src/unk/O0049B750.cpp:44)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_startsActive",
+   312,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 StartsActive (src/unk/O0049B750.cpp:38)"
+  ],
+  [
+   "AttributeModifierAuraUpdateModuleData",
+   "m_targetEnemy",
+   33,
+   "same",
+   "fieldparse:ini-token",
+   "game.dat:0x00850dc8 TargetEnemy (src/unk/O0049B750.cpp:34)"
+  ],
+  [
    "AttributeModifierUpgradeModuleData",
    "m_attributeModifier",
    280,
@@ -9996,11 +10124,11 @@
  "baseline": "pinned retail image",
  "by_kind": {
   "accessor:get": 5,
-  "fieldparse:ini-token": 1453,
+  "fieldparse:ini-token": 1469,
   "fieldparse:zh-offsetof": 292,
   "zh:matched-body": 171
  },
- "candidates": 1921,
+ "candidates": 1937,
  "conflicts": [
   [
    "AIAttackMoveToState",
@@ -11824,11 +11952,11 @@
    "named_accessors": 5
   },
   "fieldparse": {
-   "matched_tables": 260,
-   "owned_source_tables": 291,
+   "matched_tables": 261,
+   "owned_source_tables": 292,
    "retail_entries": 5250,
    "retail_tables": 559,
-   "source_tables": 370,
+   "source_tables": 371,
    "zh_named_tokens": 791
   },
   "modelconditions": {
@@ -11842,7 +11970,7 @@
   "zh_matched_body": {
    "bodies_compared": 353,
    "candidates": 171,
-   "matched_functions": 23598
+   "matched_functions": 23599
   }
  },
  "ready": 51,

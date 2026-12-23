@@ -917,7 +917,7 @@ referrers	state	rva	file	symbol	first_referrer
 1	owned:MISSING	0x00283E9C	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp	?buildBeacons@TerrainLogic@@IAEXXZ	src/Code/GameEngine/Source/GameLogic/Map/TerrainLogic.cpp
 1	owned:MISSING	0x0008A653	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp	?buildCameraTransform@W3DView@@AAEXPAVMatrix3D@@@Z	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/W3DView.cpp
 1	owned:MISSING	0x00396311	src/Code/GameEngine/Source/GameLogic/System/CastleSystem.cpp	?buildCastleStructure@CastleBehavior@@QAEPAVObject@@PAVBuildListInfo@@_N@Z	src/Code/GameEngine/Source/GameLogic/System/CastleSystem.cpp
-1	owned:MISSING	0x0049BBB3	src/unk/O0049B750.cpp	?buildFieldParse@AttributeModifierAuraUpdateModuleData@@SAXAAVMultiIniFieldParse@@@Z	src/unk/G0024E36B.cpp
+1	owned:MATCH	0x0049BBB3	src/unk/O0049B750.cpp	?buildFieldParse@AttributeModifierAuraUpdateModuleData@@SAXAAVMultiIniFieldParse@@@Z	src/unk/G0024E36B.cpp
 1	owned:MISSING	0x003952D8	src/Code/GameEngine/Source/Common/System/BuildAssistant.cpp	?buildObjectNow@BuildAssistant@@UAEPAVObject@@PAV2@PBVThingTemplate@@PBVCoord3D@@MPAVPlayer@@@Z	src/Code/GameEngine/Source/Common/System/BuildAssistant.cpp
 1	owned:MISSING	0x000F2963	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp	?buildPolygonNeighbors@W3DShadowGeometryMesh@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp
 1	owned:MISSING	0x000F28C3	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp	?buildPolygonNormals@W3DShadowGeometryMesh@@QAEXXZ	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Shadow/W3DVolumetricShadow.cpp
