@@ -19,6 +19,7 @@ private:
 	void (*m_function)(Int, Int, Int);
 };
 
+void PlaySound(const char *name);	// plays the audio event with this name
 const char *bfmePathLeafAfterMarker(const char *path);		// 0x00412889: the text after the last '~' or '/' of a gadget path
 
 #endif

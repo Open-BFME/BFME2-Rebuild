@@ -66,6 +66,8 @@ void Rva003284B9(GameWindow *, int, int);	// 0x003284B9 (the clock overlay: perc
 void Rva003284ED(GameWindow *, const Image *);	// the overlay image setter (placeholder spelling in the map; ZH's GadgetButtonDrawOverlayImage)
 void Rva00328518(GameWindow *, int);	// 0x00328518 (the data pointer's setter; placeholder spelling in the map)
 WindowMsgHandledType GadgetPushButtonInput(GameWindow *, unsigned int, unsigned int, unsigned int);	// 0x00327E5D
+WindowMsgHandledType GadgetCommandButtonInput(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2);	// the push button input with the click sounds of the command bar
+void GadgetPushButtonUpdate(GameWindow *window);	// shows the progress of the order a control bar button gives
 void GadgetButtonSetText(GameWindow *, UnicodeString);	// 0x003283F7
 void GadgetButtonSetBorder(GameWindow *, unsigned int, bool);	// 0x00328454
 void GadgetButtonDrawClock(GameWindow *, int, unsigned int);	// 0x00328485
