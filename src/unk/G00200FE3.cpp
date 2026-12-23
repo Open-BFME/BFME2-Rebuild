@@ -7,9 +7,7 @@
 #include "Common/ThingTemplate.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Map/PolygonTrigger.h"
-#include "Draft/AerialPathfinder.h"
-
-extern AerialPathfinder *TheAerialPathfinder;
+#include "GameLogic/AerialPathfind.h"
 
 void parseAerialPathfindNoFlyZoneDefinition(INI *ini)
 {
