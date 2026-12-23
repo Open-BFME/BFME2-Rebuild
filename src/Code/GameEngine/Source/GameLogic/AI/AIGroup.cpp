@@ -491,6 +491,26 @@ void AIGroup::rva0036D6B4()
 }
 
 // FUNCTION: BFME2 0x0036D6F4 size=178 name=?groupSetPositionInFormation@AIGroup@@QAEXPBVCoord3D@@0H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AIGroup::groupSetPositionInFormation(const Coord3D *pos, const Coord3D *facing, Int mode)
+{
+	rva0036D6B4();
+	createFormation(mode, 0);
+	for (_STL::list<Object *>::iterator i = m_memberList.begin(); i != m_memberList.end(); ++i)
+	{
+		Object *obj = *i;
+		if (obj == NULL)
+			break;
+		Coord2D offset;
+		offset = obj->m_414;
+		rotateOffset(pos, facing, &offset);
+		Coord3D dest;
+		dest.x = pos->x + offset.x;
+		dest.y = pos->y + offset.y;
+		dest.z = pos->z;
+		obj->teleportTo(&dest, false);
+		obj->setOrientation(obj->GetRelativeAngle(facing));
+	}
+}
 
 // FUNCTION: BFME2 0x0036D7A6 size=95 name=?removeInvalidObjectsFromGroup@AIGroup@@QAE_NPAURva0036D7A6Outer@@@Z evidence=N:ledger tier=A
 Bool AIGroup::removeInvalidObjectsFromGroup(Rva00372571Params *params)

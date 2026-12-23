@@ -37,6 +37,7 @@
 #include "GameLogic/PartitionManager.h"
 #include "Common/AsciiString.h"
 #include "Common/ModelConditionFlags.h"
+#include "Common/Coord2D.h"
 #include "Common/Geometry.h"
 #include "Common/BitFlags11.h"
 #include "Common/BitFlags.h"
@@ -789,7 +790,7 @@ public:
 	void *m_408;								// 0x408 _STL::list<CameraMarker>
 	PathfindLayerEnum m_layer;						// 0x40C Zero Hour's m_layer (setLayer 0x0028B4CE)
 	int m_formationID;	// 0x410. AIFollowPathAsTeamState compares formation IDs. AIGroup and AIUpdate clear the ID when starting a new waypoint path.
-	Real m_414[2];									// 0x414
+	Coord2D m_414;									// 0x414
 	AsciiString m_primaryCommandSetOverride;	// 0x41C. The command-set lookup at 0x00290E67 checks this override first.
 	AsciiString m_upgradeCommandSetOverride;	// 0x420 CommandSetUpgrade clears this override on removal when it matches the upgrade's command set.
 	AsciiString m_secondaryCommandSetOverride;	// 0x424. The command-set lookup checks this after the primary override and before the upgrade override.
