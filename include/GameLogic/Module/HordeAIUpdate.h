@@ -89,6 +89,8 @@ protected:
 	Bool m_unk0x3F4;											// +0x3F4
 protected:
 	virtual const char *GetSnapshotName() const;	// slot 2 of the class table, 0x0049ACC5
+	virtual void bfmePrivateCommand42(Object *, CommandSourceType);
+	virtual void privateRepair(Object *obj, CommandSourceType cmdSource);
 };
 // SIZE 0x3F8
 
