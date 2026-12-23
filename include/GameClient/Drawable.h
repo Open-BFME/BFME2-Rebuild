@@ -367,6 +367,7 @@ public:
 	void rva00272D77(UnsignedInt frames, UnsignedInt holdFrames);	// 0x00272D77: hidden, fade mode 5
 	void rva002793AF(const AsciiString &name);			// 0x002793AF: +0x348 = name
 	Bool rva00274CB2(AsciiString *out);					// 0x00274CB2: copies +0x34C when set
+	Bool rva002765D4(UnicodeString *out);
 	__forceinline void clearTooltipStrings() { m_unk0x348.clear(); m_unk0x34C.clear(); }	// TooltipUpgrade::upgradeRemovalImplementation releases both strings inline
 
 	// The draw-module forwarders (DrawModule.h names the slots they reach).
