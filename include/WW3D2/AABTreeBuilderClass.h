@@ -80,6 +80,18 @@ private:
 			Plane.Dist = 0;
 		}
 
+		SplitChoiceStruct(const SplitChoiceStruct &src) :
+			Cost(src.Cost),
+			FrontCount(src.FrontCount),
+			BackCount(src.BackCount),
+			BMin(src.BMin),
+			BMax(src.BMax),
+			FMin(src.FMin),
+			FMax(src.FMax),
+			Plane(src.Plane)
+		{
+		}
+
 		float Cost;
 		int FrontCount;
 		int BackCount;
