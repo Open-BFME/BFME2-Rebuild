@@ -96,6 +96,10 @@ public:
 		char m_trailingFields[12];
 	};
 	void notifyOf2DSampleStart();
+	virtual void setViewFocus(int viewType);
+	void internalSetReverbRoomType(int roomType);
+	void recalculateMicrophone();
+	void rva0005C892();
 	void notifyOf3DSampleStart();
 	void notifyOf2DSampleCompletion();
 	void notifyOf3DSampleCompletion();
