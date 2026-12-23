@@ -1,4 +1,4 @@
-# measured_utc=2026-12-23T05:42:16Z revision=9f6aace27e finished_files=1017
+# measured_utc=2026-12-23T06:06:32Z revision=469c2f3cd6 finished_files=1017
 file	owned_functions	not_yet_matched	bytes_not_yet_matched	link_referrers_waiting	class_header	tried_not_matching
 src/Code/GameEngine/Source/Common/RTS/MpGameRules.cpp	2	1	160	3	real	0
 src/Code/GameEngine/Source/GameNetwork/LANGameInfo.cpp	27	1	812	3	real	0
@@ -904,6 +904,7 @@ src/unk/G004AEF05.cpp	2	1	13	0	address-named	0
 src/unk/G005CCB16.cpp	1	1	13	0	address-named	0
 src/unk/G005CCB23.cpp	1	1	13	0	address-named	0
 src/unk/G005FDE74.cpp	1	1	13	0	address-named	0
+src/unk/G0074011F.cpp	2	1	13	0	address-named	0
 src/unk/O000E43E7.cpp	1	1	13	0	address-named	0
 src/unk/O00140C30.cpp	1	1	13	0	address-named	0
 src/unk/O0019B0D0.cpp	1	1	13	0	address-named	0
@@ -1196,6 +1197,7 @@ src/unk/G003AE336.cpp	2	1	135	0	address-named	0
 src/unk/O004C2127.cpp	5	1	135	0	address-named	0
 src/unk/G003EFC1C.cpp	1	1	136	0	address-named	0
 src/unk/G0050B16F.cpp	2	1	141	0	address-named	0
+src/unk/O0050B745.cpp	3	1	141	0	address-named	0
 src/unk/O00538DEA.cpp	1	1	142	0	address-named	0
 src/unk/O00102404.cpp	4	1	146	0	address-named	0
 src/unk/O002152BD.cpp	2	1	149	0	address-named	0
@@ -1411,7 +1413,6 @@ src/unk/G00668030.cpp	2	2	52	0	address-named	0
 src/unk/O005E8892.cpp	2	2	54	0	address-named	0
 src/unk/O0053FA0A.cpp	2	2	55	0	address-named	0
 src/unk/G0047A2A9.cpp	4	2	56	0	address-named	0
-src/unk/G0074011F.cpp	2	2	56	0	address-named	0
 src/unk/G006A4590.cpp	2	2	57	0	address-named	0
 src/unk/O0065CE50.cpp	2	2	57	0	address-named	0
 src/unk/G00542BDE.cpp	2	2	59	0	address-named	0
@@ -1524,6 +1525,7 @@ src/unk/G00588BF3.cpp	7	2	438	0	address-named	0
 src/unk/O00524CC6.cpp	2	2	463	0	address-named	0
 src/unk/G0044BA2A.cpp	3	2	494	0	address-named	0
 src/unk/O006720F0.cpp	2	2	508	0	address-named	0
+src/unk/O0050A832.cpp	3	2	514	0	address-named	0
 src/unk/G0030D111.cpp	8	2	565	0	address-named	0
 src/unk/O00670720.cpp	2	2	567	0	address-named	0
 src/unk/G005D9471.cpp	2	2	574	0	address-named	0
@@ -1683,11 +1685,11 @@ src/unk/G005C94C8.cpp	3	3	316	0	address-named	0
 src/unk/O0020D4E3.cpp	4	3	343	0	address-named	0
 src/unk/O0065FF10.cpp	3	3	351	0	address-named	0
 src/unk/O005E6BC5.cpp	3	3	354	0	address-named	0
-src/unk/O0050B745.cpp	3	3	366	0	address-named	0
 src/unk/O0040FB4A.cpp	3	3	384	0	address-named	0
 src/unk/O00596F18.cpp	3	3	394	0	address-named	0
 src/unk/G005F0236.cpp	5	3	398	0	address-named	0
 src/unk/O0018021C.cpp	7	3	424	0	address-named	1
+src/unk/O0050B92D.cpp	4	3	435	0	address-named	0
 src/unk/O005E1D5D.cpp	3	3	435	0	address-named	0
 src/unk/O0059E574.cpp	3	3	443	0	address-named	0
 src/unk/O00670190.cpp	3	3	446	0	address-named	0
@@ -1699,7 +1701,6 @@ src/unk/O003FB3B8.cpp	3	3	558	0	address-named	0
 src/unk/G000E6B99.cpp	3	3	562	0	address-named	0
 src/unk/O0050AB37.cpp	3	3	590	0	address-named	0
 src/unk/O0059D7C4.cpp	3	3	604	0	address-named	0
-src/unk/O0050A832.cpp	3	3	613	0	address-named	0
 src/unk/G002E3442.cpp	3	3	621	0	address-named	0
 src/unk/G00572E0F.cpp	3	3	693	0	address-named	0
 src/unk/G003A5A42.cpp	17	3	930	0	address-named	0
@@ -1796,7 +1797,6 @@ src/unk/G00376D10.cpp	5	4	348	0	address-named	0
 src/unk/G00074643.cpp	6	4	418	0	address-named	0
 src/unk/O005EFF68.cpp	7	4	428	0	address-named	0
 src/unk/G00674660.cpp	4	4	475	0	address-named	0
-src/unk/O0050B92D.cpp	4	4	481	0	address-named	0
 src/unk/G005D6FDE.cpp	5	4	517	0	address-named	0
 src/unk/G00711BB0.cpp	6	4	549	0	address-named	0
 src/unk/O000FDCD7.cpp	4	4	607	0	address-named	0
