@@ -28,6 +28,16 @@ class PendingBattleVisitor {
 public:
 	virtual bool call(LivingWorldBattle *battle) = 0; // slot 0 (the call site 0x0020E7CF)
 };
+// A living-world army-swap entry. Its one recovered method sits in the region manager's object. Only its name at +0x18 is placed so far.
+class ArmySwapView
+{
+public:
+	Bool hasName() const;
+
+private:
+	UnsignedByte m_unk0x00[0x18];
+	AsciiString m_name;	// 0x18
+};
 // The table at +0x8 of the manager; its region vector is at +0x2C. Its own name is not recovered.
 struct RegionOwnershipTable {
 	AsciiString m_name;
