@@ -1583,6 +1583,45 @@ Bool Team::recruitUnit(Object **recruit, Real *distSqr, Object *obj, const Thing
 // FUNCTION: BFME2 0x003A135B size=487 name=?tryToRecruit@Team@@QAEPAVObject@@PBVThingTemplate@@PBVCoord3D@@MHHH@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x003A1542 size=228 name=?rva003A1542@Team@@QAE_NPBVThingTemplate@@H@Z evidence=?:placeholder tier=A
+Bool Team::rva003A1542(const ThingTemplate *tTemplate, Int count)
+{
+	Player *myPlayer = getControllingPlayer();
+	Int found = 0;
+	for (Object *obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
+	{
+		if (!obj->getTemplate()->isEquivalentTo(tTemplate))
+		{
+			if (!isInBuildVariations(obj->getTemplate(), tTemplate))
+				continue;
+		}
+		if (obj->getControllingPlayer() != myPlayer)
+			continue;
+
+		Team *team = obj->m_team;
+		Bool isDefaultTeam = false;
+		if (team == myPlayer->getDefaultTeam())
+			isDefaultTeam = true;
+		if (!team->isActive())
+			continue;
+		if (team->getPrototype()->getTemplateInfo()->m_productionPriority >= getPrototype()->getTemplateInfo()->m_productionPriority)
+			continue;
+
+		Bool teamIsRecruitable = isDefaultTeam;
+		if (team->getPrototype()->getTemplateInfo()->m_isAIRecruitable)
+			teamIsRecruitable = true;
+		if (team->m_unk0x110[0])
+			teamIsRecruitable = team->m_unk0x110[1];
+		if (!teamIsRecruitable)
+			continue;
+
+		if (obj->getAI() && !obj->getAI()->m_isRecruitable)
+			continue;
+		if (obj->isDisabledByType(DISABLED_HELD))
+			continue;
+		++found;
+	}
+	return found >= count;
+}
 
 // FUNCTION: BFME2 0x003A1626 size=359 name=?rva003A1626@Team@@QAEHPBVThingTemplate@@PAVRva00376A62@@HPAV1@@Z evidence=?:placeholder tier=A
 
