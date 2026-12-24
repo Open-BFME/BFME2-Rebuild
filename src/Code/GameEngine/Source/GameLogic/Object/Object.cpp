@@ -40,6 +40,7 @@
 #include "GameLogic/Module/SpawnBehaviorInterface.h"
 #include "GameLogic/Module/SlavedUpdateInterface.h"
 #include "GameLogic/WeaponTemplate.h"
+#include "GameLogic/Module/RunOffMapBehavior.h"
 #include "GameClient/ControlBar.h"
 #include "GameLogic/LuaScriptEngine.h"
 #include "GameLogic/Module/HordeContainInterface.h"
@@ -3987,6 +3988,35 @@ void Object::kill(DamageType damageType, DeathType deathType)
 // FUNCTION: BFME2 0x00298835 size=94 name=?rva00298835@Rva00298835@@QAEXPAUBfmeCopyElementA@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00298893 size=174 name=?rva00298893@BfmeSubBGB@@QAE_NXZ evidence=?:placeholder tier=A
+bool Object::rva00298893()
+{
+	RunOffMapBehaviorInterface *runOffMap = NULL;
+	for (BehaviorModule **module = m_behaviors; module && *module; ++module)
+	{
+		runOffMap = (*module)->getRunOffMapBehaviorInterface();
+		if (runOffMap)
+			break;
+	}
+
+	ObjectID sourceID = m_body->getLastDamageInfo() ? m_body->getLastDamageInfo()->in.m_sourceID : INVALID_ID;
+	Object *source = TheGameLogic->findObjectByID(sourceID);
+	if (source)
+		source->report(this, 1);
+
+	if (runOffMap)
+	{
+		if (m_containedBy)
+		{
+			HordeContainInterface *horde = m_containedBy->getHordeContainInterface();
+			if (horde)
+				horde->removeMemberFromHorde(this);
+		}
+		runOffMap->triggerFlee();
+		return true;
+	}
+	kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00298941 size=11 name=?rva00298941@Rva002983DAVector@@QAEXXZ evidence=?:placeholder tier=A
 
