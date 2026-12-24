@@ -7,6 +7,9 @@
 #include "Common/PlayerTemplate.h"
 #include "GameNetwork/GameInfo.h"
 #include "Common/MultiplayerSettings.h"
+#include "GameLogic/CreateAHeroData.h"
+#include "GameLogic/CreateAHeroDataList.h"
+#include "GameLogic/CreateAHeroManager.h"
 AsciiString AsciiStringToQuotedPrintable(AsciiString original);
 AsciiString QuotedPrintableToAsciiString(AsciiString original);
 void Rva00559F11Parse(const char *str, Int *out);
@@ -81,6 +84,45 @@ int GameModePreferences::getInt(const AsciiString &key, int defaultValue) const
 	return UserPreferences::getInt(makeKey(key.str()), defaultValue);
 }
 // FUNCTION: BFME2 0x0044D774 size=194 name=?rva0044D774@GameModePreferences@@QAE_NPAVGameSlot@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool GameModePreferences::rva0044D774(GameSlot *slot)
+{
+	if (slot == NULL)
+		return false;
+	if (TheCreateAHeroManager == NULL)
+		return false;
+
+	slot->m_heroKind = 0;
+	slot->m_unk0x54 = 0;
+	slot->m_unk0x58 = 0;
+	slot->set(-1);
+
+	const_iterator it = find(makeKey("Hero"));
+	if (it == end())
+		return false;
+
+	int index = atoi(it->second.str());
+	if (index != -1)
+	{
+		if (index == -2)
+		{
+			slot->m_heroKind = 1;
+			slot->set(index);
+		}
+		else
+		{
+			Rva0040A3F9 *heroes = TheCreateAHeroManager->rva0021F797();
+			CreateAHeroData *hero = heroes->rva0040A32F(index);
+			if (hero)
+			{
+				slot->m_heroKind = hero->isDefault() ? 2 : 3;
+				slot->set(index);
+				slot->m_unk0x54 = hero->getHeroClass();
+				slot->m_unk0x58 = hero->getHeroSubclass();
+			}
+		}
+	}
+	return true;
+}
 // FUNCTION: BFME2 0x0044D836 size=86 name=?rva0044D836@GameModePreferences@@QAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 int GameModePreferences::rva0044D836()
 {
