@@ -1,4 +1,4 @@
-# link census of d4b755ce67119375ac0f7d1961fd510738682628 on 2026-12-23 objects=3242 missing=4448
+# link census of d4b755ce67119375ac0f7d1961fd510738682628 on 2026-12-24 objects=3242 missing=4448
 symbol	referrers	first_referrer
 ??1ObjectModule@@UAE@XZ	154	src/Code/GameEngine/Source/GameLogic/Object/AISpecialPower/AISpecialPowerUpdate.cpp
 ?allocate@?$allocator@D@_STL@@SAPADIPBX@Z	111	src/Code/GameEngineDevice/Source/W3DDevice/GameClient/Drawable/W3DRopeDraw.cpp
