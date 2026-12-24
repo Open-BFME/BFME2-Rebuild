@@ -87,13 +87,12 @@ public:
 	void setSequentialScriptOnMembers(SequentialScript *script, Int flag);	// 0x0036E2A7 (public: runs setCurScript(script, true, flag) on the script tracker of every member whose object has an AI update)
 	void setSpecialModelConditionOnMembers(ModelConditionFlagType flag, UnsignedInt frames);	// 0x0036DC1D: every member's Object::setSpecialModelConditionState
 	void sacrificeHordeWithFirstMember(Object *victim, CommandSourceType cmdSource);	// 0x0036DC6F: the first member's Bloodthirsty interface sacrifices the horde
-	Int getMemberCount();					// 0x0036E346: walks the member list
+	Int getCount();							// 0x0036E346: walks the member list
 	void rva00372C05();						// 0x00372C05 (the map's name; AITactic::cohereTeams 0x004ED08A runs it on a team's group)
 	Bool containsAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CF73
 	Bool removeAnyObjectsNotOwnedByPlayer(const Player *player);	// 0x0036CFA4
 	AIGroup();											// 0x0036E4C7
 	void groupChangeStance(Int stance);				// 0x0036E269: every member's StancesBehavior::changeStance 0x0045F084
-	Int rva0036E346();
 	void clearGroundPath();							// 0x0036CE87: deletes the ground path and resets the cached path state (the destructor runs it)
 
 	// Group wrappers: each sends one command to every member's AI command interface (retail

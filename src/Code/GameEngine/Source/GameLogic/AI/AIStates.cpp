@@ -6117,7 +6117,7 @@ StateReturnType AIFollowWaypointPathState::update()
 			pos.y -= m_goalPosition.y;
 			pos.z = 0;
 
-			Int numInGroup = group->rva0036E346();
+			Int numInGroup = group->getCount();
 			if (pos.length() <= numInGroup * TheAI->getAiData()->m_skirmishGroupFudgeDistance)
 			{
 				// Consider ourselves close enough.

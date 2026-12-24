@@ -1011,7 +1011,7 @@ Real AIGroup::getSpeed()
 }
 
 // FUNCTION: BFME2 0x0036E346 size=17 name=?rva0036E346@Rva0036E346@@QAEHXZ evidence=?:placeholder tier=A
-Int AIGroup::getMemberCount()
+Int AIGroup::getCount()
 {
 	Int count = 0;
 	for (_STL::list<Object *>::iterator it = m_memberList.begin(); it != m_memberList.end(); ++it)
