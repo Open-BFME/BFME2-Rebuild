@@ -59,6 +59,7 @@ void Rva004CE245(UpgradeModuleInterface *upgrade);
 #include "GameClient/Drawable.h"
 #include "GameLogic/Module/BehaviorModule.h"
 #include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Path.h"
 #include "GameLogic/Module/WallUpgradeUpdate.h"
 #include "GameLogic/CanAttackResult.h"
 #include "GameLogic/PartitionManager.h"
@@ -3567,6 +3568,31 @@ char Object::rva00294815()
 }
 
 // FUNCTION: BFME2 0x00294898 size=167 name=?canCrushOrSquishNoAlly@Object@@QAE_NPAV1@H@Z evidence=N:ledger tier=A
+Bool Object::canCrushOrSquishNoAlly(Object *otherObj, Int testType)
+{
+	if (!otherObj)
+		return false;
+	char crusherLevel = rva00294815();
+	if (crusherLevel == 0)
+		return false;
+	if (otherObj->getCrushableLevel() >= crusherLevel)
+		return false;
+
+	Bool onPath = false;
+	if (m_ai)
+	{
+		Path *path = m_ai->getPath();
+		if (m_ai->isMoving() && path && path->rva001E3591())
+			onPath = true;
+	}
+	if (!onPath && !TheAI->pathfinder()->QuickDoesPathExist(this, getPosition(), otherObj->getPosition(), 0))
+		return false;
+	if ((testType == 1 || testType == 2) && otherObj->m_248)
+		return true;
+	if ((testType == 0 || testType == 2) && crusherLevel > otherObj->getCrushableLevel())
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x0029493F size=111 name=?rva0029493F@Object@@QAE_NPAV1@H@Z evidence=?:placeholder tier=A
 
