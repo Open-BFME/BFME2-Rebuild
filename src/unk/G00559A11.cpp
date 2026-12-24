@@ -41,3 +41,16 @@ Int Rva00559AC1::rva00559ADC(Int points)
 }
 
 // FUNCTION: BFME2 0x00559AF9 size=82 name=?PercentDoneUntilNextRank@Rva00559AC1@@QAEMH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Real Rva00559AC1::PercentDoneUntilNextRank(Int points)
+{
+	Int rank = rva00559AC1(points);
+	if (rank == 0)
+		return 0.0f;
+	if (rank >= 10)
+		return 0.0f;
+	Real start = m_vals[rank];
+	Real range = m_vals[rank + 1] - start;
+	if (range < 0.0001f)
+		return 0.0f;
+	return (points - start) / range;
+}
