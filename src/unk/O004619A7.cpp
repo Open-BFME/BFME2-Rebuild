@@ -14,9 +14,31 @@
 #include "GameLogic/Module/UpgradeMuxData.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
+#include "GameLogic/Module/GateOpenAndCloseBehavior.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 
 void XferWaypointID(Xfer *xfer, Int *id);
 // FUNCTION: BFME2 0x0046183B size=112 name=?rva0046183B@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void FakePathfindPortalBehaviour::rva0046183B()
+{
+	if (m_unk0x30)
+	{
+		for (Int i = 0; i < 2; ++i)
+		{
+			Waypoint *waypoint = m_waypoints[i];
+			if (waypoint != NULL)
+			{
+				if (waypoint->get())
+					TheAI->pathfinder()->rva002E9042(waypoint);
+				::delete m_waypoints[i];
+				m_waypoints[i] = NULL;
+			}
+		}
+		TheAI->pathfinder()->rva002E7023();
+		m_unk0x30 = false;
+	}
+}
 // FUNCTION: BFME2 0x004618AB size=41 name=?regWaypointsWithPathfinder@FakePathfindPortalBehaviour@@AAEXXZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 void FakePathfindPortalBehaviour::regWaypointsWithPathfinder()
 {
@@ -25,6 +47,13 @@ void FakePathfindPortalBehaviour::regWaypointsWithPathfinder()
 	m_unk0x32 = true;
 }
 // FUNCTION: BFME2 0x004618D4 size=54 name=?rva004618D4@FakePathfindPortalBehaviour@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void FakePathfindPortalBehaviour::rva004618D4()
+{
+	TheAI->pathfinder()->rva002E9042(m_waypoints[0]);
+	TheAI->pathfinder()->rva002E9042(m_waypoints[1]);
+	TheAI->pathfinder()->rva002E7023();
+	m_unk0x32 = false;
+}
 // FUNCTION: BFME2 0x0046190A size=19 name=?rva0046190A@FakePathfindPortalBehaviour@@UAEXPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x0046191D size=5 name=?disable@FakePathfindPortalBehaviour@@UAEXXZ evidence=X:proven (vtable) tier=B hypothesis:mm1-held-object-encloses-unk-file
 static const FieldParse s_fakePathfindPortalBehaviourModuleDataFieldParse[] =
@@ -103,3 +132,27 @@ void FakePathfindPortalBehaviour::rva00461DB5()
 }
 
 // FUNCTION: BFME2 0x00461DC7 size=118 name=?update@FakePathfindPortalBehaviour@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
+UpdateSleepTime FakePathfindPortalBehaviour::update()
+{
+	if (TheSkirmishAIManager->rva002A8AB1(getObject()->getControllingPlayer()))
+	{
+		if (m_gate == NULL)
+			m_gate = findGateOpenAndCloseBehavior(getObject());
+
+		if (m_gate != NULL)
+		{
+			if (!m_unk0x30)
+				rva00461DB5();
+
+			if (m_unk0x32)
+			{
+				if (m_gate->slot6())
+					rva004618D4();
+			}
+			else if (!m_gate->slot6())
+				regWaypointsWithPathfinder();
+			return UPDATE_SLEEP_NONE;
+		}
+	}
+	return UPDATE_SLEEP_FOREVER;
+}

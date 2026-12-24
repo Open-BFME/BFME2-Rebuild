@@ -24,6 +24,7 @@
 #include "Common/Xfer.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/TerrainLogic.h"
+#include "GameLogic/Waypoint.h"
 #include "WWMath/FloatToLong.h"
 void FreePooledNode(void *node);	// 0x00265488: returns a path node to its pool
 
@@ -152,6 +153,21 @@ Int Path::GetNextPortalID()
 	return node ? node->m_id : none;
 }
 // FUNCTION: BFME2 0x00363AD7 size=77 name=?rva00363AD7@Rva003638BA@@QAE_NXZ evidence=?:placeholder tier=A
+Bool Path::rva00363AD7()
+{
+	if (!hasPortalNode())
+		return false;
+	for (PathNode *node = m_unk0x10 ? m_unk0x10 : m_path; node; node = node->m_nextOpti)
+	{
+		if (node->m_id != 0x7FFFFFFF)
+		{
+			Waypoint *portal = TheTerrainLogic->getWaypointByID(node->m_id);
+			if (!portal || !portal->get())
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00363B24 size=17 name=?SetLastNodePortal@Path@@QAEXH@Z evidence=N:ledger tier=A
 void Path::SetLastNodePortal(Int id)

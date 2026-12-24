@@ -545,6 +545,15 @@ TCheckMovementInfo::TCheckMovementInfo()
 }
 
 // FUNCTION: BFME2 0x002E7023 size=68 name=?rva002E7023@Rva004618D4Caller@@QAEXXZ evidence=?:placeholder tier=A
+void Pathfinder::rva002E7023()
+{
+	for (Object *object = TheGameLogic->getFirstObject(); object; object = object->getNextObject())
+	{
+		AIUpdateInterface *ai = object->getAI();
+		if (ai && ai->getPath() && ai->getPath()->rva00363AD7())
+			ai->NotifyPathHasInvalidPortals();
+	}
+}
 
 // FUNCTION: BFME2 0x002E7067 size=32 name=?set@Rva003D5630@@QAEPAV1@HEHH@Z evidence=?:placeholder tier=A
 

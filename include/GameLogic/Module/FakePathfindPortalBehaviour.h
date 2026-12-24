@@ -11,6 +11,7 @@
 #include "Common/GameType.h"
 #include "GameLogic/Module/UpdateModule.h"
 
+class GateOpenAndCloseBehavior;
 class Thing;
 class ModuleData;
 class Waypoint;
@@ -27,6 +28,8 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~FakePathfindPortalBehaviour();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00461DC7)
+	void rva0046183B();	// unregisters and deletes the two waypoints
+	void rva004618D4();	// unregisters them
 	void rva00461C1F();
 	void rva00461DB5();
 
@@ -40,7 +43,7 @@ public:
 	Bool m_unk0x30;                                // +0x30; xfer Bool
 	Bool m_unk0x31;                                // +0x31; xfer Bool
 	Bool m_unk0x32;                                // +0x32; xfer Bool
-	UnsignedByte m_gap0x33[0x5];
+	GateOpenAndCloseBehavior *m_gate;              // +0x34; found by update
 private:
 	void regWaypointsWithPathfinder();
 protected:

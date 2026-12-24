@@ -403,6 +403,8 @@ public:
 	void RemoveObjectFromPathfindMapKeepingGateFlags(Object *);	// 0x002e71ad N:ledger
 	Int AddBridge(Int);	// 0x002e71bf N:ledger
 	void AddPortal(void *portal);
+	void rva002E9042(void *portal);		// (map placeholder name) the reverse of AddPortal
+	void rva002E7023();					// (map placeholder name) tells every AI whose path has invalid portals
 	void SetBridgeStateRepaired(Int, Bool);	// 0x002e7205 N:ledger
 	Bool IsValidMovementTerrain(PathfindLayerEnum, const Locomotor *, const Coord3D *);	// 0x002e7296 N:ledger
 	void SetDebugPathPosition(const Coord3D *);	// 0x002e74b5 N:ledger
