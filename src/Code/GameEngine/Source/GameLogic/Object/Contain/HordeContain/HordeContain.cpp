@@ -475,6 +475,20 @@ Int HordeContain::rva0046979B()
 }
 
 // FUNCTION: BFME2 0x004697A8 size=37 name=?rva004697A8@HordeContain@@UAEXHHH@Z evidence=?:placeholder tier=A
+void HordeContain::containSlot26(Object *rider, BodyModule *body, DamageInfo *damageInfo)
+{
+	Object *horde = getObject();
+	if (horde)
+	{
+		Object *container = horde->m_containedBy;
+		if (container)
+		{
+			ContainModuleInterface *contain = container->m_contain;
+			if (contain)
+				contain->containSlot26(rider, body, damageInfo);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004697CD size=20 name=?rva004697CD@HordeContain@@UAEHXZ evidence=?:placeholder tier=A
 UnsignedInt HordeContain::rva004697CD()

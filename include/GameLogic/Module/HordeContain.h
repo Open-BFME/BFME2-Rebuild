@@ -174,6 +174,7 @@ public:
 	virtual void onContaining(Object *obj, Bool wasSelected);	// override: onContaining slot 22 at +0x20 (0x0046FA46)
 	virtual void onRemoving(Object *obj);	// override: onRemoving slot 23 at +0x20 (0x00469E03)
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);	// override: ContainModuleInterface slot 38 at +0x20 (0x00469647; the map spells it slot38(Object *, int, int))
+	virtual void containSlot26(Object *rider, BodyModule *body, DamageInfo *damageInfo);	// override: ContainModuleInterface slot 26 at +0x20 (0x004697A8)
 	virtual Bool containSlot11();	// override: ContainModuleInterface slot 11 at +0x20 (0x00469626)
 	virtual HordeContainInterface *getHordeContainInterface();	// override: ContainModuleInterface slot 31 at +0x20 (0x0046F7B9; slot 30 shares it)
 	virtual const HordeContainInterface *getHordeContainInterface() const { return this; }

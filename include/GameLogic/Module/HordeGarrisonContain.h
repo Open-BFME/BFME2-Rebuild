@@ -116,6 +116,7 @@ public:
 	void removeGarrisonOccupant(Object *object);
 	void releaseHordeMember(Object *object);
 	virtual void removeFromContain(Object *object, Bool exposeStealthUnits);
+	virtual void containSlot26(Object *rider, BodyModule *body, DamageInfo *damageInfo);	// ContainModuleInterface 26, 0x00479C0C
 	virtual Object *getClosestRider(const Coord3D *position);
 	virtual const Coord3D *containSlot86();
 	virtual const Coord3D *containSlot87();

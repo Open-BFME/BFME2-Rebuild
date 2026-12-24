@@ -100,6 +100,11 @@ void HordeGarrisonContain::orderAllPassengersToExit(CommandSourceType cmdSource)
 }
 
 // FUNCTION: BFME2 0x00479C0C size=30 name=?rva00479C0C@HordeGarrisonContain@@UAEXPAVObject@@PAXPAUDamageInfoInput00462516@@@Z evidence=?:placeholder
+void HordeGarrisonContain::containSlot26(Object *rider, BodyModule *body, DamageInfo *damageInfo)
+{
+	if (!rider->getContain())
+		OpenContain::containSlot26(rider, body, damageInfo);
+}
 
 // FUNCTION: BFME2 0x00479C35 size=164 name=?rva00479C35@HordeGarrisonContain@@QAEXPAUCoord3D@@0@Z evidence=?:placeholder
 void HordeGarrisonContain::transformGarrisonOffset(const Coord3D *offset, Coord3D *worldPosition) const

@@ -96,6 +96,7 @@ public:
 	virtual ~SlaughterHordeContain();
 	virtual Bool vslot20(Object *unit);
 	virtual void garrisonSlot29(Object *object);
+	virtual void garrisonSlot30(Object *object);	// 30: 0x004808E8 (the map names it AddHordeMember)
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00480E72)
 	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);	// override: isValidContainerFor slot 38 at +0x20 (0x00480661)
 	virtual void addToContain(Object *obj);	// override: addToContain slot 39 at +0x20 (0x00480471)

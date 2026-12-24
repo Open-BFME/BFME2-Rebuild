@@ -34,6 +34,8 @@
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "GameLogic/ContainmentListView.h"
 
+class BodyModule;
+class DamageInfo;
 class Object;
 class ObjectFilter;
 class OpenContain;
@@ -79,7 +81,7 @@ public:
 	virtual void onRemoving(Object *obj) = 0;							// 23
 	virtual void containSlot24() = 0;
 	virtual void onSelling() = 0;										// 25
-	virtual void containSlot26() = 0;
+	virtual void containSlot26(Object *rider, BodyModule *body, DamageInfo *damageInfo) = 0;	// 26: ActiveBody::attemptDamage 0x004BFE07 lets the container change the damage before a rider takes it; OpenContain 0x00462516
 	virtual void containSlot27(Int, Int) = 0;					// 27: OpenContain's is the shared `ret 8` 0x0050B238
 	virtual Int getContainMax() const = 0;								// 28
 	virtual ExitInterface *getContainExitInterface() = 0;				// 29

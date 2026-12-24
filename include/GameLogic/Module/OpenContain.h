@@ -172,7 +172,7 @@ public:
 	virtual void onRemoving(Object *obj);								// 0x00464D02
 	virtual void containSlot24();
 	virtual void onSelling();
-	virtual void containSlot26();
+	virtual void containSlot26(Object *rider, BodyModule *body, DamageInfo *damageInfo);	// 0x00462516
 	virtual void containSlot27(Int, Int) {}			// 27: the shared `ret 8` 0x0050B238
 	virtual Int getContainMax() const;
 	virtual ExitInterface *getContainExitInterface();

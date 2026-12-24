@@ -187,6 +187,22 @@ void OpenContain::onSelling()
 }
 
 // FUNCTION: BFME2 0x00462516 size=72 name=?rva00462516@SlaughterHordeContain@@QAEXPAX0PAUDamageInfoInput00462516@@@Z evidence=?:placeholder tier=A
+void OpenContain::containSlot26(Object *rider, BodyModule *body, DamageInfo *damageInfo)
+{
+	if (rider && body && damageInfo)
+	{
+		if (damageInfo->in.m_damageType == DAMAGE_PASSENGER || damageInfo->in.m_damageType == DAMAGE_UNRESISTABLE)
+		{
+			if (damageInfo->in.m_kill == true)
+				removeFromContain(rider, false);
+		}
+		else
+		{
+			damageInfo->in.m_amount = 0.0f;
+			damageInfo->in.m_kill = false;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0046255E size=27 name=?rva0046255E@SlaughterHordeContain@@QAEXPBUCoord3D0046255E@@@Z evidence=?:placeholder tier=A
 void OpenContain::setRallyPoint(const Coord3D *pos)
