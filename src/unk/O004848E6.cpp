@@ -9,6 +9,10 @@
 #include "Common/INI.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Module/PassiveAreaEffectBehaviorModuleData.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/FXList.h"
 void iniParseObjectFilter(INI *ini, void *instance, void *store, const void *userData);
 Xfer *Rva0036ABAFXfer(Xfer *xfer, _STL::list<ObjectID> *list);
 
@@ -30,6 +34,14 @@ static const FieldParse s_passiveAreaEffectBehaviorModuleDataFieldParse[] =
 };
 
 // FUNCTION: BFME2 0x004848E6 size=40 name=?rva004848E6@PassiveAreaEffectBehavior@@UAEXPAVObject@@@Z evidence=?:placeholder
+void PassiveAreaEffectBehavior::rva004848E6(Object *object)
+{
+	if (object != NULL && !object->isEffectivelyDead())
+	{
+		rva0048491F(object);
+		rva00484A08(object);
+	}
+}
 
 // FUNCTION: BFME2 0x0048490E size=17 name=?buildFieldParse@PassiveAreaEffectBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger
 void PassiveAreaEffectBehaviorModuleData::buildFieldParse(MultiIniFieldParse &parse)
@@ -38,6 +50,34 @@ void PassiveAreaEffectBehaviorModuleData::buildFieldParse(MultiIniFieldParse &pa
 }
 
 // FUNCTION: BFME2 0x0048491F size=233 name=?rva0048491F@PassiveAreaEffectBehavior@@UAEXPAVObject@@@Z evidence=?:placeholder
+void PassiveAreaEffectBehavior::rva0048491F(Object *object)
+{
+	Int attackerID;
+	if (object == NULL || object->rva0028C264(&attackerID, 4))	// damaged in the last 4 seconds
+		return;
+	const PassiveAreaEffectBehaviorModuleData *data = static_cast<const PassiveAreaEffectBehaviorModuleData *>(m_moduleData);
+	if (data->m_healPercentPerSecond > 0.0f)
+	{
+		BodyModuleInterface *body = object->getBodyModule();
+		if (body != NULL && body->getHealth() != body->getMaxHealth())
+		{
+			// A non-stackable effect waits until the last healing is one ping old.
+			if (data->m_nonStackable)
+			{
+				UnsignedInt now = TheGameLogic->getFrame();
+				if (body->getLastHealingTimestamp() + data->m_pingDelay > now)
+					return;
+			}
+			Real healPercent = data->m_healPercentPerSecond;
+			Real amount = body->getMaxHealth() * (healPercent / (Real)BfmeLogicFramesPerSecond);
+			if (data->m_pingDelay != 0)
+				amount *= (Real)data->m_pingDelay;
+			object->attemptHealingFromSoleBenefactor(amount, getObject(), data->m_pingDelay);
+			if (data->m_healFX != NULL)
+				FXList::doFXObj(data->m_healFX, object, NULL);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00484A08 size=95 name=?rva00484A08@PassiveAreaEffectBehavior@@UAEXPAVObject@@@Z evidence=?:placeholder
 
