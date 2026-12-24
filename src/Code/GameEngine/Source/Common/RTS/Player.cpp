@@ -64,6 +64,8 @@ extern const StaticNameKey TheKey_playerFaction;
 #include "GameLogic/AICommandParms.h"
 #include "GameLogic/SidesList.h"
 #include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Module/FoundationAIUpdate.h"
+#include "GameLogic/Module/GettingBuiltBehaviorInterface.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameClient/CommandSet.h"
 #include "GameClient/CommandButton.h"
@@ -716,6 +718,28 @@ Int countKindOfObjectsCallback(Object *object, void *userData)
 }
 
 // FUNCTION: BFME2 0x002AA559 size=136 name=?onStructureCreated@Player@@QAEXPAVObject@@0@Z evidence=N:ledger tier=A
+void Player::onStructureCreated(Object *builder, Object *structure)
+{
+	if (!builder || !structure)
+		return;
+	if (!builder->isKindOf(KINDOF_BASE_FOUNDATION) && !builder->isKindOf(KINDOF_DOZER))
+		return;
+	GettingBuiltBehaviorInterface *building = static_cast<GettingBuiltBehaviorInterface *>(structure->rva0028BD17());
+	if (!building)
+		return;
+	if (builder->isKindOf(KINDOF_BASE_FOUNDATION))
+	{
+		FoundationAIUpdateInterface *foundation = builder->rva0028BCF4();
+		if (foundation)
+		{
+			foundation->vslot02(structure->getID());
+			building->setRebuildFromHole(true);
+			building->resumeBuildingConstruction(true);
+		}
+	}
+	if (builder->isKindOf(KINDOF_DOZER))
+		building->setRebuildFromHole(true);
+}
 
 // FUNCTION: BFME2 0x002AA5E1 size=253 name=?addSkillPointsForDamage@Player@@QAE_NPAVObject@@PBV2@M@Z evidence=N:ledger tier=A
 
@@ -2207,7 +2231,7 @@ void PlayerRelationMap::xfer(Xfer *xfer)
 	*xfer == ver;
 
 	PlayerRelationHash::iterator it;
-	UnsignedShort relationCount = (UnsignedShort)m_map.size();
+	UnsignedShort relationCount = m_map.size();
 	*xfer == relationCount;
 
 	Int playerIndex;
