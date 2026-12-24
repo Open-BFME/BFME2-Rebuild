@@ -23,6 +23,17 @@ extern template Int &std::map<ObjectID, Int>::operator[](const ObjectID &);
 // Edges: left=unknown-rows right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x0047BEF8 size=75 name=?onContaining@Rva0047BEF8@@UAEXPAVObject@@_N@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void SiegeEngineContain::containSlot66(Object *obj, Bool wasSelected)
+{
+	for (ContainedItemsList::reverse_iterator it = m_units.rbegin(); it != m_units.rend(); ++it)
+	{
+		if (wasSelected)
+			(*it)->defect(obj, true);
+		else
+			(*it)->defect(obj, false);
+	}
+	OpenContain::containSlot66(obj, wasSelected);
+}
 
 // FUNCTION: BFME2 0x0047BF43 size=207 name=??1SiegeEngineContain@@UAE@XZ evidence=N:ledger tier=B hypothesis:name:invented
 

@@ -21,6 +21,12 @@ void parseObjectStatusOfContained(INI *ini, void *instance, void *store, const v
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 // FUNCTION: BFME2 0x0047B993 size=19 name=?rva0047B993@Rva0047B993Contain@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SiegeEngineContain::isSpecificRiderFreeToExit(Object *obj)
+{
+	if (m_mineState)
+		return false;
+	return TransportContain::isSpecificRiderFreeToExit(obj);
+}
 
 // FUNCTION: BFME2 0x0047B9A6 size=7 name=?get@Rva0047B9A6@@QBEMXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -73,6 +79,10 @@ void SiegeEngineContain::onContaining(Object *obj, Bool wasSelected)
 // FUNCTION: BFME2 0x0047BA69 size=126 name=?rva0047BA69@Rva0047BA69@@QAE_NPAVObject@@HH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0047BAE7 size=16 name=?rva0047CADB@SiegeEngineContain@@UAEMXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Real SiegeEngineContain::containSlot53()
+{
+	return static_cast<Int>(m_unitCount) * getSiegeEngineContainModuleData()->m_speedPercentPerCrew;
+}
 
 // FUNCTION: BFME2 0x0047BB3B size=48 name=?rva0047BB3B@Rva0047BB3BOwner@@QAEXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 

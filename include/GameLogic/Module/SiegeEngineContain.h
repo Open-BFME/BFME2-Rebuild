@@ -76,6 +76,9 @@ public:
 		return getSiegeEngineContainModuleData()->m_crewAllowedToFire != false;
 	}
 	virtual ContainmentListView containSlot71();
+	virtual Real containSlot53();
+	virtual Bool containSlot58(Int object);	// 0x0047CDCE, shared with HordeSiegeEngineContain
+	virtual ObjectStatusMaskType getObjectStatusOfContained(const Object *rider) const;	// 0x0047CAEB, shared with HordeSiegeEngineContain
 	virtual Bool containSlot80() { return m_mineState; }
 	virtual NameKeyType getModuleNameKey() const;
 	virtual const char *GetSnapshotName() const;
@@ -85,6 +88,7 @@ public:
 	virtual void removeFromContainList(Object *obj);
 	virtual void removeAllContained(Bool exposeStealthUnits);
 	virtual void containSlot34(Int);
+	virtual void containSlot66(Object *obj, Bool wasSelected);
 	virtual void containSlot67();
 	virtual ~SiegeEngineContain();
 	virtual void addToContainList(Object *obj);
@@ -93,6 +97,8 @@ public:
 protected:
 	virtual void xfer(Xfer *xfer);
 	virtual void loadPostProcess();
+	virtual void redeployOccupants();	// 0x0047C2F2
+	virtual Bool isSpecificRiderFreeToExit(Object *obj);
 
 public:
 	ContainedItemsList m_units;
