@@ -37,6 +37,7 @@
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/AIGroup.h"
 #include "Common/Player.h"
+#include "GameLogic/Module/ProductionUpdate.h"
 #include "GameLogic/Module/SpawnBehaviorInterface.h"
 #include "GameLogic/Module/SlavedUpdateInterface.h"
 #include "GameLogic/WeaponTemplate.h"
@@ -3212,6 +3213,28 @@ Bool Object::isMassSelectable() const
 }
 
 // FUNCTION: BFME2 0x00293003 size=116 name=?rva00293003@Object@@QAEXPBX@Z evidence=?:placeholder tier=A
+void Object::rva00293003(const UpgradeTemplate *upgrade)
+{
+	const _STL::vector<const UpgradeTemplate *> &subs = upgrade->m_subUpgradeTemplates;
+	if (!subs.empty())
+	{
+		for (UnsignedInt i = 0; i < subs.size(); ++i)
+		{
+			const UpgradeTemplate *subUpgrade = subs[i];
+			if (subUpgrade)
+			{
+				UnsignedInt bit = subUpgrade->getMaskIndex();
+				m_upgrades.m_bits[bit >> 5] |= 1u << (bit & 31);
+			}
+		}
+	}
+	else
+	{
+		UnsignedInt bit = upgrade->getMaskIndex();
+		m_upgrades.m_bits[bit >> 5] |= 1u << (bit & 31);
+	}
+	updateUpgradeModules();
+}
 
 // FUNCTION: BFME2 0x002930A9 size=92 name=?rva002930A9@Object@@QAEXPAX@Z evidence=?:placeholder tier=A
 void Object::notifySpawnerOfDeath(DamageInfo *damageInfo)
@@ -3573,6 +3596,76 @@ char Object::rva00294815()
 // FUNCTION: BFME2 0x002949AE size=303 name=?rva002949AE@Object@@QAEXHHM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00294ADD size=317 name=?rva00294ADD@Object@@QAEHH@Z evidence=?:placeholder tier=A
+Int Object::rva00294ADD(const CommandButton *button)
+{
+	// Retail answers a value past the CanMakeType entries known so far when the upgrade cannot be bought here.
+	const Int CANMAKE_UPGRADE_REFUSED = 9;
+
+	const UpgradeTemplate *upgrade = button->getUpgradeTemplate();
+	if (!upgrade)
+		return CANMAKE_UPGRADE_REFUSED;
+	ProductionUpdateInterface *production = getProductionUpdateInterface();
+	if (!production || production->pslot25())
+		return CANMAKE_UPGRADE_REFUSED;
+	if (getTemplate()->isKindOf(KINDOF_WALL_UPGRADE) && getBodyModule()->getDamageState() == BODY_RUBBLE)
+		return CANMAKE_UPGRADE_REFUSED;
+	if (upgrade->getUpgradeType() == UPGRADE_TYPE_OBJECT)
+	{
+		if (hasUpgrade(upgrade) || !affectedByUpgrade(upgrade))
+			return CANMAKE_UPGRADE_REFUSED;
+	}
+
+	if (!getControllingPlayer())
+		return CANMAKE_OK;
+	if (getControllingPlayer()->m_playerType != PLAYER_HUMAN)
+	{
+		if (!TheSkirmishAIManager->rva002A8AB1(getControllingPlayer()))
+			return CANMAKE_OK;
+	}
+	if (!(button->getOptions() & 0x40))	// NEED_UPGRADE
+		return CANMAKE_OK;
+
+	Bool needAny = button->m_neededUpgradeAny;
+	Bool missing = needAny != 0;
+	const _STL::vector<const UpgradeTemplate *> &neededUpgrades = button->m_neededUpgrades;
+	for (UnsignedInt i = 0; i < neededUpgrades.size(); ++i)
+	{
+		const UpgradeTemplate *needed = neededUpgrades[i];
+		if (!needed)
+			continue;
+		if (needed->getUpgradeType() == UPGRADE_TYPE_PLAYER)
+		{
+			Bool has = getControllingPlayer()->rva002AB87D(needed);
+			if (needAny)
+			{
+				if (has)
+				{
+					missing = false;
+					break;
+				}
+			}
+			else if (!has)
+				return CANMAKE_UPGRADE_REFUSED;
+		}
+		else if (needed->getUpgradeType() == UPGRADE_TYPE_OBJECT)
+		{
+			Bool has = hasUpgrade(needed);
+			if (needAny)
+			{
+				if (has)
+				{
+					missing = false;
+					break;
+				}
+			}
+			else if (!has)
+				missing = true;
+		}
+	}
+	if (missing)
+		return CANMAKE_UPGRADE_REFUSED;
+	return CANMAKE_OK;
+}
 
 // FUNCTION: BFME2 0x00294C1A size=305 name=?rva00294C1A@Object@@QAEXPAV1@_NM@Z evidence=?:placeholder tier=A
 
