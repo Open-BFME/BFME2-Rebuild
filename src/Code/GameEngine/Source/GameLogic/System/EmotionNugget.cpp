@@ -132,7 +132,45 @@ void parseEmotionNuggetCopyFrom(INI *ini, void *instance, void *store, const voi
 	static_cast<EmotionTrackerUpdateEntry *>(store)->rva004DC788(*source);
 }
 
+static const FieldParse s_emotionFieldParse[] =
+{
+	{ "CopyFrom", parseEmotionNuggetCopyFrom, 0, 0 },
+	{ "Type", EmotionNuggetTemplate::IniParseEmotionType, 0, offsetof(EmotionTrackerUpdateEntry, m_type) },
+	{ "IgnoreIfUnitIdle", INI::parseBool, 0, offsetof(EmotionTrackerUpdateEntry, m_08) },
+	{ "IgnoreIfUnitBusy", INI::parseBool, 0, offsetof(EmotionTrackerUpdateEntry, m_09) },
+	{ "Duration", INI::parseDurationUnsignedInt, 0, offsetof(EmotionTrackerUpdateEntry, m_duration) },
+	{ "InactiveDuration", INI::parseDurationUnsignedInt, 0, offsetof(EmotionTrackerUpdateEntry, m_nextDelay) },
+	{ "InactiveDurationSameObject", INI::parseDurationUnsignedInt, 0, offsetof(EmotionTrackerUpdateEntry, m_targetDelay) },
+	{ "InactiveDurationSameType", INI::parseDurationUnsignedInt, 0, offsetof(EmotionTrackerUpdateEntry, m_templateDelay) },
+	{ "OnlyIfEnemyThreatAbove", (INIFieldParseProc)ParseThreatAbove, 0, offsetof(EmotionTrackerUpdateEntry, m_1c) },
+	{ "OnlyIfEnemyThreatBelow", (INIFieldParseProc)ParseThreatBelow, 0, offsetof(EmotionTrackerUpdateEntry, m_1c) },
+	{ "OnlyIfFriendThreatAbove", (INIFieldParseProc)ParseThreatAbove, 0, offsetof(EmotionTrackerUpdateEntry, m_24) },
+	{ "OnlyIfFriendThreatBelow", (INIFieldParseProc)ParseThreatBelow, 0, offsetof(EmotionTrackerUpdateEntry, m_24) },
+	{ "IgnoreIfAI", INI::parseBool, 0, offsetof(EmotionTrackerUpdateEntry, m_2c) },
+	{ "IgnoreIfHuman", INI::parseBool, 0, offsetof(EmotionTrackerUpdateEntry, m_2d) },
+	{ "StartFXList", INI::parseFXList, 0, offsetof(EmotionTrackerUpdateEntry, m_activationFX) },
+	{ "UpdateFXList", INI::parseFXList, 0, offsetof(EmotionTrackerUpdateEntry, m_updateFX) },
+	{ "EndFXList", INI::parseFXList, 0, offsetof(EmotionTrackerUpdateEntry, m_deactivationFX) },
+	{ "AttributeModifier", INI::parseAsciiString, 0, offsetof(EmotionTrackerUpdateEntry, m_attributeModifier) },
+	{ "AttributeStartDelay", INI::parseDurationUnsignedInt, 0, offsetof(EmotionTrackerUpdateEntry, m_attributeDelay) },
+	{ "AttributeModifierWhileEmotionActive", INI::parseBool, 0, offsetof(EmotionTrackerUpdateEntry, m_flag44) },
+	{ "AttributeDuration", INI::parseDurationUnsignedInt, 0, offsetof(EmotionTrackerUpdateEntry, m_strength) },
+	{ "AIState", (INIFieldParseProc)ParseEmotionAIType, 0, offsetof(EmotionTrackerUpdateEntry, m_emotionState) },
+	{ "AILockDuration", INI::parseDurationUnsignedInt, 0, offsetof(EmotionTrackerUpdateEntry, m_aiDelay) },
+	{ "ModelConditions", Rva004DC674Parse, 0, offsetof(EmotionTrackerUpdateEntry, m_conditions54) },
+	{ "ModelConditionsClear", Rva004DC674Parse, 0, offsetof(EmotionTrackerUpdateEntry, m_conditionsEC) },
+	{ "ModelConditionsSetOnExit", Rva000B9468Parse, 0, offsetof(EmotionTrackerUpdateEntry, m_conditions138) },
+	{ "ModelConditionsClearOnExit", Rva000B9468Parse, 0, offsetof(EmotionTrackerUpdateEntry, m_conditionsA0) },
+	{ "PreventPlayerCommands", INI::parseBool, 0, offsetof(EmotionTrackerUpdateEntry, m_allowStateChange) },
+	{ "LuaEvent", INI::parseAsciiString, 0, offsetof(EmotionTrackerUpdateEntry, m_eventName) },
+	{ 0, 0, 0, 0 }
+};
+
 // FUNCTION: BFME2 0x004DCAD2 size=18 name=?rva004DCAD2@Rva004DCAD2@@QAEXPAVINI@@@Z evidence=?:placeholder tier=A
+void EmotionTrackerUpdateEntry::rva004DCAD2(INI *ini)
+{
+	ini->initFromINI(this, s_emotionFieldParse);
+}
 
 // FUNCTION: BFME2 0x004DCAE4 size=341 name=?friend_parseEmotionNugget@EmotionNuggetTemplate@@SAXPAVINI@@@Z evidence=N:ledger tier=A
 
