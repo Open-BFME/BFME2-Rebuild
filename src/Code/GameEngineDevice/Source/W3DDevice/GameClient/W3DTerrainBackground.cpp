@@ -74,6 +74,24 @@ Int W3DTerrainBackground::rva00111FBC(UnsignedByte *flag)
 }
 
 // FUNCTION: BFME2 0x00111FCF size=124 name=?rva00111FCF@W3DTerrainBackground@@QAEXXZ evidence=?:placeholder tier=B hypothesis:Z
+void W3DTerrainBackground::freeTerrainBuffers()
+{
+	Int limitX = m_map->getXExtent() - 1;
+	Int limitY = m_map->getYExtent() - 1;
+	Int xOrg = m_xOrigin;
+	Int yOrg = m_yOrigin;
+	for (Int i = 0; i <= m_width; ++i)
+	{
+		for (Int j = 0; j <= m_width; ++j)
+		{
+			Int k = xOrg + i;
+			k = k < limitX ? k : limitX;
+			Int l = yOrg + j;
+			l = l < limitY ? l : limitY;
+			m_map->setTessellationState(k, l, false);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0011204B size=264 name=?isEdgeAligned@W3DTerrainBackground@@QAE_NHHH@Z evidence=N:ledger tier=B hypothesis:Z
 Bool W3DTerrainBackground::isEdgeAligned(Int x, Int y, Int step)
