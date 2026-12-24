@@ -30,6 +30,10 @@ void rva00467DE6(INI *ini, void *instance, void *store, const void *userData);
 // FUNCTION: BFME2 0x00466D50 size=67 name=?rva00466D50@Rva00466D50@@QAE_NI@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00466D93 size=22 name=?rva00466D93@Rva00466D93@@UAEHPBVThingTemplate@@PAVObject@@@Z evidence=?:placeholder tier=A
+ExitDoorType TransportContain::reserveDoorForExit(const ThingTemplate *objType, Object *specificObject)
+{
+	return isSpecificRiderFreeToExit(specificObject) ? EXIT_DOOR_FIRST : EXIT_DOOR_NONE;
+}
 
 // FUNCTION: BFME2 0x00466DA9 size=19 name=?isExitBusy@TransportContain@@UBE_NXZ evidence=N:ledger tier=A
 Bool TransportContain::isExitBusy() const

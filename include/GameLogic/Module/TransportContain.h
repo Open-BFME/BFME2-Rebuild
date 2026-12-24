@@ -57,6 +57,11 @@ public:
 
 	// ExitInterface
 	virtual Bool isExitBusy() const;									// 0x00466DA9
+	virtual ExitDoorType reserveDoorForExit(const ThingTemplate *objType, Object *specificObject);	// 0x00466D93
+
+	// CreateModuleInterface
+	virtual void onBuildComplete();										// 0x00466E0A
+
 	const TransportContainModuleData *getTransportContainModuleData() const { return static_cast<const TransportContainModuleData *>(getModuleData()); }
 	const char *name() const;									// 0x00467F26
 
