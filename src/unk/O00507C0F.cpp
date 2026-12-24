@@ -8,6 +8,7 @@
 #include "GameLogic/WeaponEffects/WeaponEffectNugget.h"
 #include "Common/Upgrade.h"
 #include "Common/INI.h"
+#include "GameLogic/Object.h"
 #include "GameLogic/WeaponEffects/DamageNugget.h"
 
 Int equalFilterKindMasks(const KindOfMaskType *left, const KindOfMaskType *right);
@@ -48,6 +49,13 @@ Bool DamageNugget::slot02(const ProjectileNuggetFireInfo *info, Int arg)
 }
 // FUNCTION: BFME2 0x0050797D size=20 name=?rva0050797D@DamageNugget@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
 // FUNCTION: BFME2 0x00507991 size=94 name=?rva00507991@DamageNugget@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class+pointers-mixed
+void DamageNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (m_radius == 0.0f && canAffectObject(info, victim))
+		slot14(info, victim, 0);
+	if (m_radius > 0.0f)
+		doEffectPosition(info, victim->getPosition());
+}
 // FUNCTION: BFME2 0x005079EF size=21 name=?isNotEqual@@YAHPBX0@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class+pointers-mixed
 int isNotEqual(const void *a, const void *b)
 {
