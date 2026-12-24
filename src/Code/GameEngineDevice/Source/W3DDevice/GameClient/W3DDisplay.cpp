@@ -551,6 +551,24 @@ void W3DDisplay::drawLine(Real startX, Real startY, Real endX, Real endY, Real l
 }
 
 // FUNCTION: BFME2 0x00044928 size=242 name=?drawLine@W3DDisplay@@UAEXMMMMMKK@Z evidence=N:ledger tier=A
+void W3DDisplay::drawLine(Real startX, Real startY, Real endX, Real endY, Real lineWidth, unsigned long lineColor1, unsigned long lineColor2)
+{
+	m_2DRender->Enable_Texturing(false);
+	if (m_isClippedEnabled)
+	{
+		ICoord2D start, end, returnStart, returnEnd;
+		start.x = startX;
+		start.y = startY;
+		end.x = endX;
+		end.y = endY;
+		if (ClipLine2D(&start, &end, &returnStart, &returnEnd, &m_clipRegion))
+			m_2DRender->Add_Line(Vector2(returnStart.x, returnStart.y), Vector2(returnEnd.x, returnEnd.y), lineWidth, lineColor1, lineColor2);
+	}
+	else
+	{
+		m_2DRender->Add_Line(Vector2(startX, startY), Vector2(endX, endY), lineWidth, lineColor1, lineColor2);
+	}
+}
 
 // FUNCTION: BFME2 0x00044A1A size=640 name=?drawOpenRect@W3DDisplay@@UAEXMMMMMI@Z evidence=N:ledger tier=A
 void W3DDisplay::drawOpenRect(Real startX, Real startY, Real width, Real height, Real lineWidth, UnsignedInt lineColor)

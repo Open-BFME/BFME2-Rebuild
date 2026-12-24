@@ -76,8 +76,9 @@ public:
     virtual void slot51(float, float, float, float) = 0;
     virtual void slot52(float) = 0;
     virtual void slot53() = 0;
-    virtual void slot54(float, float, float, float, float, int, int) = 0;
+    // VC7.1 lays overloads out in reverse order: the two-colour line is slot 54, the one-colour line slot 55.
     virtual void drawLine(float, float, float, float, float, unsigned long) = 0;
+    virtual void drawLine(float, float, float, float, float, unsigned long, unsigned long) = 0;
     virtual void drawOpenRect(float, float, float, float, float, unsigned int) = 0;
     virtual void drawFillRect(float, float, float, float, unsigned int) = 0;
     virtual void slot58(float, float, float, float, unsigned int) = 0;

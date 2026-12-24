@@ -7,10 +7,10 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameClient/W3DDisplay.h"
 // FUNCTION: BFME2 0x0008EE9E size=82 name=?drawLine@W3DDisplay@@QAEXMMMMMHH@Z evidence=N:ledger tier=B hypothesis:K
-void W3DDisplay::drawLine(float startX, float startY, float endX, float endY, float width, int color, int mode)
+void W3DDisplay::drawLine(float startX, float startY, float endX, float endY, float width, int lineColor1, int lineColor2)
 {
 	slot53();
-	slot54(startX, startY, endX, endY, width, color, mode);
+	drawLine(startX, startY, endX, endY, width, (unsigned long)lineColor1, (unsigned long)lineColor2);	// the virtual overload
 	slot64();
 }
 
