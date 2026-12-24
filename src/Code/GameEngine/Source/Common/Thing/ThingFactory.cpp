@@ -20,6 +20,8 @@
 #include "GameClient/Drawable.h"
 #include <stdio.h>
 #include "Common/CRCDebug.h"
+#include "Common/INIException.h"
+#include "GameLogic/Module/OpenContainModuleData.h"
 
 extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long milliseconds);
 extern unsigned char g_00E01EA8;	// the override-copy guard byte (see SpecialPower.cpp)
@@ -121,6 +123,25 @@ Drawable *ThingFactory::newDrawable(const ThingTemplate *thingTemplate, Int stat
 // FUNCTION: BFME2 0x002CF571 size=26 name=?Rva002CF571Loop@@YAXPAURva002CF571Item@@0PAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002CF5FF size=177 name=?postProcessLoad@ThingFactory@@UAEXXZ evidence=N:ledger tier=A
+// Defined in ObjectFilter.cpp: resolves the names in every ObjectFilter record.
+void resolveAllObjectFilterRecordNames();
+
+void ThingFactory::postProcessLoad()
+{
+	for (ThingTemplate *t = m_firstTemplate; t; t = t->friend_getNextTemplate())
+	{
+		t->resolveNames();
+		Int count = t->m_behaviorModuleInfo.getCount();
+		for (Int i = 0; i < count; ++i)
+		{
+			const ModuleData *data = t->m_behaviorModuleInfo.getNthData(i);
+			if (data && data->slot08() && !static_cast<const OpenContainModuleData *>(data)->m_hasObjectStatusOfContained)
+				throw INIException(3, "ENTRY MISSING: ObjectStatusOfContained entry required within ContainModule for %s.", t->getName().str());
+		}
+		t->m_threatBreakdown.postInit(t);
+	}
+	resolveAllObjectFilterRecordNames();
+}
 
 // FUNCTION: BFME2 0x002CF7B5 size=41 name=?rva002CF7B5@Rva002CF7B5@@QAEXXZ evidence=?:placeholder tier=A
 

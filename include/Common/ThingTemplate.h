@@ -53,6 +53,17 @@ inline Bool Rva001E4426Test(UnsignedInt *words, Int bit)
 	return (words[(UnsignedInt)bit >> 5] & (1u << (bit & 31))) != 0;
 }
 
+// The template's "ThreatBreakdown" value (parsed by Rva0033A7A2Parse). postInit runs from
+// ThingFactory::postProcessLoad with the owning template: if the value is still -1 it becomes
+// 6 for KINDOF_STRUCTURE, else 10 for KINDOF_HERO, else 0.
+class ThreatBreakdown
+{
+public:
+	void postInit(const void *owner);
+
+	UnsignedInt m_unk0x00;
+};
+
 // How the field table is being read (ThingTemplate +0x5F8, a signed byte). parseAddModule
 // 0x0033A50D sets 1 around its nested read and parseInheritableModule 0x0033A561 sets 2;
 // both throw "Expected oldMode to be MODULEPARSE_NORMAL" when it is not 0.
@@ -131,7 +142,7 @@ public:
 	void clampVisionBonusPercent(Real *value) const;
 	Bool isKindOf0x11B() const { return ((UnsignedByte)(m_kindof.m_bits[3] >> 24) & 0x08) != 0; }
 	Bool isArmyOfDead() const { return ((UnsignedByte)(m_kindof.m_bits[4] >> 16) & 0x80) != 0; }
-	UnsignedInt getThreatBreakdown() const { return m_threatBreakdown; }
+	UnsignedInt getThreatBreakdown() const { return m_threatBreakdown.m_unk0x00; }
 	Bool isKindOf0x115() const { return (((const unsigned char *)m_kindof.m_bits)[0x0D] & 0x20) != 0; }
 	// KindOf test, inline in retail: with a constant kind /O1 expands it to one byte test
 	// (Thing::setPosition 0x0030AA80: byte +0x108 & 0x10; Object::didEnterOrExit
@@ -250,7 +261,7 @@ public:
 	Real m_crushKnockback;								// 0x514 CrushKnockback
 	Real m_crushZFactor;								// 0x518 CrushZFactor
 	Real m_threatLevel;								// 0x51C ThreatLevel
-	UnsignedInt m_threatBreakdown;							// 0x520 ThreatBreakdown (parsed by Rva0033A7A2Parse)
+	ThreatBreakdown m_threatBreakdown;							// 0x520 ThreatBreakdown (parsed by Rva0033A7A2Parse)
 	Real m_minZIncreaseForVoiceMoveToHigherGround;								// 0x524 MinZIncreaseForVoiceMoveToHigherGround
 	Real m_geometryFrontAngle;								// 0x528 GeometryFrontAngle
 	Real m_pathfindDiameter;								// 0x52C PathfindDiameter

@@ -28,7 +28,7 @@ void parseSkirmishAIDataDefinition(INI *ini)
 // FUNCTION: BFME2 0x002A8A81 size=48 name=?rva002A8A81@Rva002A8A81@@QAEMPAX@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 float CombatChainEntry::getPriorityForObject(const Object *object)
 {
-	Int chain = object->getTemplate()->m_threatBreakdown;
+	Int chain = object->getTemplate()->getThreatBreakdown();
 	for (Int i = 0; i < 16; ++i)
 	{
 		if (chain == m_slotsA[i])
