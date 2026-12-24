@@ -125,6 +125,10 @@ public:
 	// Retail slot 32 (+0x0) -> 0x0047E344: clears both out-parameters and returns false.
 	virtual Bool getContainerPipsToShow(Int &numPips, Int &numMax);
 	virtual void onRemoving(Object *obj);
+	virtual UpdateSleepTime update();
+	virtual void createPayload();	// 0x0047E32B
+	virtual void onCapture(Player *oldOwner, Player *newOwner);	// 0x0047E33F
+	virtual Bool isExitBusy() const;	// the shared `xor al,al; ret` 0x0047A699
 
 protected:
 	const RiderChangeContainModuleData *getRiderModuleData() const
@@ -132,6 +136,7 @@ protected:
 		return static_cast<const RiderChangeContainModuleData *>(getModuleData());
 	}
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();
 
 public:
 	Int m_unk0x138;                                // +0x138; xfer Int
