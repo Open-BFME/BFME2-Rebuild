@@ -1883,6 +1883,21 @@ void Drawable::stopAmbientSound()
 }
 
 // FUNCTION: BFME2 0x00274401 size=68 name=?setInaudible@Drawable@@QAEXXZ evidence=N:ledger tier=A
+void Drawable::setInaudible()
+{
+	if (m_unk0x43D[13])
+	{
+		m_unk0x43D[13] = false;
+		rva002714CA();
+		stopAmbientSound();
+		for (Module **m = m_modules[2]; m && *m; ++m)
+		{
+			ClientAudibleModuleInterface *audible = static_cast<ClientBehaviorModule *>(*m)->getClientAudible();
+			if (audible)
+				audible->onSetInaudible();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00274445 size=87 name=?rva00274445@Drawable@@QAEXM@Z evidence=?:placeholder tier=A
 void Drawable::applyDrawValueAndClearConditions(Real value)
@@ -2621,6 +2636,21 @@ void Drawable::enableAmbientSoundFromScript(Bool enable)
 // FUNCTION: BFME2 0x0027862C size=24 name=?rva0027862C@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00278644 size=69 name=?setAudible@Drawable@@QAEXXZ evidence=N:ledger tier=A
+void Drawable::setAudible()
+{
+	if (!m_unk0x43D[13])
+	{
+		m_unk0x43D[13] = true;
+		updateScriptAmbientSound();
+		startAmbientSound(false);
+		for (Module **m = m_modules[2]; m && *m; ++m)
+		{
+			ClientAudibleModuleInterface *audible = static_cast<ClientBehaviorModule *>(*m)->getClientAudible();
+			if (audible)
+				audible->onSetAudible();
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00278689 size=80 name=?rva00278689@Drawable@@QAE_NABVAsciiString@@_N1@Z evidence=?:placeholder tier=A
 Bool Drawable::rva00278689(const AsciiString &name, Bool show, Bool flag)

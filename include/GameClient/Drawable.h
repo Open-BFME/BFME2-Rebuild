@@ -334,6 +334,8 @@ public:
 	void rva002781DA(AudioEventInfoRef info);	// renames the info's event after this drawable, then registers it
 	void setCustomSoundAmbientInfo(const AudioEventInfoRef &customAmbientInfo);	// the map object's customized ambient sound
 	void updateScriptAmbientSound();
+	void setAudible();						// 0x00278644
+	void setInaudible();					// 0x00274401
 	void startAmbientSoundIfFlagged();									// starts the ambient sound when its flag is set
 	void rva00271547();									// 0x00271547: re-evaluates the hidden flags (setDrawableHidden calls it)
 	void rva00272DEE();									// the opacity update: the parent's opacity, else the pulse between +0xB8 and +0xBC, else the fade up to full
