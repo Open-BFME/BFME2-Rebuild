@@ -65,19 +65,6 @@ typedef _STL::hash_map<AsciiString, BuildableStatus, rts::hash<AsciiString>, _ST
 // freelist (FreelistPool::pop 0x002393E2); destroyObject 0x00242C09 and prepareLogicForObjectLoad 0x00242C86 call it.
 typedef _STL::list<Object *, FreelistAllocator<Object *> > ObjectPointerList;
 
-// The class the map names DOTManager (0x0043B72D is its only recovered member, taking an object id); GameLogic +0x174 points at one.
-class DOTManager
-{
-public:
-	virtual void DoXfer(Xfer *xfer);	// slot 3, 0x0043B920
-	void rva0043B278(ObjectID id, Int type);	// 0x0043B278
-	void rva0043B2A4Clear(ObjectID id, Int type);	// 0x0043B2A4
-	UnsignedInt rva0043B72D(Int objectID);	// 0x0043B72D
-
-private:
-	_STL::set<Int> m_objects;	// +0x04
-};
-
 // One object table-of-contents record: a template name and the short ID a save file uses
 // for it (addTOCEntry 0x00245F14 builds {name, (UnsignedShort)id} and pushes it; the map
 // spells it a global struct: ?findTOCEntryByName@GameLogic@@QAEPAUObjectTOCEntry@@...).

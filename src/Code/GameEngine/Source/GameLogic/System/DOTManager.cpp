@@ -1,4 +1,6 @@
 // cl: /O1
+#include "GameLogic/DOTManager.h"
+#include "Common/Xfer.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameClient/Drawable.h"
@@ -10,8 +12,22 @@
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 // FUNCTION: BFME2 0x0043B0B1 size=57 name=?rva0043B0B1@Rva0043B0B1@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:K
+void DOTInfo::xfer(Xfer *xfer)
+{
+	m_damage.xfer(xfer);
+	*xfer == m_interval;
+	*xfer == m_endFrame;
+	*xfer == m_nextFrame;
+}
 
 // FUNCTION: BFME2 0x0043B0EA size=90 name=?rva0043B0EA@Rva0043B8C0@@QAE_NPAX0@Z evidence=?:placeholder tier=B hypothesis:K
+Bool DOTManager::isOtherStronger(const DOTInfo *current, const DOTInfo *other)
+{
+	UnsignedInt now = TheGameLogic->getFrame();
+	Real otherTotal = (other->m_endFrame - now) * other->m_damage.in.m_amount;
+	Real currentTotal = (current->m_endFrame - now) * current->m_damage.in.m_amount;
+	return otherTotal > currentTotal;
+}
 
 // FUNCTION: BFME2 0x0043B1C9 size=39 name=?rva0043B1C9@Rva0043B1C9Tree@@QAEPAV1@PBX@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -70,4 +86,3 @@ UnsignedInt DOTManager::rva0043B72D(Int objectID)
 // FUNCTION: BFME2 0x0043B8C0 size=96 name=?rva0043B8C0@DOTManager@@QAEXHPBVRva0043B163@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0043B920 size=200 name=?DoXfer@DOTManager@@UAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
-

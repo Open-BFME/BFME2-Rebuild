@@ -25,6 +25,7 @@
 #include "GameLogic/Module/ActiveBodyModuleData.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/GameLogic.h"
+#include "GameLogic/DOTManager.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/AI.h"
 #include "Common/BitFlagsIO.h"
