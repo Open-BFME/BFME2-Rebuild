@@ -32,7 +32,12 @@ public:
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();	// 0x0047A69F, shared with AODHordeContain
 
+public:
+	virtual void rva00470DC1();	// primary slot 35, 0x004766E3
+	virtual void rva00474842(Object *unit, const Coord3D *position, Real angle, Bool flag);	// primary slot 36, 0x00476D77
+	virtual void slot42(const Object *obj);	// HordeContainInterface slot 42, 0x004766BE
 };
 typedef char HorseHordeContain_size[(sizeof(HorseHordeContain) == 0x30C) ? 1 : -1];
 

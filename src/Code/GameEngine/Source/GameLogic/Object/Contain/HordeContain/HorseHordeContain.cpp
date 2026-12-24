@@ -90,6 +90,12 @@ void HorseHordeContain::moveToPosition(const Coord3D *position, CommandSourceTyp
 // FUNCTION: BFME2 0x00476D77 size=647 name=?rva00476D77@HorseHordeContain@@QAEXPAVObject@@PBVCoord3D@@M_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 
 
+// 0x004766BE; retail has a five-byte jump.
+void HorseHordeContain::slot42(const Object *obj)
+{
+	HordeContain::slot42(obj);
+}
+
 // Retail's HorseHordeContain::returnToFormation 0x004766C3 is a five-byte `jmp` to HordeContain's (no row of its own).
 void HorseHordeContain::returnToFormation(Bool flag)
 {

@@ -55,8 +55,15 @@ public:
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
+	virtual void loadPostProcess();	// 0x0047A69F, shared with HorseHordeContain
 
 public:
+	virtual void rva00474519(Int);	// primary slot 33, 0x0047B690
+	virtual void rva00470DC1();	// primary slot 35, 0x0047A77E
+	virtual void rva00474842(Object *unit, const Coord3D *position, Real angle, Bool flag);	// primary slot 36, 0x0047A895
+	virtual Bool rva00470B21();	// primary slot 37, the shared `xor al,al; ret` 0x0047A699
+	virtual Coord3D getUnitsIntendedPosition(Object *unit, Real *angle);	// HordeContainInterface slot 7, 0x0047AC8F
+	void rva0047A413();
 	void refreshTrackedLargeUnit();
 	Int rva0047A6ED() const;
 	void rva0047A729(const Coord3D *position);
