@@ -20,9 +20,9 @@ public:
 	virtual ~LivingWorldVisual();
 	virtual void xferReserved1();
 	virtual void xferReserved2();
-	virtual void startFade();
+	virtual void startFade();	// advances the fade by one frame, then calls update, updateShadow and updateAnimation
 	virtual void update();
-	virtual void updateAnimation();
+	virtual void updateAnimation();	// moves the scale toward m_unk80
 	virtual void updateShadow();
 	virtual void setPositionInternal(const Coord3D &pos);
 	virtual void setHouseColor(const int &color);
@@ -43,6 +43,7 @@ public:
 	void fadeOut(int duration, int delay);
 	void fadeTimed(int start, int fadeInEnd, int holdEnd, int fadeOutEnd, int delay, float target);
 	void setPosition(const Coord3D *pos);
+	void rva003FBC4D(float factor);	// multiplies the scale
 	bool isVisible();
 	void rva003FBFF3(const Matrix3D &transform);
 	void rva003FC291(float scale);
@@ -57,12 +58,12 @@ protected:
 	int m_unk1C[4];
 	FadeState m_fadeState;
 	int m_fadeMode;
-	int m_fadeDuration;
-	int m_fadeFrame;
-	int m_fadeStart;
-	int m_fadeInEnd;
-	int m_fadeHoldEnd;
-	int m_fadeOutEnd;
+	unsigned int m_fadeDuration;
+	unsigned int m_fadeFrame;
+	unsigned int m_fadeStart;
+	unsigned int m_fadeInEnd;
+	unsigned int m_fadeHoldEnd;
+	unsigned int m_fadeOutEnd;
 	int m_moveMode;
 	int m_fadeDelay;
 	float m_fadeTarget;
@@ -70,11 +71,13 @@ protected:
 	Coord3D m_position;
 	Vector3 m_destination;
 	float m_moveRate;
-	int m_unk78;
+	bool m_unk78;	// whether updateAnimation scales the object
 	float m_unk7C;
-	int m_unk80[6];
+	float m_unk80;
+	float m_unk84;
+	int m_unk88[4];
 	float m_opacity;
-	int m_unk9C;
+	float m_unk9C;
 	Vector3 m_emissive;
 };
 
