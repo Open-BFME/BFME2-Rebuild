@@ -5,6 +5,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:veto right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/LivingWorldTutorialSession.h"
+#include "GameLogic/LivingWorldLogic.h"
+
+using namespace LivingWorldTutorial;
+
 // FUNCTION: BFME2 0x003F8067 size=15 name=?setWaterTransform@W3DTerrainVisual@@UAEXPBVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F8076 size=13 name=?rva003F8076@Rva003F8076@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
@@ -14,54 +19,175 @@
 // FUNCTION: BFME2 0x003F8090 size=31 name=?rva003F8090@Rva003F8090@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F80AF size=20 name=?rva003F80AF@Rva003F8090@@QAEHXZ evidence=?:placeholder tier=B hypothesis:K
+Bool LogicTurnPhase::hasNextSession()
+{
+	return m_sessionIndex + 1 < m_sessions.size();
+}
 
 // FUNCTION: BFME2 0x003F80C3 size=30 name=?rva003F80C3@Rva003F8090@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+PhaseSession *LogicTurnPhase::getCurrentSession()
+{
+	if (m_sessionIndex < 0 || m_sessionIndex >= m_sessions.size())
+		return NULL;
+	return m_sessions.begin()[m_sessionIndex];
+}
 
 // FUNCTION: BFME2 0x003F80E6 size=27 name=?rva003F80E6@Rva003F80E6@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F8101 size=38 name=?rva003F8101@Rva003F8101@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+LogicTurnPhase *LogicTurn::getCurrentPhase()
+{
+	Int phase = TheLivingWorldLogic->m_turnPhase;
+	for (_STL::vector<LogicTurnPhase *>::iterator it = m_phases.begin(); it != m_phases.end(); ++it)
+	{
+		LogicTurnPhase *candidate = *it;
+		if (candidate->m_phase == phase)
+			return candidate;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x003F812C size=31 name=?rva003F812C@Rva003F812C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F814B size=35 name=?contains@Rva003F814B@@QBE_NH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F816E size=39 name=?rva003F816E@Rva003F81FDProxy@@QAEPAVRva003F8101@@XZ evidence=?:placeholder tier=B hypothesis:K
+LogicTurn *Tutorial::getCurrentTurn()
+{
+	_STL::vector<LogicTurn *>::iterator it = m_turns.begin();
+	_STL::vector<LogicTurn *>::iterator last = m_turns.end();
+	Int turn = TheLivingWorldLogic->m_turn + 1;
+	for (; it != last; ++it)
+	{
+		LogicTurn *candidate = *it;
+		if (candidate->m_turn == turn)
+			return candidate;
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x003F819A size=17 name=?rva003F819A@Rva003F81FDProxy@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+LogicTurnPhase *Tutorial::getCurrentPhase()
+{
+	LogicTurn *turn = getCurrentTurn();
+	if (!turn)
+		return NULL;
+	return turn->getCurrentPhase();
+}
 
 // FUNCTION: BFME2 0x003F81B0 size=30 name=?rva003F81B0@Rva003F81FDProxy@@QAEPAVRva003F7D86Inner@@XZ evidence=?:placeholder tier=B hypothesis:K
+PhaseSession *Tutorial::getCurrentSession()
+{
+	LogicTurn *turn = getCurrentTurn();
+	if (!turn)
+		return NULL;
+	LogicTurnPhase *phase = turn->getCurrentPhase();
+	if (!phase)
+		return NULL;
+	return phase->getCurrentSession();
+}
 
 // FUNCTION: BFME2 0x003F81D3 size=21 name=?rva003F81D3@Rva003F81FDProxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canSelectArmy(LivingWorldArmy *army)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canSelectArmy(army) : false;
+}
 
 // FUNCTION: BFME2 0x003F81E8 size=21 name=?rva003F81E8@Rva003F81FDProxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canDisbandArmyMember(ArmySummaryEntry *entry)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canDisbandArmyMember(entry) : false;
+}
 
 // FUNCTION: BFME2 0x003F81FD size=21 name=?rva003F81FD@Rva003F81FDProxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canExchangeArmyMembers(LivingWorldArmy *army, LivingWorldArmy *destination)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canExchangeArmyMembers(army, destination) : false;
+}
 
 // FUNCTION: BFME2 0x003F8212 size=21 name=?rva003F8212@Rva003F81FDProxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canArmyEnterRegion(LivingWorldArmy *army, LivingWorldRegion *region)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canArmyEnterRegion(army, region) : false;
+}
 
 // FUNCTION: BFME2 0x003F8227 size=21 name=?rva003F8227@Rva003F81FDProxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canCancelMove(LivingWorldArmy *army)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canCancelMove(army) : false;
+}
 
 // FUNCTION: BFME2 0x003F823C size=21 name=?rva003F823C@Rva003F81FDProxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canSelectBuildPlot(LivingWorldBuildPlot *plot)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canSelectBuildPlot(plot) : false;
+}
 
 // FUNCTION: BFME2 0x003F8251 size=21 name=?rva003F8251@Rva003F81FDProxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canSelectBuilding(LivingWorldBuilding *building)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canSelectBuilding(building) : false;
+}
 
 // FUNCTION: BFME2 0x003F8266 size=21 name=?rva003F8266@Rva003F81FDProxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canCancelConstruction(LivingWorldBuildPlot *plot)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canCancelConstruction(plot) : false;
+}
 
 // FUNCTION: BFME2 0x003F827B size=21 name=?rva003F827B@Rva003F81FDProxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canBuildUnit(SpawnArmyNugget *nugget, Int unitID)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canBuildUnit(nugget, unitID) : false;
+}
 
 // FUNCTION: BFME2 0x003F8290 size=21 name=?rva003F8290@Rva003F81FDProxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canQueueUnit(SpawnArmyNugget *nugget, Int unitID)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canQueueUnit(nugget, unitID) : false;
+}
 
 // FUNCTION: BFME2 0x003F82A5 size=21 name=?rva003F82A5@Rva003F81FDProxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canRemoveQueuedUnit(SpawnArmyNugget *nugget, Int index)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canRemoveQueuedUnit(nugget, index) : false;
+}
 
 // FUNCTION: BFME2 0x003F82BA size=21 name=?rva003F82BA@Rva003F81FDProxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::canSelectBattle(LivingWorldBattle *battle)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->canSelectBattle(battle) : false;
+}
 
 // FUNCTION: BFME2 0x003F82CF size=19 name=?rva003F82CF@Rva003F81FDProxy@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Tutorial::shouldEndTutorial()
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->shouldEndTutorial() : false;
+}
 
 // FUNCTION: BFME2 0x003F82F4 size=27 name=?rva003F82F4@Rva003F82E2@@UAE_NPAVRva003F409F@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003F830F size=61 name=?rva003F830F@Rva003F81FDProxy@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x003F834C size=21 name=?rva003F834C@Rva003F81FDProxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int Tutorial::getResolutionOptions(LivingWorldBattle *battle)
+{
+	PhaseSession *session = getCurrentSession();
+	return session ? session->getResolutionOptions(battle) : 0;
+}
 
 // FUNCTION: BFME2 0x003F8361 size=19 name=?rva003F8361@Rva003F81FDProxy@@QAEXPBVMatrix3D@@@Z evidence=?:placeholder tier=B hypothesis:K
 

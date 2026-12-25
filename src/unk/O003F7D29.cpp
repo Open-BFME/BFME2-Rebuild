@@ -5,37 +5,118 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/LivingWorldTutorialSession.h"
+
+using namespace LivingWorldTutorial;
+
 // FUNCTION: BFME2 0x003F7D29 size=24 name=?rva003F7D29@Rva003F7D29@@QAEEXZ evidence=?:placeholder tier=B hypothesis:K
+Bool SessionTask::isComplete()
+{
+	if (m_type == INVALID_TASK)
+		return true;
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->isComplete() : false;
+}
 
 // FUNCTION: BFME2 0x003F7D41 size=21 name=?rva003F7D41@Rva003F8090@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F7D5E size=20 name=?rva003F7D5E@Rva003F7D86Proxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canSelectArmy(LivingWorldArmy *army)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canSelectArmy(army) : false;
+}
 
 // FUNCTION: BFME2 0x003F7D72 size=20 name=?rva003F7D72@Rva003F7D86Proxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canDisbandArmyMember(ArmySummaryEntry *entry)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canDisbandArmyMember(entry) : false;
+}
 
 // FUNCTION: BFME2 0x003F7D86 size=20 name=?rva003F7D86@Rva003F7D86Proxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canExchangeArmyMembers(LivingWorldArmy *army, LivingWorldArmy *destination)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canExchangeArmyMembers(army, destination) : false;
+}
 
 // FUNCTION: BFME2 0x003F7D9A size=20 name=?rva003F7D9A@Rva003F7D86Proxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canArmyEnterRegion(LivingWorldArmy *army, LivingWorldRegion *region)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canArmyEnterRegion(army, region) : false;
+}
 
 // FUNCTION: BFME2 0x003F7DAE size=20 name=?rva003F7DAE@Rva003F7D86Proxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canCancelMove(LivingWorldArmy *army)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canCancelMove(army) : false;
+}
 
 // FUNCTION: BFME2 0x003F7DC2 size=20 name=?rva003F7DC2@Rva003F7D86Proxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canSelectBuildPlot(LivingWorldBuildPlot *plot)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canSelectBuildPlot(plot) : false;
+}
 
 // FUNCTION: BFME2 0x003F7DD6 size=20 name=?rva003F7DD6@Rva003F7D86Proxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canSelectBuilding(LivingWorldBuilding *building)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canSelectBuilding(building) : false;
+}
 
 // FUNCTION: BFME2 0x003F7DEA size=20 name=?rva003F7DEA@Rva003F7D86Proxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canCancelConstruction(LivingWorldBuildPlot *plot)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canCancelConstruction(plot) : false;
+}
 
 // FUNCTION: BFME2 0x003F7DFE size=20 name=?rva003F7DFE@Rva003F7D86Proxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canBuildUnit(SpawnArmyNugget *nugget, Int unitID)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canBuildUnit(nugget, unitID) : false;
+}
 
 // FUNCTION: BFME2 0x003F7E12 size=20 name=?rva003F7E12@Rva003F7D86Proxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canQueueUnit(SpawnArmyNugget *nugget, Int unitID)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canQueueUnit(nugget, unitID) : false;
+}
 
 // FUNCTION: BFME2 0x003F7E26 size=20 name=?rva003F7E26@Rva003F7D86Proxy@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canRemoveQueuedUnit(SpawnArmyNugget *nugget, Int index)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canRemoveQueuedUnit(nugget, index) : false;
+}
 
 // FUNCTION: BFME2 0x003F7E3A size=20 name=?rva003F7E3A@Rva003F7D86Proxy@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::canSelectBattle(LivingWorldBattle *battle)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->canSelectBattle(battle) : false;
+}
 
 // FUNCTION: BFME2 0x003F7E4E size=18 name=?rva003F7E4E@Rva003F7D86Proxy@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool SessionTask::shouldEndTutorial()
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->shouldEndTutorial() : false;
+}
 
 // FUNCTION: BFME2 0x003F7E60 size=20 name=?rva003F7E60@Rva003F7D86Proxy@@QAEHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int SessionTask::getResolutionOptions(LivingWorldBattle *battle)
+{
+	LivingWorldTutorialTask *task = m_activeTask.m_ptr;
+	return task ? task->getResolutionOptions(battle) : 0;
+}
 
 // FUNCTION: BFME2 0x003F7E74 size=15 name=?setGridTransform@WaterRenderObjClass@@QAEXPBVMatrix3D@@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -48,6 +129,18 @@
 // FUNCTION: BFME2 0x003F7F4B size=224 name=?rva003F7F4B@Rva003F7F4B@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003F802B size=39 name=?rva003F802B@Rva003F802B@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool PhaseSession::isAudioPlaying()
+{
+	if (m_audio.get() && m_audioHandle >= 5U && TheAudio->isCurrentlyPlaying(m_audioHandle))
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x003F8052 size=21 name=?rva003F8052@Rva003F8052@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool PhaseSession::hasActiveTask()
+{
+	if (m_task)
+		return !m_task->isComplete();
+	return false;
+}
 
