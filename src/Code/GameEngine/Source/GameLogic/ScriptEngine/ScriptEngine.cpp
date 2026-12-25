@@ -130,6 +130,10 @@ float rva00203521(float value)
 // FUNCTION: BFME2 0x00203553 size=24 name=?getParameter@ScriptAction@@QAEPAVParameter@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0020356B size=9 name=?get@Rva0020356BCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool ScriptSubRecord::targetsTeam() const
+{
+	return !m_flag8;
+}
 
 // FUNCTION: BFME2 0x00203574 size=10 name=?setNeedsToFinish@AnimateWindow@@QAEX_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 void AnimateWindow::setNeedsToFinish(bool needsToFinish)
@@ -138,14 +142,30 @@ void AnimateWindow::setNeedsToFinish(bool needsToFinish)
 }
 
 // FUNCTION: BFME2 0x0020357E size=4 name=?inc@Rva0020357EDwordCounter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void Script::incrementConditionCount()
+{
+	++m_conditionExecutedCount;
+}
 
 // FUNCTION: BFME2 0x00203582 size=19 name=?rva00203582@Rva00203582@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void Script::addToConditionTime(Real time)
+{
+	m_conditionTime += time;
+}
 
 // FUNCTION: BFME2 0x0020359D size=4 name=?get@Rva0020359DByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002035A1 size=4 name=?get@Rva002035A1ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Script::isEasy() const
+{
+	return m_easy;
+}
 
 // FUNCTION: BFME2 0x002035A5 size=4 name=?get@Rva002035A5ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool Script::isSubroutine() const
+{
+	return m_isSubroutine;
+}
 
 // FUNCTION: BFME2 0x002035A9 size=4 name=?get@Rva002035A9ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

@@ -57,6 +57,7 @@ struct ScriptSubRecord
 
 	void read(DataChunkInput &file, unsigned short version);	// 0x003B3536
 	ScriptSubRecord &operator=(const ScriptSubRecord &that);	// 0x003B2498 (copies the five fields; the text through set)
+	Bool targetsTeam() const;
 	void setPrimary(Bool on);	// 0x003B24C7: stores flag 0; switching it off also clears the value and flag 1
 	void setSecondary(Bool on);	// 0x003B24DB: switching it on sets flag 0, off clears the value; flag 1 follows
 };
@@ -94,6 +95,11 @@ protected:
 public:
 	Script() throw();					// 0x003B417E (retail's default constructor, no row in the map yet: ScriptList::xfer 0x003B4716 builds the empty script it reads broken entries into)
 	Script(const Script &that);			// 0x003B7448
+	Bool isEasy() const;
+	Bool isSubroutine() const;
+	void incrementConditionCount();
+	void addToConditionTime(Real time);
+
 	Script *duplicate() const;
 	void updateFrom(Script *source);
 	OrCondition *findPreviousOrCondition(OrCondition *curOr) const;	// 0x003B260F
