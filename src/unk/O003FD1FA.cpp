@@ -5,6 +5,8 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameLogic/DelayedRegionFlashModule.h"
+
 // FUNCTION: BFME2 0x003FD1C5 size=38 name=?xfer@Rva002B3092@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
 // FUNCTION: BFME2 0x003FD1EB size=15 name=?rva003FD1EB@Rva003FD1EB@@QAEIXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x003FD1FA size=31 name=?rva003FD1C5@Rva003FD1FA@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
@@ -22,6 +24,10 @@
 // FUNCTION: BFME2 0x003FD370 size=4 name=?rva003FD370@Rva003FD370@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003FD374 size=6 name=?name@Rva003FD374Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *DelayedRegionFlashModule::GetSnapshotName() const
+{
+	return "DelayedRegionFlashModule";
+}
 
 // FUNCTION: BFME2 0x003FD37A size=30 name=?rva003FD1C5@Rva003FD37A@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -30,4 +36,3 @@
 // FUNCTION: BFME2 0x003FD522 size=98 name=?rva003FD522@BfmeRectVNH@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x003FD584 size=201 name=?rva003FD584@Rva003FD584@@QAE_N_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
-
