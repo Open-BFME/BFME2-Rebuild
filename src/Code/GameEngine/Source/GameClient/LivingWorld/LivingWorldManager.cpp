@@ -3,6 +3,8 @@
 #include "GameLogic/GameLogic.h"
 #include "Common/AudioEventInfo.h"
 #include "Draft/Impl00211E75.h"
+#include "GameClient/LivingWorldAnimObject.h"
+#include "GameClient/LivingWorldVisual.h"
 #include "GameLogic/LivingWorldManager.h"
 #include "Common/INI.h"
 // cl: /O1
@@ -112,20 +114,52 @@ unsigned int Impl00211E75::invoke(float progress, bool fadeIn)
 // FUNCTION: BFME2 0x00211396 size=254 name=?rva00211396@@YAHM_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00211494 size=113 name=?rva00211494@Rva00211494@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldManager::rva00211494()
+{
+	UnsignedInt i;
+	for (i = 0; i < m_unk240.size(); i++)
+		m_unk240[i]->startFade();
+	for (i = 0; i < m_unk234.size(); i++)
+		m_unk234[i]->startFade();
+}
 
 // FUNCTION: BFME2 0x00211505 size=60 name=?rva00211505@Rva00211505@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldManager::rva00211505()
+{
+	for (UnsignedInt i = 0; i < m_animObjects.size(); i++)
+		m_animObjects[i]->rva003FD849();
+}
 
 // FUNCTION: BFME2 0x00211541 size=47 name=?rva00211541@Rva00211541@@QAEXPAVCreateAHeroData@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00211570 size=25 name=?rva00211570@Rva00211570@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00211589 size=60 name=?rva00211589@Rva00211589@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldManager::rva00211589()
+{
+	for (UnsignedInt i = 0; i < m_animObjects.size(); i++)
+		m_animObjects[i]->rva003FD6E0();
+}
 
 // FUNCTION: BFME2 0x002115D0 size=28 name=?rva002115D0@Rva002115D0@@QAE?AVAsciiString@@I@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002115EC size=726 name=?rva002115EC@Rva002115EC@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002118C2 size=121 name=?rva002118C2@Rva002141D1@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldManager::rva002118C2()
+{
+	UnsignedInt i;
+	for (i = 0; i < m_unk234.size(); i++)
+	{
+		if (m_unk234[i] != NULL)
+			m_unk234[i]->rva003FC7FC();
+	}
+	for (i = 0; i < m_unk240.size(); i++)
+	{
+		if (m_unk240[i] != NULL)
+			m_unk240[i]->rva003FC7FC();
+	}
+}
 
 // FUNCTION: BFME2 0x0021193B size=813 name=?rva0021193B@Rva0021193B@@QAEXUICoord2D@@@Z evidence=?:placeholder tier=A
 
@@ -152,10 +186,25 @@ unsigned int Impl00211E75::invoke(float progress, bool fadeIn)
 // FUNCTION: BFME2 0x002120A4 size=30 name=?rva002120A4@Rva002120A4@@QAEHW4NameKeyType@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002120C2 size=86 name=?rva002120C2@Rva002120A4@@QAEPAURva002120C2Entry@@ABVAsciiString@@@Z evidence=?:placeholder tier=A
+LivingWorldAnimObject *LivingWorldManager::rva002120C2(const AsciiString &name)
+{
+	for (UnsignedInt i = 0; i < m_animObjects.size(); i++)
+	{
+		if (m_animObjects[i]->getName().compare(name) == 0)
+			return m_animObjects[i];
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00212118 size=107 name=?setCloudEffectState@@YGXVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00212183 size=27 name=?rva00212183@LivingWorldManager@@QAEXPAX0@Z evidence=?:placeholder tier=A
+void LivingWorldManager::rva00212183(const AsciiString &name, const Coord3D *position)
+{
+	LivingWorldAnimObject *object = rva002120C2(name);
+	if (object != NULL)
+		object->rva003FD690(position);
+}
 
 // FUNCTION: BFME2 0x0021219E size=310 name=?rva0021219E@LivingWorldManager@@QAEXPAVRva00213D93Target@@@Z evidence=?:placeholder tier=A
 

@@ -46,6 +46,8 @@ public:
 	bool isVisible();
 	void rva003FBFF3(const Matrix3D &transform);
 	void rva003FC291(float scale);
+	void rva003FC7FC();	// destroys the particle system
+	RenderObjClass *getRenderObject() const { return m_renderObj; }
 
 protected:
 	int m_unk04;

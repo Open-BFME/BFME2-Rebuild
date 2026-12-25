@@ -5,9 +5,34 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "Common/Xfer.h"
+#include "GameClient/LivingWorldAnimObject.h"
+#include "GameClient/LivingWorldVisual.h"
+#include "WW3D2/RenderObjClass.h"
+
 // FUNCTION: BFME2 0x003FD6BD size=35 name=?xfer@Rva003FD789@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void LivingWorldAnimObject::xfer(Xfer *xfer)
+{
+	*xfer == m_name;
+	*xfer == m_position;
+}
 
 // FUNCTION: BFME2 0x003FD6E0 size=54 name=?rva003FD6E0@Rva003FD6E0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldAnimObject::rva003FD6E0()
+{
+	if (m_visual != NULL)
+	{
+		RenderObjClass *renderObject = m_visual->getRenderObject();
+		if (renderObject != NULL)
+			renderObject->Remove();
+		::delete m_visual;
+		m_visual = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x003FD783 size=6 name=?GetSnapshotName@Rva003FD789@@MBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *LivingWorldAnimObject::GetSnapshotName() const
+{
+	return "LivingWorldAnimObject";
+}
 
