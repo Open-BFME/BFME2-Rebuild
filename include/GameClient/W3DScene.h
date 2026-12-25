@@ -29,6 +29,7 @@ public:
 	virtual void update();
 	virtual void draw();
 
+	void setInfantryAmbient(const Vector3 &color) { m_infantryAmbient = color; }
 	void getShadowLightPosition(Vector3 *position);
 	void doRender(CameraClass *camera);
 	Int getCustomPassMode() const { return m_customPassMode; }		// Zero Hour's
