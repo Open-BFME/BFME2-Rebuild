@@ -8,6 +8,8 @@
 #include "Common/AsciiString.h"
 #include "Common/Money.h"
 #include "Common/Player.h"
+#include "Common/PlayerList.h"
+#include "Common/RandomValue.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/SkirmishAI/AIBuildable.h"
 #include "GameLogic/SkirmishAI/AIBuilder.h"
@@ -111,6 +113,18 @@ void Rva004EAC8C::rva004EAC8C(Real value)
 }
 
 // FUNCTION: BFME2 0x004EACB3 size=66 name=?rva004EACB3@Rva004EACB3@@QBEHPBVPlayer@@@Z evidence=?:placeholder tier=B hypothesis:K
+Int AIWall::rva004EACB3(const Player *player) const
+{
+	Int count = 0;
+	std::vector<WallTriggerCount>::const_iterator end = m_triggerCounts.end();
+	for (std::vector<WallTriggerCount>::const_iterator it = m_triggerCounts.begin(); it != end; ++it)
+	{
+		Player *other = ThePlayerList->getNthPlayer(it->m_playerIndex);
+		if (other != NULL && other != player && player->getRelationship(other) == ENEMIES)
+			count += it->m_count;
+	}
+	return count;
+}
 
 // FUNCTION: BFME2 0x004EACF5 size=197 name=?rva004EACF5@@YAMPBVCoord2D@@00@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -119,6 +133,25 @@ void Rva004EAC8C::rva004EAC8C(Real value)
 // FUNCTION: BFME2 0x004EAF18 size=165 name=?activate@AIWall@@QAEXPAXMPBX@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x004EAFBD size=213 name=?calcGatePosition@AIWall@@QAE?AUWallPositionValue@@XZ evidence=N:ledger tier=A
+// Halfway between the selected piece and a neighbour: the only one at either end of the wall, a random one in
+// between.
+WallPositionValue AIWall::calcGatePosition()
+{
+	UnsignedInt order = m_selected->getOrder();
+	Coord3D position = m_selected->getLocation();
+	UnsignedInt neighbour;
+	if (order == 0)
+		neighbour = 1;
+	else if (order == m_positions.size() - 1)
+		neighbour = m_positions.size() - 2;
+	else if (GetGameLogicRandomValueReal(0.0f, 1.0f, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AIWallBuilder\\AIWall.cpp", 560) > 0.5f)
+		neighbour = order + 1;
+	else
+		neighbour = order - 1;
+	Rva004EBE74Item *piece = m_positions[neighbour];
+	position.add(&piece->getLocation());
+	return WallPositionValue(position.x * 0.5f, position.y * 0.5f, position.z * 0.5f);
+}
 
 // FUNCTION: BFME2 0x004EB092 size=568 name=?DoXfer@AIWall@@QAEXPAVXfer@@_N@Z evidence=N:ledger tier=B hypothesis:K
 

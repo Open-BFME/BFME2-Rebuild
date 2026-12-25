@@ -9,6 +9,7 @@
 // One piece of a planned wall (AIWall's positions), built like any other buildable.
 struct Rva004EBE74Item : public AIBuildable
 {
+	UnsignedInt getOrder() const { return m_order; }
 	Int getState() const { return m_unk0x10; }
 	ObjectID getBuiltObjectID() const { return static_cast<ObjectID>(m_unk0x24); }
 

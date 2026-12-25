@@ -12,11 +12,31 @@
 #include "GameLogic/SkirmishAI/AIWallHelpers.h"
 
 class Player;
+class PolygonTrigger;
 class Rva005970ED;
+
+// Return type of calcGatePosition; the name is the ledger's.
+struct WallPositionValue
+{
+	WallPositionValue(Real ax, Real ay, Real az) : x(ax), y(ay), z(az) {}
+
+	Real x;
+	Real y;
+	Real z;
+};
+
+// How often objects of one player have entered the wall's trigger areas.
+struct WallTriggerCount
+{
+	Int m_playerIndex;
+	Int m_count;
+};
 
 class AIWall
 {
 public:
+	Int rva004EACB3(const Player *player) const;	// how often the player's enemies have entered the trigger areas
+	WallPositionValue calcGatePosition();
 	void updateState(Bool left);	// advances the left or the right side
 
 	unsigned char m_unk0x00[0x4];
@@ -24,7 +44,8 @@ public:
 	std::vector<Rva004EBE74Item *> m_positions;	// +0x08
 	Rva005970ED *m_gateUpgrade;	// +0x14
 	Player *m_owner;	// +0x18
-	unsigned char m_unk0x1C[0x18];
+	std::vector<PolygonTrigger *> m_triggers;	// +0x1C
+	std::vector<WallTriggerCount> m_triggerCounts;	// +0x28
 	Int m_leftState;	// +0x34
 	Int m_leftIndex;	// +0x38 the piece being built on the left
 	Int m_rightState;	// +0x3C
