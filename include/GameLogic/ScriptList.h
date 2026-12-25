@@ -74,6 +74,9 @@ public:
 	Script *findScript(const AsciiString &name);			// 0x003B6911
 	ScriptGroup *captureGroup(const ScriptGroupLink *link);			// 0x003B40A1
 	Script *captureScript(const ScriptLink *link);			// 0x003B40B6
+	const AsciiString &getGroupName(const ScriptGroupLink *link) const;
+	Bool isGroupFlagged(Int index) const;
+	Bool isScriptFlagged(Int index) const;
 	ScriptGroup *currentGroup(const ScriptGroupLink *link) const;		// 0x003B4826
 	Bool isGroupLinkCurrent(const ScriptGroupLink *link) const;		// 0x003B483D
 	Bool skipGroup(const ScriptGroupLink *link);				// 0x003B485A
