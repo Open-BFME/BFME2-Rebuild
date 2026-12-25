@@ -5,13 +5,30 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "GameClient/ParticleUpdateModuleSnapshots.h"
+
 // FUNCTION: BFME2 0x003ACA24 size=89 name=?rva003ACA24@Rva003ACA24Template@@UAEPAVRva003ACA24Module@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x003ACA7D size=6 name=?vfunc_0x08@Rva003AE0AF@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-contiguity-pointers-mixed
+const char *ParticleLifeEventModule::GetSnapshotName() const
+{
+	return "ParticleLifeEventModule";
+}
+
 // FUNCTION: BFME2 0x003ACA93 size=89 name=?rva003ACA93@Rva003ACA93Host@@UAEPAVRva003ACA93Object@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x003ACAEC size=14 name=?set@Rva003ACAECFloatField@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-pointers-mixed
 // FUNCTION: BFME2 0x003ACAFA size=6 name=?GetSnapshotName@RenderObjectParticleUpdateModule@@MBEPBDXZ evidence=X:proven (GetSnapshotName slot 2) tier=B hypothesis:mm1-contiguity-pointers-mixed
+const char *RenderObjectParticleUpdateModule::GetSnapshotName() const
+{
+	return "RenderObjectParticleUpdateModule";
+}
+
 // FUNCTION: BFME2 0x003ACB08 size=89 name=?rva003ACB08@Rva003ACB08Host@@UAEPAVRva003ACB08Object@@I@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
 // FUNCTION: BFME2 0x003ACB61 size=6 name=?vfunc_0x08@Rva003AE2A9@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-contiguity-pointers-mixed
+const char *ParticleTerrainCollisionModule::GetSnapshotName() const
+{
+	return "ParticleTerrainCollisionModule";
+}
+
 // FUNCTION: BFME2 0x003ACFC1 size=6 name=?Rva003ACFC1Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 // Returns the address of a string literal (the ledger types the row as int).
 int Rva003ACFC1Get()
@@ -60,4 +77,3 @@ int Rva003ACFC1Get()
 // FUNCTION: BFME2 0x003AD69D size=33 name=?Rva003AD69DInit@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003AD6BE size=33 name=?Rva003AD6BEInit@@YAXXZ evidence=?:placeholder tier=B hypothesis:K
-

@@ -41,9 +41,16 @@ const char *LifeEventModuleSnapshotName()
 	return "LifeEventModule";
 }
 
+#include "GameClient/ParticleUpdateModuleSnapshots.h"
+
 // FUNCTION: BFME2 0x003ABE71 size=7 name=?get@Rva003ABE71LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003ABE78 size=7 name=?get@Rva003ABE78LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003ABE7F size=6 name=?GetSnapshotName@RenderObjectUpdateModule@@MBEPBDXZ evidence=X:proven (GetSnapshotName slot 2) tier=B hypothesis:mm1-gap-unit
+const char *RenderObjectUpdateModule::GetSnapshotName() const
+{
+	return "RenderObjectUpdateModule";
+}
+
 // FUNCTION: BFME2 0x003ABEBE size=6 name=?vfunc_0x08@Rva003AF076@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-gap-unit
 const char *TerrainCollisionModuleSnapshotName()
 {
