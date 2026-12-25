@@ -6,6 +6,15 @@
 #include "GameLogic/WeaponEffects/ParalyzeNugget.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
+#include "GameLogic/FXList.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/AIUpdate.h"
+#include "Common/DisabledTypes.h"
+#include "Common/ThingTemplate.h"
+#include "Lib/trig.h"
+
 // FUNCTION: BFME2 0x00508F0C size=18 name=?rva00508F0C@Rva00508F0C@@QAEXHH@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00508F1E size=51 name=?rva00508F1E@Rva00508F1E@@QAE_NPBXPAVObject@@@Z evidence=?:placeholder
@@ -19,6 +28,43 @@ Bool ParalyzeNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Objec
 }
 
 // FUNCTION: BFME2 0x00508FA8 size=558 name=?rva00508FA8@Made002CC711@@QAEXPBUParalyzeContext@@PAVObject@@@Z evidence=?:placeholder
+void ParalyzeNugget::paralyze(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (m_damageArc < 3.14159265f && source)
+	{
+		Coord3D offset = *victim->getPosition();
+		offset.sub(source->getPosition());
+		Vector3 forward = source->getTransformMatrix()->Get_X_Vector();
+		Vector3 direction(offset.x, offset.y, offset.z);
+		forward.Normalize();
+		direction.Normalize();
+		if (Vector3::Dot_Product(direction, forward) < Cos(m_damageArc))
+			return;
+	}
+
+	victim->setDisabledUntil(DISABLED_USER_PARALYZED, TheGameLogic->getFrame() + m_duration);
+	if (m_paralyzeFX)
+		FXList::doFXObj(m_paralyzeFX, victim, NULL);
+
+	ContainModuleInterface *contain = victim->getContain();
+	if (contain && contain->isGarrisonable())
+	{
+		ContainmentListView occupants = contain->getList();
+		for (ContainmentList::const_iterator it = occupants.objects().begin();
+			!(it == occupants.objects().end()); ++it)
+		{
+			Object *rider = *it;
+			AIUpdateInterface *ai = rider ? rider->getAI() : NULL;
+			if (!ai)
+				continue;
+			if (rider->getTemplate()->isKindOf0x115())
+				ai->rva0037379B(victim, CMD_FROM_PLAYER);
+			else if (!rider->isProducedByHorde())
+				ai->aiExit(victim, CMD_FROM_PLAYER);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x005091D6 size=71 name=?rva005091D6@Made002CC711@@UAEXPBUParalyzeContext@@PAVObject@@@Z evidence=?:placeholder
 void ParalyzeNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
