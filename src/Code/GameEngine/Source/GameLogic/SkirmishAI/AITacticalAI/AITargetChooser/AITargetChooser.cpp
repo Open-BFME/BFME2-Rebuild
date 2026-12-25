@@ -7,14 +7,51 @@
 // Hypothesis rules: hypothesis:K
 #include "GameLogic/SkirmishAI/AITargetChooser.h"
 #include "GameLogic/AITarget.h"
+#include "Common/RandomValue.h"
+#include "GameLogic/AIEnemyManager.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
 
 // FUNCTION: BFME2 0x00505289 size=20 name=?getArmyDef@AITargetChooser@@AAEPAURva00505289Data@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
+Rva00505289Data *AITargetChooser::getArmyDef()
+{
+    return static_cast<Rva00505289Data *>(TheSkirmishAIManager->rva002A8AB1(m_player)->m_armyDefinition);
+}
+
 // FUNCTION: BFME2 0x0050529D size=17 name=?rva0050529D@AITargetChooser@@AAEHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-class
 // FUNCTION: BFME2 0x005052AE size=172 name=?rva005052AE@AITargetChooser@@AAE_NPAVRva002C589B@@@Z evidence=?:placeholder tier=A
+bool AITargetChooser::rva005052AE(AITarget *target)
+{
+    if (target->m_flag19 || target->m_flag18 || (target->m_34 != 0 && target->rva002C5DA6() == NULL))
+        return true;
+    Int age = TheGameLogic->getFrame() - target->m_frame;
+    if (age >= BfmeLogicFramesPerSecond * getArmyDef()->m_secondsTillTargetsCanExpire) {
+        Real roll = GetGameLogicRandomValueReal(0.0f, 1.0f, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AITacticalAI\\AITargetChooser\\AITargetChooser.cpp", 129);
+        if (roll >= getArmyDef()->m_chanceForTargetToExpire)
+            return true;
+        target->m_frame = TheGameLogic->getFrame();
+    }
+    return false;
+}
 
 // FUNCTION: BFME2 0x0050535A size=66 name=?isAchievableTarget@AITargetChooser@@AAE_NPAVRva002C589B@@@Z evidence=N:ledger tier=A
+bool AITargetChooser::isAchievableTarget(AITarget *target)
+{
+    if (!target->m_flag19 && !target->m_flag18) {
+        if (target->m_state == 1)
+            return true;
+        AIPlayerObjectList *objects = TheSkirmishAIManager->rva002A8F24(m_player)->m_objectList;
+        if (objects->m_unk0x54 > target->getEnemyThreat())
+            return true;
+    }
+    return false;
+}
 
 // FUNCTION: BFME2 0x0050539C size=8 name=?rva0050539C@Rva0050539C@@QAEPAVPlayer@@XZ evidence=?:placeholder tier=A
+Player *AITargetChooser::rva0050539C()
+{
+    return m_enemyManager->rva005A910E();
+}
 
 // FUNCTION: BFME2 0x005053A4 size=100 name=?getBestTarget@AITargetChooser@@QAEPAVRva002C589B@@XZ evidence=N:ledger tier=A
 AITarget *AITargetChooser::getBestTarget()
@@ -37,6 +74,15 @@ AITarget *AITargetChooser::getBestTarget()
 }
 
 // FUNCTION: BFME2 0x00505408 size=35 name=?rva00505408@AITargetChooser@@QAEPAVRva002C589B@@H@Z evidence=?:placeholder tier=A
+AITarget *AITargetChooser::rva00505408(int serial)
+{
+    _STL::vector<AITarget *>::iterator end = m_targets.end();
+    for (_STL::vector<AITarget *>::iterator it = m_targets.begin(); it != end; ++it) {
+        if ((*it)->m_38 == serial)
+            return *it;
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x0050542B size=111 name=??0AITargetChooser@@QAE@PAX@Z evidence=N:ledger tier=A
 

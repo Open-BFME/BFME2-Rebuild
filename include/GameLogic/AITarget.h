@@ -5,8 +5,7 @@
 //  - AITactic reads +0x04 (initializeTeamTemplate 0x004ECE61 tests it against zero; the expansion test 0x004EDA60 against one).
 //  - +0x08 holds a GameLogic frame (copied from the logic frame counter), +0x0C a Coord3D position, +0x18 and +0x19 are
 //    bytes (preUpdate 0x004EDF03 tests the +0x19 flag), +0x24 is the threat finder's pointer (calls at 0x002C597B and 0x002C5D75).
-// Methods the map names but this header does not declare yet: markApproachHazard 0x002C590F, checkThreatInArea 0x002C59CE,
-// rva002C5CF7 0x002C5CF7, setTarget 0x002C5D8B.
+// Methods the map names but this header does not declare yet: rva002C58B3 0x002C58B3, markApproachHazard 0x002C590F, DoXfer 0x002C5B46.
 #pragma once
 #ifndef BFME2_AITARGET_H
 #define BFME2_AITARGET_H
@@ -23,6 +22,7 @@ public:
 	void setNumberOfRunningAI(int count);
 	void rva002C5843(bool value);
 	float checkThreatInArea(const Coord3D *position);
+	float getEnemyThreat();
 	void setTarget(Object *target, float radius);
 	void rva002C5CF7(const Coord3D *position, float radius, int targetId);
 	Object *rva002C5DA6();
@@ -40,7 +40,7 @@ public:
 	unsigned int m_2C;				// +0x2C
 	int m_30;						// +0x30
 	ObjectID m_34;					// +0x34
-	unsigned int m_38;				// +0x38
+	unsigned int m_38;				// +0x38 the serial the constructor takes from the counter at 0x00DFEFC0
 };
 // SIZE 0x3C
 typedef char AITargetSizeCheck[(sizeof(AITarget) == 0x3C) ? 1 : -1];

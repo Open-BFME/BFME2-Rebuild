@@ -43,7 +43,11 @@ struct AIPlayerObjectList
     unsigned int m_unk0x00;
     _STL::vector<ObjectID> m_objectIDs;
 
-    unsigned char m_unclassifiedLists[136];
+    // The constructor 0x005961D6 builds two 0x44-byte ThreatInfo records here, at +0x10 and +0x54; 0x00596269 rebuilds
+    // the second from the listed objects on the player's default team.
+    unsigned char m_unclassifiedLists[68];
+    float m_unk0x54;                    // +0x54 the second record's first value
+    unsigned char m_unk0x58[64];
     _STL::vector<ObjectID> m_dozerObjectIDs;
 
     // Out of line in retail: the folded vector size and begin-field accessors.
