@@ -6,10 +6,15 @@
 #include <stdlib.h>
 #include <time.h>
 
+#include "nbench/emfloat.h"
+
 static long randw[2];
 static int mem_array_count;
 
 int RemoveMemArray(unsigned char *adj_addr, unsigned char **true_addr);
+
+/* The benchmark passes the value in ECX and the shift count in EDX. */
+void __fastcall StickyShiftRightMant(InternalFPF *value, int count);
 
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=O006B89A0 name-evidence=L
@@ -110,6 +115,17 @@ void FreeMemory(unsigned char *mempointer, int *errorcode)
 	*errorcode = 0;
 }
 // FUNCTION: BFME2 0x006B8D90 size=23 name=?SetInternalFPFZero@@YAXPAUInternalFPF@@E@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+static void SetInternalFPFZero(InternalFPF *dest, unsigned char sign)
+{
+	int i;
+
+	dest->type = IFPF_IS_ZERO;
+	dest->sign = sign;
+	dest->exp = MIN_EXP;
+	for (i = 0; i < INTERNAL_FPF_PRECISION; i++)
+		dest->mantissa[i] = 0;
+}
+
 // FUNCTION: BFME2 0x006B8DB0 size=23 name=?SetInternalFPFInfinity@@YAXPAUInternalFPF@@E@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8DD0 size=31 name=?SetInternalFPFNaN@@YAXPAUInternalFPF@@@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B8DF0 size=35 name=?IsMantissaZero@@YAHPAG@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
@@ -121,6 +137,30 @@ void FreeMemory(unsigned char *mempointer, int *errorcode)
 // FUNCTION: BFME2 0x006B9030 size=43 name=?normalize@@YAXPAUInternalFPF@@@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B9060 size=51 name=?denormalize@@YAXPAUInternalFPF@@H@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B90A0 size=81 name=?RoundInternalFPF@@YAXPAUInternalFPF@@@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
+void RoundInternalFPF(InternalFPF *value)
+{
+	if (value->type == IFPF_IS_NORMAL || value->type == IFPF_IS_SUBNORMAL)
+	{
+		int shift = value->exp - MIN_EXP;
+
+		if (shift < 0)
+		{
+			shift = -shift;
+			if (shift >= INTERNAL_FPF_PRECISION * 16)
+				SetInternalFPFZero(value, value->sign);
+			else
+			{
+				value->exp += shift;
+				StickyShiftRightMant(value, shift);
+			}
+		}
+
+		/* Discard the guard, round and sticky bits. */
+		if (value->type != IFPF_IS_ZERO)
+			value->mantissa[INTERNAL_FPF_PRECISION - 1] &= 0xFFF8;
+	}
+}
+
 // FUNCTION: BFME2 0x006B9100 size=131 name=?choose_nan@@YAXPAUInternalFPF@@00H@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B9190 size=840 name=?AddSubInternalFPF@@YAXEPAUInternalFPF@@00@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
 // FUNCTION: BFME2 0x006B9510 size=672 name=?MultiplyInternalFPF@@YAXPAUInternalFPF@@00@Z evidence=N:ledger tier=B hypothesis:mm1-libs-upstream-path
