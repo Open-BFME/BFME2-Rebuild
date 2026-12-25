@@ -2,6 +2,8 @@
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G003A999C name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
+#include "GameClient/ParticleDrawModuleSnapshots.h"
+
 // FUNCTION: BFME2 0x003A999C size=72 name=??0LifeEventModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003A99E4 size=92 name=??0LifeEventModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003A9A8B size=75 name=??1RenderObjectDrawModuleInfo@FXParticleSystem@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -17,8 +19,23 @@
 // FUNCTION: BFME2 0x003AA078 size=72 name=??0TerrainCollisionModuleTemplate@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003AA107 size=92 name=??0TerrainCollisionModuleTemplate@FXParticleSystem@@QAE@ABV01@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003ABAED size=6 name=?GetSnapshotName@StreakDrawModule@@MBEPBDXZ evidence=X:map request (free function in a vtable slot) tier=B hypothesis:mm1-gap-unit
+const char *StreakDrawModule::GetSnapshotName() const
+{
+	return "StreakDrawModule";
+}
+
 // FUNCTION: BFME2 0x003ABB1D size=6 name=?GetSnapshotName@QuadDrawModule@@MBEPBDXZ evidence=X:map request (free function in a vtable slot) tier=B hypothesis:mm1-gap-unit
+const char *QuadDrawModule::GetSnapshotName() const
+{
+	return "QuadDrawModule";
+}
+
 // FUNCTION: BFME2 0x003ABB4D size=6 name=?GetSnapshotName@ButterflyDrawModule@@MBEPBDXZ evidence=X:map request (free function in a vtable slot) tier=B hypothesis:mm1-gap-unit
+const char *ButterflyDrawModule::GetSnapshotName() const
+{
+	return "ButterflyDrawModule";
+}
+
 // FUNCTION: BFME2 0x003ABB7D size=6 name=?vfunc_0x08@Rva003AE6A9@@UAEXXZ evidence=X:map request (free_in_slots) tier=B hypothesis:mm1-gap-unit
 const char *RenderObjectDrawModuleSnapshotName()
 {
@@ -32,6 +49,11 @@ const char *LightningDrawModuleSnapshotName()
 }
 
 // FUNCTION: BFME2 0x003ABBF5 size=6 name=?GetSnapshotName@GpuDrawModule@@MBEPBDXZ evidence=X:map request (free function in a vtable slot) tier=B hypothesis:mm1-gap-unit
+const char *GpuDrawModule::GetSnapshotName() const
+{
+	return "GpuDrawModule";
+}
+
 // FUNCTION: BFME2 0x003ABD04 size=28 name=?rva003ABD04@Rva003ABD04@@QAE?AURva00SlotFloat2@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003ABD51 size=4 name=?get@Rva003ABD51ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003ABD6B size=22 name=?rva003ABD6B@Rva003ABD6B@@QAE?AURva00SlotFloat2@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -65,4 +87,3 @@ const char *DefaultColorParticleModuleSnapshotName()
 {
 	return "DefaultParticleModule<CAT_COLOR>";
 }
-
