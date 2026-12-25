@@ -179,6 +179,14 @@ public:
 
 	// Map identities without a recovered name yet (spelled as the map has them).
 	Bool rva0042219();			// 0x00042219, mode gate
+	Bool rva0023C666();			// 0x0023C666, mode 0 or 6, or a playback of such a game
+	Bool rva0023C6A4();			// 0x0023C6A4, m_unk0x114 is 3 and LivingWorldLogic::m_flagB4 is set
+	char rva0023C6C5();			// 0x0023C6C5, a multiplayer game or a playback of one
+	char rva0023C748();			// 0x0023C748, mode 1, 2 or 5, or a playback of such a game, and no War of the Ring selection lock
+	Int rva0023C7A9() const;		// 0x0023C7A9, returns m_unk0x154
+	void apply();				// 0x0023C7B0, m_unk0x90 = 7
+	void updateLoadProgress(Int progress);	// 0x0023C7BB (Zero Hour's)
+	void deleteLoadScreen();		// 0x0023C7D2 (Zero Hour's)
 	char rva0023C6FD();			// 0x0023C6FD (returns char in the map; SpecialPowerModule::rva00493251 gates the MP/skirmish filter on it)
 	Bool rva00085124();			// 0x00085124, mode 4-or-7 predicate
 	Bool rva001DCD1C();			// 0x001DCD1C

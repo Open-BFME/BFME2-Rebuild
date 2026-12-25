@@ -1,12 +1,17 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // platformsdk
+#include <windows.h>
 #include "Common/ThingFactory.h"
 #include "GameClient/GameWindow.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/LivingWorldLogic.h"
 #include "GameLogic/Object.h"
+#include "GameClient/LoadScreen.h"
+#include "Common/Recorder.h"
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G0023C3E9 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "GameClient/AptSaveLoad.h"
-#include <windows.h>
 extern HWND ApplicationHWnd;
 // FUNCTION: BFME2 0x0023C3E9 size=17 name=?set@Rva003826C0@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C3FA size=10 name=?set@Rva0023C3FAFlag@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -70,13 +75,79 @@ int Rva0023C54CGet()
 // FUNCTION: BFME2 0x0023C629 size=24 name=?release@Rva00382AA0@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C641 size=37 name=?rva0023C641@Rva0023C641@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C666 size=62 name=?rva0023C666@GameLogic@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
+Bool GameLogic::rva0023C666()
+{
+	return m_gameMode == 0 || m_gameMode == 6 ||
+		(TheRecorder && TheRecorder->getMode() == RECORDERMODETYPE_PLAYBACK &&
+			(TheRecorder->m_originalGameMode == 0 || TheRecorder->m_originalGameMode == 6));
+}
+
 // FUNCTION: BFME2 0x0023C6A4 size=33 name=?rva0023C6A4@GameLogic@@QAE_NXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
+Bool GameLogic::rva0023C6A4()
+{
+	if (m_unk0x114 == 3 && TheLivingWorldLogic && TheLivingWorldLogic->m_flagB4)
+		return true;
+	return false;
+}
+
 // FUNCTION: BFME2 0x0023C6C5 size=56 name=?rva0023C6C5@GameLogic@@QAEDXZ evidence=S:strong (caller-this+own-this-calls) tier=B hypothesis:mm1-gap-unit
+char GameLogic::rva0023C6C5()
+{
+	if (isInMultiplayerGame())
+		return true;
+	if (TheRecorder && TheRecorder->getMode() == RECORDERMODETYPE_PLAYBACK &&
+		(TheRecorder->m_originalGameMode == 1 || TheRecorder->m_originalGameMode == 5))
+		return true;
+	return false;
+}
+
 // FUNCTION: BFME2 0x0023C748 size=97 name=?rva0023C748@GameLogic@@QAEDXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
+char GameLogic::rva0023C748()
+{
+	if (!TheLivingWorldLogic || !TheLivingWorldLogic->isSelectionLocked())
+	{
+		if (m_gameMode == 5)
+			return true;
+		if (m_gameMode == 1)
+			return true;
+		if (m_gameMode == 2)
+			return true;
+		if (TheRecorder && TheRecorder->getMode() == RECORDERMODETYPE_PLAYBACK &&
+			(TheRecorder->m_originalGameMode == 2 || TheRecorder->m_originalGameMode == 1 || TheRecorder->m_originalGameMode == 5))
+			return true;
+	}
+	return false;
+}
+
 // FUNCTION: BFME2 0x0023C7A9 size=7 name=?rva0023C7A9@GameLogic@@QBEHXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
+Int GameLogic::rva0023C7A9() const
+{
+	return m_unk0x154;
+}
+
 // FUNCTION: BFME2 0x0023C7B0 size=11 name=?apply@GameLogic@@QAEXXZ evidence=S:strong (position+fit) tier=B hypothesis:mm1-gap-unit
+void GameLogic::apply()
+{
+	m_unk0x90 = 7;
+}
+
 // FUNCTION: BFME2 0x0023C7BB size=23 name=?rva0023C7BB@GameLogic@@QAEXH@Z evidence=X:proven (caller-this) tier=B hypothesis:mm1-gap-unit
+void GameLogic::updateLoadProgress(Int progress)
+{
+	if (m_loadScreen)
+		m_loadScreen->update(progress);
+}
+
 // FUNCTION: BFME2 0x0023C7D2 size=35 name=?rva0023C7D2@GameLogic@@QAEXXZ evidence=X:proven (caller-this) tier=B hypothesis:mm1-gap-unit
+void GameLogic::deleteLoadScreen()
+{
+	if (m_loadScreen)
+	{
+		::delete m_loadScreen;
+		m_loadScreen = NULL;
+	}
+}
+
 // FUNCTION: BFME2 0x0023C83B size=35 name=?rva0023C83B@Rva0023C83B@@QAEPAV1@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023C85E size=29 name=?Rva0023C85EDisable@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void Rva0023C85EDisable()
