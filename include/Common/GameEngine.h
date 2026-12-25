@@ -34,7 +34,7 @@ public:
 	virtual void setFramesPerSecondLimit(Int fps) { m_frameRateLimit = fps; }	// 0x005F69C4
 	virtual Int getFramesPerSecondLimit() { return m_frameRateLimit; }	// 0x001DB0A8
 	virtual void setQuitting(Bool quitting) { m_quitting = quitting; }	// 0x000D1A7E
-	virtual Bool getQuitting() { return m_quitting; }		// 0x001DBA6D
+	virtual Bool getQuitting();		// 0x001DBA6D
 	virtual bool isMultiplayerSession();						// 0x00225F76
 	virtual void serviceWindowsOS() {}						// Slot 23: bare ret, Win32 override pumps messages.
 	virtual Bool isActive() { return m_isActive; }			// 0x00041D5E
