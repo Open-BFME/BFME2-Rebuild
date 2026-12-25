@@ -237,7 +237,7 @@ TextureAsset PointGroupClass::Get_Texture() const
 }
 
 // FUNCTION: BFME2 0x00179100 size=21 name=?SetFlag@Rva00179100@@QAEX_N@Z evidence=?:placeholder tier=B hypothesis:K
-void PointGroupClass::Set_Billboard(bool onoff)
+void PointGroupClass::SetFlag(bool onoff)
 {
 	if (onoff)
 		Flags |= (1 << BILLBOARD);
