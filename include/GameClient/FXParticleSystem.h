@@ -28,6 +28,7 @@
 class File;
 class INI;
 class Xfer;
+template <class T> class TrackingPtr;
 
 // The INI name tables of the particle enums (Zero Hour ParticleSys.cpp).
 extern const char *ParticleShaderTypeNames[];
@@ -42,6 +43,8 @@ Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 
 namespace FXParticleSystem {
 
+class ParticleSystem;
+template <int Category> class CategoryModule;
 template <int Category> class CategoryModuleClass;
 template <int Category> class CategoryModuleTemplate;
 
@@ -175,7 +178,15 @@ public:
 	~ParticleSystemTemplateTail();
 	ParticleSystemTemplateTail &operator=(const ParticleSystemTemplateTail &that);
 
-	UnsignedByte m_unk0x00[0x30];
+	CategoryModuleTemplate<0> *m_unk0x00;
+	CategoryModuleTemplate<1> *m_unk0x04;
+	CategoryModuleTemplate<2> *m_unk0x08;
+	CategoryModuleTemplate<3> *m_unk0x0C;
+	CategoryModuleTemplate<4> *m_unk0x10;
+	CategoryModuleTemplate<5> *m_unk0x14;
+	CategoryModuleTemplate<6> *m_unk0x18;
+	CategoryModuleTemplate<7> *m_unk0x1C;
+	UnsignedByte m_unk0x20[0x10];
 };
 
 // ParticleSystemTemplate: a named ParticleSystemInfo. Its constructors copy
@@ -192,6 +203,15 @@ public:
 	void setSlaveSystemName(const AsciiString &name);
 	void setUV(const Region2D *uv);
 	void writeINI(File &file, unsigned int indent) const;
+
+	CategoryModule<0> *createColorModule(TrackingPtr<ParticleSystem> &system) const;
+	CategoryModule<1> *createAlphaModule(TrackingPtr<ParticleSystem> &system) const;
+	CategoryModule<2> *createUpdateModule(TrackingPtr<ParticleSystem> &system) const;
+	CategoryModule<3> *createPhysicsModule(TrackingPtr<ParticleSystem> &system) const;
+	CategoryModule<4> *createEmissionVelocityModule(TrackingPtr<ParticleSystem> &system) const;
+	CategoryModule<5> *createEmissionVolumeModule(TrackingPtr<ParticleSystem> &system) const;
+	CategoryModule<6> *createDrawModule(TrackingPtr<ParticleSystem> &system) const;
+	CategoryModule<7> *createWindModule(TrackingPtr<ParticleSystem> &system) const;
 
 	AsciiString m_name;									// 0x9C
 	ParticleSystemTemplate *m_slaveTemplate;			// 0xA0
