@@ -16,6 +16,10 @@
 // FUNCTION: BFME2 0x004266BC size=87 name=?Rva004266BCProcess@@YAPAXPAX0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00426737 size=6 name=?name@Rva00426737Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *MissionObjectiveTracker::GetSnapshotName() const
+{
+	return "MissionObjectiveTracker";
+}
 
 // FUNCTION: BFME2 0x004267A5 size=39 name=??4BfmeStringRecord00426A5B@@QAEAAU0@ABU0@@Z evidence=N:ledger tier=A
 BfmeStringRecord00426A5B &BfmeStringRecord00426A5B::operator=(const BfmeStringRecord00426A5B &other)
@@ -60,4 +64,3 @@ BfmeStringRecord00426A5B::BfmeStringRecord00426A5B(const BfmeStringRecord00426A5
 // FUNCTION: BFME2 0x00426D14 size=194 name=?ParseMapMissionObjective@MissionObjectiveTracker@@SAXPAVINI@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004270B2 size=72 name=?xfer@Rva00426EB0@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-
