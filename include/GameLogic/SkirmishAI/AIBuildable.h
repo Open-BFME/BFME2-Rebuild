@@ -61,6 +61,7 @@ public:
 	void failBuild(Int reason);
 	Bool doBuild(Player *player);
 	Int doCanMake(Player *player);
+	void rva0055B156(AIBuildable *provider);		// 0x0055B156 (appends to the list at +0x1C; the map types the argument as int)
 
 protected:
 	Real m_unk0x04;					// +0x04 slot 5 copies it to +0x18

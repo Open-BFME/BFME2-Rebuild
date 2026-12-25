@@ -103,6 +103,7 @@ public:
 	AsciiString getUiText();
 	void GetAssetList(AssetList *assets, AssetLoadMode *mode);	// 0x003B3836 (the things the actions name: units, objects, the unit lines of a named team template)
 	AsciiString getConditionTeamName() const;	// (Zero Hour's accessor; +0x44)
+	ScriptAction *getAction() const { return m_actions[0]; }	// Zero Hour's accessor: the head of the true action list
 	void setConditionTeamName(AsciiString teamName);	// 0x002041FC (Zero Hour's setter)
 	void setPhaseMaskWord(const Int *word);		// 0x003B2534 (the map's placeholder rva003B2534: stores the word at +0x24)
 

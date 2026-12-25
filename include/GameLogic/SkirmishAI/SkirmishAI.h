@@ -48,6 +48,7 @@ public:
 	Bool hasNamedValue(const AsciiString &key);
 	void setNamedValue(const AsciiString &key, Int value);
 	Int getNamedValue(const AsciiString &key);	// zero, and the key is created, when absent
+	AIBuildable *rva004EC088(Int which, AIBuildable *requester, const AsciiString *name);	// 0x004EC088 (0 asks the base builder at +0x04, 1 the unit builder at +0x38, whose answer 0x005748B2 is always null; the map types it on void pointers)
 
 	Player *m_player;	// +0x15C
 	void *m_armyDefinition;	// +0x160 the army definition TheArmyDefinitionManager returns for the player; the constructor's second argument

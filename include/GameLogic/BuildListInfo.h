@@ -34,6 +34,8 @@ public:
 	BuildListInfo *duplicate();
 	AsciiString getScript() const;
 	AsciiString getTemplateName() const;				// out of line in retail (the shared 27-byte copy of the +0x08 string, folded with Bridge::getBridgeTemplateName)
+	Bool getUnsellable() const { return m_unsellable; }
+	AsciiString rva00564DF2() const;						// 0x00564DF2 (returns m_buildingName: Zero Hour's getBuildingName)
 	void setBuildingName(AsciiString name);				// 0x0032A438 (m_buildingName = name; the map spells it ?rva0032A438@Rva0032A438@@QAEXVAsciiString@@@Z; callers 0x0032CF16, 0x0032F22D, 0x0032F6BC are the build list parsers)
 	void setTemplateName(AsciiString name);
 	void setLocation(Coord3D location) { m_location = location; }	// Zero Hour's

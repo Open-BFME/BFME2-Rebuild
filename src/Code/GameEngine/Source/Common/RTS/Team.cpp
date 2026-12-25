@@ -1183,6 +1183,7 @@ void TeamTemplateInfo::loadFromDict(Dict *dict)
 
 	Bool exists;
 	Int min, max, expLevel;
+	Waypoint *way = NULL;
 	AsciiString upgradeList;
 	AsciiString unitType;
 
@@ -1296,14 +1297,13 @@ void TeamTemplateInfo::loadFromDict(Dict *dict)
 	m_homeLocation.z = 0;
 	m_hasHomeLocation = false;
 	if (exists)
+		way = TheTerrainLogic->getFirstWaypoint();
+	for (; way; way = way->m_next)
 	{
-		for (Waypoint *way = TheTerrainLogic->getFirstWaypoint(); way; way = way->m_next)
+		if (way->m_name == waypoint)
 		{
-			if (way->m_name == waypoint)
-			{
-				m_homeLocation = way->m_location;
-				m_hasHomeLocation = true;
-			}
+			m_homeLocation = way->m_location;
+			m_hasHomeLocation = true;
 		}
 	}
 
