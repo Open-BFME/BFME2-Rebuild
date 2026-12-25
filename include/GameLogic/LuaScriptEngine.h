@@ -18,6 +18,8 @@
 #include <stddef.h>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
+#include "Common/BitFlags.h"
+#include "Common/Vector.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/Snapshot.h"
 
@@ -114,6 +116,32 @@ struct EventFlagEntry
 };
 // SIZE 0x08
 
+// DispatchEvent takes the address of the key at the start of each event.
+struct LuaScriptedEvent
+{
+	Int m_key;
+};
+
+struct LuaModelConditionEvent
+{
+	Bool operator==(const LuaModelConditionEvent &other) const;
+
+	Int m_key;
+	BitFlags<591> m_mustBeSet;
+	BitFlags<591> m_mustBeClear;
+};
+
+struct LuaObjectStatusEvent
+{
+	Int m_key;
+	ObjectStatusMaskType m_mustBeSet;
+	ObjectStatusMaskType m_mustBeClear;
+};
+
+typedef char LuaScriptedEventSize[sizeof(LuaScriptedEvent) == 4 ? 1 : -1];
+typedef char LuaModelConditionEventSize[sizeof(LuaModelConditionEvent) == 156 ? 1 : -1];
+typedef char LuaObjectStatusEventSize[sizeof(LuaObjectStatusEvent) == 36 ? 1 : -1];
+
 class LuaScriptEngine : public SubsystemInterface
 {
 public:
@@ -132,6 +160,10 @@ public:
 	void ProcessEventsElement(XmlNameSlotList *xml);
 	void ProcessEventList(XmlNameSlotList *xml);
 	void UnRegisterObject(Object *obj);							// 0x00333F37 (Object::setTeam 0x00298AE4 unregisters, then registers again)
+	Int *findInternalEvent(NameKeyType key);
+	Int *findScriptedEvent(NameKeyType key);
+	Int *findModelConditionEvent(NameKeyType key);
+	Int *findObjectStatusEvent(NameKeyType key);
 	Int *findEvent(NameKeyType key);							// 0x00333918: the event record DispatchEvent takes
 	void DispatchEvent(Int *event, Object *object, void *list);	// 0x00334634 (the ledger spells it ?DispatchEvent@LuaScriptEngine@@QAEXPAHPAVObject@@PAX@Z)
 	void DispatchEvent(Int eventIndex, Object *object, void *list);	// 0x003360D2: DispatchEvent(&m_events[eventIndex], ...)
@@ -149,12 +181,12 @@ public:
 	lua_State *m_luaStateShared;				// 0x10
 	EventFlagEntry m_events[17];				// 0x14
 	LuaDrawableLink *m_drawable;				// 0x9C
-	unsigned char m_unk0xA0[0x0C];				// 0xA0 vector
+	_STL::vector<LuaScriptedEvent> m_unk0xA0;
 	Bool m_unk0xAC;								// 0xAC
 	unsigned char m_pad0xAD[3];
 	unsigned char m_unk0xB0[0x0C];				// 0xB0 vector
-	unsigned char m_unk0xBC[0x0C];				// 0xBC vector
-	unsigned char m_unk0xC8[0x0C];				// 0xC8 vector
+	_STL::vector<LuaModelConditionEvent> m_unk0xBC;
+	_STL::vector<LuaObjectStatusEvent> m_unk0xC8;
 	Int m_unk0xD4;								// 0xD4
 	Bool m_unk0xD8;								// 0xD8
 	unsigned char m_pad0xD9[3];
