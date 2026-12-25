@@ -41,6 +41,7 @@ class Object;
 class TBuff;
 class W3DBuffDrawModuleData;
 class W3DTreeDrawModuleData;
+class W3DBuffBuffer;
 class Matrix3D;
 class Vector3;
 enum Scorches;
@@ -59,7 +60,7 @@ public:
 
 protected:
 	virtual void loadPostProcess() {}
-	virtual const char *GetSnapshotName() const { return "TScorch"; }
+	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 };
 
@@ -155,6 +156,8 @@ public:
 	Bool isTreeFaded(DrawableID id);
 	void removeTree(Int id);	// Zero Hour's removeTree, which takes a DrawableID; W3DTerrainVisual passes its Int id
 	void removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
+	void clearAllBuffs();
+	void clearAllProps();
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 	void removeProp(Int id);
 	Bool rva000683AC(Int id, Coord3D location, Real angle, Real scale);	// moves a prop already in the prop buffer
@@ -223,7 +226,7 @@ public:
 	UnsignedByte m_unk0x3864[8];
 	W3DRoadBuffer *m_roadBuffer;
 	W3DBridgeBuffer *m_bridgeBuffer;
-	UnsignedByte m_unk0x3874[4];
+	W3DBuffBuffer *m_unk0x3874;
 	W3DShroud *m_shroud;
 	W3DTaint *m_taint;
 	Bool m_needFullUpdate;
@@ -246,6 +249,7 @@ typedef char BaseHeightMapVisibleCliffOffset[(offsetof(BaseHeightMapRenderObjCla
 typedef char BaseHeightMapVisibleImpassableOffset[(offsetof(BaseHeightMapRenderObjClass, m_showAsVisibleImpassable) == 0x3800) ? 1 : -1];
 typedef char BaseHeightMapEnvironmentStringOffset[(offsetof(BaseHeightMapRenderObjClass, m_unk0x3820) == 0x3820) ? 1 : -1];
 typedef char BaseHeightMapBibBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_bibBuffer) == 0x385C) ? 1 : -1];
+typedef char BaseHeightMapBuffBufferOffset[(offsetof(BaseHeightMapRenderObjClass, m_unk0x3874) == 0x3874) ? 1 : -1];
 typedef char BaseHeightMapShroudOffset[(offsetof(BaseHeightMapRenderObjClass, m_shroud) == 0x3878) ? 1 : -1];
 typedef char BaseHeightMapNeedFullUpdateOffset[(offsetof(BaseHeightMapRenderObjClass, m_needFullUpdate) == 0x3880) ? 1 : -1];
 

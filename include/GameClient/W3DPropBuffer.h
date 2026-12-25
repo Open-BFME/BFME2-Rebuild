@@ -44,6 +44,7 @@ public:
 
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName, Bool flag);
 	void removeProp(Int id);
+	void clearAllProps();
 	void removePropsInRadius(const Coord3D *pos, Real radius);
 	Bool updatePropPosition(Int id, const Coord3D &location, Real angle, Real scale);
 	void notifyShroudChanged();
@@ -57,8 +58,6 @@ protected:
 	virtual void xfer(Xfer *xfer);
 
 private:
-	void clearAllProps();
-
 	enum { MAX_PROPS = 4000, MAX_TYPES = 96 };
 
 	TProp m_props[MAX_PROPS];				// +0x00004
