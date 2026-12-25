@@ -4,8 +4,17 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#include "Common/INI/FieldParse.h"
 #include "Draft/ChangeStanceGroupOrder.h"
+
+extern const FieldParse g_00C64D60[];
+
 // FUNCTION: BFME2 0x0050B5C9 size=6 name=?Rva0050B5C9Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+const FieldParse *getAmountStolenPerAttackFields()
+{
+	return g_00C64D60;
+}
+
 // FUNCTION: BFME2 0x0050B5CF size=34 name=?buildFieldParse@Rva0050B5CFBuildFieldParse@@SAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 
 // FUNCTION: BFME2 0x0050B5F6 size=53 name=?q4Notify002CCB67@@YAXPAXPAVMade002CCB67@@HH@Z evidence=N:ledger tier=B hypothesis:K
