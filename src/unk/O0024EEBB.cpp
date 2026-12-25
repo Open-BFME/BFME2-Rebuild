@@ -1577,7 +1577,13 @@ void SpecialPowerModule::slot44()
 
 // FUNCTION: BFME2 0x00251C2C size=5 name=?stopSpecialPower@SpecialPowerModule@@UAEXXZ evidence=X:map request (link (from standalone link 0cf3e833)) tier=A
 // FUNCTION: BFME2 0x00251C31 size=69 name=?getModuleNameKey@SpecialPowerTimerRefreshSpecialPower@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=A
+#include "GameLogic/Module/SpecialPowerTimerRefreshSpecialPower.h"
+
 // FUNCTION: BFME2 0x00251C76 size=6 name=?name@Rva00251C76Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *SpecialPowerTimerRefreshSpecialPower::GetSnapshotName() const
+{
+	return "SpecialPowerTimerRefreshSpecialPower";
+}
 // FUNCTION: BFME2 0x00251C7C size=56 name=?friend_newModuleInstance@ElvenWoodSpecialPower@@SAPAVModule@@PAVThing@@PBVModuleData@@@Z evidence=N:ledger tier=A
 Module *ElvenWoodSpecialPower::friend_newModuleInstance(Thing *thing, const ModuleData *moduleData)
 {
