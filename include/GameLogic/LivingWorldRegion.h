@@ -45,7 +45,20 @@ class LivingWorldRegion : public Snapshot
 public:
 	struct ModuleData
 	{
-		unsigned char m_unk0x00[0x24];
+		struct BuildingRestriction
+		{
+			Bool appliesToType(Int buildingType);
+			Bool appliesToTemplate(const LivingWorldBuildingTemplate *buildingTemplate);
+
+			_STL::vector<Int> m_buildingTypes;
+			Int m_numberAllowed;
+		};
+
+		Int getBuildingLimit(Int buildingType);
+
+		AsciiString m_unk0x00;
+		AsciiString m_unk0x04;
+		unsigned char m_unk0x08[0x24 - 0x08];
 		AsciiString m_unk0x24;
 		AsciiString m_displayName;
 		unsigned char m_unk0x2C[0x48 - 0x2C];
@@ -71,10 +84,10 @@ public:
 		AsciiString m_startingOwner;
 		unsigned char m_unk0xD0[0xDC - 0xD0];
 		_STL::vector<Coord2D> m_garrisonPlacementPositions;
-		unsigned char m_unk0xE8[0xF4 - 0xE8];
+		_STL::vector<Coord2D> m_unk0xE8;
 		Int m_friendlyCPLimit;
 		Int m_enemyCPLimit;
-		unsigned char m_unk0xFC[0x108 - 0xFC];
+		_STL::vector<BuildingRestriction *> m_unk0xFC;
 		Bool m_isFortress;
 		unsigned char m_unk0x109[0x10C - 0x109];
 		AsciiString m_fortressPortrait;
@@ -120,6 +133,8 @@ public:
 	LivingWorldBuildPlot *findBuildPlotByBuildingID(Int buildingID);
 	LivingWorldBuildPlot *rva003F088C(Int id) const;
 	LivingWorldBuilding *findBuildingByID(Int buildingID);
+	Bool DebugValidatePlacementSpot(const Coord2D &position, Coord2D *out, const char *type);
+	void checkMapFile();
 	Bool getArmyPlacementSpot(Int index, Coord2D *out);
 	void GetGarrisonArmyPlacementSpot(Coord2D *out);
 	void rva003F1044(Int turn, Int phase);
@@ -178,7 +193,7 @@ private:
 	unsigned char m_unk0x1A0[0x1A2 - 0x1A0];
 	Bool m_flag1A2;
 	Bool m_builtThisTurn;
-	unsigned char m_unk0x1A4[0x1A8 - 0x1A4];
+	Bool m_unk0x1A4;
 	_STL::vector<LivingWorldRegionConnection> m_activeConnections;
 };
 
