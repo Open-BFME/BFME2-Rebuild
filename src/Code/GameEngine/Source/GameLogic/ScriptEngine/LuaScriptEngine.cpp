@@ -48,6 +48,7 @@ extern FileSystem *TheFileSystem;
 #include "Common/SpecialPowerStore.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 
+Bool operator==(const BitFlags<591> &lhs, const BitFlags<591> &rhs);
 Real normalizeAngle(Real angle);
 AsciiString DescribeObject(const Object *obj);
 extern "C" {
@@ -187,12 +188,27 @@ int GetRandomNumber(lua_State *state)
 }
 
 // FUNCTION: BFME2 0x00332E60 size=35 name=?rva00332E60@Rva00332E60@@QAEPAXH@Z evidence=?:placeholder
+Int *LuaScriptEngine::findInternalEvent(NameKeyType key)
+{
+	for (Int i = 0; i < 17; ++i)
+	{
+		if (m_events[i].m_key == key)
+			return &m_events[i].m_key;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00332E83 size=12 name=?flip@Rva00332E83BitWords@@QAEXXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00332E8F size=14 name=?rva00332E8F@Rva00332E8F@@QBEHXZ evidence=?:placeholder
 
 // FUNCTION: BFME2 0x00332F81 size=64 name=?equals@Rva00332F5B@@QBE_NABV1@@Z evidence=?:placeholder
+Bool LuaModelConditionEvent::operator==(const LuaModelConditionEvent &other) const
+{
+	return m_key == other.m_key
+		&& m_mustBeSet == other.m_mustBeSet
+		&& m_mustBeClear == other.m_mustBeClear;
+}
 
 // FUNCTION: BFME2 0x00332FE7 size=64 name=?rva00332FE7@Rva00332FC1@@QBE_NABV1@@Z evidence=?:placeholder
 
@@ -306,10 +322,37 @@ int CurDrawableSetTransitionAnimState(lua_State *state)
 }
 
 // FUNCTION: BFME2 0x0033321B size=34 name=?rva0033321B@Rva00332E60@@QAEPAXH@Z evidence=?:placeholder
+Int *LuaScriptEngine::findScriptedEvent(NameKeyType key)
+{
+	for (_STL::vector<LuaScriptedEvent>::iterator it = m_unk0xA0.begin(); it != m_unk0xA0.end(); ++it)
+	{
+		if (it->m_key == key)
+			return &it->m_key;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0033323D size=36 name=?rva0033323D@Rva00332E60@@QAEPAXH@Z evidence=?:placeholder
+Int *LuaScriptEngine::findModelConditionEvent(NameKeyType key)
+{
+	for (_STL::vector<LuaModelConditionEvent>::iterator it = m_unk0xBC.begin(); it != m_unk0xBC.end(); ++it)
+	{
+		if (it->m_key == key)
+			return &it->m_key;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00333261 size=34 name=?rva00333261@Rva00332E60@@QAEPAXH@Z evidence=?:placeholder
+Int *LuaScriptEngine::findObjectStatusEvent(NameKeyType key)
+{
+	for (_STL::vector<LuaObjectStatusEvent>::iterator it = m_unk0xC8.begin(); it != m_unk0xC8.end(); ++it)
+	{
+		if (it->m_key == key)
+			return &it->m_key;
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x00333295 size=18 name=?Rva00333295Construct@@YAXPAVRva00332EC8@@ABV1@@Z evidence=?:placeholder
 
@@ -442,6 +485,17 @@ int CurDrawablePrevAnimation(lua_State *state)
 // FUNCTION: BFME2 0x0033382F size=233 name=?CurDrawablePlaySound@@YAHPAUlua_State@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00333918 size=53 name=?rva00333918@Rva00332E60@@QAEPAXH@Z evidence=?:placeholder
+Int *LuaScriptEngine::findEvent(NameKeyType key)
+{
+	Int *event = findInternalEvent(key);
+	if (!event)
+		event = findScriptedEvent(key);
+	if (!event)
+		event = findModelConditionEvent(key);
+	if (!event)
+		event = findObjectStatusEvent(key);
+	return event;
+}
 
 // FUNCTION: BFME2 0x0033394D size=129 name=?rva0033394D@Rva000B664E@@QAEXVAsciiString@@@Z evidence=?:placeholder
 
