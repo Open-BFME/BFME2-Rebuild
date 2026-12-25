@@ -3,6 +3,7 @@
 #define BFME2_MISSIONOBJECTIVETRACKER_H
 
 #include "Common/AsciiString.h"
+#include "Common/Snapshot.h"
 
 struct BfmeStringRecord00426A5B
 {
@@ -14,6 +15,12 @@ struct BfmeStringRecord00426A5B
 	BfmeStringRecord00426A5B();
 	BfmeStringRecord00426A5B(const BfmeStringRecord00426A5B &other);
 	BfmeStringRecord00426A5B &operator=(const BfmeStringRecord00426A5B &other);
+};
+
+class MissionObjectiveTracker : public Snapshot
+{
+protected:
+	virtual const char *GetSnapshotName() const;
 };
 
 #endif
