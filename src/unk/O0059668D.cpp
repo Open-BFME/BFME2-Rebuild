@@ -47,7 +47,7 @@ FadeInTextRender::~FadeInTextRender()
 void FadeInTextRender::LoadAssets()
 {
 	Real height = TheDisplay->getWidth();
-	Real unit = height * 0.001f;
+	Real unit = height * 0.00125f;
 	Real scale = unit * 0.75f;
 	if (scale != m_scale)
 	{

@@ -7,13 +7,14 @@
 
 class GameFont;
 class Anim2D;
+class DisplayString;
 
 // Abstract text renderer interface: a virtual destructor followed by four pure slots.
 class TextRenderInterface {
 public:
   virtual ~TextRenderInterface() {}
   virtual void LoadAssets(void) = 0;
-  virtual void renderSlot2(void) = 0;
+  virtual void rva00596908(DisplayString *text, const ICoord2D *pos, unsigned int frame) = 0;
   virtual int getWidth(void) const = 0;
   virtual int getFadeFrames(void) = 0;
 };
@@ -24,7 +25,7 @@ public:
   FadeInTextRender();
   virtual ~FadeInTextRender();
   virtual void LoadAssets(void);
-  virtual void renderSlot2(void);
+  virtual void rva00596908(DisplayString *text, const ICoord2D *pos, unsigned int frame);
   virtual int getWidth(void) const { return m_width; }
   virtual int getFadeFrames(void) { return m_fadeFrames; }
 
@@ -50,4 +51,3 @@ typedef char FadeInTextRenderAnimOffset[(offsetof(FadeInTextRender, m_anim) == 0
 typedef char FadeInTextRenderStartOffset[(offsetof(FadeInTextRender, m_frameStart) == 0x34) ? 1 : -1];
 // DRAFT STILL NEEDS:
 // - binary allocation size unknown
-// - slot 0x8 target: no real translatable mangled signature
