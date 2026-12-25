@@ -6,6 +6,13 @@ extern bool bfmeOnlyEmissiveDraws;
 // object=G0006E153 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x0006E153 size=8 name=?rva0006E153@Rva0006614F@@SAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "WW3D2/ShaderClass.h"
+
+void invalidateShaderState()
+{
+	ShaderClass::Invalidate();
+}
+
 // FUNCTION: BFME2 0x0006E15B size=10 name=?rva0006E15B@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 extern bool ShaderAlphaReferenceOverride;
 
@@ -29,6 +36,13 @@ int getLODTextureReduction()
 }
 
 // FUNCTION: BFME2 0x0006E175 size=6 name=?rva0006E175@Rva0006614F@@SA_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "WW3D2/WW3D.h"
+
+bool isRenderingShadowMap()
+{
+	return WW3D::Is_Currently_Rendering_Shadow_Map();
+}
+
 // FUNCTION: BFME2 0x0006E17B size=10 name=?rva0006E17B@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void rva0006E17B(bool enabled)
 {
