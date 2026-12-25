@@ -7,6 +7,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WWMath/CollisionMath.h"
+#include "WWMath/AABoxClass.h"
 #include "WWMath/OBBoxClass.h"
 #include "WWMath/ObbIntersectionStruct.h"
 #include "WWMath/wwmath.h"
@@ -19,6 +20,15 @@
 ** Otherwise, erroneous results can be reported.
 */
 #define AXISLEN_EPSILON2	WWMATH_EPSILON * WWMATH_EPSILON	// squared length of a separating axis must be larger than this
+
+static inline void set_axis_aligned_box(const AABoxClass &box, OBBoxClass &obbox)
+{
+	obbox.Basis[0].Set(1, 0, 0);
+	obbox.Basis[1].Set(0, 1, 0);
+	obbox.Basis[2].Set(0, 0, 1);
+	obbox.Center = box.Center;
+	obbox.Extent = box.Extent;
+}
 
 // FUNCTION: BFME2 0x00727400 size=276 name=?Compute_Point@OBBoxClass@@QBEXQAMPAVVector3@@@Z evidence=N:ledger tier=B hypothesis:K
 
@@ -92,8 +102,22 @@ bool CollisionMath::Intersection_Test(const OBBoxClass & box0,const OBBoxClass &
 }
 
 // FUNCTION: BFME2 0x00728500 size=384 name=?Intersection_Test@CollisionMath@@SA_NABVOBBoxClass@@ABVAABoxClass@@@Z evidence=N:ledger tier=B hypothesis:K
+bool CollisionMath::Intersection_Test(const OBBoxClass &box0, const AABoxClass &box1)
+{
+	OBBoxClass obbox1;
+	set_axis_aligned_box(box1, obbox1);
+	ObbIntersectionStruct context(box0, obbox1);
+	return intersect_obb_obb(context);
+}
 
 // FUNCTION: BFME2 0x00728680 size=393 name=?Intersection_Test@CollisionMath@@SA_NABVAABoxClass@@ABVOBBoxClass@@@Z evidence=N:ledger tier=B hypothesis:K
+bool CollisionMath::Intersection_Test(const AABoxClass &box0, const OBBoxClass &box1)
+{
+	OBBoxClass obbox0;
+	set_axis_aligned_box(box0, obbox0);
+	ObbIntersectionStruct context(obbox0, box1);
+	return intersect_obb_obb(context);
+}
 
 // FUNCTION: BFME2 0x00728950 size=226 name=?obb_separation_test@@YA_NAAUObbCollisionStruct@@MMMM@Z evidence=N:ledger tier=B hypothesis:K
 
