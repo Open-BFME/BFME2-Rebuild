@@ -65,8 +65,16 @@ void LivingWorldLogic::setCampaignAdvancePending(Bool pending)
 // FUNCTION: BFME2 0x002B2334 size=41 name=?rva002B2334@Rva002B2334@@QAEXMMH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002B235D size=4 name=?get@Rva002B235DByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool LivingWorldArmy::isDestroyPending() const
+{
+	return m_destroyPending;
+}
 
 // FUNCTION: BFME2 0x002B2361 size=5 name=?enable@Rva002B2361OneSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldArmy::markForDestruction()
+{
+	m_destroyPending = true;
+}
 
 // FUNCTION: BFME2 0x002B2366 size=4 name=?get@Rva002B2366ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -75,6 +83,10 @@ void LivingWorldLogic::setCampaignAdvancePending(Bool pending)
 // FUNCTION: BFME2 0x002B236E size=7 name=?get@Rva002B236EAddDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002B2375 size=7 name=?get@Rva002B2375LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+_STL::vector<LivingWorldArmy *> &LivingWorldPlayer::getArmies()
+{
+	return m_armies;
+}
 
 // FUNCTION: BFME2 0x002B237C size=7 name=?get@Rva002B237CLeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -83,28 +95,64 @@ void LivingWorldLogic::setCampaignAdvancePending(Bool pending)
 // FUNCTION: BFME2 0x002B238A size=17 name=?rva002B238A@Rva002B2221@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002B239B size=10 name=?get@Rva002B239BCmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool LivingWorldPlayer::isAIPlayer() const
+{
+	return m_kind == 1;
+}
 
 // FUNCTION: BFME2 0x002B23A5 size=10 name=?get@Rva002B23A5CmpBoolField@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002B23AF size=13 name=?set@Rva002B23AFDwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldPlayer::setConflictResolveType(int type)
+{
+	m_conflictResolveType = type;
+}
 
 // FUNCTION: BFME2 0x002B23BC size=7 name=?get@Rva002B23BCDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002B23C3 size=13 name=?set@Rva002B23C3DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002B23D0 size=7 name=?get@Rva002B23D0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+int LivingWorldPlayer::getStrategicTransitionState() const
+{
+	return m_strategicTransitionState;
+}
 
 // FUNCTION: BFME2 0x002B23D7 size=13 name=?set@Rva002B23D7DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldPlayer::setStrategicTransitionState(int state)
+{
+	m_strategicTransitionState = state;
+}
 
 // FUNCTION: BFME2 0x002B23E4 size=7 name=?get@Rva002B23E4DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+int LivingWorldPlayer::getTacticalTransitionState() const
+{
+	return m_tacticalTransitionState;
+}
 
 // FUNCTION: BFME2 0x002B23EB size=13 name=?set@Rva002B23EBDwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldPlayer::setTacticalTransitionState(int state)
+{
+	m_tacticalTransitionState = state;
+}
 
 // FUNCTION: BFME2 0x002B23F8 size=13 name=?set@Rva002B23F8DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void LivingWorldPlayer::setOrdersSubmitted(int submitted)
+{
+	m_unk0x2C4 = submitted;
+}
 
 // FUNCTION: BFME2 0x002B2405 size=20 name=?rva002B2405@Rva002B2405@@QAEHXZ evidence=?:placeholder tier=B hypothesis:cohesion
+int LivingWorldPlayer::hasSubmittedOrders() const
+{
+	return m_unk0x2C4 != 0 || m_kind == 2;
+}
 
 // FUNCTION: BFME2 0x002B2419 size=7 name=?get@Rva002B2419ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
+bool LivingWorldPlayer::isEliminated() const
+{
+	return m_isEliminated;
+}
 
 // FUNCTION: BFME2 0x002B2420 size=10 name=?set@Rva002B2420ByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
