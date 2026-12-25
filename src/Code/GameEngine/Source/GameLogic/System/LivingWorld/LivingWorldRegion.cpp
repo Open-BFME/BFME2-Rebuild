@@ -7,6 +7,8 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include <vector>
 #include "Common/GameMemory.h"
+#include "Common/FileSystem.h"
+#include "Common/Coord3D.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/LivingWorldRegion.h"
@@ -418,6 +420,21 @@ void LivingWorldRegion::loadPostProcess()
 // FUNCTION: BFME2 0x003F0DA5 size=33 name=?rva003F0DA5@Rva003F0DA5@@QAE_NPAVCreateAHeroData@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003F0DCB size=191 name=?DebugValidatePlacementSpot@LivingWorldRegion@@QAE_NABVCoord2D@@PAV2@PBD@Z evidence=N:ledger
+Bool LivingWorldRegion::DebugValidatePlacementSpot(const Coord2D &position, Coord2D *out, const char *type)
+{
+	Coord3D pos(position.x, position.y, 100.0f);
+	LivingWorldRegionManager *manager = TheLivingWorldLogic->m_regionManager;
+	if (manager->rva0020FAEA(&pos.x, this) != this)
+	{
+		AsciiString message;
+		message.format("Bad INI data! Region %s has a %s placement spot (%.0f, %.0f) outside its bounds "
+			"(remember, extra offset points are generated for overlapping opposing armies)! Using region center point",
+			m_data.m_unk0x00.str(), type, pos.x, pos.y);
+		TheLivingWorldLogic->m_regionManager->GetRegionCenterPoint(this, out);
+		return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x003F0E8A size=137 name=?rva003F0E8A@Rva003F0E8A@@QAE_NHPAUPair8@@@Z evidence=?:placeholder
 Bool LivingWorldRegion::getArmyPlacementSpot(Int index, Coord2D *out)
@@ -465,6 +482,13 @@ void LivingWorldRegion::rva003F0FA3(void *request)
 }
 
 // FUNCTION: BFME2 0x003F0FD1 size=115 name=?rva003F0FD1@Rva003F0FD1@@QAEXXZ evidence=?:placeholder
+void LivingWorldRegion::checkMapFile()
+{
+	AsciiString path;
+	const char *name = m_data.m_unk0x04.str();
+	path.format("maps\\%s\\%s.map", name, name);
+	m_unk0x1A4 = TheFileSystem->doesFileExist(path.str());
+}
 
 // FUNCTION: BFME2 0x003F1044 size=15 name=?rva003F1044@Rva003F055A@@QAEXHH@Z evidence=?:placeholder
 void LivingWorldRegion::rva003F1044(Int turn, Int phase)
@@ -499,8 +523,24 @@ int LivingWorldRegion::rva003F1053()
 // FUNCTION: BFME2 0x003F11C7 size=37 name=?forEach@Rva003F11C7List@@QAEXP8Rva003F11C7Listener@@AEXPAXH@Z0H@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x003F11EC size=70 name=?rva003F11EC@Rva003F11EC@@QAEHPAVCreateAHeroData@@@Z evidence=?:placeholder
+Int LivingWorldRegion::ModuleData::getBuildingLimit(Int buildingType)
+{
+	_STL::vector<BuildingRestriction *>::iterator it = m_unk0xFC.begin();
+	_STL::vector<BuildingRestriction *>::iterator end = m_unk0xFC.end();
+	for (; it != end; ++it)
+	{
+		BuildingRestriction *restriction = *it;
+		if (restriction->appliesToType(buildingType))
+			return restriction->m_numberAllowed;
+	}
+	return m_unk0xE8.size();
+}
 
 // FUNCTION: BFME2 0x003F1232 size=15 name=?rva003F1232@Rva003F0DA5@@QAE_NPBURva003F1232Arg@@@Z evidence=?:placeholder
+Bool LivingWorldRegion::ModuleData::BuildingRestriction::appliesToTemplate(const LivingWorldBuildingTemplate *buildingTemplate)
+{
+	return appliesToType(buildingTemplate->getBuildingType());
+}
 
 // FUNCTION: BFME2 0x003F1241 size=767 name=?rva003F1241@Rva003F1241@@QAE?AVUnicodeString@@XZ evidence=?:placeholder
 
