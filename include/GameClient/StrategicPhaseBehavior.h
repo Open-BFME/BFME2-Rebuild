@@ -20,6 +20,9 @@ struct SelectionOwner
 	SelectionBehavior *current;
 };
 
+// The pending selection immediately follows this single owned pointer.
+typedef char SelectionOwnerSize[(sizeof(SelectionOwner) == sizeof(SelectionBehavior *)) ? 1 : -1];
+
 class PlayerStatusDisplayer
 {
 public:
