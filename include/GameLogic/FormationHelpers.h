@@ -8,6 +8,13 @@
 class Object;
 class ObjectFilter;
 
+class FormationAssistant
+{
+public:
+	static void enableFormations();
+	static void disableFormations();
+};
+
 struct FormationSlotState
 {
 	char m_pad[0x34];
