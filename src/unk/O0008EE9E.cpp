@@ -24,23 +24,57 @@ void W3DDisplay::rva0008EEF0(float x, float y, float width, float height, float 
 
 // FUNCTION: BFME2 0x0008EF81 size=20 name=?rva0008EF81@Rva0008EF81@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
 
+#include "GameClient/InGameUI.h"
+
 // FUNCTION: BFME2 0x0008EF95 size=7 name=?get@Rva0008EF95ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool InGameUI::isMessagesOn()
+{
+	return m_messagesOn;
+}
 
 // FUNCTION: BFME2 0x0008EF9C size=7 name=?get@Rva0008EF9CByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool InGameUI::isFormationPreviewActive()
+{
+	return m_formationPreviewActive;
+}
 
 // FUNCTION: BFME2 0x0008EFA3 size=7 name=?get@Rva0008EFA3ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool InGameUI::isClientQuiet() const
+{
+	return m_clientQuiet;
+}
 
 // FUNCTION: BFME2 0x0008EFAA size=13 name=?set@Rva0008EFAAByteSlot@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:K
+void InGameUI::setClientQuiet(bool value)
+{
+	m_clientQuiet = value;
+}
 
 // FUNCTION: BFME2 0x0008EFB7 size=7 name=?get@Rva0008EFB7DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+int InGameUI::getMaxSelectCount()
+{
+	return m_maxSelectCount;
+}
 
 // FUNCTION: BFME2 0x0008EFBE size=7 name=?get@Rva0008EFBEDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+DrawableID InGameUI::getSoloNexusSelectedDrawableID()
+{
+	return (DrawableID)m_soloNexusSelectedDrawableID;
+}
 
 // FUNCTION: BFME2 0x0008EFC5 size=7 name=?get@Rva0008EFC5ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
+bool InGameUI::isQuitMenuVisible() const
+{
+	return m_isQuitMenuVisible;
+}
 
 // FUNCTION: BFME2 0x0008EFCC size=6 name=?Rva0008EFCCGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0008EFD2 size=6 name=?name@Rva0008EFD2Named@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
+const char *InGameUI::GetSnapshotName() const
+{
+	return "InGameUI";
+}
 
 // FUNCTION: BFME2 0x0008EFD8 size=53 name=?rva0008EFD8@Rva0008EF3FProduct@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

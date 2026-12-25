@@ -101,7 +101,7 @@ public:
     virtual void __cdecl message(UnicodeString, ...);
     virtual void __cdecl message(AsciiString, ...);
     virtual void toggleMessages() { m_messagesOn = 1 - m_messagesOn; }
-    virtual bool isMessagesOn() { return m_messagesOn; }
+    virtual bool isMessagesOn();
     virtual void militarySubtitle(const AsciiString &, int);
     virtual void militarySubtitle(UnicodeString, int);
     virtual void removeMilitarySubtitle();
@@ -131,7 +131,7 @@ public:
     virtual const CommandButton *getGUICommand() const;
     virtual void beginFormationPreview(const Coord3D *); //29AA62 seeds990/99C and active98C; inferred
     virtual void setFormationPreviewEnd(const Coord3D *); //29AAC8 copies99C; inferred
-    virtual bool isFormationPreviewActive() { return m_formationPreviewActive; }
+    virtual bool isFormationPreviewActive();
     virtual int slot52() { return 0; }
     virtual void updateFormationPreview();
     virtual bool finishFormationPreview(); //29DB61 posts formation command464 and voice; inferred
@@ -143,20 +143,20 @@ public:
     virtual bool isPlacementAnchored();
     virtual void getPlacementPoints(ICoord2D *, ICoord2D *);
     virtual float getPlacementAngle();
-    virtual bool isClientQuiet() const { return m_clientQuiet; } //name: donor(ZH)
-    virtual void setClientQuiet(bool value) { m_clientQuiet = value; }
+    virtual bool isClientQuiet() const; //name: donor(ZH)
+    virtual void setClientQuiet(bool value);
     virtual void clearPlacementAnchor(); //29AB03 clears anchor554; inferred
     virtual void selectDrawable(Drawable *);
     virtual void deselectDrawable(Drawable *);
     virtual void deselectAllDrawables();
     virtual void selectAllUnitsAcrossMap(bool, Player *); //29BE05 enumerates eligible player objects; inferred
     virtual int getSelectCount() { return m_selectCount; }
-    virtual int getMaxSelectCount() { return m_maxSelectCount; }
+    virtual int getMaxSelectCount();
     virtual unsigned int getFrameSelectionChanged() { return m_frameSelectionChanged; }
     virtual const _STL::list<Drawable *> *getAllSelectedDrawables() const;
     virtual const _STL::list<Drawable *> *getAllSelectedLocalDrawables();
     virtual Drawable *getFirstSelectedDrawable();
-    virtual DrawableID getSoloNexusSelectedDrawableID() { return (DrawableID)m_soloNexusSelectedDrawableID; } //name: donor(ZH)
+    virtual DrawableID getSoloNexusSelectedDrawableID(); //name: donor(ZH)
     virtual bool isDrawableSelected(DrawableID) const; //29C0A9 walks selected list and compares Drawable::getID; donor(ZH)
     virtual bool isAnySelectedKindOf(KindOfType) const;
     virtual bool isAllSelectedKindOf(KindOfType) const;
@@ -175,7 +175,7 @@ public:
     virtual VideoBuffer *cameoVideoBuffer(); //43812F reads5C8; donor(ZH)
     virtual int getMousedOverDrawableID() const;
     virtual void setQuitMenuVisible(bool); //29AC03 sets810 and cancels input modes; donor(ZH)
-    virtual bool isQuitMenuVisible() const { return m_isQuitMenuVisible; }
+    virtual bool isQuitMenuVisible() const;
     virtual const FieldParse *getInGameUIFieldParse() const; //slot96,8EFCC:81-entry table7FC338; distinct from inherited subsystem slot6
     virtual int selectUnitsMatchingCurrentSelection();
     virtual int selectMatchingAcrossScreen();
@@ -205,7 +205,7 @@ public:
 
 protected:
     virtual void loadPostProcess();
-    virtual const char *GetSnapshotName() const { return "InGameUI"; }
+    virtual const char *GetSnapshotName() const;
 
     virtual void xfer(Xfer *);
 public:
