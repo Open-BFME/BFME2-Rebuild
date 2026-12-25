@@ -502,12 +502,54 @@ void W3DDisplay::createLightPulse(const Coord3D *pos, const RGBColor *color, Rea
 // FUNCTION: BFME2 0x00044360 size=90 name=?rva00044360@Rva0044325@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000443BA size=132 name=?rva000443BA@@YAXPBURva000443BARow@@MPAPAURva000443BALight@@@Z evidence=?:placeholder tier=A
+static void scaleLightColors(const GlobalData::TerrainLighting *lighting, Real scale, LightClass **lights)
+{
+	const Vector3 black(0, 0, 0);
+	for (Int i = 0; i < LightEnvironmentClass::MAX_LIGHTS; ++i)
+	{
+		if (lights[i])
+		{
+			lights[i]->setAmbientColor(black);
+			Vector3 color;
+			color.X = lighting[i].diffuse.red * scale;
+			color.Y = lighting[i].diffuse.green * scale;
+			color.Z = lighting[i].diffuse.blue * scale;
+			lights[i]->setDiffuseColor(color);
+			lights[i]->setSpecularColor(black);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0004443E size=208 name=?rva0004443E@Rva0004443E@@QAEXM@Z evidence=?:placeholder tier=A
+void W3DDisplay::slot48(Real scale)
+{
+	const Int timeOfDay = TheWritableGlobalData->m_timeOfDay;
+	const GlobalData::TerrainLighting *objects = TheWritableGlobalData->m_terrainObjectsLighting[timeOfDay];
+	const GlobalData::TerrainLighting *infantry = TheWritableGlobalData->m_unk0x650[timeOfDay];
+	if (m_3DScene)
+	{
+		const RGBColor &ambient = objects->ambient;
+		m_3DScene->Set_Ambient_Light(Vector3(ambient.red * scale, ambient.green * scale, ambient.blue * scale));
+		const RGBColor &infantryAmbient = infantry->ambient;
+		m_3DScene->setInfantryAmbient(Vector3(infantryAmbient.red * scale, infantryAmbient.green * scale, infantryAmbient.blue * scale));
+	}
+	scaleLightColors(objects, scale, m_myLight);
+	scaleLightColors(infantry, scale, m_secondaryLights);
+}
 
 // FUNCTION: BFME2 0x0004450E size=55 name=?rva0004450E@Rva0004443E@@QAEXHURva000443BAVec@@@Z evidence=?:placeholder tier=A
+void W3DDisplay::slot49(Int index, Real r, Real g, Real b)
+{
+	if (m_myLight[index])
+		m_myLight[index]->setDiffuseColor(Vector3(r, g, b));
+}
 
 // FUNCTION: BFME2 0x00044545 size=55 name=?rva00044545@Rva0004443E@@QAEXHURva000443BAVec@@@Z evidence=?:placeholder tier=A
+void W3DDisplay::slot50(Int index, Real r, Real g, Real b)
+{
+	if (m_secondaryLights[index])
+		m_secondaryLights[index]->setDiffuseColor(Vector3(r, g, b));
+}
 
 // FUNCTION: BFME2 0x0004457C size=268 name=?rva0004457C@@YAXPBURva000443BARow@@PBURva000443BAVec@@PAPAURva000443BALight@@@Z evidence=?:placeholder tier=A
 

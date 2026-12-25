@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // LightClass.h: WW3D's light render object (point, directional or spot).
 //
 // Target facts (light.cpp, O00130AC0):
@@ -59,6 +60,9 @@ public:
 	void Set_Diffuse(const Vector3 &color);							// 0x00042EDA
 	void Set_Specular(const Vector3 &color);						// 0x00042EF7
 	void Set_Far_Attenuation_Range(double start, double end);				// 0x00042F14
+	void setAmbientColor(const Vector3 &color) { Ambient = color; }
+	void setDiffuseColor(const Vector3 &color) { Diffuse = color; }
+	void setSpecularColor(const Vector3 &color) { Specular = color; }
 	float Get_Intensity(void) const { return Intensity; }
 	void Get_Far_Attenuation_Range(float &start, float &end) const { start = FarAttenStart; end = FarAttenEnd; }
 	void Get_Far_Attenuation_Range(double &start, double &end) const { start = FarAttenStart; end = FarAttenEnd; }
