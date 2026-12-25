@@ -59,7 +59,7 @@ public:
 	unsigned char Get_Point_Frame();
 	void Set_Flag(FlagsType flag, bool onoff);
 	int Get_Flag(FlagsType flag);
-	void Set_Billboard(bool onoff);
+	void SetFlag(bool onoff);
 	int Get_Billboard();
 	unsigned char Get_Frame_Row_Column_Count_Log2();
 	void Set_Frame_Row_Column_Count_Log2(unsigned char frccl2);
