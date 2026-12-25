@@ -34,8 +34,20 @@ Int FormationRangeCheck::exceedsFar(const FormationRangeEntry *entry, Real value
 	return value > entry->m_far;
 }
 
+extern UnsignedByte g_00DC84F5;
+
 // FUNCTION: BFME2 0x00421718 size=8 name=?Rva00421718@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void FormationAssistant::enableFormations()
+{
+	g_00DC84F5 = 1;
+}
+
 // FUNCTION: BFME2 0x00421720 size=8 name=?Rva00421720@@YAXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
+void FormationAssistant::disableFormations()
+{
+	g_00DC84F5 = 0;
+}
+
 // FUNCTION: BFME2 0x00421744 size=5 name=?disable@Rva00421744ByteSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 void FormationSlotState::disable()
 {
