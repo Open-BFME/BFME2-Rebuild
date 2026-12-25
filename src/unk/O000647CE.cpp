@@ -4,7 +4,12 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/SceneSnapshots.h"
+
 // FUNCTION: BFME2 0x000647CE size=6 name=?name@Rva000647CENamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:name:invented
+const char *W3DBuffLogic::GetSnapshotName() const
+{
+	return "W3DBuffLogic";
+}
 
 // FUNCTION: BFME2 0x000647E6 size=27 name=?xfer@Rva000647D4@@MAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
-

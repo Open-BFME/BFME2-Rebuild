@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
+#include "GameClient/SceneSnapshots.h"
 #include "WWMath/Matrix3D.h"
 
 // FUNCTION: BFME2 0x000E440D size=21 name=?rva000E440D@Rva000E440D@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
@@ -59,6 +60,10 @@ bool (*g_matrixNotEqual)(const Matrix3D &, const Matrix3D &) = operator!=;
 // FUNCTION: BFME2 0x000E598B size=72 name=?rva000E598B@W3DFloorBuffer@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000E5A25 size=6 name=?name@Rva000E5A25Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *W3DFloorBuffer::GetSnapshotName() const
+{
+	return "W3DFloorBuffer";
+}
 
 // FUNCTION: BFME2 0x000E5F60 size=86 name=?rva000E5F60@Rva000E5F60@@QAEPAVRva000E5EC1@@HVAsciiString@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -67,4 +72,3 @@ bool (*g_matrixNotEqual)(const Matrix3D &, const Matrix3D &) = operator!=;
 // FUNCTION: BFME2 0x000E6005 size=304 name=?addFloor@W3DFloorBuffer@@QAEPAVGen_uw_000e5033@@HPAVAsciiString@@0_N1@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000E6186 size=458 name=?DoXfer@W3DFloorBuffer@@QAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
-

@@ -5,7 +5,12 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
+#include "GameClient/SceneSnapshots.h"
+
 // FUNCTION: BFME2 0x002DAAF2 size=38 name=?rva002DAAF2@Rva002DAAF2@@QAE_NABVAsciiString@@HHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x002DAB5E size=6 name=?name@Rva002DAB5ENamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
-
+const char *TerrainVisual::GetSnapshotName() const
+{
+	return "TerrainVisual";
+}
