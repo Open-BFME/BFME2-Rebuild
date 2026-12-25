@@ -19,13 +19,17 @@ class Coord3D;
 class Drawable;
 class GeometryInfo;
 struct ICoord2D;
+class Matrix3D;
 class Object;
 struct RGBColor;
 class RiverArea;
 class StandingWaveArea;
+class TBuff;
 class TerrainType;
 class ThingTemplate;
 class Vector3;
+class W3DBuffDrawModuleData;
+class W3DTreeDrawModuleData;
 class WaterWaveArea;
 class WorldHeightMap;
 class Xfer;
@@ -54,18 +58,22 @@ public:
 	virtual void removeTreesAndPropsForConstruction(const Coord3D *, const GeometryInfo &, float);	// slot 18
 	virtual void rva00091E64(const Coord3D *, const GeometryInfo *, float);	// slot 19
 	virtual void addProp(const ThingTemplate *, const Coord3D *, float, float);	// slot 20
-	virtual void rva00091E83();	// slot 21: forwards its arguments to the render object's addTree
+	virtual void addTree(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+		Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+		const AsciiString &shadowTextureName, const AsciiString &templateName);	// slot 21
 	virtual void rva00091EDD(Int id);	// slot 22: forwards a tree id to the render object (it returns with ret 4)
 	virtual void rva00091EEC(Vector3, float);	// slot 23
-	virtual void rva00091F2A();	// slot 24
-	virtual void rva00091F3B();	// slot 25
-	virtual void rva00091FBA();	// slot 26
-	virtual void rva00091FAB();	// slot 27
-	virtual void rva00091F51();	// slot 28
+	virtual TBuff *addBuff(Drawable *drawable, const W3DBuffDrawModuleData *data);	// slot 24
+	virtual void removeBuff(TBuff *buff);	// slot 25
+	virtual void addShrub(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+		Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+		const AsciiString &shadowTextureName, const AsciiString &templateName);	// slot 26
+	virtual void pushAsideShrubs(Object *object);	// slot 27
+	virtual Bool pushAsideTree(DrawableID id, const Coord3D *direction);	// slot 28
 	virtual Bool rva00091F62(UnsignedInt, Int);	// slot 29
 	virtual Bool rva00091F73(UnsignedInt, Bool);	// slot 30
-	virtual void rva00091F84();	// slot 31
-	virtual void rva00091F95();	// slot 32
+	virtual Bool isTreeFaded(DrawableID id);	// slot 31
+	virtual Bool isTreeToppled(DrawableID id);	// slot 32
 	virtual void rva00091DB2();	// slot 33
 	virtual void setRawMapHeight(const ICoord2D *, int);	// slot 34: writes a border-adjusted logic height, then notifies the render object
 	virtual void rva000926AC(const AsciiString &, bool, const AsciiString &);	// slot 35

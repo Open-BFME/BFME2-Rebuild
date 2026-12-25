@@ -22,6 +22,7 @@
 #include "WW3D2/RayCollisionTestClass.h"
 #include "WW3D2/w3d_file.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/W3DBuffBuffer.h"
 #include "GameClient/WorldHeightMap.h"
 #include "GameClient/W3DPropBuffer.h"
 #include "GameClient/W3DTreeBuffer.h"
@@ -74,6 +75,10 @@ Bool BaseHeightMapRenderObjClass::isInitialized() const
 }
 
 // FUNCTION: BFME2 0x000665B9 size=6 name=?name@Rva000665B9Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *TScorch::GetSnapshotName() const
+{
+	return "TScorch";
+}
 
 // FUNCTION: BFME2 0x0006669F size=361 name=?adjustTerrainLOD@BaseHeightMapRenderObjClass@@UAEXH@Z evidence=N:ledger tier=A
 
@@ -690,6 +695,12 @@ void BaseHeightMapRenderObjClass::addTree(DrawableID id, Coord3D location, Real 
 }
 
 // FUNCTION: BFME2 0x0006819B size=20 name=?rva0006819B@Rva000664F4@@QAEPAVTBuff@@PAVDrawable@@PBUBuffInfoView@@@Z evidence=?:placeholder tier=A
+TBuff *BaseHeightMapRenderObjClass::addBuff(Drawable *drawable, const W3DBuffDrawModuleData *data)
+{
+	if (m_unk0x3874)
+		return m_unk0x3874->addBuff(drawable, data);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x000681AF size=36 name=?rva000681AF@Rva000664F4@@QAE_NPAXPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool BaseHeightMapRenderObjClass::pushAsideTree(DrawableID id, const Coord3D *direction)
@@ -751,8 +762,18 @@ void BaseHeightMapRenderObjClass::removeTree(Int id)
 // FUNCTION: BFME2 0x000682B8 size=41 name=?rva000682B8@Rva000682B8@@QAEX_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000682E1 size=25 name=?rva000682E1@Rva000664F4@@QAEXH@Z evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::removeBuff(TBuff *buff)
+{
+	if (m_unk0x3874 && buff)
+		m_unk0x3874->removeBuff(buff);
+}
 
 // FUNCTION: BFME2 0x000682FA size=16 name=?rva000682FA@Rva000682FANullForwarder@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::clearAllBuffs()
+{
+	if (m_unk0x3874)
+		m_unk0x3874->clearAllBuffs();
+}
 
 // FUNCTION: BFME2 0x0006830A size=18 name=?rva0006830A@Rva000664F4@@QAEXAAVXfer@@@Z evidence=?:placeholder tier=A
 
@@ -774,6 +795,11 @@ void BaseHeightMapRenderObjClass::removeProp(Int id)
 }
 
 // FUNCTION: BFME2 0x00068385 size=16 name=?rva00068385@Rva00068385NullForwarder@@QAEXXZ evidence=?:placeholder tier=A
+void BaseHeightMapRenderObjClass::clearAllProps()
+{
+	if (m_propBuffer)
+		m_propBuffer->clearAllProps();
+}
 
 // FUNCTION: BFME2 0x00068395 size=23 name=?rva00068395@BaseHeightMapRenderObjClass@@QAEXHPAVAsciiString@@0_N1@Z evidence=?:placeholder tier=A
 
