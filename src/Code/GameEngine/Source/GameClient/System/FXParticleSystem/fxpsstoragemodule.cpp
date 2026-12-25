@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 
+#include "GameClient/ParticleStorageModuleSnapshots.h"
 #include "GameClient/FXParticleSystem/StorageModule.h"
 // FUNCTION: BFME2 0x003AFD22 size=58 name=?rva003AFD22@ParticleSystemStorageModule@@QAEXPAURva003AFD22Node@@@Z evidence=P:provisional (vtable-slot-shared) tier=B hypothesis:mm1-neighbour-callers+pointers-mixed
 // Appends a particle to the tail of the list unless it is already linked.
@@ -92,6 +93,10 @@ int Rva003B014CGet()
 // FUNCTION: BFME2 0x003B015D size=25 name=?rva003B015D@@YAXHHH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003B03ED size=6 name=?name@Rva003B03EDNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:K
+const char *GPUParticleSystemStorageModule::GetSnapshotName() const
+{
+	return "GPUParticleSystemStorageModule";
+}
 
 // FUNCTION: BFME2 0x003B03F3 size=14 name=?rva003B03F3@Rva003B03F3@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
 bool Rva003B03F3::rva003B03F3()
@@ -101,6 +106,10 @@ bool Rva003B03F3::rva003B03F3()
 
 
 // FUNCTION: BFME2 0x003B040C size=6 name=?name@Rva003B040CNamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:cohesion
+const char *TerrainFireSystemStorageModule::GetSnapshotName() const
+{
+	return "TerrainFireSystemStorageModule";
+}
 
 // FUNCTION: BFME2 0x003B0412 size=33 name=?rva003B0412@Rva003B0412@@QAEXPBUPrereqUnitRec@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -111,4 +120,3 @@ bool Rva003B03F3::rva003B03F3()
 // FUNCTION: BFME2 0x003B07B8 size=125 name=?rva003B07B8@GPUParticleSystemStorageModule@FXParticleSystem@@UAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003B0869 size=1078 name=?rva003B0869@Rva003B0401@@UAEXHH@Z evidence=?:placeholder tier=A
-
