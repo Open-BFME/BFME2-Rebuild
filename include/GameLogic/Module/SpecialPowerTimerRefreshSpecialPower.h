@@ -9,6 +9,9 @@ class SpecialPowerTimerRefreshSpecialPower : public SpecialPowerModule
 public:
 	SpecialPowerTimerRefreshSpecialPower(Thing *thing, const ModuleData *moduleData);
 	static Module *friend_newModuleInstance(Thing *thing, const ModuleData *moduleData);
+
+protected:
+	virtual const char *GetSnapshotName() const;
 };
 
 #endif
