@@ -48,7 +48,9 @@ public:
 		unsigned char m_unk0x00[0x24];
 		AsciiString m_unk0x24;
 		AsciiString m_displayName;
-		unsigned char m_unk0x2C[0x48 - 0x2C];
+		unsigned char m_unk0x2C[0x40 - 0x2C];
+		AsciiString m_subObject;
+		unsigned char m_unk0x44[0x48 - 0x44];
 		Int m_unk0x48;
 		_STL::vector<LivingWorldRegionConnection> m_connections;
 		unsigned char m_unk0x58[0x5C - 0x58];

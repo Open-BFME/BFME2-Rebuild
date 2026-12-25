@@ -6,44 +6,156 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes
 #include "GameClient/LivingWorldRegionEffectsManager.h"
+#include "GameLogic/LivingWorldLogic.h"
+#include "GameLogic/LivingWorldRegion.h"
+#include "GameLogic/LivingWorldRegionManager.h"
+#include "WW3D2/RenderObjClass.h"
+
+typedef char RegionSubObjectOffset[offsetof(LivingWorldRegion::ModuleData, m_subObject) == 0x40 ? 1 : -1];
+
+extern const AsciiString g_BordersEffect;
+extern const AsciiString g_MouseoverEffectFlareup;
+extern const AsciiString g_MouseoutEffectFlareup;
+extern const AsciiString g_FilledOwnershipEffect;
+extern const AsciiString g_HomeRegionHighlight;
+extern const AsciiString g_RegionSelectionEffect;
+extern const AsciiString g_UnifiedEffect;
+
 // FUNCTION: BFME2 0x003EE72E size=6 name=?Rva003EE72EGet@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 // FUNCTION: BFME2 0x003EE746 size=124 name=?color@LivingWorldRegionEffectsManager@@UAE?AURva003EE746Color@@PBURva003EE746Region@@@Z evidence=X:proven (vtable) tier=B hypothesis:mm1-contiguity-shared-data
 // FUNCTION: BFME2 0x003EE7CA size=23 name=?rva003EE7CA@LivingWorldRegionEffectsManager@@QAEHHH@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-neighbour-callers
+RGBColor *LivingWorldRegionEffectsManager::getRegionColor(RGBColor *out, const LivingWorldRegion *region)
+{
+	m_colorProvider->getRegionColor(out, region);
+	return out;
+}
+
 // FUNCTION: BFME2 0x003EE7E1 size=105 name=?rva003EE7E1@Rva003EE7E1@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::clearRegionEffects(LivingWorldRegion *region)
+{
+	const AsciiString &subObject = region->getModuleData().m_subObject;
+	m_effects.enableSubObject(g_BordersEffect, subObject, false);
+	m_effects.enableSubObject(g_MouseoverEffectFlareup, subObject, false);
+	m_effects.enableSubObject(g_MouseoutEffectFlareup, subObject, false);
+	m_effects.enableSubObject(g_FilledOwnershipEffect, subObject, false);
+	m_effects.enableSubObject(g_HomeRegionHighlight, subObject, false);
+	m_effects.enableSubObject(g_RegionSelectionEffect, subObject, false);
+}
 
 // FUNCTION: BFME2 0x003EE84A size=58 name=?rva003EE84A@LivingWorldRegionEffectsManager@@QAEXHH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::showFilledOwnership(LivingWorldRegion *region, const RGBColor &color)
+{
+	const AsciiString &subObject = region->getModuleData().m_subObject;
+	m_effects.enableSubObject(g_FilledOwnershipEffect, subObject, true);
+	m_effects.setSubObjectColor(g_FilledOwnershipEffect, subObject, color);
+	m_effects.startEffect(g_FilledOwnershipEffect, false);
+}
 
 // FUNCTION: BFME2 0x003EE884 size=26 name=?rva003EE884@LivingWorldRegionEffectsManager@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::hideFilledOwnership(LivingWorldRegion *region)
+{
+	m_effects.enableSubObject(g_FilledOwnershipEffect, region->getModuleData().m_subObject, false);
+}
 
 // FUNCTION: BFME2 0x003EE89E size=58 name=?rva003EE89E@Rva003EE89E@@QAEXHH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::rva003EE89E(LivingWorldRegion *region, const RGBColor *color)
+{
+	const AsciiString &subObject = region->getModuleData().m_subObject;
+	m_effects.enableSubObject(g_HomeRegionHighlight, subObject, true);
+	m_effects.setSubObjectColor(g_HomeRegionHighlight, subObject, *color);
+	m_effects.startEffect(g_HomeRegionHighlight, false);
+}
 
 // FUNCTION: BFME2 0x003EE8D8 size=40 name=?rva003EE8D8@Rva003EE8D8@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::rva003EE8D8(LivingWorldRegion *region)
+{
+	RGBColor color;
+	getRegionColor(&color, region);
+	rva003EE89E(region, &color);
+}
 
 // FUNCTION: BFME2 0x003EE900 size=26 name=?rva003EE900@Rva003EE900@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::hideHomeRegionHighlight(LivingWorldRegion *region)
+{
+	m_effects.enableSubObject(g_HomeRegionHighlight, region->getModuleData().m_subObject, false);
+}
 
 // FUNCTION: BFME2 0x003EE91A size=76 name=?rva003EE91A@Rva003EE91A@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::showRegionSelection(LivingWorldRegion *region)
+{
+	RGBColor color;
+	getRegionColor(&color, region);
+	const AsciiString &subObject = region->getModuleData().m_subObject;
+	m_effects.enableSubObject(g_RegionSelectionEffect, subObject, true);
+	m_effects.setSubObjectColor(g_RegionSelectionEffect, subObject, color);
+	m_effects.startEffect(g_RegionSelectionEffect, false);
+}
 
 // FUNCTION: BFME2 0x003EE966 size=26 name=?rva003EE966@Rva003EE966@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::hideRegionSelection(LivingWorldRegion *region)
+{
+	m_effects.enableSubObject(g_RegionSelectionEffect, region->getModuleData().m_subObject, false);
+}
 
 // FUNCTION: BFME2 0x003EE980 size=87 name=?rva003EE980@Rva003EE980@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003EE9D7 size=26 name=?disableUnifiedEffect@Rva003EE9D7@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003EE9F1 size=41 name=?rva003EE9F1@Rva003EF14A@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::removeRenderObjects()
+{
+	m_effects.removeRenderObjects();
+	if (m_unk04)
+	{
+		m_unk04->Remove();
+		m_unk04->Release_Ref();
+		m_unk04 = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x003EEA1A size=73 name=?rva003EEA1A@Rva003EEA1A@@QAEXHH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::showMouseoutEffect(LivingWorldRegion *region, const RGBColor &color)
+{
+	const AsciiString &subObject = region->getModuleData().m_subObject;
+	m_effects.enableSubObject(g_MouseoutEffectFlareup, subObject, true);
+	m_effects.setSubObjectColor(g_MouseoutEffectFlareup, subObject, color);
+	m_effects.startEffect(g_MouseoutEffectFlareup, true);
+	m_effects.enableSubObject(g_MouseoverEffectFlareup, subObject, false);
+}
 
 // FUNCTION: BFME2 0x003EEA63 size=58 name=?rva003EEA63@Rva003EEA63@@QAEXHH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::showMouseoverEffect(LivingWorldRegion *region, const RGBColor &color)
+{
+	const AsciiString &subObject = region->getModuleData().m_subObject;
+	m_effects.enableSubObject(g_MouseoverEffectFlareup, subObject, true);
+	m_effects.setSubObjectColor(g_MouseoverEffectFlareup, subObject, color);
+	m_effects.startEffect(g_MouseoverEffectFlareup, false);
+}
 
 // FUNCTION: BFME2 0x003EEA9D size=26 name=?rva003EEA9D@Rva003EEA9D@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::hideMouseoverEffect(LivingWorldRegion *region)
+{
+	m_effects.enableSubObject(g_MouseoverEffectFlareup, region->getModuleData().m_subObject, false);
+}
 
 // FUNCTION: BFME2 0x003EEABF size=60 name=?Rva003EEABF_ParseAsciiString@INI@@SAXPAV1@PAX1PBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003EEAFB size=164 name=??0LivingWorldRegionEffectsManager@@QAE@ABVAsciiString@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x003EEB9F size=37 name=?rva003EEB9F@Rva003EEB9F@@QAEXHH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::setMouseoutRegion(LivingWorldRegion *region, const RGBColor &color)
+{
+	m_effects.stopEffect(g_MouseoutEffectFlareup, true);
+	showMouseoutEffect(region, color);
+}
 
 // FUNCTION: BFME2 0x003EEBC4 size=43 name=?rva003EEBC4@Rva003EEBC4@@QAEXHH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::setMouseoverRegion(LivingWorldRegion *region, const RGBColor &color)
+{
+	m_effects.stopEffect(g_MouseoverEffectFlareup, true);
+	showMouseoverEffect(region, color);
+	m_mouseoverRegion = region;
+}
 
 // FUNCTION: BFME2 0x003EEBEF size=116 name=?rva003EEBEF@Rva003EEBEF@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -54,12 +166,30 @@
 // FUNCTION: BFME2 0x003EEDD6 size=142 name=?rva003EEDD6@Rva003EEDD6@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003EEE64 size=42 name=?rva003EEE64@Rva003EEE64@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::refreshMouseoverColor(const RGBColor &color)
+{
+	if (m_mouseoverRegion)
+	{
+		m_effects.stopEffect(g_MouseoutEffectFlareup, true);
+		setMouseoverRegion(m_mouseoverRegion, color);
+	}
+}
 
 // FUNCTION: BFME2 0x003EEE8E size=37 name=?rva003EEE8E@Rva003EEE8E@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::setMouseoutRegion(LivingWorldRegion *region)
+{
+	RGBColor color;
+	setMouseoutRegion(region, *getRegionColor(&color, region));
+}
 
 // FUNCTION: BFME2 0x003EEEB3 size=96 name=?rva003EEEB3@Rva003EEEB3@@QAEXH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003EEF13 size=37 name=?rva003EEF13@Rva003EEF13@@QAEXH@Z evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::setMouseoverRegion(LivingWorldRegion *region)
+{
+	RGBColor color;
+	setMouseoverRegion(region, *getRegionColor(&color, region));
+}
 
 // FUNCTION: BFME2 0x003EEF38 size=104 name=?rva003EEF38@Rva003EEF38@@QAEXH@Z evidence=?:placeholder tier=A
 
@@ -68,8 +198,23 @@
 // FUNCTION: BFME2 0x003EEFDB size=45 name=?Rva003EEFDBConstruct@@YAXPAXPBX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003EF008 size=57 name=?rva003EF008@Rva003EF008@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::rva003EF008()
+{
+	const _STL::vector<LivingWorldRegion *> *regions = TheLivingWorldLogic->m_regionManager->getRegions();
+	if (regions)
+		resetRegionBorders(regions);
+	m_effects.stopEffect(g_UnifiedEffect, false);
+}
 
 // FUNCTION: BFME2 0x003EF041 size=37 name=?rva003EF041@Rva003EF041@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorldRegionEffectsManager::rva003EF041()
+{
+	if (m_mouseoverRegion)
+	{
+		RGBColor color;
+		refreshMouseoverColor(*getRegionColor(&color, m_mouseoverRegion));
+	}
+}
 
 // FUNCTION: BFME2 0x003EF08B size=179 name=?SyncRegion@LivingWorldRegionEffectsManager@@QAEXH@Z evidence=N:ledger tier=A
 
