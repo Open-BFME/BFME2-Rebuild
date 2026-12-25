@@ -36,6 +36,10 @@ class RefRenderObjListIterator;
 class VertexBufferClass;
 class IndexBufferClass;
 class VertexMaterialClass;
+class Drawable;
+class Object;
+class TBuff;
+class W3DBuffDrawModuleData;
 class W3DTreeDrawModuleData;
 class Matrix3D;
 class Vector3;
@@ -132,6 +136,14 @@ public:
 	void removeTerrainBibDrawable(DrawableID id);
 	void removeAllTerrainBibs();
 	void removeTerrainBibHighlighting();
+	void morphShrubsAndRemovePropsInRadius(const Coord3D *pos, Real radius, Int morphType);
+	void updateTreesAndShrubs();
+	TBuff *addBuff(Drawable *drawable, const W3DBuffDrawModuleData *data);
+	void removeBuff(TBuff *buff);
+	void pushAsideShrubs(Object *object);
+	void addShrub(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+		Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+		const AsciiString &shadowTextureName, const AsciiString &templateName);
 	Bool updateTreePosition(DrawableID id, Coord3D location, const Matrix3D *transform);
 	void removePropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle);
 	void addTree(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,

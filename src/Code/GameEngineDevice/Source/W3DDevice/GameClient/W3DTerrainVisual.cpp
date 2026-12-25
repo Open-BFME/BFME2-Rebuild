@@ -93,8 +93,18 @@ void W3DTerrainVisual::removeBibHighlighting()
 }
 
 // FUNCTION: BFME2 0x00091E19 size=31 name=?rva00091E19@W3DTerrainVisual@@UAEXHMH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091E19(const Coord3D *pos, Real radius, Int morphType)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->morphShrubsAndRemovePropsInRadius(pos, radius, morphType);
+}
 
 // FUNCTION: BFME2 0x00091E38 size=13 name=?rva00091E38@Rva00091E38NullForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::rva00091E38()
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->updateTreesAndShrubs();
+}
 
 // FUNCTION: BFME2 0x00091E45 size=31 name=?removeTreesAndPropsForConstruction@W3DTerrainVisual@@UAEXPBVCoord3D@@ABVGeometryInfo@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
 void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D *pos, const GeometryInfo &geom, Real angle)
@@ -111,6 +121,14 @@ void W3DTerrainVisual::rva00091E64(const Coord3D *pos, const GeometryInfo *geom,
 }
 
 // FUNCTION: BFME2 0x00091E83 size=90 name=?rva00091E83@Rva00091E83@@QAEXIURva000ECF79Coord@@MPBVMatrix3D@@MPBURva000ECF79Data@@HABVAsciiString@@3@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::addTree(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+	Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+	const AsciiString &shadowTextureName, const AsciiString &templateName)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->addTree(id, location, scale, transform, randomScaleAmount, data, shadowType,
+			shadowTextureName, templateName);
+}
 
 // FUNCTION: BFME2 0x00091EDD size=15 name=?rva00091EDD@Rva00091EDDNullForwarder@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 // Slot 22, which TerrainLogic's tree removal calls with a tree id (the ledger also accepts removeTree here).
@@ -128,22 +146,76 @@ void W3DTerrainVisual::rva00091EEC(Vector3 location, Real radius)
 }
 
 // FUNCTION: BFME2 0x00091F2A size=17 name=?rva00091F2A@Rva00091F2ANullForwarder@@QAEHHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+TBuff *W3DTerrainVisual::addBuff(Drawable *drawable, const W3DBuffDrawModuleData *data)
+{
+	if (m_terrainRenderObject)
+		return m_terrainRenderObject->addBuff(drawable, data);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x00091F3B size=22 name=?rva00091F3B@Rva00091F3BNullForwarder@@QAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::removeBuff(TBuff *buff)
+{
+	if (m_terrainRenderObject && buff)
+		m_terrainRenderObject->removeBuff(buff);
+}
 
 // FUNCTION: BFME2 0x00091F51 size=17 name=?rva00091F51@Rva00091F51NullForwarder@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool W3DTerrainVisual::pushAsideTree(DrawableID id, const Coord3D *direction)
+{
+	if (m_terrainRenderObject)
+		return m_terrainRenderObject->pushAsideTree(id, direction);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00091F62 size=17 name=?rva00091F62@Rva00091F62NullForwarder@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool W3DTerrainVisual::rva00091F62(UnsignedInt id, Int morphMode)
+{
+	if (m_terrainRenderObject)
+		return m_terrainRenderObject->morphTree(static_cast<DrawableID>(id), morphMode);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00091F73 size=17 name=?rva00091F73@Rva00091F73NullForwarder@@QAE_NH_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool W3DTerrainVisual::rva00091F73(UnsignedInt id, Bool fade)
+{
+	if (m_terrainRenderObject)
+		return m_terrainRenderObject->fadeTree(static_cast<DrawableID>(id), fade);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00091F84 size=17 name=?rva00091F84@Rva00091F84NullForwarder@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool W3DTerrainVisual::isTreeFaded(DrawableID id)
+{
+	if (m_terrainRenderObject)
+		return m_terrainRenderObject->isTreeFaded(id);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00091F95 size=22 name=?rva00091F95@Rva00091DB2@@QAE_NH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Bool W3DTerrainVisual::isTreeToppled(DrawableID id)
+{
+	if (m_terrainRenderObject)
+		return m_terrainRenderObject->vslot142(id);
+	return false;
+}
 
 // FUNCTION: BFME2 0x00091FAB size=15 name=?rva00091FAB@Rva00091FABNullForwarder@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void W3DTerrainVisual::pushAsideShrubs(Object *object)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->pushAsideShrubs(object);
+}
 
 // FUNCTION: BFME2 0x00091FBA size=90 name=?rva00091FBA@Rva00091FBA@@QAEXIVCoord3D@@MPBVMatrix3D@@MPBURva000E91CEData@@HABVAsciiString@@3@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:cohesion
+void W3DTerrainVisual::addShrub(DrawableID id, Coord3D location, Real scale, const Matrix3D *transform,
+	Real randomScaleAmount, const W3DTreeDrawModuleData *data, Int shadowType,
+	const AsciiString &shadowTextureName, const AsciiString &templateName)
+{
+	if (m_terrainRenderObject)
+		m_terrainRenderObject->addShrub(id, location, scale, transform, randomScaleAmount, data, shadowType,
+			shadowTextureName, templateName);
+}
 
 // FUNCTION: BFME2 0x00092014 size=16 name=?rva00092014@Rva00091A80@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
