@@ -24,6 +24,22 @@ inline EAStringC::EAStringC()
     ++g_eaEmptyStringData.m_uRefCount;
 }
 
+inline EAStringC::EAStringC(const EAStringC &other)
+{
+    StringDataC *otherData = other.data;
+    data = otherData;
+    if (otherData != &g_eaEmptyStringData)
+    {
+        if (!(otherData->m_uRefCount <= 0xFFFE))
+        {
+            g_bfmeAptAssertAtE17734("m_pData->m_uRefCount <= 0xfffe", ".\\string\\EAString.inl", 0xE1);
+            if (g_bfmeAptBreakOnAssertAtDDC01C)
+                APT_ASSERT_BREAK();
+        }
+    }
+    data->m_uRefCount++;
+}
+
 inline EAStringC::~EAStringC()
 {
     FreeData(data);
@@ -739,6 +755,11 @@ EAStringC::EAStringC(unsigned int fillChar, unsigned int size)
 	}
 }
 
+inline const char *EAStringC::GetText() const
+{
+    return reinterpret_cast<const char *>(data + 1);
+}
+
 // FUNCTION: BFME2 0x006D46C0 size=300 name=??HEAStringC@@QBE?AV0@ABV0@@Z evidence=N:ledger
 EAStringC EAStringC::operator+(const EAStringC &other) const
 {
@@ -750,10 +771,10 @@ EAStringC EAStringC::operator+(const EAStringC &other) const
 		return *this;
 	unsigned int total = size + otherSize;
 	EAStringC result(total);
-	const char *source = reinterpret_cast<const char *>(data) + sizeof(StringDataC);
+	const char *source = GetText();
 	char *text = reinterpret_cast<char *>(result.data) + sizeof(StringDataC);
 	memcpy(text, source, size);
-	memcpy(text + size, reinterpret_cast<const char *>(other.data) + sizeof(StringDataC), otherSize);
+	memcpy(text + size, other.GetText(), otherSize);
 	text[size + otherSize] = 0;
 	result.SetSize((int)total);
 	data->m_uHash = 0;
@@ -761,6 +782,73 @@ EAStringC EAStringC::operator+(const EAStringC &other) const
 }
 
 // FUNCTION: BFME2 0x006D47F0 size=685 name=?rva006D47F0@EAStringC@@QAEHPBD0@Z evidence=?:placeholder
+int EAStringC::rva006D47F0(const char *oldText, const char *newText)
+{
+	if (!oldText)
+	{
+		g_bfmeAptAssertAtE17734("pStrOld != NULL", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\string\\EAString.cpp", 0x3B4);
+		if (g_bfmeAptBreakOnAssertAtDDC01C)
+			APT_ASSERT_BREAK();
+	}
+	if (!newText)
+	{
+		g_bfmeAptAssertAtE17734("pStrNew != NULL", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\string\\EAString.cpp", 0x3B5);
+		if (g_bfmeAptBreakOnAssertAtDDC01C)
+			APT_ASSERT_BREAK();
+	}
+
+	unsigned int oldSize = strlen(oldText);
+	if (!oldSize)
+		return 0;
+	unsigned int newSize = strlen(newText);
+	int count = 0;
+	const char *source = GetText();
+	while ((source = strstr(source, oldText)) != 0)
+	{
+		++count;
+		source += oldSize;
+	}
+	if (!count)
+		return 0;
+
+	unsigned int total = data->m_uSize + (newSize - oldSize) * count;
+	EAStringC result(total);
+	source = GetText();
+	const char *start = result.GetText();
+	char *dest = reinterpret_cast<char *>(result.data + 1);
+	for (int i = 0; i < count; ++i)
+	{
+		const char *match = strstr(source, oldText);
+		if (!match)
+		{
+			g_bfmeAptAssertAtE17734("pStrOccurence != NULL", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\string\\EAString.cpp", 0x3E7);
+			if (g_bfmeAptBreakOnAssertAtDDC01C)
+				APT_ASSERT_BREAK();
+		}
+		unsigned int length = match - source;
+		if (length != 0)
+		{
+			memcpy(dest, source, length);
+			dest += length;
+		}
+		source = match + oldSize;
+		memcpy(dest, newText, newSize);
+		dest += newSize;
+	}
+
+	unsigned int remaining = total - (dest - start);
+	if (remaining != 0)
+	{
+		memcpy(dest, source, remaining);
+		dest += remaining;
+	}
+	*dest = 0;
+	result.SetSize((int)total);
+	result.data->m_uHash = 0;
+	*this = result;
+	return count;
+}
+
 // FUNCTION: BFME2 0x006D4AA0 size=329 name=?ChangeBuffer@EAStringC@@AAEXIIIW4CBPushZero@1@I@Z evidence=N:ledger
 void EAStringC::ChangeBuffer(unsigned int uSizeToReserve, unsigned int uOffsetCopy,
 	unsigned int uSizeCopy, CBPushZero ePushZero, unsigned int uInternalSize)
@@ -954,9 +1042,8 @@ EAStringC EAStringC::operator+(const char *other) const
 		return *this;
 	unsigned int total = size + otherSize;
 	EAStringC result(total);
-	const char *source = reinterpret_cast<const char *>(data) + sizeof(StringDataC);
 	char *text = reinterpret_cast<char *>(result.data) + sizeof(StringDataC);
-	memcpy(text, source, size);
+	memcpy(text, GetText(), size);
 	memcpy(text + size, other, otherSize);
 	text[size + otherSize] = 0;
 	result.SetSize((int)total);
@@ -981,6 +1068,25 @@ EAStringC &EAStringC::Rva006D50A0Append(const char *pStrText)
 }
 
 // FUNCTION: BFME2 0x006D5160 size=306 name=?rva006D5160@@YA?AVEAStringC@@PBDABV1@@Z evidence=?:placeholder
+EAStringC rva006D5160(const char *prefix, const EAStringC &text)
+{
+	unsigned int size = text.data->m_uSize;
+	if (size == 0)
+		return prefix;
+	unsigned int prefixSize = strlen(prefix);
+	if (prefixSize == 0)
+		return text;
+	unsigned int total = size + prefixSize;
+	EAStringC result(total);
+	char *buffer = reinterpret_cast<char *>(result.data + 1);
+	memcpy(buffer, prefix, prefixSize);
+	memcpy(buffer + prefixSize, text.GetText(), size);
+	buffer[prefixSize + size] = 0;
+	result.SetSize((int)total);
+	result.data->m_uHash = 0;
+	return result;
+}
+
 // FUNCTION: BFME2 0x006D52A0 size=93 name=?bfmeAppendVKG@BfmeBufVKG@@QAEPAV1@PBDI@Z evidence=N:ledger
 EAStringC &EAStringC::Append(const char *source, unsigned int limit)
 {
