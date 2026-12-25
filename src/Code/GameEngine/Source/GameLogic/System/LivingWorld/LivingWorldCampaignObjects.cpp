@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:padding
+#include "GameLogic/LivingWorldCampaignActionSnapshots.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include "Common/Xfer.h"
@@ -64,6 +65,10 @@ void rva004E12EF(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x004E1302 size=58 name=?DoXfer@Rva004E1B00@@UAEXAAVXfer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E133C size=6 name=?GetSnapshotName@Rva004E1B00@@UAEPBDXZ evidence=?:placeholder tier=A
+const char *MoveArmy::GetSnapshotName() const
+{
+	return "MoveArmy";
+}
 
 static const FieldParse s_armyScriptingNameControllableFields[] =
 {
@@ -80,6 +85,10 @@ void rva004E1342(INI *ini, void *, void *store, const void *)
 // FUNCTION: BFME2 0x004E1355 size=61 name=?DoXfer@Rva004E1B72@@UAEXAAVXfer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x004E1392 size=6 name=?GetSnapshotName@Rva004E1B72@@UAEPBDXZ evidence=?:placeholder tier=A
+const char *SetPlayerControlOfArmy::GetSnapshotName() const
+{
+	return "SetPlayerControlOfArmy";
+}
 
 // FUNCTION: BFME2 0x004E1398 size=83 name=?DoXfer@Rva004E179A@@UAEXAAVXfer@@@Z evidence=?:placeholder tier=A
 
@@ -274,4 +283,3 @@ void SpawnArmy::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x004E3EDF size=104 name=?SplineEffectParseGeometryName@@YAXPAVINI@@PAX1PBX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004E3F48 size=167 name=?SplineEffectParseINIBlock@@YAXPAVINI@@PAX1PBD@Z evidence=N:ledger tier=A
-
