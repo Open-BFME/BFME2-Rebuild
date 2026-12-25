@@ -42,7 +42,13 @@ extern KindOfMaskType KINDOFMASK_NONE;
 
 // FUNCTION: BFME2 0x0049CB82 size=4 name=?get@Rva0049CB82LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
+#include "GameNetwork/GameSpy/GameSpyInfo.h"
+
 // FUNCTION: BFME2 0x0049CB86 size=4 name=?get@Rva0049CB86LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
+BuddyInfoMap *GameSpyInfo::getBuddyRequestMap()
+{
+	return &m_buddyRequestMap;
+}
 
 // FUNCTION: BFME2 0x0049CB8E size=7 name=?get@Rva0049CB8ELeaGetter@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
