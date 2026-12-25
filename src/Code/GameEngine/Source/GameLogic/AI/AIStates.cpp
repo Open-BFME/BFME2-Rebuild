@@ -2499,6 +2499,49 @@ Bool AIInternalMoveToState::computePath()
 // FUNCTION: BFME2 0x00344EB2 size=165 name=?rva00344EB2Gate@@YA_NPAVObject@@PAVThing@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00344F57 size=287 name=?onEnter@AIAttackMeleeHordeWaitState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
+StateReturnType AIAttackMeleeHordeWaitState::onEnter()
+{
+	Object *owner = getMachine()->getOwner();
+	if (getMachine()->isGoalObjectDestroyed())
+		return STATE_SUCCESS;
+	Object *goal = getMachineGoalObject();
+	if (!goal)
+		return STATE_SUCCESS;
+
+	ContainModuleInterface *contain = owner->getContain();
+	if (contain)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (!horde)
+			return STATE_SUCCESS;
+		ObjectID victimID = goal->getID();
+		if (goal->testStatus(OBJECT_STATUS_HORDE_MEMBER))
+		{
+			Object *victimHorde = goal->rva002931F5(false);
+			if (victimHorde)
+			{
+				victimID = victimHorde->getID();
+				goal = victimHorde;
+			}
+		}
+		if (rva00344EB2Gate(owner, goal))
+			return STATE_FAILURE;
+		if (!horde->rva00468DCD(goal))
+		{
+			Int range = 40;
+			if (goal->isKindOf(KINDOF_SIEGE_TOWER) && owner->rva0028B511() != LAYER_GROUND)
+				range = 60;
+			if (owner->rva00263763(goal) < range * range)
+				horde->rva00468D7D(goal);
+			else
+				return STATE_FAILURE;
+		}
+		horde->rva003BA648(victimID);
+		m_unk0x20 = BfmeLogicFramesPerSecond * 3 + TheGameLogic->getFrame();
+		horde->startMeleeAttack(goal);
+	}
+	return STATE_CONTINUE;
+}
 
 // FUNCTION: BFME2 0x00345076 size=101 name=?onEnter@AIAttackMeleeHordeWaitPathState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 
