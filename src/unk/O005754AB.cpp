@@ -6,6 +6,7 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "GameClient/StrategicPhaseBehavior.h"
+#include "Common/IRegion2D.h"
 
 // FUNCTION: BFME2 0x005753E2 size=7 name=?apply@Rva005753E2DwordImmSetter@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+shared-data
 // FUNCTION: BFME2 0x0057544B size=41 name=?rva0057544B@Rva005753E9@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
@@ -29,6 +30,15 @@
 // FUNCTION: BFME2 0x00575643 size=49 name=?rva00575643@Rva0057557F@@UAEXPAX0@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00575674 size=38 name=?rva00575674@Rva00575674@@QAEXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void StrategicInGameUI::SelectionOwner::Replace(SelectionBehavior *selection)
+{
+	SelectionBehavior *previous = current;
+	if (selection != previous)
+	{
+		current = selection;
+		::delete previous;
+	}
+}
 
 // FUNCTION: BFME2 0x005756E7 size=11 name=?rva005756E7@Rva005756E7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
@@ -54,7 +64,7 @@
 GameMessageDisposition StrategicInGameUI::PlanningPhaseBehavior::Impl::translateGameMessage(const GameMessage *message)
 {
 	SelectionBehavior *selection;
-	if (((selection = m_selection) != 0 && selection->Translate(message) == DESTROY_MESSAGE)
+	if (((selection = m_selection.current) != 0 && selection->Translate(message) == DESTROY_MESSAGE)
 		|| m_phaseEnder.Translate(message) == DESTROY_MESSAGE
 		|| m_statusDisplayer.rva005CD690(message) == DESTROY_MESSAGE)
 		return DESTROY_MESSAGE;
@@ -62,6 +72,16 @@ GameMessageDisposition StrategicInGameUI::PlanningPhaseBehavior::Impl::translate
 }
 
 // FUNCTION: BFME2 0x00575C5D size=73 name=?OnMouseLeftClick@Impl@PlanningPhaseBehavior@StrategicInGameUI@@UAEHABUIRegion2D@@H@Z evidence=N:ledger tier=B hypothesis:cohesion
+int StrategicInGameUI::PlanningPhaseBehavior::Impl::OnMouseLeftClick(const IRegion2D &region, int modifiers)
+{
+	if (region.hi.x - region.lo.x > 0 || region.hi.y - region.lo.y > 0)
+		return 0;
+
+	SelectionBehavior *previous = m_selection.current;
+	ICoord2D position = { region.lo.x, region.lo.y };
+	SelectAt(position);
+	return m_selection.current != previous;
+}
 
 // FUNCTION: BFME2 0x00575CAE size=49 name=?rva00575CAE@Rva00575CAE@@UAEXPAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
