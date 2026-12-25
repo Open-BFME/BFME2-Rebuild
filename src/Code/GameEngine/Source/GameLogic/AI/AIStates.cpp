@@ -474,6 +474,10 @@ Bool AIUpdateInterface::hasDesiredAngle() const
 // FUNCTION: BFME2 0x0033F9A3 size=7 name=?get@Rva0033F9A3ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0033F9AA size=10 name=?Rva0033F9AA@@YAX_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void setAIExitDoorFlag(bool enabled)
+{
+	BfmeAIExitDoorFlag = enabled;
+}
 
 // FUNCTION: BFME2 0x0033F9B4 size=7 name=?get@Rva0033F9B4ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:cohesion
 
