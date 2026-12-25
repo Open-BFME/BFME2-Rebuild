@@ -7,10 +7,11 @@
 // Edges: left=rests-on:name+veto right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z, hypothesis:padding
 #include <stddef.h>
+#include "WWLib/RefCountClass.h"
+#include "WWMath/SphereClass.h"
+#include "WWMath/AABoxClassInline.h"
 #include "WW3D2/CompositeRenderObjClass.h"
 #include "WWMath/wwmath.h"
-#include "WWMath/SphereClass.h"
-#include "WWMath/AABoxClass.h"
 
 // FUNCTION: BFME2 0x001A5D30 size=150 name=??0CompositeRenderObjClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:name:Z
 CompositeRenderObjClass::CompositeRenderObjClass(void)

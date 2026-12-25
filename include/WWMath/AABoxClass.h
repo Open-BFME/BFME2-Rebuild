@@ -34,7 +34,7 @@ public:
 	}
 
 	void Init(Vector3 *points, int num);
-	void Init(const MinMaxAABoxClass &minmaxbox);
+	void Init(const MinMaxAABoxClass &minmaxbox);	// Defined in AABoxClassInline.h
 	void Init_Min_Max(const Vector3 &min, const Vector3 &max);	// 0x0007E561
 	void Init_Random(float min_center, float max_center, float min_extent, float max_extent);	// 0x00719730
 	static void Transform(const Matrix3D &tm, const AABoxClass &in, AABoxClass *out);		// 0x007197B0
@@ -70,12 +70,6 @@ public:
 	Vector3 MinCorner;		// +0x00
 	Vector3 MaxCorner;		// +0x0C
 };
-
-inline void AABoxClass::Init(const MinMaxAABoxClass &minmaxbox)
-{
-	Center = (minmaxbox.MaxCorner + minmaxbox.MinCorner) * 0.5f;
-	Extent = (minmaxbox.MaxCorner - minmaxbox.MinCorner) * 0.5f;
-}
 
 // SIZE 0x18 (RenderObjClass embeds one at +0x5C; its copy constructor moves six dwords)
 typedef char AABoxClassSize[(sizeof(AABoxClass) == 0x18) ? 1 : -1];
