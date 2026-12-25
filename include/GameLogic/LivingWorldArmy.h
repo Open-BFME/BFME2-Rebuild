@@ -37,6 +37,8 @@ public:
 	bool isOwnedBy(Int playerID);						// 0x00318D05
 	void rva00318C05(bool flag);
 	void setStatusFlag(unsigned char value);
+	bool isDestroyPending() const;
+	void markForDestruction();
 	Int getTurnsInRegion();
 	LivingWorldRegion *getTrackedRegion();					// 0x00318C8D
 	void setTrackedRegion(LivingWorldRegion *region);			// 0x00318BA5
@@ -69,7 +71,9 @@ public:
 	bool m_iconShown;							// +0x64, 0x00318C05 forwards changes to icon slots 3 and 4
 	unsigned char m_unk0x65[0x70 - 0x65];
 	Int m_iconValue;							// +0x70, 0x00318BC6 forwards changes to the icon
-	unsigned char m_unk0x74[0x78 - 0x74];
+	unsigned char m_unk0x74;
+	bool m_destroyPending;
+	unsigned char m_unk0x76[0x78 - 0x76];
 	Int m_unk0x78;								// +0x78, passed to 0x0023D007 by removeArmy
 	unsigned char m_unk0x7C[0x88 - 0x7C];
 	LivingWorldArmyIcon *m_icon;						// +0x88

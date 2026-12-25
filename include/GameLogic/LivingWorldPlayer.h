@@ -54,6 +54,15 @@ public:
 	Int getBannerColorARGB() const;			// the +0x19C banner colour, fully opaque
 	int rva002E199E(const ThingTemplate *unitTemplate);
 	bool isHuman() const;
+	bool isAIPlayer() const;
+	bool isEliminated() const;
+	void setConflictResolveType(int type);
+	int getStrategicTransitionState() const;
+	void setStrategicTransitionState(int state);
+	int getTacticalTransitionState() const;
+	void setTacticalTransitionState(int state);
+	void setOrdersSubmitted(int submitted);
+	int hasSubmittedOrders() const;
 	bool rva0020E301(int playerID);
 	bool rva0020E312(const LivingWorldPlayer *other) const;	// 0x0020E312: the negation of rva002E071E
 	bool rva002E0687() const;				// 0x002E0687: whether this is the campaign's local player
@@ -65,6 +74,7 @@ public:
 	bool rva002E0AEA();					// true when one of m_armies reports its byte flag
 	bool hasArmyInRegion(LivingWorldRegion *region);	// whether one of m_armies stands in the region
 	bool rva002E0B30();					// 0x002E0B30 (LivingWorldLogic::rva002B4B83 calls it for each player)
+	_STL::vector<LivingWorldArmy *> &getArmies();
 	LivingWorldArmy *findArmy(int id);			// 0x002E0A9F: the m_armies entry whose +0x20 id matches (LivingWorldLogic::findPlayerArmy 0x002B488E asks each player)
 	void removeArmy(LivingWorldArmy *army);		// 0x002E10BD: erase it from m_armies, then GameLogic::rva0023D007(army +0x78)
 	int getArmyCommandPoints();				// the command points of every army in m_armies, summed
@@ -118,7 +128,7 @@ private:
 	unsigned char m_unk0x2B8[0x2BC - 0x2B8];
 	int m_tacticalTransitionState;			// 1 once the player's switch to the real-time battle is done
 	int m_strategicTransitionState;			// 1 once the player's switch back to the campaign map is done
-	unsigned char m_unk0x2C4[0x2C8 - 0x2C4];
+	int m_unk0x2C4;
 public:
 	// Player::accumulateRTSBattleStatsIntoLivingWorldScoreKeeper folds the battle's score into it.
 	LivingWorldScoreKeeper m_scoreKeeper;		// +0x2C8
