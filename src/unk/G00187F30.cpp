@@ -2,3 +2,9 @@
 // object=G00187F30 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00187F30 size=6 name=?Rva00187F30Get@@YAHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+#include "WW3D2/WW3D.h"
+
+WW3D::PrelitModeEnum getPrelitMode()
+{
+	return WW3D::Get_Prelit_Mode();
+}
