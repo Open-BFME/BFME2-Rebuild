@@ -6,7 +6,14 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include "GameClient/FXParticleSnapshots.h"
+
 // FUNCTION: BFME2 0x001F37BE size=6 name=?name@Rva001F37BENamed@@QBEPBDXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+const char *FXParticleInfo::GetSnapshotName() const
+{
+	return "FXParticleInfo";
+}
+
 // FUNCTION: BFME2 0x001F37C4 size=100 name=?rva001F37C4@Rva001F37C4@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+pointers-mixed
 // FUNCTION: BFME2 0x001F3828 size=34 name=?rva001F3828@ParticleSystem@@QAE_NHH@Z evidence=S:strong (caller-this) tier=B hypothesis:mm1-contiguity-callers+pointers-mixed
 // FUNCTION: BFME2 0x001F384A size=8 name=?disable@Rva001F384AByteZeroSetter@@QAEXXZ evidence=?:placeholder tier=A
@@ -1111,6 +1118,10 @@ const char *ParticleSystem::GetSnapshotName()
 // FUNCTION: BFME2 0x001FC010 size=38 name=?Rva001FC010Init@@YAXPAX@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001FC179 size=6 name=?name@Rva001FC179Named@@QBEPBDXZ evidence=?:placeholder tier=A
+const char *FXParticle::GetSnapshotName() const
+{
+	return "FXParticle";
+}
 
 // FUNCTION: BFME2 0x001FC1E0 size=81 name=??0ParticleSystemTemplate@FXParticleSystem@@QAE@ABVAsciiString@@@Z evidence=N:ledger tier=A
 
@@ -1163,4 +1174,3 @@ FXParticleSystem::ParticleSystemTemplate &FXParticleSystem::ParticleSystemTempla
 // FUNCTION: BFME2 0x001FD048 size=38 name=?Rva001FD048Init@@YAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x001FD06E size=37 name=?Rva001FD06EInit@@YAXPAX@Z evidence=?:placeholder tier=B hypothesis:K
-
