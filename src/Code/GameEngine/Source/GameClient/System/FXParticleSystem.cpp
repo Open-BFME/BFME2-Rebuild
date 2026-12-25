@@ -14,6 +14,7 @@
 #include <d3dx9effect.h>
 #include "GameClient/ParticleSys.h"
 #include "GameClient/FXParticleSystem.h"
+#include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
 #include "GameClient/W3DRoadBuffer.h"
 #include "GameClient/Drawable.h"
 #include "GameLogic/Object.h"
@@ -720,20 +721,76 @@ ParticleSystemHandle ParticleSystemManager::findParticleSystemByID(ParticleSyste
 // FUNCTION: BFME2 0x001F5D71 size=39 name=?rva001F5D71@Rva001F5D71@@QAEXPAXPAUHolder001F5D71@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x001F5D98 size=20 name=?get@Rva001F5D98Slot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<0> *FXParticleSystem::ParticleSystemTemplate::createColorModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<0> *moduleTemplate = m_tail.m_unk0x00;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F5DAC size=20 name=?get@Rva001F5DACSlot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<1> *FXParticleSystem::ParticleSystemTemplate::createAlphaModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<1> *moduleTemplate = m_tail.m_unk0x04;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F5DC0 size=20 name=?get@Rva001F5DC0Slot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<2> *FXParticleSystem::ParticleSystemTemplate::createUpdateModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<2> *moduleTemplate = m_tail.m_unk0x08;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F5DD4 size=20 name=?get@Rva001F5DD4Slot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<3> *FXParticleSystem::ParticleSystemTemplate::createPhysicsModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<3> *moduleTemplate = m_tail.m_unk0x0C;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F5DE8 size=20 name=?get@Rva001F5DE8Slot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<4> *FXParticleSystem::ParticleSystemTemplate::createEmissionVelocityModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<4> *moduleTemplate = m_tail.m_unk0x10;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F5DFC size=20 name=?get@Rva001F5DFCSlot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<5> *FXParticleSystem::ParticleSystemTemplate::createEmissionVolumeModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<5> *moduleTemplate = m_tail.m_unk0x14;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F5E10 size=20 name=?get@Rva001F5E10Slot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<6> *FXParticleSystem::ParticleSystemTemplate::createDrawModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<6> *moduleTemplate = m_tail.m_unk0x18;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F5E24 size=20 name=?get@Rva001F5E24Slot@@QAEPAXPAX@Z evidence=?:placeholder tier=A
+FXParticleSystem::CategoryModule<7> *FXParticleSystem::ParticleSystemTemplate::createWindModule(TrackingPtr<ParticleSystem> &system) const
+{
+	CategoryModuleTemplate<7> *moduleTemplate = m_tail.m_unk0x1C;
+	if (moduleTemplate)
+		return moduleTemplate->createModule(system);
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x001F6201 size=142 name=?LoadPostProcess@CPUParticle@FXParticleSystem@@QAEXXZ evidence=N:ledger tier=A
 
