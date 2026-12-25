@@ -1142,6 +1142,17 @@ bool Team::rva0039F824()
 // FUNCTION: BFME2 0x0039FB73 size=20 name=?rva0039FB73@Rva0039EA4E@@QAE?AURva0039F5C8Iterator@@ABURva0039D8FBKey@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0039FD98 size=121 name=?markTeamDoneForTacticalAI@TeamFactory@@QAEXPAVTeam@@@Z evidence=N:ledger tier=A
+void TeamFactory::markTeamDoneForTacticalAI(Team *team)
+{
+	if (team->getControllingPlayer())
+	{
+		const AsciiString &name = team->m_proto == NULL ? AsciiString::TheEmptyString : team->m_proto->m_name;
+		_STL::pair<Int, Int> key(TheNameKeyGenerator->nameToKey(team->getControllingPlayer()->m_playerName), TheNameKeyGenerator->nameToKey(name));
+		TeamFactory::TeamPrototypeMap::iterator it = m_prototypes.find(key);
+		if (it != m_prototypes.end())
+			it->second->m_unk0x31E = false;
+	}
+}
 
 // FUNCTION: BFME2 0x0039FE11 size=91 name=?removeTeamPrototypeFromList@TeamFactory@@QAEXPAVTeamPrototype@@@Z evidence=N:ledger tier=A
 void TeamFactory::removeTeamPrototypeFromList(TeamPrototype *team)

@@ -63,6 +63,7 @@ public:
 	Team *findTeam(const AsciiString &qualifiedName);	// 0x003A40F5
 	void teamAboutToBeDeleted(Team *team);							// 0x003A3048
 	void rva003A262C();												// 0x003A262C (runs each prototype's 0x003A0D0A)
+	void markTeamDoneForTacticalAI(Team *team);						// 0x0039FD98 (clears the prototype's +0x31E, which initTeamForTacticalAI sets)
 	TeamPrototype *initTeamForTacticalAI(const AsciiString &name, const AsciiString *owner, Int unknown, UnsignedInt id);	// 0x003A2FD4
 	Team *createTeamOnPrototype(TeamPrototype *prototype, Bool activate);	// 0x003A3DBE (TeamPrototype::xfer calls it)
 
