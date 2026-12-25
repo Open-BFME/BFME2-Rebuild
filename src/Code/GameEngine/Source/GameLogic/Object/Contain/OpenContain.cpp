@@ -153,6 +153,12 @@ void Object::defectToObject(Object *other)
 }
 
 // FUNCTION: BFME2 0x00462477 size=6 name=?rva00462477@Rva00462477@@QBE_NXZ evidence=?:placeholder tier=A
+extern bool BfmeAIExitDoorFlag;
+
+bool getAIExitDoorFlag()
+{
+	return BfmeAIExitDoorFlag;
+}
 
 // FUNCTION: BFME2 0x00462497 size=7 name=?get@Rva00462497LeaGetter@@QBEPAXXZ evidence=?:placeholder tier=A
 
