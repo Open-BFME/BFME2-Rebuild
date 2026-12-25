@@ -7,12 +7,15 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameClient/LivingWorld.h"
 #include "Apt/AptRef.h"
+#include "Common/GlobalData.h"
 #include "Common/Xfer.h"
+#include "GameClient/Keyboard.h"
 #include "GameClient/Mouse.h"
 #include "GameClient/ControlBar.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameLogic/LivingWorldManager.h"
+#include "WWMath/wwmath.h"
 
 // War of the Ring map singleton, native VA 0x00DFEF18.
 LivingWorld *TheLivingWorld = 0;
@@ -79,14 +82,51 @@ const char *LivingWorld::GetSnapshotName() const
 // FUNCTION: BFME2 0x002BEA63 size=73 name=?rva002BEA63@Rva002BEA63@@QAEXPAVRva002BEA63Container@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002BEAAC size=33 name=?rva002BEAAC@BfmeStateDF@@QAEMMMM@Z evidence=?:placeholder tier=A
+Real LivingWorld::rva002BEAAC(Real from, Real to, Real fraction)
+{
+	return WWMath::Lerp(from, to, m_unk0x28(fraction));
+}
 
 // FUNCTION: BFME2 0x002BEACD size=162 name=?rva002BEACD@BfmeStateDF@@QAEXPAUBfmeStateDFVector3@@00M@Z evidence=?:placeholder tier=A
+void LivingWorld::rva002BEACD(const Coord3D *from, const Coord3D *to, Coord3D *result, Real fraction)
+{
+	result->x = WWMath::Lerp(from->x, to->x, m_unk0x28(fraction));
+	result->y = WWMath::Lerp(from->y, to->y, m_unk0x28(fraction));
+	result->z = WWMath::Lerp(from->z, to->z, m_unk0x28(fraction));
+}
 
 // FUNCTION: BFME2 0x002BEB6F size=116 name=?interpolate@BfmeStateDF@@QAEXPAUGen0060CBB0Pair@@00M@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002BEBE3 size=234 name=?rva002BEBE3@Rva002C021A@@QAEXXZ evidence=?:placeholder tier=A
+void LivingWorld::rva002BEBE3()
+{
+	if (TheKeyboard->isShift() && TheWritableGlobalData->m_livingWorldTurbo)
+		m_transitionProgress += m_transitionRate * 10.0f;
+	else
+		m_transitionProgress += m_transitionRate;
+	if (m_transitionProgress >= 1.0f)
+	{
+		m_transitionProgress = 1.0f;
+		m_transitionActive = false;
+	}
+
+	unknownSlot26(WWMath::Lerp(m_transitionOriginFraction, m_transitionDestinationFraction, m_unk0x28(m_transitionProgress)));
+
+	Coord3D position;
+	rva002BEACD(&m_transitionOrigin, &m_transitionDestination, &position, m_transitionProgress);
+	unknownSlot22(&position);
+
+	Real value = rva002BEAAC(m_transitionOriginValue, m_transitionDestinationValue, m_transitionProgress);
+	unknownSlot31(value);
+}
 
 // FUNCTION: BFME2 0x002BECCD size=67 name=?rva002BECCD@Rva002BECCD@@QAEXURvaFloatPair@@M@Z evidence=?:placeholder tier=A
+void LivingWorld::rva002BECCD(Coord2D position, Real value)
+{
+	Coord3D location(position.x, position.y, 0.0f);
+	unknownSlot22(&location);
+	unknownSlot31(value);
+}
 
 // FUNCTION: BFME2 0x002BED10 size=89 name=?rva002BED10@Rva002BED10@@QAEXXZ evidence=?:placeholder tier=A
 void LivingWorld::rva002BED10()

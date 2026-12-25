@@ -1,6 +1,6 @@
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
-// wwmath.h: the inline x87 forms of WWMath::Sin, WWMath::Cos and WWMath::Sqrt (Zero Hour's wwmath.h).
+// wwmath.h: WWMath::Lerp and the inline x87 forms of WWMath::Sin, WWMath::Cos and WWMath::Sqrt (Zero Hour's wwmath.h).
 // Target facts (retail game.dat): callers expand `fld [val]; fsin/fcos/fsqrt; fstp [float temp]` in place
 // (Quaternion axis-angle constructor 0x007173E0, Matrix3D::Look_At 0x00712150, Collide(LineSeg, Sphere)
 // 0x00714160); the class WWMath itself is declared in WWMath/Vector3.h.
@@ -60,6 +60,15 @@ WWINLINE float WWMath::Sin(float val)
 	return sinf(val);
 }
 #endif
+
+// ----------------------------------------------------------------------------
+// Lerp
+// ----------------------------------------------------------------------------
+
+WWINLINE float WWMath::Lerp(float a, float b, float factor)
+{
+	return a + (b - a) * factor;
+}
 
 // ----------------------------------------------------------------------------
 // Sqrt

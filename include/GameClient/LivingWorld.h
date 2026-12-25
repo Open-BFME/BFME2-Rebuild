@@ -1,6 +1,8 @@
 #pragma once
 
+#include "Common/Coord2D.h"
 #include "Common/Coord3D.h"
+#include "Common/FunctionCurve.h"
 #include "Common/GameType.h"
 #include "Common/Snapshot.h"
 #include "Common/Vector.h"
@@ -41,7 +43,7 @@ public:
 	virtual void setMode(UnsignedInt mode, UnsignedInt argument);	// slot 19, 0x002BE7FA changes +0x14 then dispatches
 	virtual void unknownSlot20(Bool enabled) { m_unk0x19 = enabled; }	// 0x0009AA01
 	virtual void unknownSlot21(Int value) = 0;	// leaf 0x0009AFCE
-	virtual void unknownSlot22(const Vector3 *position) = 0;	// leaf 0x0009B023, location from 0x002BEC98
+	virtual void unknownSlot22(const Coord3D *position) = 0;	// leaf 0x0009B023, location from 0x002BEC98
 	virtual void unknownSlot23(Int first, Int second) = 0;	// leaf 0x0009B0AB
 	virtual Bool unknownSlot24() = 0;	// leaf 0x0009AF90
 	virtual Real unknownSlot25() = 0;	// leaf 0x0045A20A
@@ -67,6 +69,10 @@ public:
 	void rva002BED10();	// LivingWorldLogic::reset calls it
 	Bool isActive() const { return m_active; }
 	Bool Cast(RenderObjClass *robj, const Vector3 &origin, const Vector3 &direction, Vector3 *hitPos, Int flags, Bool exact);	// +0x18, the flag setActive writes
+	Real rva002BEAAC(Real from, Real to, Real fraction);	// interpolates along m_unk0x28
+	void rva002BEACD(const Coord3D *from, const Coord3D *to, Coord3D *result, Real fraction);	// the same for a position
+	void rva002BEBE3();	// advances the camera transition, ten times as fast with Shift held and LivingWorldTurbo set
+	void rva002BECCD(Coord2D position, Real value);	// sets the position and slot 31's value at once
 
 protected:
 	virtual void loadPostProcess() {}	// Snapshot slot 1, 0x000B3FD0
@@ -86,7 +92,7 @@ private:
 	Bool m_unk0x24;
 	Bool m_unk0x25;
 	UnsignedByte m_unk0x26[2];
-	UnsignedByte m_unk0x28[0x54 - 0x28];	// 0x002BF807 builds the embedded record and its vector
+	FCurve m_unk0x28;	// the curve the camera transition follows
 	Coord3D m_transitionOrigin;	// +0x54, captured by slot 29 at 0x002BF01B
 	Coord3D m_transitionDestination;	// +0x60, copied from the caller's Coord3D at 0x002BF05A
 	Real m_transitionOriginFraction;	// +0x6C, slot 25 at 0x002BF06F
