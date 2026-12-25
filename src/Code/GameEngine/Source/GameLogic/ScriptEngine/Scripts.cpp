@@ -1024,10 +1024,22 @@ Bool ScriptPhaseMask::applyToken(const char *token, Bool *sawName, Bool *sawSign
 // FUNCTION: BFME2 0x003B46C7 size=25 name=?Rva003B46C7Destroy@@YAXPAUPrereqUnitRec@ProductionPrerequisite@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003B46E0 size=20 name=?atKey@Rva003B46E0Holder@@QBEPAXPBX@Z evidence=?:placeholder tier=A
+const AsciiString &ScriptList::getGroupName(const ScriptGroupLink *link) const
+{
+	return m_groups.m_entries[link->m_index].m_name;
+}
 
 // FUNCTION: BFME2 0x003B46F4 size=17 name=?atIndex@Rva003B46F4Holder@@QBEEH@Z evidence=?:placeholder tier=A
+Bool ScriptList::isGroupFlagged(Int index) const
+{
+	return m_groups.m_entries[index].m_flagged;
+}
 
 // FUNCTION: BFME2 0x003B4705 size=17 name=?getByte@Rva003B4705Array@@QAEEH@Z evidence=?:placeholder tier=A
+Bool ScriptList::isScriptFlagged(Int index) const
+{
+	return m_scripts.m_entries[index].m_flagged;
+}
 
 // FUNCTION: BFME2 0x003B4716 size=272 name=?xfer@ScriptList@@MAEXPAVXfer@@@Z evidence=N:ledger tier=A
 void ScriptList::xfer(Xfer *xfer)
