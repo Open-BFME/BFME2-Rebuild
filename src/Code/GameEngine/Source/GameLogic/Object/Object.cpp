@@ -2123,6 +2123,15 @@ Int Object::PartitionGetPlayerIndex() const
 }
 
 // FUNCTION: BFME2 0x0028E84A size=30 name=?rva0028E84A@Object@@UBEIXZ evidence=?:placeholder tier=A
+UnsignedInt Object::CollisionGetGroup() const
+{
+	if (isKindOf(KINDOF_IMMOBILE))
+		return 1;
+	const Object *group = m_containedBy;
+	if (!group)
+		group = this;
+	return (UnsignedInt)group;
+}
 
 // FUNCTION: BFME2 0x0028E868 size=108 name=?collisionDispatch@Rva0028C0E3Receiver@@QAEXPAVObject@@PBVCoord3D@@1@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
