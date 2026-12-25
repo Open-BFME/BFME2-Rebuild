@@ -13,6 +13,13 @@ public:
 	virtual GameMessageDisposition Translate(const GameMessage *message) = 0;
 };
 
+struct SelectionOwner
+{
+	void Replace(SelectionBehavior *selection);
+
+	SelectionBehavior *current;
+};
+
 class PlayerStatusDisplayer
 {
 public:
@@ -32,8 +39,10 @@ public:
 	virtual int OnMouseLeftClick(const IRegion2D &region, int modifiers);
 
 private:
+	void SelectAt(const ICoord2D &position);
+
 	char m_unknown[36];
-	SelectionBehavior *m_selection;
+	SelectionOwner m_selection;
 	SelectionBehavior *m_pendingSelection;
 	ManualPhaseEnder m_phaseEnder;
 	PlayerStatusDisplayer m_statusDisplayer;
