@@ -1,6 +1,9 @@
 // cl: /O2
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WWMath/VectorProcessorClass.h"
+#include "WWLib/RefCountClass.h"
+#include "WWMath/SphereClass.h"
+#include "WWMath/AABoxClassInline.h"
 #include "WW3D2/ParticleBufferClass.h"
 #include "WW3D2/ParticleEmitterClass.h"
 #include "WW3D2/SceneClass.h"
@@ -13,7 +16,6 @@
 #include "WW3D2/CameraClass.h"
 #include "WW3D2/WW3D.h"
 #include "WW3D2/RenderInfoClass.h"
-#include "WWMath/SphereClass.h"
 #include "WWLib/simplevec.h"
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))

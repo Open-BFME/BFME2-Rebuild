@@ -1003,6 +1003,8 @@ void AABoxClass::Init(Vector3 *points, int num)
 }
 
 // FUNCTION: BFME2 0x00068F68 size=126 name=?Init@AABoxClass@@QAEXABVMinMaxAABoxClass@@@Z evidence=N:ledger tier=A
+// Keep the out-of-line copy after the point-array overload.
+#include "WWMath/AABoxClassInline.h"
 
 // FUNCTION: BFME2 0x00068FEF size=108 name=?Init@Matrix4x4@@QAEXABVMatrix3D@@@Z evidence=N:ledger tier=A
 
@@ -1137,13 +1139,10 @@ void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) co
 		x = m_map->getXExtent();
 		y = m_map->getYExtent();
 	}
-	// Zero Hour builds a MinMaxAABoxClass and calls box.Init(). Retail inlines that
-	// Init here, so it is written out: a call would make this unit emit its own copy
-	// of the header inline after this body, out of retail order.
-	Vector3 minCorner(0, 0, m_minHeight);
-	Vector3 maxCorner(x * MAP_XY_FACTOR, y * MAP_XY_FACTOR, m_maxHeight);
-	box.Center = (maxCorner + minCorner) * 0.5f;
-	box.Extent = (maxCorner - minCorner) * 0.5f;
+	MinMaxAABoxClass bounds;
+	bounds.MinCorner.Set(0, 0, m_minHeight);
+	bounds.MaxCorner.Set(x * MAP_XY_FACTOR, y * MAP_XY_FACTOR, m_maxHeight);
+	box.Init(bounds);
 }
 
 // FUNCTION: BFME2 0x00069C5F size=135 name=?rva00069C5F@BaseHeightMapRenderObjClass@@QAEXVVector3@@M@Z evidence=?:placeholder tier=A
