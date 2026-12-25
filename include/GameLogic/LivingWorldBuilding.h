@@ -9,8 +9,56 @@
 class BuildingNuggetView;
 class UpgradeTroopsCounter;
 class LivingWorldBuildingTemplate;
+class LivingWorldPlayer;
 class LivingWorldRegion;
+class LivingWorldBuilding;
+class LivingWorldBuildingObserver;
 class Rva0052B278;
+
+// The observer may unregister itself during a callback. The list keeps the next index.
+class LivingWorldBuildingObserverList
+{
+public:
+    // With the observer forward declared, VC++ uses four words for each member pointer.
+    typedef void (LivingWorldBuildingObserver::*Notify)(LivingWorldBuilding *);
+    typedef void (LivingWorldBuildingObserver::*OwnershipNotify)(LivingWorldBuilding *, Int);
+
+    struct Call
+    {
+        Notify notify;
+        LivingWorldBuilding *building;
+        void operator()(LivingWorldBuildingObserver *observer) const;
+    };
+
+    struct OwnershipCall
+    {
+        OwnershipNotify notify;
+        LivingWorldBuilding *building;
+        Int newOwnerID;
+        void operator()(LivingWorldBuildingObserver *observer) const;
+    };
+
+    void apply(const Call &call);
+    void apply(const OwnershipCall &call);
+    void forEach(Notify notify, LivingWorldBuilding *building);
+    void forEach(OwnershipNotify notify, LivingWorldBuilding *building, Int newOwnerID);
+
+private:
+    _STL::vector<LivingWorldBuildingObserver *> m_observers;
+    UnsignedInt m_index;
+};
+
+typedef char LivingWorldBuildingObserverListSize[(sizeof(LivingWorldBuildingObserverList) == 16) ? 1 : -1];
+typedef char LivingWorldBuildingNotifySize[(sizeof(LivingWorldBuildingObserverList::Notify) == 16) ? 1 : -1];
+
+class LivingWorldBuildingObserver
+{
+public:
+    virtual void onConstructionComplete(LivingWorldBuilding *building);
+    virtual void onBuildingDeleted(LivingWorldBuilding *building);
+    virtual void onBuildingDestroyed(LivingWorldBuilding *building);
+    virtual void onBuildingChangingOwner(LivingWorldBuilding *building, Int newOwnerID);
+};
 
 // 0x004E119C stores the Snapshot table 0x00861618 at +0 and the
 // turn-observer table 0x00861610 at +4. Both base tables are restored
@@ -23,9 +71,12 @@ public:
     virtual ~LivingWorldBuilding();
 
     virtual void BeginTurn(Int turn, Int phase);
+    LivingWorldPlayer *getOwningPlayer();
+    Bool shouldCreateGhostObject(Bool checkTurn);
+    Bool onDestroyed();
     void createIcon();
     void rva004E0CA3();
-    void rva004E0D19(Int arg);
+    void rva004E0D19(Int newOwnerID);
     void createGhostObject();
     UnsignedByte get() const;
     void rva004E0845();
@@ -42,7 +93,10 @@ protected:
     virtual void xfer(Xfer *xfer); // native 0x004E0E78
 
 private:
-    UnsignedByte m_unk0x08[0x10]; // 0x00330757 constructs the list at +8
+    void notifyObservers(LivingWorldBuildingObserverList::Notify notify, LivingWorldBuilding *building);
+    void notifyObservers(LivingWorldBuildingObserverList::OwnershipNotify notify, LivingWorldBuilding *building, Int newOwnerID);
+
+    LivingWorldBuildingObserverList m_unk0x08; // 0x00330757 constructs the list at +8
     Int m_unk0x18; // fourth constructor argument
     Int m_unk0x1C; // signed integer saved at 0x004E0EB3
     Int m_unk0x20; // signed integer saved at 0x004E0EF1 for version >=5
