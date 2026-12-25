@@ -6,6 +6,32 @@
 #include "sys_util/Synchronization.h"
 
 class INI;
+class GameFont;
+class DisplayString;
+
+// The window constructor stores the font and creates a display string for it.
+// Only the leading members are identified here.
+class SubTitleWindow
+{
+public:
+	~SubTitleWindow();
+	bool hasActiveSubtitles() const;
+
+private:
+	DisplayString *m_displayString;
+	GameFont *m_font;
+	char m_remainingFields[0x6c - 8];
+};
+
+// The device constructs its critical section after the thread state.
+class MilesAudioDevice
+{
+private:
+	char m_threadFields[0x38];
+
+public:
+	CriticalSection m_criticalSection;
+};
 
 // One Miles 3D provider as enumerated at startup: its name, its handle and
 // whether it opened successfully.
@@ -66,7 +92,8 @@ public:
 		void refreshPair(int channel, int placement);
 		void refreshChannel(int channel);
 		void refreshPlacement(int placement);
-		void refreshAll();
+		// Refreshing every channel and placement only recomputes cached gains.
+		void refreshAll() throw();
 		void markAllChanged();
 		unsigned char hasVolumeChanged(const AudioEventInfoRef &info, int placement);
 		void updateDistanceAttenuation(const MicrophoneSettings *settings, const Coord3D *offset);
@@ -101,12 +128,14 @@ public:
 	void notifyOf3DSampleCompletion();
 	const char *name() const;
 	void setMaxAmbientStreams();
+	void internalSetReverbRoomType(int type) throw();
 	unsigned int getProviderIndex(const AsciiString &providerName) const;
 	void putPlayingMusicOnStack(int viewType, int transition);
 	void moveUpMusicSystems(int musicSystem, int viewType, int transition);
 	void rva0005AC61(int viewType, int musicSystem, int transition);
 	int getAvailable2DSamples() const;
 	int getAvailable3DSamples() const;
+	int getStreamCount() const;
 	bool isProviderSelected() const;
 	unsigned int getSelectedProvider() const;
 	AudioHandle nextHandle();
@@ -120,6 +149,13 @@ public:
 	bool isOwnerSpeaking(AudioEventRTS *event);
 	// AudioManager virtual overrides
 	virtual void reset();
+	virtual void setVolumeEnvelope(float start, float end, float attack, float hold,
+		float release, int viewType);
+	virtual void clearReverbRoomType();
+	virtual bool hasActiveSubtitles();
+	virtual void destroySubtitleWindow();
+	virtual void lockAudioDevice();
+	virtual void unlockAudioDevice();
 	virtual int getViewFocus() const;
 	virtual void invalidateListenerPosition();
 	virtual int getActiveMusicSystem(int viewType);
@@ -163,7 +199,8 @@ private:
 	unsigned int m_num3DSamples;
 	unsigned int m_num2DSamplesPlaying; // 0x684
 	unsigned int m_num3DSamplesPlaying; // 0x688
-	char m_midFields1[0x69c - 0x68c];
+	int m_streamCount; // Sample pool initialization copies StreamCount from the audio settings.
+	char m_midFields1[0x69c - 0x690];
 	unsigned short m_maxAmbientStreams; // 0x69C
 	bool m_speechOn;
 	bool m_soundOn;
@@ -186,9 +223,12 @@ private:
 	Mutex m_mutex;
 	char m_postMutexPad[0xb3c - 0x9dc];
 	int m_activeMusicSystem[3];
-	char m_lateFields2[0xbe4 - 0xb48];
+	char m_lateFields2[0xb90 - 0xb48];
+	MilesAudioDevice *m_device;
+	char m_postDeviceFields[0xbe4 - 0xb94];
 	int m_reverbRoomType;
-	char m_trailingFields[0xc08 - 0xbe8];
+	SubTitleWindow *m_subtitleWindow;
+	char m_trailingFields[0xc08 - 0xbec];
 
 protected:
 	virtual void loadPostProcess();

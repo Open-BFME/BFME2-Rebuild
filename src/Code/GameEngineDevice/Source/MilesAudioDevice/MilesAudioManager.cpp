@@ -276,6 +276,14 @@ float MilesAudioManager::getFrameMilliseconds()
 // FUNCTION: BFME2 0x00051353 size=360 name=?rva00051353@MilesAudioManager@@QAEXABVUnicodeString@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000514BB size=34 name=?rva000514BB@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::destroySubtitleWindow()
+{
+	if (m_subtitleWindow)
+	{
+		delete m_subtitleWindow;
+		m_subtitleWindow = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x000514DD size=7 name=?inc@Rva000514DDDwordCounter@@QAEXXZ evidence=?:placeholder tier=A
 void MilesAudioManager::notifyOf2DSampleStart()
@@ -363,6 +371,10 @@ void MilesAudioManager::endDeferredAudioStarts(int skipFade)
 }
 
 // FUNCTION: BFME2 0x000515C7 size=7 name=?get@Rva000515C7DwordField@@QBEHXZ evidence=?:placeholder tier=A
+int MilesAudioManager::getStreamCount() const
+{
+	return m_streamCount;
+}
 
 // FUNCTION: BFME2 0x000515E4 size=43 name=?Rva000515E4Less@@YA_NPBURva000515E4Key@@0@Z evidence=?:placeholder tier=A
 
@@ -958,16 +970,38 @@ void MilesAudioManager::getScreenToTerrainPositions(ScreenToTerrainSet *position
 // FUNCTION: BFME2 0x00052FA0 size=319 name=?rva00052FA0@MilesAudioManager@@QAEXAAVPlayingAudioRef@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000530DF size=52 name=?rva000530DF@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::clearReverbRoomType()
+{
+	SingleSyncObjectLock lock(&m_mutex, 0);
+	m_reverbRoomType = 0;
+	internalSetReverbRoomType(m_reverbRoomType);
+}
 
 // FUNCTION: BFME2 0x00053113 size=227 name=?pauseResumeSound@MilesAudioManager@@QAEXAAVPlayingAudioRef@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000531F6 size=25 name=?rva000531F6@MilesAudioManager@@UAE_NXZ evidence=?:placeholder tier=A
+bool MilesAudioManager::hasActiveSubtitles()
+{
+	if (m_subtitleWindow && m_subtitleWindow->hasActiveSubtitles())
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x0005320F size=114 name=?allocatePlayingAudio@MilesAudioManager@@QAE?AVPlayingAudioRef@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00053281 size=27 name=?rva00053281@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::lockAudioDevice()
+{
+	if (m_device)
+		m_device->m_criticalSection.enter();
+}
 
 // FUNCTION: BFME2 0x0005329C size=27 name=?rva0005329C@MilesAudioManager@@UAEXXZ evidence=?:placeholder tier=A
+void MilesAudioManager::unlockAudioDevice()
+{
+	if (m_device)
+		m_device->m_criticalSection.exit();
+}
 
 // FUNCTION: BFME2 0x000532B7 size=136 name=?rva000532B7@MilesAudioManager@@QAEHPAVXfer@@@Z evidence=?:placeholder tier=A
 
@@ -988,6 +1022,12 @@ void MilesAudioManager::getScreenToTerrainPositions(ScreenToTerrainSet *position
 // FUNCTION: BFME2 0x00053646 size=430 name=?rva00053646@MilesAudioManager@@QAEXPAURva00051107AudioRequest@@PA_N@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000537F4 size=96 name=?rva000537F4@MilesAudioManager@@UAEXMMMMMH@Z evidence=?:placeholder tier=A
+void MilesAudioManager::setVolumeEnvelope(float start, float end, float attack, float hold,
+	float release, int viewType)
+{
+	SingleSyncObjectLock lock(&m_mutex, 0);
+	m_volumeData[viewType].startEnvelope(start, end, attack, hold, release);
+}
 
 // FUNCTION: BFME2 0x00053854 size=459 name=?rva00053854@MilesAudioManager@@QAEMPBVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
