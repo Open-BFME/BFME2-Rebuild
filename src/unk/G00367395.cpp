@@ -1,3 +1,4 @@
+#include "GameClient/InGameUI.h"
 #include "GameLogic/Module/GiantBirdAIUpdate.h"
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
 
@@ -6,6 +7,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // FUNCTION: BFME2 0x00367395 size=7 name=?get@Rva00367395DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0036739C size=7 name=?get@Rva0036739CDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+const CommandButton *InGameUI::getGUICommand() const
+{
+	return m_currentCommand;
+}
+
 // FUNCTION: BFME2 0x003673A3 size=7 name=?get@Rva003673A3ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003673AA size=17 name=?rva003673AA@Rva00362461@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x003673BB size=19 name=?get@Rva003673BBByteFloatField@@QBEMXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
