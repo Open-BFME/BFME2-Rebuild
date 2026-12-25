@@ -10,6 +10,7 @@
 #include "Common/Region2D.h"
 #include "Common/IRegion2D.h"
 #include "Common/Matrix4D.h"
+#include "WWMath/Vector3.h"
 
 static const Real kMathPi = 3.14159265358979323846f;
 // FUNCTION: BFME2 0x000034FA size=42 name=?areApproxEqual@@YA_NMMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -309,7 +310,30 @@ Matrix4D &Matrix4D::SetIdentity()
 	return *this;
 }
 
+static inline void swapMatrixElements(float &a, float &b)
+{
+	// Both elements are writable. Swap their bit patterns in place.
+	FloatBitsPointer left, right;
+	left.real = &a;
+	right.real = &b;
+	int *x = const_cast<int *>(left.bits);
+	int *y = const_cast<int *>(right.bits);
+	*x ^= *y;
+	*y ^= *x;
+	*x ^= *y;
+}
+
 // FUNCTION: BFME2 0x000041DE size=111 name=?Transpose@Matrix4D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Matrix4D &Matrix4D::Transpose()
+{
+	swapMatrixElements(m[0][1], m[1][0]);
+	swapMatrixElements(m[0][2], m[2][0]);
+	swapMatrixElements(m[0][3], m[3][0]);
+	swapMatrixElements(m[1][2], m[2][1]);
+	swapMatrixElements(m[1][3], m[3][1]);
+	swapMatrixElements(m[3][2], m[2][3]);
+	return *this;
+}
 // FUNCTION: BFME2 0x0000424D size=188 name=?Determinant@Matrix4D@@QBEMXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 float Matrix4D::Determinant() const
 {
@@ -415,7 +439,51 @@ Matrix4D &Matrix4D::operator/=(float scalar)
 	return *this;
 }
 // FUNCTION: BFME2 0x000046BD size=150 name=?TransformCoord@Matrix4D@@QAEAAVCoord3D@@ABU2@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
+Coord3D &Matrix4D::TransformCoord(const Coord3D &source, Coord3D &result)
+{
+	const float xx = m[0][0] * source.x;
+	const float xy = m[0][1] * source.y;
+	const float xz = m[0][2] * source.z;
+	const float x = xx + xy + xz + m[0][3];
+
+	const float yx = m[1][0] * source.x;
+	const float yy = m[1][1] * source.y;
+	const float yz = m[1][2] * source.z;
+	const float y = yx + yy + yz + m[1][3];
+
+	const float zx = m[2][0] * source.x;
+	const float zy = m[2][1] * source.y;
+	const float zz = m[2][2] * source.z;
+	const float z = zx + zy + zz + m[2][3];
+
+	result.x = x;
+	result.y = y;
+	result.z = z;
+	return result;
+}
 // FUNCTION: BFME2 0x00004753 size=135 name=?RotateCoord@Matrix4D@@QAEAAVCoord3D@@ABU2@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
+Coord3D &Matrix4D::RotateCoord(const Coord3D &source, Coord3D &result)
+{
+	const float xx = m[0][0] * source.x;
+	const float xy = m[0][1] * source.y;
+	const float xz = m[0][2] * source.z;
+	const float x = xx + xy + xz;
+
+	const float yx = m[1][0] * source.x;
+	const float yy = m[1][1] * source.y;
+	const float yz = m[1][2] * source.z;
+	const float y = yx + yy + yz;
+
+	const float zx = m[2][0] * source.x;
+	const float zy = m[2][1] * source.y;
+	const float zz = m[2][2] * source.z;
+	const float z = zx + zy + zz;
+
+	result.x = x;
+	result.y = y;
+	result.z = z;
+	return result;
+}
 // FUNCTION: BFME2 0x000047DA size=918 name=?Multiply@Matrix4D@@QAEAAV1@ABV1@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Matrix4D &Matrix4D::Multiply(const Matrix4D &a, const Matrix4D &b)
 {
@@ -438,6 +506,27 @@ Matrix4D &Matrix4D::Multiply(const Matrix4D &a, const Matrix4D &b)
 	return *this;
 }
 // FUNCTION: BFME2 0x00004B70 size=79 name=?IsExactlyEqualTo@Matrix4D@@QAE_NABV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+bool Matrix4D::IsExactlyEqualTo(const Matrix4D &that)
+{
+	if (this == &that)
+		return true;
+
+	FloatBitsPointer left, right;
+	left.real = &m[0][0];
+	right.real = &that.m[0][0];
+	const int *a = left.bits;
+	const int *b = right.bits;
+	for (int row = 0; row < 4; ++row)
+	{
+		int diff = *a++ ^ *b++;
+		diff |= *a++ ^ *b++;
+		diff |= *a++ ^ *b++;
+		diff |= *a++ ^ *b++;
+		if (diff)
+			return false;
+	}
+	return true;
+}
 // FUNCTION: BFME2 0x00004BBF size=23 name=?GetXVector@Matrix4D@@QBEAAVCoord3D@@AAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
 Coord3D &Matrix4D::GetXVector(Coord3D &result) const
 {
