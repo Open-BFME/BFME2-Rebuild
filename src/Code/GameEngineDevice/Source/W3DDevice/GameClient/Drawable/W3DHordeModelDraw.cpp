@@ -141,8 +141,16 @@ Int W3DHordeModelDrawModuleData::rva00079186(Int frameCount)
 }
 
 // FUNCTION: BFME2 0x000791DD size=8 name=?rva000791DD@Rva000791DDForwarder@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Int W3DHordeModelDraw::slot66()
+{
+	return static_cast<W3DHordeModelDrawModuleData *>(const_cast<ModuleData *>(m_moduleData))->getMaxRandomAnimations();
+}
 
 // FUNCTION: BFME2 0x000791E5 size=8 name=?rva000791E5@Rva000791E5Forwarder@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:cohesion
+Int W3DHordeModelDraw::slot67(Int count)
+{
+	return static_cast<W3DHordeModelDrawModuleData *>(const_cast<ModuleData *>(m_moduleData))->rva00079186(count);
+}
 
 // FUNCTION: BFME2 0x000791ED size=50 name=?Rva000791EDCopy@@YAPAVRva00752630@@PAV1@00@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
