@@ -17,17 +17,13 @@ class OBBoxIntersectionTestClass;
 class Matrix3
 {
 public:
-	Matrix3() {}
+	static const Matrix3 Identity;		// ledger name, not confirmed
+
+	Matrix3();
+	Matrix3(const Matrix3 &m);
 	explicit Matrix3(const Matrix3D &m);								// 0x00716890
 	// Zero Hour's explicit identity constructor (OBBoxClass(center, extent) 0x000B29D3 builds its basis with it).
-	__forceinline explicit Matrix3(bool identity)
-	{
-		if (identity) {
-			Row[0].Set(1.0, 0.0, 0.0);
-			Row[1].Set(0.0, 1.0, 0.0);
-			Row[2].Set(0.0, 0.0, 1.0);
-		}
-	}
+	explicit Matrix3(bool identity);
 	// Zero Hour's constructor from three rows (Transpose builds its result through it).
 	__forceinline Matrix3(const Vector3 &r0, const Vector3 &r1, const Vector3 &r2)
 	{
@@ -38,6 +34,7 @@ public:
 
 	Matrix3(float m11, float m12, float m13, float m21, float m22, float m23, float m31, float m32, float m33);
 
+	Matrix3 &operator=(const Matrix3 &m);
 	Matrix3 &operator=(const Matrix3D &m);
 
 	void Make_Identity(void);
@@ -45,7 +42,8 @@ public:
 	void Re_Orthogonalize(void);								// 0x00717110
 	void Set(const Quaternion &q);
 
-	void Rotate_Y(float theta);
+	// evidence: retail 0x003F962F expands it in place twice.
+	__forceinline void Rotate_Y(float theta);
 	void Rotate_Y(float s, float c);
 
 	Matrix3 Transpose(void) const
@@ -92,6 +90,41 @@ private:
 	Vector3 Row[3];		// +0x00
 };
 // SIZE 0x24
+
+// Defined after the class: with bodies inside it the compiler emits the functions that use them at the end of the
+// object (Create_Z_Rotation_Matrix3 in LivingWorldEyeTower.cpp). Zero Hour has only the default one inside.
+// evidence: retail 0x003F946D, 0x003F94DE and 0x003F962F expand it in place.
+__forceinline Matrix3::Matrix3()
+{
+}
+
+// evidence: retail 0x003F946D and 0x003F94DE return their result through it in place.
+__forceinline Matrix3::Matrix3(const Matrix3 &m)
+{
+	Row[0] = m.Row[0]; Row[1] = m.Row[1]; Row[2] = m.Row[2];
+}
+
+// evidence: retail 0x003F962F and 0x000B29D3 build the identity in place.
+__forceinline Matrix3::Matrix3(bool identity)
+{
+	if (identity) {
+		Row[0].Set(1.0, 0.0, 0.0);
+		Row[1].Set(0.0, 1.0, 0.0);
+		Row[2].Set(0.0, 0.0, 1.0);
+	}
+}
+
+// evidence: retail 0x003F962F copies the identity matrix in place.
+__forceinline Matrix3 &Matrix3::operator=(const Matrix3 &m)
+{
+	Row[0] = m.Row[0]; Row[1] = m.Row[1]; Row[2] = m.Row[2];
+	return *this;
+}
+
+// evidence: retail 0x003F94DE and 0x003F962F expand it in place.
+__forceinline Matrix3 Create_Z_Rotation_Matrix3(float s, float c);
+// evidence: retail 0x003F962F expands it in place twice.
+__forceinline Matrix3 Create_Z_Rotation_Matrix3(float rad);
 
 // Matrix times column vector (0x00713F50).
 Vector3 operator*(const Matrix3 &A, const Vector3 &v);

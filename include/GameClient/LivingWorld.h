@@ -2,10 +2,10 @@
 
 #include "Common/Coord3D.h"
 #include "Common/GameType.h"
+#include "Common/ICoord2D.h"
 #include "Common/Snapshot.h"
 #include "Common/Vector.h"
 
-struct ICoord2D;
 class LivingWorldListener;
 class LivingWorldRegion;
 class RenderObjClass;
@@ -64,6 +64,7 @@ public:
 	virtual Int unknownSlot42() const = 0;	// leaf 0x003F3FD2
 
 	void rva002BF652(LivingWorldRegion *region);	// Centres the view on the region
+	const ICoord2D *getUnk0x8C() const { return &m_unk0x8C; }
 	void rva002BED10();	// LivingWorldLogic::reset calls it
 	Bool isActive() const { return m_active; }
 	Bool Cast(RenderObjClass *robj, const Vector3 &origin, const Vector3 &direction, Vector3 *hitPos, Int flags, Bool exact);	// +0x18, the flag setActive writes
@@ -96,7 +97,9 @@ private:
 	Real m_transitionRate;	// +0x7C, reciprocal duration in 0x002BF047
 	Real m_transitionOriginValue;	// +0x80, cached from slot 30 at 0x002BF025
 	Real m_transitionDestinationValue;	// +0x84, interpolated with +0x80 at 0x002BECBA
-	UnsignedByte m_unk0x88[0x98 - 0x88];
+	UnsignedByte m_unk0x88[0x8C - 0x88];
+	ICoord2D m_unk0x8C;
+	UnsignedByte m_unk0x94[0x98 - 0x94];
 	UnsignedByte m_unk0x98[0x14];	// hash table, typed record pending
 	UnsignedByte m_unk0xAC[0x14];	// hash table, typed record pending
 };
