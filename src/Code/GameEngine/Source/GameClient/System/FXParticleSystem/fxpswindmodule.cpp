@@ -5,6 +5,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: none; hard membership, hypothetical extent
+#include "GameClient/ParticleModuleInfoSnapshots.h"
 #include "Common/Xfer.h"
 #include "GameClient/FXParticleSystem/WindModuleInfo.h"
 #include "GameClient/FXParticleSystem/DefaultModuleHeadBase.h"
@@ -42,6 +43,10 @@ void FXParticleSystem::WindModuleInfo::DoXfer(Xfer &xfer)
 // FUNCTION: BFME2 0x003A5757 size=28 name=?rva003A5757@Rva003A5757@@UAEXPAVXfer@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x003A5784 size=6 name=?GetSnapshotName@Rva003AE07D@@UBEPBDXZ evidence=?:placeholder tier=A
+const char *ParticleWindModuleInfo::GetSnapshotName() const
+{
+	return "ParticleWindModuleInfo";
+}
 
 // FUNCTION: BFME2 0x003A578A size=31 name=?DoXfer@Rva003AE07D@@UAEXAAVXfer@@@Z evidence=?:placeholder tier=A
 
@@ -60,4 +65,3 @@ int Rva003A59ADGet()
 {
 	return (int)"DefaultModule<CAT_WIND>";
 }
-
