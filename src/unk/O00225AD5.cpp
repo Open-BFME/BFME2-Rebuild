@@ -6,6 +6,8 @@
 // Edges: left=no-edge-evidence right=rests-on:veto; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:Z, hypothesis:name:invented
 #include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
+#include "Common/SubsystemInterfaceList.h"
 #include "GameClient/GameClient.h"
 #include "GameLogic/GameLogic.h"
 #include "GameNetwork/Network.h"
@@ -13,6 +15,17 @@
 extern float g_Va00DBA2F8;
 
 // FUNCTION: BFME2 0x00225AD5 size=42 name=?rva00225AD5@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+Bool GameEngine::notifySubsystems()
+{
+	if (!TheWritableGlobalData || TheWritableGlobalData->m_unk0x11C9[0])
+	{
+		if (!TheSubsystemList)
+			return false;
+
+		return TheSubsystemList->notifySubsystems();
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00225AFF size=75 name=?rva00225AFF@GameEngine@@UAE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
