@@ -22,9 +22,8 @@ unsigned long TimeCodedMotionChannelClass::get_index(unsigned long timecode, uns
 				return idx;
 			if (timecode < (ptr[PacketSize * 2] & mask))
 			{
-				idx += PacketSize;
-				cachedIdx = idx;
-				return idx;
+				cachedIdx = idx + PacketSize;
+				return cachedIdx;
 			}
 		}
 	}
@@ -90,4 +89,35 @@ void TimeCodedMotionChannelClass::Get_Vector(float frame, float *setvec, unsigne
 }
 
 // FUNCTION: BFME2 0x0018EEF0 size=484 name=?Get_QuatVector@TimeCodedMotionChannelClass@@QAEXMAAVQuaternion@@AAK@Z evidence=N:ledger tier=B hypothesis:Z
+void TimeCodedMotionChannelClass::Get_QuatVector(float frame, Quaternion &quat, unsigned long &cachedIdx)
+{
+	TimeCodedKey keys;
+	keys.Word = Data;
+	unsigned long tc0 = (int)frame;
+	unsigned long pidx = get_index(tc0, cachedIdx);
+	if (pidx == (unsigned long)LastTimeCodeIdx)
+	{
+		const float *vec = &keys.Value[pidx + 1];
+		quat.Set(vec[0], vec[1], vec[2], vec[3]);
+		return;
+	}
+
+	unsigned long p2idx = pidx + PacketSize;
+	unsigned long time = Data[p2idx];
+
+	// Top bit marks a binary (step) key: hold the first key, no blend.
+	if (time & 0x80000000)
+	{
+		const float *vec = &keys.Value[pidx + 1];
+		quat.Set(vec[0], vec[1], vec[2], vec[3]);
+		return;
+	}
+
+	float time1 = (float)(Data[pidx] & 0x7FFFFFFF);
+	TimeCodedKey key1;
+	TimeCodedKey key2;
+	key1.Value = &keys.Value[pidx + 1];
+	key2.Value = &keys.Value[p2idx + 1];
+	BFME2_Nlerp(quat, *key1.Quat, *key2.Quat, (frame - time1) / ((float)time - time1));
+}
 

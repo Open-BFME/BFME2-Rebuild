@@ -126,6 +126,7 @@ union TimeCodedKey
 {
 	unsigned long *Word;
 	float *Value;
+	Quaternion *Quat;	// a rotation key: Get_QuatVector passes the packed values to BFME2_Nlerp as quaternions
 };
 
 class TimeCodedMotionChannelClass
@@ -137,6 +138,7 @@ public:
 	bool Load_W3D(ChunkLoadClass &cload);
 	int Get_Channel_Memory_Usage();
 	void Get_Vector(float frame, float *setvec, unsigned long &cachedIdx);
+	void Get_QuatVector(float frame, Quaternion &quat, unsigned long &cachedIdx);
 
 private:
 	void set_identity(float *setvec);
