@@ -161,18 +161,8 @@ void luaK_number (FuncState *fs, Number f) {
 }
 
 
-static void codelineinfo (FuncState *fs);  /* BFME-RETAIL 0x00752970: forward declaration for codepushbool, which retail places here, 0x00752970 */
-
-void codepushbool (FuncState *fs, int b) {  /* BFME-RETAIL 0x00752970: retail 0x00752970, not in stock Lua: luaK_code2's tail for a push of a boolean */
-  int arg1 = (b != 0);
-  Instruction i;
-  luaK_deltastack(fs, 1);
-  i = CREATE_S(OP_PUSHBOOL, arg1);
-  codelineinfo(fs);
-  luaM_growvector(fs->L, fs->f->code, fs->pc, 1, Instruction,
-                  "code size overflow", MAX_INT);
-  fs->f->code[fs->pc] = i;
-  fs->pc++;
+void codepushbool (FuncState *fs, int b) {  /* BFME-RETAIL 0x00752970: retail 0x00752970, not in stock Lua: pushes a boolean */
+  luaK_code1(fs, OP_PUSHBOOL, (b != 0));
 }
 
 
