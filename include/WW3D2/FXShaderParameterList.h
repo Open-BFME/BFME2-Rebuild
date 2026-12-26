@@ -6,18 +6,18 @@
 #ifndef BFME2_FXSHADERPARAMETERLIST_H
 #define BFME2_FXSHADERPARAMETERLIST_H
 
-struct FXShaderParameter;
+namespace FXShader { struct Parameter; }
 class AsciiString;
 
 class FXShaderParameterList
 {
 public:
-	void Append(const FXShaderParameter &parameter);		// 0x00082EB8
-	FXShaderParameter *Find(const AsciiString &name);		// 0x00199FCC
+	void Append(const FXShader::Parameter &parameter);		// 0x00082EB8
+	FXShader::Parameter *Find(const AsciiString &name);		// 0x00199FCC
 
 private:
-	FXShaderParameter *m_begin;		// +0x00
-	FXShaderParameter *m_end;		// +0x04
+	FXShader::Parameter *m_begin;		// +0x00
+	FXShader::Parameter *m_end;		// +0x04
 };
 
 #endif

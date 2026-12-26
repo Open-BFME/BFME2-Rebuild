@@ -12,8 +12,44 @@
 #include <stddef.h>
 #include "WW3D2/FXShaderSetup.h"
 #include "assetmanager/assetmanager.h"
+#include "WWLib/chunkio.h"
 
 // FUNCTION: BFME2 0x0015115C size=231 name=?Load_W3D@Parameter@FXShader@@QAE_NPAVChunkLoadClass@@@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
+bool FXShader::Parameter::Load_W3D(ChunkLoadClass *cload)
+{
+	Type = 0;
+	if (cload->Read(&Type, sizeof(Type)) != sizeof(Type))
+		return false;
+
+	unsigned int length = 0;
+	if (cload->Read(&length, sizeof(length)) != sizeof(length))
+		return false;
+	if (cload->Read(Name.getBufferForRead(length - 1), length) != length)
+		return false;
+
+	if (Type == 1) {
+		if (cload->Read(&length, sizeof(length)) != sizeof(length))
+			return false;
+		if (cload->Read(StringValue.getBufferForRead(length - 1), length) != length)
+			return false;
+	} else if (Type >= 2 && Type <= 5) {
+		// one to four floats
+		unsigned int size = (Type - 1) * sizeof(float);
+		if (cload->Read(&Value, size) != size)
+			return false;
+	} else if (Type == 6) {
+		if (cload->Read(&IntValue, sizeof(IntValue)) != sizeof(IntValue))
+			return false;
+	} else if (Type == 7) {
+		if (cload->Read(&BoolValue, sizeof(BoolValue)) != sizeof(BoolValue))
+			return false;
+	} else {
+		return false;
+	}
+
+	return true;
+}
+
 // FUNCTION: BFME2 0x00151248 size=64 name=?rva00151248@Rva00151248@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x00151288 size=105 name=?rva00151288@Rva00151288@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x001513E5 size=5 name=?set@Rva001513E5@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
