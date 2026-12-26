@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // LightClass.h: WW3D's light render object (point, directional or spot).
 //
 // Target facts (light.cpp, O00130AC0):
@@ -63,15 +64,15 @@ public:
 	void Get_Far_Attenuation_Range(float &start, float &end) const { start = FarAttenStart; end = FarAttenEnd; }
 	void Get_Far_Attenuation_Range(double &start, double &end) const { start = FarAttenStart; end = FarAttenEnd; }
 	// Zero Hour's inline accessors (DXWrapper::Set_Light 0x0011DD80 reads them).
-	void Get_Ambient(Vector3 *set_ambient) const { *set_ambient = Ambient; }
-	void Get_Diffuse(Vector3 *set_diffuse) const { *set_diffuse = Diffuse; }
+	void Get_Ambient(Vector3 *set_ambient) const { if (set_ambient) { *set_ambient = Ambient; } }
+	void Get_Diffuse(Vector3 *set_diffuse) const { if (set_diffuse) { *set_diffuse = Diffuse; } }
 	void Get_Specular(Vector3 *set_specular) const { *set_specular = Specular; }
 	void Get_Spot_Direction(Vector3 &dir) const { dir = SpotDirection; }
 	float Get_Attenuation_Range(void) const { return FarAttenEnd; }
 	float Get_Spot_Exponent(void) const { return SpotExponent; }
 	float Get_Spot_Angle(void) const { return SpotAngle; }
-	float Get_Spot_Angle_Cos(void) const;
-	int Get_Flag(FlagsType flag) const;
+	int Get_Flag(FlagsType flag) const { return (Flags & flag) != 0; }
+	float Get_Spot_Angle_Cos(void) const { return SpotAngleCos; }
 
 protected:
 	LightType Type;			// +0x0C4

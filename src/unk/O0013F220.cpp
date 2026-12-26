@@ -7,14 +7,11 @@
 #include "WW3D2/LightClass.h"
 
 // FUNCTION: BFME2 0x0013F220 size=19 name=?Get_Flag@LightClass@@QBEHW4FlagsType@1@@Z evidence=N:ledger tier=B hypothesis:name:invented
-int LightClass::Get_Flag(FlagsType flag) const
-{
-	return (Flags & flag) != 0;
-}
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+int (RefCountClass::*LightClassGetFlag)(LightClass::FlagsType flag) const = static_cast<int (RefCountClass::*)(LightClass::FlagsType flag) const>(&LightClass::Get_Flag);
 
 // FUNCTION: BFME2 0x0013F240 size=7 name=?Get_Spot_Angle_Cos@LightClass@@QBEMXZ evidence=N:ledger tier=B hypothesis:Z
-float LightClass::Get_Spot_Angle_Cos(void) const
-{
-	return SpotAngleCos;
-}
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+float (RefCountClass::*LightClassGetSpotAngleCos)(void) const = static_cast<float (RefCountClass::*)(void) const>(&LightClass::Get_Spot_Angle_Cos);
 

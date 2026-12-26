@@ -9,6 +9,12 @@
 #include "WW3D2/LightEnvironmentClass.h"
 #include "WW3D2/LightClass.h"
 #include "WWMath/Matrix3D.h"
+#include "WWMath/wwmath.h"
+
+#define WWMATH_EPSILON 0.0001f
+
+// How much of a rejected diffuse component is folded into the ambient one.
+const float DIFFUSE_TO_AMBIENT_FRACTION = 1.0f;
 
 // LightEnvironmentClass's LOD cutoffs (.bss 0x009F3408 / 0x009F340C, zero in retail; Set_Lighting_LOD_Cutoff writes both).
 int LightEnvironmentClass::_LightingLODCutoff = 0;
@@ -54,6 +60,75 @@ void LightEnvironmentClass::Add_Fill_Light(void)
 // FUNCTION: BFME2 0x0013F8D0 size=629 name=?rva0013F8D0@Rva0013F8D0@@QBE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0013FB60 size=1192 name=?Init_From_Point_Or_Spot_Light@InputLightStruct@LightEnvironmentClass@@QAEXABVLightClass@@ABVVector3@@@Z evidence=N:ledger tier=B hypothesis:K
+void LightEnvironmentClass::InputLightStruct::Init_From_Point_Or_Spot_Light(const LightClass &light, const Vector3 &object_center)
+{
+	// Direction and distance to the light.
+	Direction = light.Get_Position() - object_center;
+	float dist = Direction.Length();
+	if (dist > 0.0f)
+	{
+		Direction *= 1.0f / dist;
+	}
+
+	float atten = 1.0f;
+	double atten_start, atten_end;
+	light.Get_Far_Attenuation_Range(atten_start, atten_end);
+
+	if (light.Get_Flag(LightClass::FAR_ATTENUATION))
+	{
+		if (WWMath::Fabs(atten_end - atten_start) < WWMATH_EPSILON)
+		{
+			// Start and end are equal: the attenuation is a step function.
+			if (dist > atten_start)
+			{
+				atten = 0.0f;
+			}
+		}
+		else
+		{
+			atten = 1.0f - (dist - atten_start) / (atten_end - atten_start);
+			atten = WWMath::Clamp(atten, 0.0f, 1.0f);
+		}
+	}
+
+	if (light.Get_Type() == LightClass::SPOT)
+	{
+		Vector3 spot_dir;
+		light.Get_Spot_Direction(spot_dir);
+		Matrix3D::Rotate_Vector(light.Get_Transform(), spot_dir, &spot_dir);
+
+		float spot_angle_cos = light.Get_Spot_Angle_Cos();
+		atten *= (Vector3::Dot_Product(-spot_dir, Direction) - spot_angle_cos) / (1.0f - spot_angle_cos);
+		atten = WWMath::Clamp(atten, 0.0f, 1.0f);
+	}
+
+	light.Get_Ambient(&Ambient);
+	light.Get_Diffuse(&Diffuse);
+	Ambient *= light.Get_Intensity();
+	Diffuse *= light.Get_Intensity();
+
+	IsPointLight = (light.Get_Type() == LightClass::POINT);
+	Center = light.Get_Position();
+	InnerRadius = atten_start;
+	OuterRadius = atten_end;
+	PointAmbient = Ambient;
+	PointDiffuse = Diffuse;
+
+	// A diffuse component below the LOD cutoff is folded into the ambient one.
+	if (Diffuse.Length2() > _LightingLODCutoff2)
+	{
+		Flag24 = false;
+		Ambient *= atten;
+		Diffuse *= atten;
+	}
+	else
+	{
+		Flag24 = true;
+		Ambient *= atten;
+		Ambient += atten * DIFFUSE_TO_AMBIENT_FRACTION * Diffuse;
+		Diffuse.Set(0, 0, 0);
+	}
+}
 
 // FUNCTION: BFME2 0x00140010 size=1815 name=?Calculate_Fill_Light@LightEnvironmentClass@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 
