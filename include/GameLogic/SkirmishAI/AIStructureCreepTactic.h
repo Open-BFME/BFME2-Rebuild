@@ -23,6 +23,7 @@ public:
 
 	Bool isOffensiveBuilding(Object *object);			// whether the object's template is one the army builds as a creep structure
 	AsciiString getBuildTemplateName();					// the next creep structure name, picked at random the first time
+	Bool findBestInterestZone();						// takes the newest zone where enough allied fighters stand
 
 	ObjectID m_unk0x58; // 0x005AB843 transfers it through XferObjectID
 	UnsignedInt m_unk0x5C;

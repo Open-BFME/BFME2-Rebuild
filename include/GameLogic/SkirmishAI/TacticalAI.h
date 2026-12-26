@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Common/Coord3D.h"
+#include "Common/GameType.h"
 #include "Common/Vector.h"
 
 class AITactic;
@@ -11,7 +13,18 @@ class Player;
 class Rva00506A52;
 class Team;
 class Xfer;
-struct Rva002C6234InterestZone;
+
+// A circle on the map the tactical AI keeps track of. The type name is the one the ledger gives its constructor.
+struct Rva002C5EF0
+{
+    UnsignedInt m_id;       // +0x00 a running number, or that of the zone it replaces
+    Coord3D m_position;     // +0x04
+    UnsignedInt m_unk0x10;  // AIStructureCreepTactic only picks a zone while this is below two
+    Real m_radius;          // +0x14
+    Real m_unk0x18;         // sums a template value over the enemy attackers and heroes in the circle
+    UnsignedInt m_frame;    // +0x1C the logic frame the record was made
+};
+typedef char InterestZoneSizeCheck[(sizeof(Rva002C5EF0) == 0x20) ? 1 : -1];
 
 // The base constructor at 0x00506B1B builds the three-slot table 0x00C63F9C.
 class Rva00506B1B
@@ -40,6 +53,7 @@ public:
     void DoXfer(Xfer *xfer);
     void updateInterestZones();
     bool checkEnemyForAttackMove(Object *object, Object *enemy);
+    const _STL::vector<Rva002C5EF0 *> &getInterestZones() const { return m_interestZones; }
 
 private:
     Player *m_player; // 0x002C6779 passes it to the generator when activating a tactic
@@ -48,5 +62,5 @@ private:
     AITarget *m_selectedTarget; // 0x002C6779 stores the result of getBestTarget (0x005053A4)
     AITarget *m_unk0x18; // 0x002C6779 uses this target if no chooser is present
     Rva00506A52 *m_unk0x1C; // allocated at 0x002C617C, updated through 0x00506AFA
-    _STL::vector<Rva002C6234InterestZone *> m_interestZones; // 0x002C63A1 saves and restores these records
+    _STL::vector<Rva002C5EF0 *> m_interestZones; // 0x002C63A1 saves and restores these records
 };
