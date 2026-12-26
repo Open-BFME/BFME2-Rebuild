@@ -358,6 +358,27 @@ Quaternion Build_Quaternion(const Matrix4x4 &mat)
 }
 
 // FUNCTION: BFME2 0x00717FA0 size=375 name=?Build_Matrix4@@YA?AVMatrix4x4@@ABVQuaternion@@@Z evidence=N:ledger tier=B hypothesis:Z
+Matrix4x4 Build_Matrix4(const Quaternion &q)
+{
+	Matrix4x4 m;
+	m.Make_Identity();
+
+	// initialize the rotation sub-matrix
+	m[0][0] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
+	m[0][1] = (float)(2.0 * (q[0] * q[1] - q[2] * q[3]));
+	m[0][2] = (float)(2.0 * (q[2] * q[0] + q[1] * q[3]));
+
+	m[1][0] = (float)(2.0 * (q[0] * q[1] + q[2] * q[3]));
+	m[1][1] = (float)(1.0 - 2.0f * (q[2] * q[2] + q[0] * q[0]));
+	m[1][2] = (float)(2.0 * (q[1] * q[2] - q[0] * q[3]));
+
+	m[2][0] = (float)(2.0 * (q[2] * q[0] - q[1] * q[3]));
+	m[2][1] = (float)(2.0 * (q[1] * q[2] + q[0] * q[3]));
+	m[2][2] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[0] * q[0]));
+
+	return Matrix4x4(m[0], m[1], m[2], m[3]);
+}
+
 // FUNCTION: BFME2 0x00718120 size=272 name=?Rotate_X@Quaternion@@QAEXM@Z evidence=N:ledger tier=B hypothesis:Z
 void Quaternion::Rotate_X(float theta)
 {
