@@ -71,8 +71,8 @@ public:
 	enum NPatchEnableType { NPATCH_DISABLE = 0, NPATCH_ENABLE };
 	enum AlphaTestType { ALPHATEST_DISABLE = 0, ALPHATEST_ENABLE };
 	enum CullModeType { CULL_MODE_DISABLE = 0, CULL_MODE_ENABLE };
-	enum DetailColorFuncType { DETAILCOLOR_DISABLE = 0, DETAILCOLOR_DETAIL, DETAILCOLOR_SCALE, DETAILCOLOR_INVSCALE, DETAILCOLOR_ADD, DETAILCOLOR_SUB, DETAILCOLOR_SUBR, DETAILCOLOR_BLEND, DETAILCOLOR_DETAILBLEND, DETAILCOLOR_ADDSIGNED, DETAILCOLOR_ADDSIGNED2X, DETAILCOLOR_SCALE2X, DETAILCOLOR_MODALPHAADDCOLOR };
-	enum DetailAlphaFuncType { DETAILALPHA_DISABLE = 0 };
+	enum DetailColorFuncType { DETAILCOLOR_DISABLE = 0, DETAILCOLOR_DETAIL, DETAILCOLOR_SCALE, DETAILCOLOR_INVSCALE, DETAILCOLOR_ADD, DETAILCOLOR_SUB, DETAILCOLOR_SUBR, DETAILCOLOR_BLEND, DETAILCOLOR_DETAILBLEND, DETAILCOLOR_ADDSIGNED, DETAILCOLOR_ADDSIGNED2X, DETAILCOLOR_SCALE2X, DETAILCOLOR_MODALPHAADDCOLOR, DETAILCOLOR_HOUSECOLOR };
+	enum DetailAlphaFuncType { DETAILALPHA_DISABLE = 0, DETAILALPHA_DETAIL, DETAILALPHA_SCALE, DETAILALPHA_INVSCALE };
 
 	ShaderClass() : ShaderBits(0x0010441B) {}
 	ShaderClass(const unsigned int bits) { ShaderBits = bits; }
@@ -163,12 +163,19 @@ private:
 		ShaderBits |= value << shift;
 	}
 
+	void Apply(void);
+
 	friend class DXWrapper;	// Set_Shader 0x000662E5 tests ShaderDirty
 protected:
 	unsigned long ShaderBits;		// +0x0
 	static bool ShaderDirty;		// RVA 0x009B621C (.data)
+	static unsigned long CurrentShader;	// the bits the last Apply set
 };
 // SIZE 0x4
 typedef char ShaderClassSize[(sizeof(ShaderClass) == 4) ? 1 : -1];
+
+// Apply uses this alpha test reference instead of its own while the override is on.
+extern unsigned char ShaderAlphaReference;
+extern bool ShaderAlphaReferenceOverride;
 
 #endif
