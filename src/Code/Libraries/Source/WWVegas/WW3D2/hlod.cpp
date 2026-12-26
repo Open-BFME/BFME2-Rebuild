@@ -16,6 +16,8 @@
 #include "WW3D2/ProxyClass.h"
 #include "WW3D2/OBBoxRenderObjClass.h"
 #include "WWLib/chunkio.h"
+#include "WWMath/wwmath.h"
+#include "WWMath/AABoxInline.h"
 #include "WW3D2/RayCollisionTestClass.h"
 
 extern "C" __declspec(dllimport) char * __stdcall lstrcpyn(char *, const char *, int);	// IAT 0x00BBA308
@@ -30,15 +32,15 @@ extern "C" __declspec(dllimport) char * __stdcall lstrcpyn(char *, const char *,
 // BFME 2 keeps each pivot as a quaternion and a translation; HLodClass expands them into a matrix.
 static WWINLINE Matrix3D &Build_Pivot_Matrix(const PivotTransform &pivot, Matrix3D &matrix)
 {
-	const float xx = pivot.Rotation.X * pivot.Rotation.X * 2.0f;
-	const float xy = pivot.Rotation.X * pivot.Rotation.Y * 2.0f;
-	const float xz = pivot.Rotation.Z * pivot.Rotation.X * 2.0f;
-	const float wx = pivot.Rotation.W * pivot.Rotation.X * 2.0f;
-	const float yy = pivot.Rotation.Y * pivot.Rotation.Y * 2.0f;
-	const float yz = pivot.Rotation.Z * pivot.Rotation.Y * 2.0f;
-	const float wy = pivot.Rotation.W * pivot.Rotation.Y * 2.0f;
-	const float zz = pivot.Rotation.Z * pivot.Rotation.Z * 2.0f;
-	const float wz = pivot.Rotation.W * pivot.Rotation.Z * 2.0f;
+	const float xx = pivot.Rotation[0] * pivot.Rotation[0] * 2.0f;
+	const float xy = pivot.Rotation[0] * pivot.Rotation[1] * 2.0f;
+	const float xz = pivot.Rotation[2] * pivot.Rotation[0] * 2.0f;
+	const float wx = pivot.Rotation[3] * pivot.Rotation[0] * 2.0f;
+	const float yy = pivot.Rotation[1] * pivot.Rotation[1] * 2.0f;
+	const float yz = pivot.Rotation[2] * pivot.Rotation[1] * 2.0f;
+	const float wy = pivot.Rotation[3] * pivot.Rotation[1] * 2.0f;
+	const float zz = pivot.Rotation[2] * pivot.Rotation[2] * 2.0f;
+	const float wz = pivot.Rotation[3] * pivot.Rotation[2] * 2.0f;
 
 	matrix[0][0] = 1.0f - yy - zz;
 	matrix[0][1] = xy - wz;
@@ -1114,6 +1116,111 @@ void HLodClass::Update_Sub_Object_Transforms(void)
 }
 
 // FUNCTION: BFME2 0x0019DB50 size=2501 name=?Update_Obj_Space_Bounding_Volumes@HLodClass@@MAEXXZ evidence=N:ledger tier=A
+void HLodClass::Update_Obj_Space_Bounding_Volumes(void)
+{
+	//
+	//	Do we still have a valid bounding box index?
+	//
+	ModelArrayClass &high_lod = Lod[LodCount - 1];
+	int count = high_lod.Count();
+	if (BoundingBoxIndex < 0 ||
+		BoundingBoxIndex >= count ||
+		high_lod[BoundingBoxIndex].Model->Class_ID() != CLASSID_OBBOX)
+	{
+		BoundingBoxIndex = -1;
+	}
+
+	//
+	//	Attempt to find an OBBox mesh inside the hierarchy
+	//
+	int index = high_lod.Count();
+	while (index-- && BoundingBoxIndex == -1) {
+		RenderObjClass *model = high_lod[index].Model;
+
+		//
+		//	Is this an OBBox mesh?
+		//
+		if (model->Class_ID() == CLASSID_OBBOX) {
+			const char *name = model->Get_Name();
+			const char *name_seg = ::strchr(name, '.');
+			if (name_seg != NULL) {
+				name = name_seg + 1;
+			}
+
+			//
+			//	Does the name match the designator we are looking for?
+			//
+			if (::_strcmpi(name, "BOUNDINGBOX") == 0) {
+				BoundingBoxIndex = index;
+			}
+		}
+	}
+
+	int i;
+	RenderObjClass *robj = NULL;
+
+	// if we don't have any sub objects, just set default bounds
+	if (Get_Num_Sub_Objects() <= 0) {
+		ObjSphere.Init(Vector3(0, 0, 0), 0);
+		ObjBox.Center.Set(0, 0, 0);
+		ObjBox.Extent.Set(0, 0, 0);
+		return;
+	}
+
+	// loop through all sub-objects, combining their object-space bounding spheres and boxes.
+	// Put our HTree in its base pose at the origin.
+	SphereClass sphere;
+	AABoxClass obj_aabox;
+	MinMaxAABoxClass box;
+
+	HTree->Base_Update(Matrix3D(1));
+
+	robj = Get_Sub_Object(0);
+
+	int bone = Get_Sub_Object_Bone_Index(robj);
+	const PivotTransform &pivot = HTree->Peek_Pivot(bone).Current;
+	Matrix3D bonetm;
+	Build_Pivot_Matrix(pivot, bonetm);
+	robj->Get_Obj_Space_Bounding_Sphere(sphere);
+	sphere.Transform(bonetm);
+	robj->Get_Obj_Space_Bounding_Box(obj_aabox);
+
+	box.Init(obj_aabox);
+	box.Transform(bonetm);
+
+	robj->Release_Ref();
+
+	for (i = 1; i < Get_Num_Sub_Objects(); i++) {
+		robj = Get_Sub_Object(i);
+
+		Matrix3D bonetm;
+		int bone = Get_Sub_Object_Bone_Index(robj);
+		const PivotTransform &pivot = HTree->Peek_Pivot(bone).Current;
+		Build_Pivot_Matrix(pivot, bonetm);
+
+		SphereClass tmpsphere;
+		robj->Get_Obj_Space_Bounding_Sphere(tmpsphere);
+		tmpsphere.Transform(bonetm);
+		sphere.Add_Sphere(tmpsphere);
+
+		AABoxClass tmpbox;
+		robj->Get_Obj_Space_Bounding_Box(tmpbox);
+		tmpbox.Transform(bonetm);
+		box.Add_Box(tmpbox);
+
+		robj->Release_Ref();
+	}
+
+	ObjSphere = sphere;
+	ObjBox.Init(box);
+
+	Invalidate_Cached_Bounding_Volumes();
+	Set_Hierarchy_Valid(false);
+
+	// Now update the object space bounding volumes of this object's container:
+	RenderObjClass *container = Get_Container();
+	if (container) container->Update_Obj_Space_Bounding_Volumes();
+}
 
 // FUNCTION: BFME2 0x0019E520 size=90 name=?Set_Hidden@HLodClass@@UAEXH@Z evidence=N:ledger tier=A
 void HLodClass::Set_Hidden(int onoff)
