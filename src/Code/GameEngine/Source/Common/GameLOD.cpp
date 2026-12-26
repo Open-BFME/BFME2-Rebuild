@@ -4,14 +4,20 @@
 #include "Common/OptionPreferences.h"
 #include "Common/INI.h"
 #include "Common/INIException.h"
+#include "Common/GlobalData.h"
+#include "GameClient/W3DShaderManager.h"
 #include "debug/Debug.h"
 #include <string.h>
+#include <stdio.h>
 
 // The game LOD manager singleton (retail VA 0x00DFE144).
 GameLODManager *TheGameLODManager = NULL;
 
 extern AudioManager *TheAudio;
 extern Debug *theDebug;
+// Defined in W3DShaderManager.cpp.
+bool testMinimumRequirements(ChipsetType *videoChipType, CpuType *cpuType, int *cpuFreq, unsigned __int64 *numRAM, float *intBenchIndex, float *floatBenchIndex, float *memBenchIndex);
+#define PROFILE_ERROR_LIMIT	0.94f	// fraction of a profiled result needed to get a match
 // The crash-report flag (0x000387C0) and the callsite recorder (0x00038790): the map's own identities.
 bool bfmeRva000387C0();
 void _bfme_debugRecordCallsite(int kind);
@@ -325,6 +331,97 @@ void GameLODManager::rva00202790(int level)
 }
 
 // FUNCTION: BFME2 0x002027EA size=864 name=?init@GameLODManager@@QAEXH@Z evidence=N:ledger
+void GameLODManager::init(int staticLevel)
+{
+	INI ini;
+	// the settings of each LOD level
+	ini.loadFile("Data\\INI\\GameLOD.ini", INI_LOAD_OVERWRITE, NULL);
+
+	// the presets for each known hardware configuration
+	ini.loadFile("Data\\INI\\GameLODPresets.ini", INI_LOAD_OVERWRITE, NULL);
+
+	OptionPreferences optionPref;
+
+	Int userSetDetail = optionPref.getStaticGameDetail();
+	m_idealDetailLevel = optionPref.getIdealStaticGameDetail();
+
+	// override the custom level with the user's preferences
+	if (userSetDetail == STATIC_GAME_LOD_CUSTOM)
+		rva00202058(&optionPref);
+
+	// always get this data in case we need it later
+	testMinimumRequirements(NULL, &m_cpuType, &m_cpuFreq, &m_numRAM, NULL, NULL, NULL);
+
+	if ((double)m_numRAM / (double)(256 * 1024 * 1024) >= PROFILE_ERROR_LIMIT)
+		m_unk0x17AA = TRUE;	// check if they have at least 256 MB
+
+	Int audioLOD = optionPref.getAudioLOD();
+
+	if (m_idealDetailLevel == STATIC_GAME_LOD_UNKNOWN || TheWritableGlobalData->m_unk0x9E4[0] || audioLOD == -1)
+	{
+		if (m_cpuType == XX || TheWritableGlobalData->m_unk0x9E4[0])
+		{
+			// need to run the benchmark
+			testMinimumRequirements(NULL, NULL, NULL, NULL, &m_unk0x17dc, &m_floatBenchIndex, &m_memBenchIndex);
+
+			if (TheWritableGlobalData->m_unk0x9E4[0])
+			{
+				// we want to see the numbers, so dump them to a logfile
+				FILE *fp = fopen("Benchmark.txt", "w");
+				if (fp)
+				{
+					fprintf(fp, "BenchProfile = %s %d %f %f %f", CPUNames[m_cpuType], m_cpuFreq, m_unk0x17dc, m_floatBenchIndex, m_memBenchIndex);
+					fclose(fp);
+				}
+			}
+
+			m_compositeBenchIndex = m_unk0x17dc + m_floatBenchIndex;
+
+			Int currentLevel = STATIC_GAME_LOD_LOW;
+			BenchProfile *prof = m_benchProfiles;
+			m_cpuType = P3;		// assume lowest spec
+			m_cpuFreq = 1000;	// assume lowest spec
+			for (Int k = 0; k < m_numBenchProfiles; k++)
+			{
+				// check if we're within 6% of the performance of this cpu profile
+				if (m_unk0x17dc / prof->m_intBenchIndex >= PROFILE_ERROR_LIMIT
+					&& m_floatBenchIndex / prof->m_floatBenchIndex >= PROFILE_ERROR_LIMIT
+					&& m_memBenchIndex / prof->m_memBenchIndex >= PROFILE_ERROR_LIMIT)
+				{
+					for (Int i = STATIC_GAME_LOD_HIGH; i >= STATIC_GAME_LOD_LOW; i--)
+					{
+						LODPresetInfo *preset = &m_lodPresets[i][0];	// first preset at this LOD level
+						for (Int j = 0; j < m_numLevelPresets[i]; j++)
+						{
+							if (prof->m_cpuType == preset->m_cpuType && (Real)prof->m_mhz / (Real)preset->m_mhz >= PROFILE_ERROR_LIMIT)
+							{
+								currentLevel = i;
+								m_cpuType = prof->m_cpuType;
+								m_cpuFreq = prof->m_mhz;
+								break;
+							}
+							preset++;	// skip to next preset
+						}
+						if (currentLevel >= i)
+							break;	// a higher level than the remaining presets is already found
+					}
+				}
+				prof++;
+			}
+		}	// finding the equivalent of an unknown cpu
+	}	// finding the data needed to determine m_idealDetailLevel
+
+	if (staticLevel == STATIC_GAME_LOD_UNKNOWN)
+		rva00202739(userSetDetail);
+
+	if (audioLOD == -1)
+	{
+		audioLOD = findAudioLODLevel();
+		optionPref.setAudioLOD(audioLOD);
+		optionPref.write();
+	}
+	rva00202790(audioLOD);
+}
 
 // FUNCTION: BFME2 0x00202B6C size=70 name=?rva00202B6C@Rva00202B6C@@QAEHVAsciiString@@@Z evidence=?:placeholder
 int GameLODManager::rva00202B6C(AsciiString name)
