@@ -720,6 +720,25 @@ void Keyboard::rva00232AE8()
 }
 
 // FUNCTION: BFME2 0x00232B7B size=76 name=?rva00232B7B@Keyboard@@QAEXXZ evidence=?:placeholder
+void Keyboard::rva00232B7B()
+{
+	KeyboardIO key;
+	m_keys.clear();
+	for (;;)
+	{
+		getKey(&key);
+		while (key.key == KEY_LOST)
+		{
+			// The focus-loss handler sends the key releases immediately.
+			rva00232AE8();
+			m_keys.clear();
+			getKey(&key);
+		}
+		if (key.key == KEY_NONE)
+			break;
+		m_keys.push_back(key);
+	}
+}
 
 // FUNCTION: BFME2 0x00232BC7 size=22 name=?update@Keyboard@@UAEXXZ evidence=N:ledger
 void Keyboard::update() { ++m_inputFrame; rva00232B7B(); rva00232A42(); }
