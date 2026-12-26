@@ -129,6 +129,7 @@ public:
     void Rva006F2890RegisterVideoBuffer(VideoBuffer *);
     void rva002B2466(float, float, float, float);
     void rva0004263F(float, float, float, float, int);
+    void rva0025C3AA();
     void rva0025C46E();
     void rva0025D9CB(bool);
     void rva0025D10F();
@@ -162,7 +163,7 @@ protected:
     DebugDisplayCallback * m_debugDisplayCallback;
     void * m_debugDisplayUserData;
     VideoStreamInterface *field38;	// the playing movie (VideoStreamInterface slot 7, close, is called by 0x0025D19E)
-    unsigned int field3C;
+    volatile unsigned int field3C; // the movie's flags (volatile: retail tests it twice in memory in 0x0025C4F3)
     void *volatile field40; // handle waited on and released through ReleaseMutex by 0x0025C46E (volatile: retail re-reads both)
     void *volatile field44; // handle released by 0x0025C46E
     bool field48;
@@ -203,8 +204,8 @@ protected:
     bool fieldD8;
     unsigned char padD9[3];
     unsigned int fieldDC;
-    unsigned int fieldE0;
-    unsigned int fieldE4;
+    int fieldE0;
+    int fieldE4;
     unsigned int fieldE8;
     unsigned int fieldEC;
     AsciiString fieldF0;
@@ -216,7 +217,7 @@ protected:
     float field108;
     bool field10C;
     unsigned char pad10D[3];
-    unsigned int field110;
+    int field110;
     bool field114;
     bool field115;
     unsigned char pad116[2];
