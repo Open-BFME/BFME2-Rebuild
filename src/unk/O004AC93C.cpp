@@ -7,6 +7,7 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/Xfer.h"
 #include "WW3D2/Shadow.h"
+#include "GameClient/W3DProjectedShadow.h"
 #include "GameLogic/GameLogic.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
@@ -60,6 +61,26 @@ PartTheHeavensUpdate::PartTheHeavensUpdate(Thing *thing, const ModuleData *modul
 }
 
 // FUNCTION: BFME2 0x004AC9FA size=176 name=?rva004AC9FA@PartTheHeavensUpdate@@AAEXH@Z evidence=?:placeholder
+void PartTheHeavensUpdate::rva004AC9FA(Int elapsed)
+{
+	if (!m_shadow)
+		return;
+
+	PartTheHeavensUpdateModuleData *data = const_cast<PartTheHeavensUpdateModuleData *>(static_cast<const PartTheHeavensUpdateModuleData *>(m_moduleData));
+	Real time = (UnsignedInt)elapsed;
+	Real size = data->m_radius(time) * 2.0f;
+	Real angle = data->m_angle(time);
+	angle *= 3.14159265359f / 180.0f;
+	W3DDualDecalShadow *first = static_cast<W3DDualProjectedShadow *>(m_shadow)->m_shadows[0];
+	first->m_width = size;
+	first->m_height = size;
+	W3DDualDecalShadow *second = static_cast<W3DDualProjectedShadow *>(m_shadow)->m_shadows[1];
+	second->m_width = size;
+	second->m_height = size;
+	static_cast<Shadow *>(m_shadow)->setOpacity(data->m_opacity(time) * 255.0f);
+	static_cast<W3DDualProjectedShadow *>(m_shadow)->m_shadows[0]->m_angle = angle;
+	static_cast<W3DDualProjectedShadow *>(m_shadow)->m_shadows[1]->m_angle = -angle;
+}
 
 // FUNCTION: BFME2 0x004ACAAA size=48 name=?xfer@PartTheHeavensUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger
 void PartTheHeavensUpdate::xfer(Xfer *xfer)
