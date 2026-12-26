@@ -694,8 +694,12 @@ void Debug::AddPatternEntry(unsigned int types, bool isActive, const char *patte
 // FUNCTION: BFME2 0x00039480 size=135 name=?SimpleMatch@Debug@@SA_NPBD0@Z evidence=N:ledger tier=A
 bool Debug::SimpleMatch(const char *str, const char *pattern)
 {
-	while (*str && *pattern)
+	for (;;)
 	{
+		if (!*str)
+			break;
+		if (!*pattern)
+			break;
 		if (*pattern == '*')
 			break;
 		// upper case letters in the string match their lower case pattern
