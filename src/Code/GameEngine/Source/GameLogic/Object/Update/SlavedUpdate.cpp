@@ -23,6 +23,12 @@
 #include "Common/GameAudio.h"
 #include "Common/MiscAudio.h"
 #include "Common/AudioEventRTS.h"
+#include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/Path.h"
+#include "GameLogic/PathNode.h"
+#include "Common/Player.h"
+#include "Common/Team.h"
+#include "GameClient/GameClient.h"
 // FUNCTION: BFME2 0x004A1875 size=69 name=?getModuleNameKey@SlavedUpdate@@UBE?AW4NameKeyType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 NameKeyType SlavedUpdate::getModuleNameKey() const
 {
@@ -42,6 +48,9 @@ const char *SlavedUpdate::GetSnapshotName() const
 // Retail initialises this file-scope value at startup (0x007B1A27, a size-optimised signed
 // divide of the logic frame rate by 4); endRepair and update read it.
 static Int s_waitFrames = BfmeLogicFramesPerSecond / 4;
+// Zero Hour's: an idle slave farther than this (squared) from its guard position is sent back to it.
+// Not const: retail reads it from .data (0x009CBAC0).
+static Real CLOSE_ENOUGH_SQR = 15.0f * 15.0f;
 
 // The source path retail's random-value calls pass (the game's own file name literal).
 #define SLAVED_UPDATE_FILE "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\Object\\Update\\SlavedUpdate.cpp"	// retail passes the __FILE__ literal
@@ -318,4 +327,211 @@ void SlavedUpdate::setRepairState(RepairStates state)
 // FUNCTION: BFME2 0x004A24D3 size=395 name=?doRepairLogic@SlavedUpdate@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x004A265E size=1395 name=?update@SlavedUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=A
+// Keeps the slave with its master. It dies or is released when the master dies, and defects when the master
+// changes teams. Otherwise the first that applies: repair a badly damaged master, attack its victim, scout its
+// destination, repair any damage, guard it.
+UpdateSleepTime SlavedUpdate::update()
+{
+	if (m_waitFrames > 0)
+		m_waitFrames--;
+	if (m_repairState == REPAIRSTATE_NONE)
+	{
+		if (m_waitFrames > 0)
+			return UPDATE_SLEEP_NONE;
+		m_waitFrames = s_waitFrames;
+	}
+	if (m_slaverID == INVALID_ID)
+		return UPDATE_SLEEP_NONE;
+	if (vslot07())
+		return UPDATE_SLEEP_FOREVER;
+
+	const ModuleData *moduleData = getModuleData();
+	const SlavedUpdateModuleData *data = static_cast<const SlavedUpdateModuleData *>(moduleData);
+	Object *me = getObject();
+	if (!me || !data)
+		return UPDATE_SLEEP_NONE;
+
+	if (data->m_dieOnMastersDeath)
+	{
+		Object *slaver = TheGameLogic->findObjectByID(m_slaverID);
+		if (!slaver || slaver->isEffectivelyDead())
+		{
+			me->getControllingPlayer()->getScoreKeeper()->addObjectLost(me);
+			me->kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
+			return UPDATE_SLEEP_FOREVER;
+		}
+	}
+
+	AIUpdateInterface *myAI = me->getAIUpdateInterface();
+	if (!myAI)
+		return UPDATE_SLEEP_NONE;
+	if (!myAI->m_curLocomotor)
+		return UPDATE_SLEEP_NONE;
+
+	if (m_unk0x40)
+	{
+		Object *guarded = TheGameLogic->findObjectByID(m_unk0x40);
+		if (guarded && guarded->isEffectivelyDead())
+			guarded = NULL;
+		if (!guarded)
+			m_unk0x40 = INVALID_ID;
+	}
+
+	Object *master = TheGameLogic->findObjectByID(m_slaverID);
+	if (!master || master->isEffectivelyDead())
+	{
+		stopSlavedEffects();
+		return UPDATE_SLEEP_NONE;
+	}
+	if (master->getTeam()->getRelationship(me->getTeam()) != ALLIES)
+	{
+		me->defect(master->getTeam(), 0);
+		stopSlavedEffects();
+		return UPDATE_SLEEP_FOREVER;
+	}
+
+	if (data->m_stayOnSameLayerAsMaster)
+	{
+		Int layer = master->rva0028B511();
+		me->setLayer(static_cast<PathfindLayerEnum>(layer));
+	}
+
+	master->clearWeaponBonusCondition((Int)WEAPONBONUSCONDITION_DRONE_SPOTTING);
+
+	Object *target = NULL;
+	AIUpdateInterface *masterAI = master->getAIUpdateInterface();
+	if (masterAI)
+		target = masterAI->getCurrentVictim();
+
+	Int healthPercentage = 100;
+	if (data->m_repairRatePerSecond > 0.0f)
+	{
+		BodyModuleInterface *body = master->getBodyModule();
+		if (body)
+		{
+			Real health = body->getHealth();
+			Real maxHealth = body->getMaxHealth();
+			healthPercentage = (Int)(health / maxHealth * 100.0f);
+		}
+	}
+
+	if (healthPercentage <= data->m_repairWhenBelowHealthPercent)
+	{
+		doRepairLogic();
+		return UPDATE_SLEEP_NONE;
+	}
+
+	if (data->m_attackRange)
+	{
+		if (target)
+		{
+			endRepair();
+			doAttackLogic(target);
+			return UPDATE_SLEEP_NONE;
+		}
+	}
+
+	if (data->m_scoutRange)
+	{
+		if (masterAI && masterAI->getPath())
+		{
+			const Coord3D *masterDest = masterAI->getPath()->getLastNode()->getPosition();
+			Real distSqr = master->rva002C97E8(master->getPosition(), masterDest);
+			if (distSqr > (data->m_guardMaxRange * 0.5f) * (data->m_guardMaxRange * 0.5f))
+			{
+				endRepair();
+				doScoutLogic(masterDest);
+				return UPDATE_SLEEP_NONE;
+			}
+		}
+	}
+
+	if (healthPercentage < 100)
+	{
+		doRepairLogic();
+		return UPDATE_SLEEP_NONE;
+	}
+
+	Coord3D guardPosition = data->m_guardPositionOffset;
+	const Matrix3D &transform = *master->getTransformMatrix();
+	Real x = transform.Row[0].X * guardPosition.x + transform.Row[0].Y * guardPosition.y + transform.Row[0].Z * guardPosition.z + transform.Row[0].W;
+	Real y = transform.Row[1].X * guardPosition.x + transform.Row[1].Y * guardPosition.y + transform.Row[1].Z * guardPosition.z + transform.Row[1].W;
+	Real z = transform.Row[2].X * guardPosition.x + transform.Row[2].Y * guardPosition.y + transform.Row[2].Z * guardPosition.z + transform.Row[2].W;
+	guardPosition.set(x, y, z);
+	Coord3D pinnedPosition;
+	pinnedPosition = guardPosition;
+
+	Int fadeOutRange = data->m_fadeOutRange;
+	if (fadeOutRange)
+	{
+		if (me->Get3DCenterDistanceSquared(&pinnedPosition) <= fadeOutRange * fadeOutRange)
+		{
+			if (!m_unk0x45)
+			{
+				Drawable *drawable = me->getDrawable();
+				if (drawable)
+				{
+					drawable->fadeOut((UnsignedInt)(data->m_fadeTime * BfmeClientFramesPerMillisecond));
+					m_unk0x45 = true;
+				}
+			}
+		}
+		else if (m_unk0x45)
+		{
+			Drawable *drawable = me->getDrawable();
+			if (drawable)
+			{
+				drawable->fadeIn((UnsignedInt)(data->m_fadeTime * BfmeClientFramesPerMillisecond));
+				m_unk0x45 = false;
+			}
+		}
+	}
+
+	if (data->m_guardMaxRange)
+	{
+		Object *guarded = TheGameLogic->findObjectByID(m_unk0x40);
+		if (guarded)
+		{
+			endRepair();
+			Coord3D guardedPosition(*guarded->getPosition());
+			doGuardLogic(&guardedPosition, false);
+		}
+		else if (myAI->isIdle())
+		{
+			if (me->Get3DCenterDistanceSquared(&pinnedPosition) > CLOSE_ENOUGH_SQR)
+			{
+				endRepair();
+				doGuardLogic(&pinnedPosition, false);
+			}
+			else if (me->Get3DCenterDistanceSquared(master->getPosition()) > data->m_guardMaxRange * data->m_guardMaxRange)
+			{
+				endRepair();
+				doGuardLogic(&pinnedPosition, false);
+			}
+		}
+		else if (myAI->getCurrentVictim())
+		{
+			if (me->Get3DCenterDistanceSquared(master->getPosition()) > data->m_guardMaxRange * data->m_guardMaxRange)
+			{
+				endRepair();
+				doGuardLogic(&pinnedPosition, true);
+			}
+		}
+	}
+
+	if (data->m_leashRange)
+	{
+		if (myAI->isIdle() || me->Get3DCenterDistanceSquared(master->getPosition()) > data->m_leashRange * data->m_leashRange)
+		{
+			if (!myAI->isIdle())
+			{
+				me->setStatus(OBJECT_STATUS_LEASHED_RETURNING, true);
+				me->setModelConditionState(MODELCONDITION_LEASHED_RETURNING);
+			}
+			endRepair();
+			doGuardLogic(&pinnedPosition, false);
+		}
+	}
+	return UPDATE_SLEEP_NONE;
+}
 

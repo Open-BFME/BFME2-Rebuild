@@ -100,6 +100,10 @@ public:
 	void endRepair();
 	void setRepairState(RepairStates state);
 	void setRepairModelConditionStates(ModelConditionFlagType flag);
+	void doAttackLogic(const Object *target);
+	void doScoutLogic(const Coord3D *mastersDestination);
+	void doGuardLogic(Coord3D *pinnedPosition, Bool plainMove);	// plainMove (our name): move instead of attack-move (0x004A20F7)
+	void doRepairLogic();
 	void moveToNewRepairSpot();							// (Zero Hour's name): a new spot within the repair range of the master
 
 protected:
