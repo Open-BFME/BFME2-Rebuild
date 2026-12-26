@@ -30,6 +30,8 @@ class DX8FVFCategoryContainer;
 class VertexMaterialClass;
 class PolyRenderTaskClass;
 class MeshClass;
+class IndexBufferClass;
+class Vertex_Split_Table;
 
 class DX8TextureCategoryClass : public MultiListObjectClass
 {
@@ -38,6 +40,8 @@ public:
 
 	void Add_Polygon_Renderer(DX8PolygonRendererClass *renderer, DX8PolygonRendererClass *predecessor = 0);	// 0x001441D0
 	void Remove_Polygon_Renderer(DX8PolygonRendererClass *renderer);		// 0x001460E0
+	unsigned int Add_Mesh(Vertex_Split_Table &split_table, unsigned int vertex_offset, unsigned int index_offset,
+		IndexBufferClass *index_buffer, unsigned int pass);				// 0x00145620
 	void Add_Render_Task(DX8PolygonRendererClass *renderer, MeshClass *mesh);	// 0x00144BD0
 	void Render(void);								// 0x00146F50
 	void Clear_Render_List(void);							// 0x001433F0

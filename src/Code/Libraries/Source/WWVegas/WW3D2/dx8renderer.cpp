@@ -576,6 +576,83 @@ VertexMaterialClass *Vertex_Split_Table::Peek_Material(unsigned int idx, unsigne
 }
 
 // FUNCTION: BFME2 0x00145620 size=1096 name=?Add_Mesh@DX8TextureCategoryClass@@QAEIAAVVertex_Split_Table@@IIPAVIndexBufferClass@@I@Z evidence=N:ledger tier=A
+unsigned int DX8TextureCategoryClass::Add_Mesh(Vertex_Split_Table &split_table, unsigned int vertex_offset,
+	unsigned int index_offset, IndexBufferClass *index_buffer, unsigned int pass)
+{
+	int poly_count = split_table.Get_Polygon_Count();
+	unsigned int index_count = 0;
+
+	// Count the polygons in the given mesh in the given pass which match this texture category
+	int polygons = 0;
+	for (int i = 0; i < poly_count; ++i) {
+		bool all_textures_same = true;
+		for (unsigned int stage = 0; stage < MeshMatDescClass::MAX_TEX_STAGES; ++stage) {
+			all_textures_same = all_textures_same && split_table.Peek_Texture(i, pass, stage) == Textures[stage];
+		}
+		VertexMaterialClass *mat = split_table.Peek_Material(i, pass);
+		ShaderClass shd = split_table.Peek_Shader(i, pass);
+
+		if (all_textures_same && Equal_Material(mat, Material) && shd == Shader) {
+			polygons++;
+		}
+	}
+
+	// Add the indices for the polygons that match into this renderer's dx8 index table.
+	if (polygons) {
+		index_count = polygons * 3;
+		const unsigned short *src_indices = split_table.Get_Polygon_Array(pass);
+
+		DX8PolygonRendererClass *p_renderer = new DX8PolygonRendererClass(index_count,
+			split_table.Get_Mesh_Model_Class(), this, vertex_offset, index_offset, false, pass);
+		PolygonRendererList.Add_Tail(p_renderer);
+
+		IndexBufferClass::AppendLockClass l(index_buffer, index_offset, index_count);
+		unsigned short *dst_indices = l.Get_Index_Array();
+
+		unsigned short vmin = 0xffff;
+		unsigned short vmax = 0;
+		unsigned short pmin = 0xffff;
+		unsigned short pmax = 0;
+
+		// Iterate over the polys for this pass, adding each one that matches this texture+material+shader
+		for (int i = 0; i < poly_count; ++i) {
+			bool all_textures_same = true;
+			for (unsigned int stage = 0; stage < MeshMatDescClass::MAX_TEX_STAGES; ++stage) {
+				all_textures_same = all_textures_same && split_table.Peek_Texture(i, pass, stage) == Textures[stage];
+			}
+			VertexMaterialClass *mat = split_table.Peek_Material(i, pass);
+			ShaderClass shd = split_table.Peek_Shader(i, pass);
+
+			if (all_textures_same && Equal_Material(mat, Material) && shd == Shader) {
+				if (pmin == 0xffff) {
+					pmin = i;
+				}
+				pmax = i;
+
+				unsigned short idx = src_indices[i * 3 + 0] + vertex_offset;
+				vmin = (vmin < idx) ? vmin : idx;
+				vmax = (vmax > idx) ? vmax : idx;
+				*dst_indices++ = idx;
+
+				idx = src_indices[i * 3 + 1] + vertex_offset;
+				vmin = (vmin < idx) ? vmin : idx;
+				vmax = (vmax > idx) ? vmax : idx;
+				*dst_indices++ = idx;
+
+				idx = src_indices[i * 3 + 2] + vertex_offset;
+				vmin = (vmin < idx) ? vmin : idx;
+				vmax = (vmax > idx) ? vmax : idx;
+				*dst_indices++ = idx;
+			}
+		}
+
+		// Remember the min and max vertex indices that these polygons used (for optimization), and the first and last polygon
+		p_renderer->Set_Vertex_Index_Range(vmin, vmax - vmin + 1);
+		p_renderer->set(pmin, pmax - pmin + 1);
+	}
+
+	return index_count;
+}
 
 // FUNCTION: BFME2 0x00145AA0 size=101 name=??0DX8MeshRendererClass@@QAE@XZ evidence=N:ledger tier=A
 DX8MeshRendererClass::DX8MeshRendererClass(void) :

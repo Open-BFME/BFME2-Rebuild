@@ -13,6 +13,7 @@
 #include "WWMath/Vector3.h"
 #include "WWMath/Vector3i.h"
 #include "WW3D2/ShaderClass.h"
+#include "WW3D2/TextureAsset.h"
 
 class MeshModelClass;
 class VertexMaterialClass;
@@ -29,9 +30,12 @@ public:
 	const unsigned int *Get_Color_Array(unsigned int index) const;			// 0x00144340
 	const Vector2 *Get_UV_Array(unsigned int uv_array_index) const;		// 0x00144360
 	unsigned int Get_Vertex_Count(void) const;
+	unsigned int Get_Polygon_Count(void) const { return PolygonCount; }
 	unsigned int Get_Pass_Count(void) const;
+	TextureAsset Peek_Texture(unsigned int idx, unsigned int pass, unsigned int stage);		// 0x00144380
 	VertexMaterialClass *Peek_Material(unsigned int idx, unsigned int pass);
 	ShaderClass Peek_Shader(unsigned int idx, unsigned int pass);
+	MeshModelClass *Get_Mesh_Model_Class(void) { return Model; }
 	unsigned short *Get_Polygon_Array(unsigned int pass);
 
 private:

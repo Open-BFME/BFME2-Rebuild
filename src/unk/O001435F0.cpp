@@ -10,16 +10,11 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:invented, hypothesis:padding
 // FUNCTION: BFME2 0x001435F0 size=17 name=?Set_Vertex_Index_Range@DX8PolygonRendererClass@@QAEXII@Z evidence=N:ledger tier=B hypothesis:Z
-void DX8PolygonRendererClass::Set_Vertex_Index_Range(unsigned mn,unsigned rng)
-{
- MinVertexIndex=mn; VertexIndexRange=rng;
-}
+// Retail keeps uncalled out-of-line copies of these two header inlines; taking their addresses emits them.
+void (DX8PolygonRendererClass::*DX8PolygonRendererClassSetVertexIndexRange)(unsigned int, unsigned int) = &DX8PolygonRendererClass::Set_Vertex_Index_Range;
 
 // FUNCTION: BFME2 0x00143610 size=17 name=?set@Rva00945720PairSetter@@QAEXII@Z evidence=?:placeholder tier=B hypothesis:Z
-void DX8PolygonRendererClass::set(unsigned int field24, unsigned int field28)
-{
- Field_24=field24; Field_28=field28;
-}
+void (DX8PolygonRendererClass::*DX8PolygonRendererClassSet)(unsigned int, unsigned int) = &DX8PolygonRendererClass::set;
 
 // FUNCTION: BFME2 0x00143630 size=305 name=?Render@DX8PolygonRendererClass@@QAEXH@Z evidence=N:ledger tier=B hypothesis:Z
 

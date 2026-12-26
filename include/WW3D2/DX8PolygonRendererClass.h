@@ -36,8 +36,16 @@ public:
 	void Log();										// 0x00187D40
 	void Render(int base_vertex_offset);							// 0x00143630
 	void Render_Sorted(int base_vertex_offset, const SphereClass &bounding_sphere);		// 0x00143770
-	void Set_Vertex_Index_Range(unsigned int min_vertex_index, unsigned int vertex_index_range);	// 0x001435F0
-	void set(unsigned int field24, unsigned int field28);	// 0x00143610 (the map's name): stores +0x24 and +0x28, Set_Vertex_Index_Range's twin
+	void Set_Vertex_Index_Range(unsigned int min_vertex_index, unsigned int vertex_index_range)	// 0x001435F0
+	{
+		MinVertexIndex = min_vertex_index;
+		VertexIndexRange = vertex_index_range;
+	}
+	void set(unsigned int field24, unsigned int field28)	// 0x00143610 (the map's name): stores +0x24 and +0x28, Set_Vertex_Index_Range's twin
+	{
+		Field_24 = field24;
+		Field_28 = field28;
+	}
 
 	MeshModelClass *Get_Mesh_Model_Class() const { return Model; }
 	DX8TextureCategoryClass *Get_Texture_Category() const { return TextureCategory; }
@@ -52,8 +60,8 @@ protected:
 	unsigned int IndexCount;				// +0x18
 	unsigned int MinVertexIndex;				// +0x1C
 	unsigned int VertexIndexRange;				// +0x20
-	unsigned int Field_24;					// +0x24 zeroed by the constructor; role not seen yet
-	unsigned int Field_28;					// +0x28 zeroed by the constructor; role not seen yet
+	unsigned int Field_24;					// +0x24 zeroed by the constructor; Add_Mesh 0x00145620 stores the index of the first polygon
+	unsigned int Field_28;					// +0x28 zeroed by the constructor; Add_Mesh stores last - first + 1
 	bool Strip;						// +0x2C
 	unsigned int Pass;					// +0x30
 };
