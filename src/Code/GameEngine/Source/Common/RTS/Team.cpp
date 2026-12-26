@@ -826,6 +826,26 @@ Object *Team::rva0039E8EB()
 }
 
 // FUNCTION: BFME2 0x0039E8FF size=105 name=?rva0039E8FF@Team@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool Team::isAnyMemberAffectedByUpgrade(const UpgradeTemplate *upgrade)
+{
+	if (!upgrade)
+		return false;
+
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		Object *obj = iter.cur();
+		ContainModuleInterface *contain = obj->getContain();
+		HordeContainInterface *horde = contain ? contain->getHordeContainInterface() : 0;
+		if (horde)
+		{
+			if (horde->rva0046B9DC(upgrade))
+				return true;
+		}
+		else if (obj->affectedByUpgrade(upgrade) == true)
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0039E968 size=57 name=?rva0039E968@Team@@QAEPAVObject@@H@Z evidence=?:placeholder tier=A
 Object *Team::rva0039E968(Int specialPower)
