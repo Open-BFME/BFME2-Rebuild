@@ -10,6 +10,8 @@
 #include <algorithm>
 #include "debug/Debug.h"
 #include "Draft/GameSubTitle.h"
+#include "GameClient/DisplayString.h"
+#include "GameClient/SubTitleWindow.h"
 
 void _bfme_debugRecordCallsite(int kind);
 
@@ -68,6 +70,56 @@ int GameSubTitle::getXFromAlignment(int alignment, int textWidth, int textHeight
 // FUNCTION: BFME2 0x002600DC size=458 name=?rva002600DC@GameSubTitle@@UAEXHPAXMMMM@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002602DA size=247 name=?rva002602DA@BfmeItemKA@@AAE_NXZ evidence=?:placeholder tier=A
+bool SubTitleWindow::UpdateDraw()
+{
+	bool draw = true;
+
+	switch (m_state)
+	{
+	case SUBTITLE_FADE_IN:
+		m_alpha += 18;
+		if (m_alpha >= 255)
+		{
+			m_alpha = 255;
+			m_state = SUBTITLE_VISIBLE;
+		}
+		break;
+	case SUBTITLE_HIDDEN:
+	case SUBTITLE_INACTIVE:
+		draw = false;
+		break;
+	case SUBTITLE_FADE_OUT:
+		m_alpha -= 18;
+		if (m_alpha <= 0)
+		{
+			m_alpha = 0;
+			m_state = SUBTITLE_HIDDEN;
+			draw = false;
+			for (int i = 0; i < m_lineCount; ++i)
+				m_lines[i]->setText(UnicodeString());
+			m_nextLine = 0;
+		}
+		break;
+	case SUBTITLE_VISIBLE:
+		m_alpha = 255;
+		if (m_queue.size() == 0)
+		{
+			m_timeLeft -= 33;
+			if (m_timeLeft <= 0)
+			{
+				m_timeLeft = 0;
+				m_state = SUBTITLE_FADE_OUT;
+			}
+		}
+		break;
+	default:
+		_bfme_debugRecordCallsite(1);
+		theDebug->SkipNext();
+		(theDebug->CrashBegin(0, 0, 0) << "Unrecognized SubTitleRenderState!").CrashDone(1);
+		return false;
+	}
+	return draw;
+}
 
 // FUNCTION: BFME2 0x002604BA size=22 name=?bfmeHeaderTemplateRegistryLanguage@@YA?AVHeaderTemplateString@@XZ evidence=N:ledger tier=A
 
