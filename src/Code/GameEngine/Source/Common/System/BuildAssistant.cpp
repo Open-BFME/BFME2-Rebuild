@@ -23,6 +23,9 @@
 #include "Common/Coord3D.h"
 #include "GameLogic/Module/RebuildHoleStatusMask.h"
 #include "GameLogic/Module/AIUpdate.h"
+#include "GameLogic/Module/DozerAIUpdate.h"
+#include "GameLogic/Module/GettingBuiltBehaviorInterface.h"
+#include "GameLogic/ObjectScriptStatusBit.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameClient/Drawable.h"
 #include "Common/GlobalData.h"
@@ -132,6 +135,87 @@ bool BuildAssistant::offersBuildCommand(ThingTemplate const *builder, ThingTempl
 }
 
 // FUNCTION: BFME2 0x00391B08 size=475 name=?canMakeUnit@BuildAssistant@@UBE?AW4CanMakeType@@PAVObject@@PBVThingTemplate@@H@Z evidence=N:ledger tier=A
+CanMakeType BuildAssistant::canMakeUnit(Object *builder, const ThingTemplate *whatToBuild, int revivalIndex) const
+{
+	// sanity
+	if (builder == NULL)
+		return CANMAKE_NO_PREREQ;
+	if (whatToBuild == NULL && revivalIndex == -1)
+		return CANMAKE_NO_PREREQ;
+
+	if (builder->isEffectivelyDead())
+		return CANMAKE_FACTORY_IS_DISABLED;
+
+	// A builder whose GettingBuiltBehaviorInterface slot 6 answers true makes nothing, except a wall hub another wall hub.
+	void *behavior = builder->rva0028BD17();
+	GettingBuiltBehaviorInterface *gettingBuilt = static_cast<GettingBuiltBehaviorInterface *>(behavior);
+	if (gettingBuilt && gettingBuilt->vslot6())
+	{
+		if (!builder->isKindOf(KINDOF_WALL_HUB) || !whatToBuild || !whatToBuild->isKindOf(KINDOF_WALL_HUB))
+			return CANMAKE_FACTORY_IS_DISABLED;
+	}
+
+	Bool revival = revivalIndex != -1;
+	if ((builder->m_scriptStatus & OBJECT_STATUS_SCRIPT_DISABLED) || (builder->m_scriptStatus & OBJECT_STATUS_SCRIPT_UNPOWERED))
+		return CANMAKE_FACTORY_IS_DISABLED;
+
+	if (!isPossibleToMakeUnit(builder, whatToBuild, revivalIndex))
+		return CANMAKE_NO_PREREQ;
+
+	ProductionUpdateInterface *pu = builder->getProductionUpdateInterface(false);
+	if (pu != NULL)
+	{
+		CanMakeType cmt = pu->rva0049CFCD();
+		if (cmt != CANMAKE_OK)
+			return cmt;
+	}
+
+	Player *player = builder->getControllingPlayer();
+
+	Int dozerMoney = 0;		// DozerAIInterface slot 30, counted on top of the player's money
+	if (builder->isKindOf(KINDOF_DOZER) || builder->isKindOf(KINDOF_SWARM_DOZER))
+	{
+		DozerAIInterface *dozer = builder->getAI() ? builder->getAI()->getDozerAIInterface() : NULL;
+		if (dozer)
+			dozerMoney = dozer->vslot30();
+	}
+
+	// make sure we have enough money and command points to build this
+	Bool enoughCommandPoints;
+	if (revival)
+	{
+		if (player->m_unitRevivalTracker.getDiscountedCostToBuild(revivalIndex, builder) > player->getMoney()->countMoney() + dozerMoney)
+			return CANMAKE_NO_MONEY;
+		enoughCommandPoints = player->getCommandPoints()->canAffordCommandPoints(player->m_unitRevivalTracker.getEntryThingTemplate(revivalIndex), 1);
+	}
+	else
+	{
+		if (whatToBuild && !whatToBuild->isKindOf(KINDOF_BUILD_FOR_FREE)
+			&& whatToBuild->calcCostToBuild(player, (Int)builder, -1) > player->getMoney()->countMoney() + dozerMoney)
+			return CANMAKE_NO_MONEY;
+		enoughCommandPoints = player->getCommandPoints()->canAffordCommandPoints(whatToBuild, 1);
+	}
+	if (!enoughCommandPoints)
+		return CANMAKE_NO_COMMAND_POINTS;
+
+	// make sure we're not maxed out for this type of unit
+	if (whatToBuild && whatToBuild->m_maxSimultaneousOfType != 0)
+	{
+		Int count;
+		player->countObjectsByThingTemplate(1, &whatToBuild, true, &count, false);
+		if ((UnsignedInt)count >= whatToBuild->m_maxSimultaneousOfType)
+			return CANMAKE_MAXED_OUT_FOR_PLAYER;
+
+		ProductionCount inProduction;
+		inProduction.count = 0;
+		inProduction.unitType = whatToBuild;
+		player->iterateObjects(countInProduction, &inProduction);
+		if (count + inProduction.count >= whatToBuild->m_maxSimultaneousOfType)
+			return CANMAKE_MAXED_OUT_FOR_PLAYER;
+	}
+
+	return CANMAKE_OK;
+}
 
 // FUNCTION: BFME2 0x00391CE3 size=66 name=?isRemovableForConstruction@BuildAssistant@@QAE_NPAVObject@@@Z evidence=N:ledger tier=A
 bool BuildAssistant::isRemovableForConstruction(Object *obj)

@@ -33,7 +33,7 @@ public:
 	void clearEntries();					// 0x0037F26D (map: rva0037F26D)
 	UnitRevivalEntry *getEntryByIndex(Int index);	// 0x0037E421: the entry at index, or null (map class: Rva0037E421)
 	UnitRevivalEntry *getEntryById(Int id);			// 0x0037E451: the entry whose +0xA4 equals id, or null
-	void *getEntryThingTemplate(Int index);			// 0x0037E7A5: the entry's template through getThingTemplate, null when there is no entry
+	const ThingTemplate *getEntryThingTemplate(Int index);	// 0x0037E7A5: the entry's template through getThingTemplate, null when there is no entry
 	UnsignedByte isEntryUnqueued(Int index);					// 0x0037E7BC: the entry exists and its +0x98 is -1
 	UnsignedByte productionSystemCancelUnitCreate(Int id);		// 0x0037E7DA: un-queues the entry whose id matches
 	void setEntryProgress(Int index, Real value);		// 0x0037E87A: stores +0xCC (1.0 after the constructor, 0.998 when queued)

@@ -139,13 +139,13 @@ Int UnitRevivalTracker::getTimeToBuild(Int index, Object *object)
 }
 
 // FUNCTION: BFME2 0x0037E7A5 size=23 name=?rva0037E7A5@Rva0037E421@@QAEPAXH@Z evidence=?:placeholder tier=A
-void *UnitRevivalTracker::getEntryThingTemplate(Int index)
+const ThingTemplate *UnitRevivalTracker::getEntryThingTemplate(Int index)
 {
 	UnitRevivalEntry *entry = getEntryByIndex(index);
-	void *result = entry;
-	if (entry)
-		result = entry->getThingTemplate();
-	return result;
+	if (entry == 0)
+		return 0;
+	void *thingTemplate = entry->getThingTemplate();
+	return static_cast<const ThingTemplate *>(thingTemplate);
 }
 
 
