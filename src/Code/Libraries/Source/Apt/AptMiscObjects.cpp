@@ -16,6 +16,7 @@ unsigned int __cdecl bfmeNext1221();
 #include "Apt/AptLoadVars.h"
 #include "Apt/StringPool.h"
 #include "Apt/AptMouse.h"
+#include "Apt/AptMiscObjects.h"
 #include "Apt/AptCIH.h"
 #include "Apt/AptAnimationPoolData.h"
 extern const int g_aptSpecialKeyCodes[20]; // VA 0x00CEC538
@@ -1307,6 +1308,50 @@ void releasePair()
 }
 
 // FUNCTION: BFME2 0x006E9800 size=444 name=?call@Rva006E9800@@QBEPAVAptValue@@QAV2@QBVEAStringC@@@Z evidence=?:placeholder tier=A
+AptValue *AptStage::objectMemberLookup(AptValue *const self, const EAStringC *const name) const
+{
+    const BfmeW1228 *prop = self ? bfmeFind1228(name->c_str(), name->GetLength()) : 0;
+    if (prop) {
+        switch (prop->id) {
+        case 1:
+        case 4:
+            return gpUndefinedValue;
+        case 2:
+            if (!g_aptGetStageHeightSlot) {
+                g_bfmeAptAssertAtE17734("gAptFuncs.pfnGetStageHeight", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\AptMiscObjects.cpp", 0x575);
+                if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+            }
+            return AptFloat::Create(g_aptGetStageHeightSlot());
+        case 3:
+            if (!g_aptGetStageWidthSlot) {
+                g_bfmeAptAssertAtE17734("gAptFuncs.pfnGetStageWidth", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\AptMiscObjects.cpp", 0x57a);
+                if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+            }
+            return AptFloat::Create(g_aptGetStageWidthSlot());
+        case 100:
+            if (!(false && "addListener is not supported yet")) {
+                g_bfmeAptAssertAtE17734("false && \"addListener is not supported yet\"", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\AptMiscObjects.cpp", 0x583);
+                if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+            }
+            break;
+        case 101:
+            if (!(false && "removeListener is not support yet")) {
+                g_bfmeAptAssertAtE17734("false && \"removeListener is not support yet\"", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\AptMiscObjects.cpp", 0x588);
+                if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+            }
+            break;
+        }
+    }
+    if (name->EqualsTextNoCase("align") || name->EqualsTextNoCase("height") || name->EqualsTextNoCase("width") || name->EqualsTextNoCase("scaleMode")
+        || name->EqualsTextNoCase("addListener") || name->EqualsTextNoCase("removeListener")) {
+        Rva006CC110Log(3, "AptMathObj: Incorrect case for '%s'.\n", name->c_str());
+        if (!(0)) {
+            g_bfmeAptAssertAtE17734("0", "C:\\projects\\bfme2patch103\\bfme2\\Code\\Libraries\\Source\\Apt\\AptMiscObjects.cpp", 0x599);
+            if (g_bfmeAptBreakOnAssertAtDDC01C) APT_ASSERT_BREAK();
+        }
+    }
+    return 0;
+}
 
 // FUNCTION: BFME2 0x006E9A40 size=163 name=?add@Rva006E9A40List@@QAEXPAVAptCIH@@@Z evidence=?:placeholder tier=A
 void AptSet::Add(AptValue *element)
