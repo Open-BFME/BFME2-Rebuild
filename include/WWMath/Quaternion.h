@@ -37,17 +37,7 @@ public:
 	void Normalize(void);								// 0x00717460
 	void Scale(float scale);								// 0x00717390
 	// Zero Hour's Rotate_Vector / Post_Multiply (retail expands both in HTreeClass::Base_Update 0x001628A0 and Capture_Update 0x001622B0).
-	void Rotate_Vector(const Vector3 &v, Vector3 *result) const
-	{
-		float x = W * v.X + (Y * v.Z - v.Y * Z);
-		float y = W * v.Y - (X * v.Z - v.X * Z);
-		float z = W * v.Z + (X * v.Y - v.X * Y);
-		float w = -(X * v.X + Y * v.Y + Z * v.Z);
-
-		result->X = W * x - w * X + (Y * z - y * Z);
-		result->Y = W * y - w * Y - (X * z - x * Z);
-		result->Z = W * z - w * Z + (X * y - Y * x);
-	}
+	void Rotate_Vector(const Vector3 &v, Vector3 *result) const;
 	// evidence: retail 0x001622B0 (HTreeClass::Capture_Update) expands the quaternion post-multiply at both of its PostMul sites (no call in the 1335-byte body).
 	__forceinline void PostMultiply(const Quaternion &q)
 	{
@@ -80,6 +70,18 @@ __forceinline Quaternion operator*(const Quaternion &a, const Quaternion &b)
 		a.W * b.Z + b.W * a.Z + (a.X * b.Y - b.X * a.Y),
 		a.W * b.W - (a.X * b.X + a.Y * b.Y + a.Z * b.Z)
 	);
+}
+
+inline void Quaternion::Rotate_Vector(const Vector3 &v, Vector3 *result) const
+{
+	float x = W * v.X + (Y * v.Z - v.Y * Z);
+	float y = W * v.Y - (X * v.Z - v.X * Z);
+	float z = W * v.Z + (X * v.Y - v.X * Y);
+	float w = -(X * v.X + Y * v.Y + Z * v.Z);
+
+	result->X = W * x - w * X + (Y * z - y * Z);
+	result->Y = W * y - w * Y - (X * z - x * Z);
+	result->Z = W * z - w * Z + (X * y - Y * x);
 }
 
 typedef char QuaternionSize[(sizeof(Quaternion) == 0x10) ? 1 : -1];
