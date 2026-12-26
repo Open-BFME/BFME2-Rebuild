@@ -69,6 +69,7 @@ AsciiString Rva005813D4Get(Int type);
 
 // 0x005811A8: the next command id (a 13-byte global counter).
 UnsignedShort GenerateNextCommandID();
+void SeedNextCommandIDFromPlayerCount(UnsignedShort playerCount);	// sets that counter
 
 class NetCommandMsg
 {

@@ -92,7 +92,7 @@ void Connection::doRetryMetrics()
 }
 
 // FUNCTION: BFME2 0x0058BAA7 size=181 name=?rva0058BAA7@Connection@@QAEXPAUInitAddrs@@ABVUnicodeString@@H@Z evidence=?:placeholder
-void Connection::rva0058BAA7(const NetPacketAddress *address, const UnicodeString &name, Transport *transport)
+void Connection::rva0058BAA7(const BfmeNetAddress *address, const UnicodeString &name, Transport *transport)
 {
 	m_transport = transport;
 	m_address = *address;

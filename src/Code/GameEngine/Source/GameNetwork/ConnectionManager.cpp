@@ -27,6 +27,7 @@
 #include "GameNetwork/NetAckStage2CommandMsg.h"
 #include "GameNetwork/NetAckBothCommandMsg.h"
 #include "GameNetwork/NetRequestFrameDataCommandMsg.h"
+#include "Common/CommandLine.h"
 #include "Common/GlobalData.h"
 #include "GameNetwork/NetFileCommandMsg.h"
 #include "GameNetwork/NetFileAnnounceCommandMsg.h"
@@ -1234,6 +1235,38 @@ void ConnectionManager::disconnectLocalPlayer()
 }
 
 // FUNCTION: BFME2 0x004D1616 size=431 name=?parseUserList@ConnectionManager@@QAEXPBVGameInfo@@@Z evidence=N:ledger
+void ConnectionManager::parseUserList(const GameInfo *game)
+{
+	if (!game)
+		return;
+
+	m_localSlot = game->getLocalSlotNum();
+	SeedNextCommandIDFromPlayerCount(m_localSlot);
+
+	Int numUsers = 0;
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		const GameSlot *slot = game->getConstSlot(i);
+		if (slot && slot->isHuman())
+		{
+			if (i == m_localSlot)
+			{
+				m_localPlayerName = slot->getName();
+				m_frameData[i] = new FrameDataManager(true);
+			}
+			else
+			{
+				m_connections[i] = new Connection();
+				m_connections[i]->rva0058BAA7(&slot->m_address, slot->getName(), m_transport);
+				if (BfmeOverrideStringsOption)
+					m_connections[i]->rva0058BAA7(&NetPacketAddress(ResolveIP(BfmeOverrideStringA), atoi(BfmeOverrideStringB.str())), slot->getName(), m_transport);
+				m_frameData[i] = new FrameDataManager(false);
+			}
+			m_frameData[i]->reset();
+			m_packetRouterFallback[numUsers++] = i;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x004D17C5 size=182 name=?sendChat@ConnectionManager@@QAEXVUnicodeString@@H@Z evidence=N:ledger
 void ConnectionManager::sendChat(UnicodeString text, Int playerMask)

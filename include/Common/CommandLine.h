@@ -5,6 +5,8 @@
 #ifndef _COMMAND_LINE_H_
 #define _COMMAND_LINE_H_
 
+#include "Common/AsciiString.h"
+
 void parseCommandLine(int argc, char *argv[]);	///< Parse command-line parameters
 
 // The settings block retail keeps in .data at 0x00DC1170..0x00DC1187: parseCommandLine 0x003B9FD3 ends
@@ -23,5 +25,10 @@ struct CommandLineCRCSettings
 typedef char CommandLineCRCSettings_size[(sizeof(CommandLineCRCSettings) == 0x18) ? 1 : -1];
 
 extern CommandLineCRCSettings TheCommandLineCRCSettings;
+
+// One switch stores two strings and sets the option; ConnectionManager::parseUserList reads them as a host and a port.
+extern bool BfmeOverrideStringsOption;
+extern AsciiString BfmeOverrideStringA;
+extern AsciiString BfmeOverrideStringB;
 
 #endif // _COMMAND_LINE_H_
