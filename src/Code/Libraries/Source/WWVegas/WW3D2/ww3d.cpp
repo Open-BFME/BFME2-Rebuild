@@ -27,6 +27,7 @@
 #include "WW3D2/IndexBufferClass.h"
 #include "WW3D2/statistics.h"
 #include "WW3D2/CameraClass.h"
+#include "WW3D2/LayerClass.h"
 #include "WW3D2/FXShaderRenderer.h"
 #include <mmsystem.h>
 #include "WWLib/targa.h"
@@ -751,6 +752,40 @@ bool WW3D::Toggle_Movie_Capture(const char *filename_base, float frame_rate, int
 // FUNCTION: BFME2 0x00118660 size=155 name=?Rva00118660Call@@YA_NPAX0@Z evidence=?:placeholder tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x00118700 size=96 name=?Render@WW3D@@SA_NABVLayerClass@@@Z evidence=N:ledger tier=B hypothesis:Z
+bool WW3D::Render(const LayerClass &layer)
+{
+	if (!IsInitted) {
+		return true;
+	}
+
+	if (layer.Camera) {
+		layer.Camera->On_Frame_Update();
+		layer.Camera->Apply();
+
+		if (layer.Clear || layer.ClearZ) {
+			DXWrapper::Clear(layer.Clear, layer.ClearZ, layer.ClearZ, layer.ClearColor);
+		}
+	}
+
+	return Render(layer.Scene, layer.Camera);
+}
 
 // FUNCTION: BFME2 0x00118760 size=135 name=?Render@WW3D@@SA_NABVLayerListClass@@@Z evidence=N:ledger tier=B hypothesis:Z
+bool WW3D::Render(const LayerListClass &layer_list)
+{
+	if (!IsInitted) {
+		return true;
+	}
+
+	LayerClass *layer = layer_list.Last();
+	while (layer->Is_Valid()) {
+		bool result = Render(*layer);
+		if (result != true) {
+			return result;
+		}
+		layer = layer->Prev();
+	}
+
+	return true;
+}
 
