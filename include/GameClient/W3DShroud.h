@@ -1,8 +1,8 @@
 // Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // W3DShroud.h: the shroud (fog of war) texture owner (Zero Hour's W3DShroud.h, Mark Wilczynski).
 // Target facts (retail game.dat): getShroudLevel 0x00072988 reads the cell counts at +0 and +4 and the 16-bit texel data
-// pointer at +0x18; ReAcquireResources 0x000728F0 reads a texture handle at +0x1C (TextureBaseClass), its source and pitch
-// words at +0x20/+0x24 and sets a flag byte at +0x35. The bytes between are not read by the rows written.
+// pointer at +0x18; ReAcquireResources 0x000728F0 creates the texture at +0x1C
+// (TextureBaseClass) with the width and height at +0x20/+0x24 and sets a flag byte at +0x35.
 #pragma once
 #ifndef BFME2_W3DSHROUD_H
 #define BFME2_W3DSHROUD_H
@@ -31,6 +31,10 @@ public:
 	Int getObjectShroudStatus() const { return m_objectShroudStatus; }
 	Real getCellWidth() const { return m_cellWidth; }		// world-space width (x) of each shroud cell
 	Real getCellHeight() const { return m_cellHeight; }	// world-space height (y) of each shroud cell
+	Int getTextureWidth() const { return m_dstTextureWidth; }
+	Int getTextureHeight() const { return m_dstTextureHeight; }
+	Real getDrawOriginX() const { return m_drawOriginX; }	// world-space origin of the first pixel in the shroud texture
+	Real getDrawOriginY() const { return m_drawOriginY; }
 
 protected:
 	Int m_numCellsX;							// +0x00
@@ -39,7 +43,13 @@ protected:
 	Real m_cellWidth;							// +0x10 init 0x00072B72 stores its worldCellSizeX here
 	Real m_cellHeight;							// +0x14 and worldCellSizeY here
 	UnsignedShort *m_finalFogData;				// +0x18
-	Byte m_unk1C[0x1C];							// +0x1C
+	Byte m_unk1C[4];							// +0x1C
+	Int m_dstTextureWidth;						// +0x20
+	Int m_dstTextureHeight;						// +0x24
+	Byte m_unk28[4];							// +0x28
+	Real m_drawOriginX;							// +0x2C
+	Real m_drawOriginY;							// +0x30
+	Byte m_unk34[4];							// +0x34
 	UnsignedByte *m_currentFogData;				// +0x38
 	Byte m_unk3C[8];							// +0x3C
 	Int m_objectShroudStatus;					// +0x44

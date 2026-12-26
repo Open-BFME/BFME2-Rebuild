@@ -204,6 +204,19 @@ void setIsResourceTextureEnabled(ID3DXEffect *effect, D3DXHANDLE parameter)
 // FUNCTION: BFME2 0x000E236D size=156 name=?ResolveBindings@SourceNamespace_Shroud@TerrainFXShaderParameterSourceNamespace@@UAEXPBD0PAVFXShaderParameterBinder@@@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x000E2409 size=148 name=?Rva000E2409ScaleOffset@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
+void Rva000E2409ScaleOffset(ID3DXEffect *effect, D3DXHANDLE parameter)
+{
+	D3DXVECTOR4 scaleOffset(1.0f, 1.0f, 0.0f, 0.0f);
+	if (TheTerrainRenderObject && TheTerrainRenderObject->m_shroud)
+	{
+		W3DShroud *shroud = TheTerrainRenderObject->m_shroud;
+		scaleOffset.x = 1.0f / (shroud->getCellWidth() * shroud->getTextureWidth());
+		scaleOffset.y = 1.0f / (shroud->getCellHeight() * shroud->getTextureHeight());
+		scaleOffset.z = shroud->getCellWidth() - shroud->getDrawOriginX();
+		scaleOffset.w = shroud->getCellHeight() - shroud->getDrawOriginY();
+	}
+	effect->SetVector(parameter, &scaleOffset);
+}
 
 // FUNCTION: BFME2 0x000E249D size=40 name=?Rva000E249DObjectShroudStatus@@YAXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=A
 void Rva000E249DObjectShroudStatus(ID3DXEffect *effect, D3DXHANDLE parameter)
