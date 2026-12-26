@@ -67,6 +67,7 @@ public:
 	bool canDoSpecialPower(const Object *source, const SpecialPowerTemplate *power, CommandSourceType commandSource, unsigned int commandOptions, bool flag); // 0x0041CCD5
 	bool rva0041D435(const Object *obj, const Object *target, CommandSourceType commandSource);
 	bool canEnterObject(const Object *obj, const Object *target, CommandSourceType commandSource, CanEnterType modifier, bool flag, bool *outFlag); // 0x0041C2D0 (the map files it under class BFMEActionManager; every other ActionManager row and the function-local statics of canDoSpecialPowerAtObject/canTransferSuppliesAt say ActionManager)
+	bool validateLocationForForbiddenObjects(const Object *obj, const Coord3D *pos, const SpecialPowerTemplate *power); // 0x0041C9F8
 	bool Rva0041B94AGet(Object *obj, Object *target, int commandSource); // 0x0041B94A (AIUpdateInterface::privateMoveToObject 0x0026472F)
 	bool canTransferSuppliesAt(const Object *obj, const Object *dest);
 	bool canConvertObjectToCarBomb(const Object *obj, const Object *objectToConvert, CommandSourceType commandSource);

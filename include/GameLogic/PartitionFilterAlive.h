@@ -5,5 +5,6 @@
 class PartitionFilterAlive : public PartitionFilter
 {
 public:
+	PartitionFilterAlive() {}
 	virtual bool allow(Object *object);
 };

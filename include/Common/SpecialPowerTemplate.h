@@ -41,6 +41,7 @@ public:
 	bool isSharedNSync() const { return getFO()->m_sharedSyncedTimer; }
 	bool hasPublicTimer() const { return getFO()->m_publicTimer; }
 	Real getViewObjectRange() const { return getFO()->m_viewObjectRange; }	// +0x50 of the final override (CommandButtonHuntUpdate::scanClosestTarget 0x00495489 reads it through the out-of-line getter)
+	Real getForbiddenObjectRange() const { return getFO()->m_forbiddenObjectRange; }	// +0x7C of the final override
 	Int getLightPointCost() const;									// 0x004210EF
 	Int getEvaEventToPlayOnSuccess() const;							// 0x0044EB4B
 	const UnsignedByte *getInitiateSound() const;						// 0x004932EF (+0x34 of the final override)

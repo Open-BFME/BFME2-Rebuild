@@ -16,6 +16,8 @@
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/ObjectFilter.h"
 #include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/Rva002614ECFilter.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -749,6 +751,16 @@ static inline bool testSpecialPowerFlag(const SpecialPowerTemplate *sp, int bit)
 }
 
 // FUNCTION: BFME2 0x0041C9F8 size=166 name=?validateLocationForForbiddenObjects@ActionManager@@QAE_NPBVObject@@PBUCoord3D@@PBVSpecialPowerTemplate@@@Z evidence=N:ledger
+bool ActionManager::validateLocationForForbiddenObjects(const Object *obj, const Coord3D *pos, const SpecialPowerTemplate *power)
+{
+	if (!testSpecialPowerFlag(power, 4))
+		return true;
+
+	Player *player = obj->getControllingPlayer();
+	Object *forbidden = ThePartitionManager->getClosestObject(pos, power->getForbiddenObjectRange(), 1,
+		&PartitionFilterAlive().And(Rva002614ECFilter(&power->getFO()->m_forbiddenObjectFilter, player, true)));
+	return forbidden == NULL;
+}
 
 // FUNCTION: BFME2 0x0041CA9E size=114 name=?rva0041CA9E@ActionManager@@QAE_NPBUCoord3D@@0PBVSpecialPowerTemplate@@@Z evidence=?:placeholder
 bool ActionManager::rva0041CA9E(const Coord3D *pos, const Coord3D *center, const SpecialPowerTemplate *sp)
