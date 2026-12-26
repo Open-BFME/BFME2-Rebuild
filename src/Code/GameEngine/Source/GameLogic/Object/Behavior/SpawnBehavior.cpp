@@ -542,12 +542,13 @@ void SpawnBehavior::onDamage(DamageInfo *damageInfo)
 // FUNCTION: BFME2 0x0045FE4A size=80 name=?rva0045FE4A@SpawnBehavior@@UAEHP6AHPAVObject@@PAX@Z1@Z evidence=?:placeholder
 Int SpawnBehavior::rva0045FE4A(Int (*callback)(Object *, void *), void *userData)
 {
-	_STL::list<Int>::iterator slaveId = m_slaves.begin();
-	while (slaveId != m_slaves.end()) {
-		Object *slave = TheGameLogic->findObjectByID((ObjectID)*slaveId);
+	_STL::list<Int>::iterator it = m_slaves.begin();
+	while (it != m_slaves.end()) {
+		ObjectID slaveID = (ObjectID)*it;
+		Object *slave = TheGameLogic->findObjectByID(slaveID);
 		if (slave && Rva004A1828Get(slave) && !callback(slave, userData))
 			return 0;
-		++slaveId;
+		++it;
 	}
 	return 1;
 }
