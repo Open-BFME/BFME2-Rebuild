@@ -409,7 +409,9 @@ public:
 	Real m_animationSharingSpeedTolerance;                 // +0xC48 AnimationSharingSpeedTolerance
 	Real m_animationSharingWorryThreshold;                 // +0xC4C AnimationSharingWorryThreshold
 	Real m_animationSharingDrasticThreshold;               // +0xC50 AnimationSharingDrasticThreshold
-	unsigned char m_unk0xC54[0x16];
+	unsigned char m_unk0xC54[0xC];
+	Int m_unk0xC60;                                        // +0xC60 set to -1 by the ctor 0x0023631C; W3DShaderManager::drawViewport 0x00075746 draws only while it is -1
+	unsigned char m_unk0xC64[0x6];
 	Bool m_taintOn;                                        // +0xC6A TaintOn
 	unsigned char m_unk0xC6B[0xB9];
 	Bool m_checkDuplicateCommandIDs;                       // +0xD24 set to 1 by the ctor 0x00236EB4; CommandIDHistory::accept 0x004D2164 skips the duplicate filter when clear

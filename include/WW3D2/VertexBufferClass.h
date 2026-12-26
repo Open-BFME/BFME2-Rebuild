@@ -32,6 +32,7 @@ struct VertexFormatXYZDUV2;
 struct IDirect3DVertexBuffer9;
 struct VertexFormatXYZNDUV2;
 struct VertexFormatXYZDUV1;
+struct _TRANS_LIT_TEX_VERTEX;
 class DX8VertexBufferClass;
 class SortingVertexBufferClass;
 
@@ -76,6 +77,7 @@ public:
 
 		void *Get_Vertex_Array(void) { return Vertices; }
 		VertexFormatXYZDUV2 *Get_Dual_Textured_Vertex_Array(void) { return static_cast<VertexFormatXYZDUV2 *>(Vertices); }
+		_TRANS_LIT_TEX_VERTEX *Get_Trans_Lit_Vertex_Array(void) { return static_cast<_TRANS_LIT_TEX_VERTEX *>(Vertices); }
 	};
 
 protected:

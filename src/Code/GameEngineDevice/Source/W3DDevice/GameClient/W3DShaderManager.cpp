@@ -12,9 +12,12 @@
 #include "Common/FileSystem.h"
 #include "Common/GlobalData.h"
 #include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/Display.h"
+#include "GameClient/View.h"
 #include "GameClient/W3DScreenGlowFilter.h"
 #include "GameClient/W3DShaderManager.h"
 #include "WW3D2/DX8DeviceLock.h"
+#include "WW3D2/TransLitTexVertex.h"
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/VertexBufferClass.h"
 #include "WW3D2/VertexMaterialClass.h"
@@ -194,6 +197,68 @@ bool W3DShaderManager::filterSetup(int filter, int mode)
 }
 
 // FUNCTION: BFME2 0x00075746 size=733 name=?drawViewport@W3DShaderManager@@SAXH_NPBVVector2@@@Z evidence=N:ledger tier=A
+/*Draws 2 triangles covering the viewport given the current render states*/
+void W3DShaderManager::drawViewport(Int color, Bool useTexture, const Vector2 *uvScale)
+{
+	if (!g_vb || TheWritableGlobalData->m_unk0xC60 != -1)
+		return;
+
+	DXWrapper::Set_Vertex_Buffer(NULL, 0);
+
+	Int xpos, ypos, width, height;
+
+	TheTacticalView->getOrigin(&xpos, &ypos);
+	width = TheTacticalView->getWidth();
+	height = TheTacticalView->getHeight();
+
+	Real displayWidth, displayHeight;
+	if (useTexture)
+	{
+		displayWidth = uvScale->X;
+		displayHeight = uvScale->Y;
+	}
+	else if (TheDisplay)
+	{
+		displayWidth = TheDisplay->getWidth();
+		displayHeight = TheDisplay->getHeight();
+	}
+	else
+	{
+		displayWidth = 1.0f;
+		displayHeight = 1.0f;
+	}
+
+	{
+		VertexBufferClass::AppendLockClass lock(g_vb, g_quadIndex * 4, 4, g_quadIndex ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD);
+		_TRANS_LIT_TEX_VERTEX *v = lock.Get_Trans_Lit_Vertex_Array();
+
+		//bottom right
+		v[0].p = D3DXVECTOR4(xpos + width - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+		v[0].color = color;
+		v[0].u = (Real)(xpos + width) / displayWidth;	v[0].v = (Real)(ypos + height) / displayHeight;
+		//top right
+		v[1].p = D3DXVECTOR4(xpos + width - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+		v[1].color = color;
+		v[1].u = (Real)(xpos + width) / displayWidth;	v[1].v = (Real)(ypos) / displayHeight;
+		//bottom left
+		v[2].p = D3DXVECTOR4(xpos - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+		v[2].color = color;
+		v[2].u = (Real)(xpos) / displayWidth;	v[2].v = (Real)(ypos + height) / displayHeight;
+		//top left
+		v[3].p = D3DXVECTOR4(xpos - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+		v[3].color = color;
+		v[3].u = (Real)(xpos) / displayWidth;	v[3].v = (Real)(ypos) / displayHeight;
+	}
+
+	DXWrapper::_Get_D3D_Device8()->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+	number_of_DX8_calls++;
+	DXWrapper::Set_Vertex_Buffer(g_vb, 0);
+	DXWrapper::bfmeRva00120700(g_quadIndex * 4, 2);
+
+	g_quadIndex++;
+	if (g_quadIndex >= 50)
+		g_quadIndex = 0;
+}
 
 // FUNCTION: BFME2 0x00075A23 size=437 name=?Rva00075A23Draw@@YAXHH@Z evidence=?:placeholder tier=A
 
