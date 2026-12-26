@@ -4,6 +4,9 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Weapon.h"
+#include "GameLogic/AbleToAttackType.h"
+#include "GameLogic/CanAttackResult.h"
+#include "GameLogic/TerrainLogic.h"
 #define DEFINE_WEAPONSLOTTYPE_NAMES
 #include "GameLogic/WeaponTemplateSet.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -15,6 +18,9 @@
 #include "Common/GameAudio.h"
 #include "GameClient/Drawable.h"
 #include "Common/AudioEventRTS.h"
+#include "Common/KindOf.h"
+#include "Common/ThingTemplate.h"
+#include "Lib/trig.h"
 #include <math.h>
 
 Real normalizeAngle(Real angle);	// 0x00238954 (map: ?normalizeAngle@@YAMM@Z)
@@ -863,4 +869,181 @@ UpdateSleepTime TurretAI::updateTurretAI()
 }
 
 // FUNCTION: BFME2 0x004D8EAC size=1085 name=?update@TurretAIAimTurretState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+StateReturnType TurretAIAimTurretState::update()
+{
+	TurretAI *turret = getTurretAI();
+	Object *obj = turret->getOwner();
+	AIUpdateInterface *ai = obj->getAI();
+	if (!ai)
+		return STATE_FAILURE;
+
+	Object *enemy;
+	AIUpdateInterface *enemyAI = NULL;
+	Coord3D enemyPosition;
+	Bool preventing = false;
+	TurretTargetType targetType = turret->friend_getTurretTarget(enemy, enemyPosition);
+	const Object *enemyForDistanceCheckOnly = enemy;	// only for the range check
+
+	Bool nothingInRange = false;
+	switch (targetType)
+	{
+		case TARGET_NONE:
+			return STATE_FAILURE;
+
+		case TARGET_OBJECT:
+		{
+			Bool isPrimaryEnemy = (enemy && enemy == ai->getStateMachine()->getGoalObject());
+			// if the enemy is gone, or we're out of range, or it changed teams, the attack is over
+			Bool ableToAttackTarget = obj->isAbleToAttack();
+			if (ableToAttackTarget)
+			{
+				// the target is already acquired, so use the continued attack tests
+				CanAttackResult result = obj->getAbleToAttackSpecificObject(
+					turret->isForceAttacking() ? ATTACK_CONTINUED_TARGET_FORCED : ATTACK_CONTINUED_TARGET,
+					enemy,
+					ai->vslot143());
+				ableToAttackTarget = result == ATTACKRESULT_POSSIBLE || result == ATTACKRESULT_POSSIBLE_AFTER_MOVING;
+			}
+
+			nothingInRange = !turret->friend_isAnyWeaponInRangeOf(enemy);
+			if (enemy == NULL || !ableToAttackTarget ||
+				(!isPrimaryEnemy && nothingInRange) ||
+				enemy->getTeam() != turret->m_victimInitialTeam)
+			{
+				if (turret->m_targetWasSetByIdleMood)
+					turret->setTurretTargetObject(NULL, false);
+				return STATE_FAILURE;
+			}
+
+			if (enemy->isKindOf(KINDOF_BRIDGE))
+			{
+				// bridges have two attackable points at either end
+				TBridgeAttackInfo info;
+				TheTerrainLogic->getBridgeAttackPoints(enemy, &info);
+				Real distSqr = obj->rva002637E2(obj->getPosition(), &info.attackPoint1);
+				if (distSqr > obj->rva002637E2(obj->getPosition(), &info.attackPoint2))
+					enemyPosition = info.attackPoint2;
+				else
+					enemyPosition = info.attackPoint1;
+			}
+			else
+			{
+				enemyPosition = *enemy->getPosition();
+			}
+
+			enemyAI = enemy ? enemy->getAI() : NULL;
+
+			// become a targeter before asking whether the enemy prevents the aim
+			if (enemyAI)
+				enemyAI->vslot129(obj->getID(), true);
+
+			preventing = enemyAI && enemyAI->vslot130();
+
+			// only the position is used after this point
+			enemy = NULL;
+			break;
+		}
+
+		case TARGET_POSITION:
+			break;
+	}
+
+	WeaponSlotType slot;
+	const Weapon *curWeapon = obj->getCurrentWeapon(&slot);
+	if (!curWeapon)
+		return STATE_FAILURE;
+
+	Real turnSpeedModifier = 1.0f;	// sweeping can change the turn speed
+
+	Real relAngle = obj->GetRelativeAngle(&enemyPosition);
+	SetModelAngle(obj, relAngle);
+
+	Real aimAngle = relAngle;
+	Real sweep = turret->getData()->m_turretFireAngleSweep[slot];
+	if (sweep > 0.0f && turret->friend_isSweepEnabled())
+	{
+		if (turret->m_positiveSweep)
+			aimAngle += sweep;
+		else
+			aimAngle -= sweep;
+
+		turnSpeedModifier = turret->getData()->m_turretSweepSpeedModifier[slot];
+	}
+
+	const Real REL_THRESH = 0.035f;	// about 2 degrees
+	Bool turnAlignedToNemesis = turret->friend_turnTowardsAngle(aimAngle, turnSpeedModifier, REL_THRESH);
+
+	// done even if the sweep is disabled, so that firing starts once inside the sweep range
+	if (sweep > 0.0f)
+	{
+		if (turnAlignedToNemesis)
+			turret->m_positiveSweep = !turret->m_positiveSweep;
+
+		Real angleDiff = normalizeAngle(relAngle - turret->getTurretAngle());
+		turnAlignedToNemesis = (fabs(angleDiff) < sweep);
+	}
+
+	Bool pitchAlignedToNemesis = true;
+
+	if (turret->getData()->m_isAllowsPitch)
+	{
+		Real desiredPitch = 0;
+
+		// some turrets fire at a set pitch, and some fire straight at the target
+		if (turret->getData()->m_firePitch > 0)
+		{
+			desiredPitch = turret->getData()->m_firePitch;
+		}
+		else
+		{
+			Coord3D v;
+			obj->rva001E438B(&v.x, &enemyPosition.x);
+
+			// the vector starts at the object; raise its start to the weapon
+			v.z -= obj->getGeometryInfo()->getMaxHeightAbovePosition() / 2;
+
+			Real actualPitch = ASin(v.z / v.length());
+			desiredPitch = actualPitch;
+			if (desiredPitch < turret->getData()->m_minPitch)
+				desiredPitch = turret->getData()->m_minPitch;
+
+			if (turret->getData()->m_groundUnitPitch > 0)
+			{
+				Bool adjust = false;
+				if (!enemy)
+					adjust = true;	// ground targets
+				if (enemy && enemy->isKindOf(KINDOF_IMMOBILE))
+					adjust = true;
+				if (enemyAI && enemyAI->isDoingGroundMovement())
+					adjust = true;
+				if (adjust)
+				{
+					Real range = curWeapon->rva002C9BC3(obj, &enemyPosition);
+					Real dist = v.length();
+					if (range < 1)
+						range = 1;
+					// as the unit gets closer, reduce the pitch so we don't shoot over it
+					Real groundPitch = turret->getData()->m_groundUnitPitch * (dist / range);
+					desiredPitch = actualPitch + groundPitch;
+					if (desiredPitch < turret->getData()->m_minPitch)
+						desiredPitch = turret->getData()->m_minPitch;
+				}
+			}
+		}
+
+		pitchAlignedToNemesis = turret->friend_turnTowardsPitch(desiredPitch, 1.0f);
+	}
+
+	// aiming ends only once the target is within range
+	if (turnAlignedToNemesis && pitchAlignedToNemesis &&
+		((enemyForDistanceCheckOnly && curWeapon->isWithinAttackRange(obj, enemyForDistanceCheckOnly, 0.0f, 1)) ||
+		 (!enemyForDistanceCheckOnly && curWeapon->isWithinAttackRange(obj, &enemyPosition, 0.0f, 1))))
+	{
+		if (preventing || nothingInRange)
+			return STATE_CONTINUE;
+		return STATE_SUCCESS;
+	}
+
+	return STATE_CONTINUE;
+}
 

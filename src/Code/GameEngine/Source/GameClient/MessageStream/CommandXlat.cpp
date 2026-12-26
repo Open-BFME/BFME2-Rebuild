@@ -6,6 +6,7 @@
 #include "GameClient/Drawable.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/View.h"
+#include "GameLogic/AbleToAttackType.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/CanAttackResult.h"
@@ -188,12 +189,6 @@ static Bool isSystemMessage(const GameMessage *msg)
 	}
 }
 
-
-enum AbleToAttackType
-{
-    ATTACK_NEW_TARGET,
-    ATTACK_NEW_TARGET_FORCED
-};
 
 enum CommandEvaluateType
 {

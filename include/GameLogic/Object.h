@@ -231,6 +231,8 @@ public:
 	// (0x002C9846), and from a point to another object (0x002C9856).
 	Real rva002C9846(const Coord3D *pos) const;
 	Bool getWorldspaceBestContactPoint(Coord3D *result, const Coord3D *from, const char *boneName, Int a, Int b, Bool c) const;	// 0x002904DC (SpecialAbilityUpdate::isWithinStartAbilityRange 0x0044F28E)
+	Real rva002637E2(const Coord3D *pos, const Coord3D *otherPos) const;	// 0x002637E2
+	void rva001E438B(Real *direction, const Real *position);	// 0x001E438B
 	Real Get3DCenterDistanceSquared(const Coord3D *point) const;	// 0x001E435D (map spells the parameter with the provisional class BfmeVec3EJ)
 	Coord3D rva00265514(const Object *other) const;	// 0x00265514: the 2D border vector from other to this object (Weapon::computeApproachTarget 0x002CAEA3)
 	Coord3D Get2DBorderVectorTo(const Coord3D *pos) const;	// 0x002C986B (Weapon::computeApproachTarget 0x002CAEA3)
