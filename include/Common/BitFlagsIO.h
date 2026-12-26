@@ -120,6 +120,16 @@ Int BitFlags<NUMBITS>::getSingleBitFromName(const char *token)
 	return -1;
 }
 
+// KindOfNameFromBit (0x00306218): the name of a kind-of bit, NULL when it is out of range
+// (Zero Hour's inline BitFlags::getNameFromSingleBit). Defined out of line in xferhelp.cpp,
+// it changes how XferKindOf 0x00306419 pops its argument.
+inline const char *KindOfNameFromBit(Int bit)
+{
+	if (bit < 0 || (UnsignedInt)bit >= 218)
+		return NULL;
+	return BitFlags<218>::s_bitNameList[bit];
+}
+
 // testSetAndClear: every bit of mustBeSet present and none of mustBeClear, word by word
 // (<218> 0x0030A146, emitted in Thing.cpp, where Thing::isKindOfMulti 0x0030AD7D tail-jumps to it).
 template <int NUMBITS>

@@ -10,7 +10,7 @@
 #include "Common/RandomValue.h"
 #include "Common/AsciiString.h"
 #include "Common/XferException.h"
-#include "Common/BitFlags.h"
+#include "Common/BitFlagsIO.h"
 #include "Common/KindOf.h"
 #include "Common/ScienceStore.h"
 #include "Common/ThingFactory.h"
@@ -170,13 +170,7 @@ Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable)
 }
 
 // FUNCTION: BFME2 0x00306218 size=26 name=?getNameFromSingleBit@KindOfMaskType@@SAPBDH@Z evidence=N:ledger tier=B hypothesis:K
-
-const char *KindOfNameFromBit(Int bit)
-{
-	if (bit < 0 || (UnsignedInt)bit >= 218)
-		return NULL;
-	return BitFlags<218>::s_bitNameList[bit];
-}
+// KindOfNameFromBit is inline in BitFlagsIO.h; XferKindOf emits it here.
 
 // FUNCTION: BFME2 0x00306232 size=204 name=?Rva00306232XferScience@@YAPAVXfer@@PAV1@PAW4ScienceType@@@Z evidence=?:placeholder tier=B hypothesis:K
 Xfer *XferScience(Xfer *xfer, ScienceType *science)
