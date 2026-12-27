@@ -53,6 +53,7 @@ public:
 	virtual Bool containSlot50() { return true; }
 	virtual Int containSlot51() const;
 	virtual void onContaining(Object *obj, Bool wasSelected);			// slot 22 of table 0x00844030: 0x0046781F (calls OpenContain's 0x00463097 first)
+	virtual Bool isValidContainerFor(Object *obj, Bool checkCapacity, Bool flag);	// slot 38 of ContainModuleInterface: 0x00466EDE
 	virtual void containSlot60();										// 60: clears the weapon-state model conditions of the object
 
 	// ExitInterface
