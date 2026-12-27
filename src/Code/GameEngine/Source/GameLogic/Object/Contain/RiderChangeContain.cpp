@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1 /EHs /EHc- /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB
 // stlport46
 // bfmealloc_alloconly
@@ -73,6 +74,12 @@ void RiderChangeContain::xfer(Xfer *xfer)
 	SiegeEngineContain::xfer(xfer);
 	*xfer == m_unk0x138;
 	*xfer == m_unk0x13C;
+}
+
+// 0x0047E38F; retail has a five-byte jump.
+void RiderChangeContain::loadPostProcess()
+{
+	SiegeEngineContain::loadPostProcess();
 }
 
 // FUNCTION: BFME2 0x0047E3A2 size=10 name=??0RiderInfo@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
@@ -160,6 +167,15 @@ Bool RiderChangeContain::isValidContainerFor(Object *rider, Bool checkCapacity, 
 }
 
 // FUNCTION: BFME2 0x0047E59E size=54 name=?rva047E59E@Rva047E59E@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+UpdateSleepTime RiderChangeContain::update()
+{
+	if (m_scuttledOnFrame != 0
+		&& m_scuttledOnFrame + getRiderModuleData()->m_scuttleDelay <= TheGameLogic->getFrame())
+	{
+		getObject()->kill(DAMAGE_UNRESISTABLE, DEATH_TOPPLED);
+	}
+	return SiegeEngineContain::update();
+}
 
 // FUNCTION: BFME2 0x0047E5D4 size=507 name=?onContaining@RiderChangeContain@@UAEXPAVObject@@_N@Z evidence=N:ledger tier=B hypothesis:cohesion
 void RiderChangeContain::onContaining(Object *rider, Bool wasSelected)
