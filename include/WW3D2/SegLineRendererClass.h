@@ -86,6 +86,7 @@ public:
 
 	void Set_Shader(ShaderClass shader) { Shader = shader; }
 	void Set_Width(float width) { Width = width; }
+	void set(float width) { EndWidth = width; }	// the end width; Zero Hour has no such member to name it after
 	void Set_Color(const Vector3 &color) { Color = color; }
 	void Set_Opacity(float opacity) { Opacity = opacity; }
 	void Set_Noise_Amplitude(float amplitude) { NoiseAmplitude = amplitude; }
