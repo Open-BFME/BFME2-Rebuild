@@ -238,6 +238,22 @@ int Rva0043DDF8(int row)
 // FUNCTION: BFME2 0x0043DE19 size=265 name=?InitGadgets@AptMpGameSetup@@QAEXXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0043DF22 size=79 name=?rva0043DF22@AptMpGameSetup@@QAEIXZ evidence=?:placeholder tier=A
+unsigned int AptMpGameSetup::rva0043DF22()
+{
+	GameInfoTarget *target = m_ownerTarget;
+	GameInfo *game = target->get();
+	if (game == 0)
+		return 0;
+	unsigned int players = 0;
+	for (unsigned int i = 0; i < 8; ++i)
+	{
+		GameSlot *slot = game->getSlot(i);
+		if (slot != 0 && slot->isHuman() && !slot->isObserver() && slot->m_isAccepted)
+			++players;
+	}
+	return players;
+}
+
 // FUNCTION: BFME2 0x0043DF71 size=111 name=?PlayerTooltip@AptMpGameSetup@@SAXPAVGameWindow@@PAVWinInstanceData@@I@Z evidence=N:ledger tier=A
 void AptMpGameSetup::PlayerTooltip(GameWindow *window, WinInstanceData *, unsigned int)
 {
