@@ -1,6 +1,7 @@
 // W3DScreenGlowFilter.h: the glow screen filters (W3DDevice/GameClient/W3DShader/W3DScreenGlowFilter.cpp).
 // Member offsets come from the retail preRender bodies; member names describe how those bodies use them.
-// Only preRender is declared of the virtual table so far, so these classes must not be constructed from this header.
+// ScreenHilightFilter's virtual table is incomplete and slot01 below is a stand-in, so these classes must not be
+// constructed from this header.
 #pragma once
 #ifndef BFME2_W3DSCREENGLOWFILTER_H
 #define BFME2_W3DSCREENGLOWFILTER_H
@@ -43,6 +44,9 @@ struct BfmeGaussianParams
 void clearDirty();
 Bool isDirty();
 
+// Set while RTS3DScene draws an object with only its emissive parts; the filters' postRender clears it.
+extern bool bfmeOnlyEmissiveDraws;
+
 class ScreenHilightFilter
 {
 public:
@@ -68,13 +72,41 @@ public:
 	IDirect3DSurface9 *m_blurSurface[BLUR_TARGET_COUNT];
 };
 
+// The virtual table has W3DFilterInterface's order. The class does not derive from it because shutdown is not virtual here.
 class W3DScreenSmokeGlowFilter
 {
 public:
+	virtual Int init(void);
+	virtual Int slot01(void);		// the table entry of shutdown
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
-	virtual void reset();
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *displaySize);
+	virtual Bool setup(FilterModes mode);
 
 	Int shutdown();
+
+protected:
+	virtual Int set(FilterModes mode);
+public:
+	virtual void reset();
+
+	// The screen-space quad's vertex (FVF XYZRHW | TEX2), 0x20 bytes.
+	struct TransLitTexVertex
+	{
+		struct Position
+		{
+			float x;
+			float y;
+			float z;
+			float rhw;
+
+			Position() {}
+			Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
+		} p;
+		float u1;
+		float v1;
+		float u2;
+		float v2;
+	};
 
 	IDirect3DPixelShader9 *m_pixelShader;
 	Int m_textureSize;
