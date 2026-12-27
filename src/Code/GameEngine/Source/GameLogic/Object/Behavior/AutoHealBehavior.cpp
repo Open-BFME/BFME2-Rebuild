@@ -8,7 +8,6 @@
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/AIUpdate.h"
-#include "GameLogic/ContainmentList.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/FXList.h"
@@ -16,6 +15,10 @@
 #include "Common/Xfer.h"
 #include "Common/RandomValue.h"
 #include "Common/NameKeyGenerator.h"
+
+// The pooled list's append is compiled elsewhere, with its node pool; this file only calls it.
+extern template void ObjectPointerList::push_back(Object *const &);
+
 // FUNCTION: BFME2 0x0045235E size=69 name=?rva00045235E@AutoHealBehavior@@SA?AW4NameKeyType@@XZ evidence=?:placeholder
 NameKeyType AutoHealBehavior::getModuleNameKey() const
 {
@@ -192,7 +195,7 @@ void AutoHealBehavior::pulseHealObject(Object *target, Bool doFX)
 
 // FUNCTION: BFME2 0x00452795 size=80 name=?Rva00452795CollectContained@@YAXPAVObject@@PAX@Z evidence=?:placeholder
 // Contain iterator: recurses into nested containers and collects each contained object below full health.
-void collectDamagedContained(Object *obj, ContainmentList *damaged)
+void collectDamagedContained(Object *obj, ObjectPointerList *damaged)
 {
 	if (obj->getTemplate()->isKindOf0x115())
 	{
