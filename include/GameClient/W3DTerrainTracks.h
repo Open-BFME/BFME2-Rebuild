@@ -22,6 +22,7 @@ class SceneClass;
 class TerrainTracksRenderObjClass : public RefCountClass
 {
 public:
+	void resetTrack();
 	void addCapEdgeToTrack(Real x, Real y);
 	struct edgeInfo {
 		Vector3 endPointPos[2];
@@ -61,6 +62,7 @@ public:
 	void ReAcquireResources();
 	void ReleaseResources();
 	void Reset();
+	void unbindTrack(TerrainTracksRenderObjClass *mod);
 	void releaseTrack(TerrainTracksRenderObjClass *mod);
 	void update();
 	void flush();
