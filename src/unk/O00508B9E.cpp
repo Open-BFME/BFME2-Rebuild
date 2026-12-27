@@ -13,6 +13,11 @@ const FieldParse *getWeaponEffectNuggetFieldParse();
 extern const FieldParse AttributeModifierNuggetFieldParse[];
 
 // FUNCTION: BFME2 0x00508925 size=21 name=?rva00508925@Rva00508925@@QAE_NHH@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-pointers-mixed
+Bool AttributeModifierNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	return WeaponEffectNugget::canAffectObject(info, victim) ? true : false;
+}
+
 // FUNCTION: BFME2 0x0050893A size=77 name=?parseFromINI@AttributeModifierNugget@@SAXPAVINI@@PAX1PBX@Z evidence=X:map request (link (from standalone link 0cf3e833)) tier=B hypothesis:mm1-contiguity-pointers-mixed
 void AttributeModifierNugget::parseFromINI(INI *ini, void *instance, void *store, const void *userData)
 {
