@@ -5,6 +5,20 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:name:invented
 #include "GameLogic/WeaponEffects/SpawnAndFadeNugget.h"
+#include "WWMath/Vector3.h"
+#include "Common/CreateMask.h"
+#include "Common/ThingFactory.h"
+#include "Common/ThingTemplate.h"
+#include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
+#include "GameLogic/Damage.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/TerrainLogic.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include <math.h>
+#include <string.h>
+
 // FUNCTION: BFME2 0x0050B92D size=46 name=?rva0050B92D@Rva0050B92D@@QAEEPBXPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
 Bool SpawnAndFadeNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
 {
@@ -17,6 +31,37 @@ Bool SpawnAndFadeNugget::canAffectObject(const ProjectileNuggetFireInfo *info, O
 // FUNCTION: BFME2 0x0050B95B size=32 name=?rva0050B95B@Rva0050B95B@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0050B97B size=20 name=?bfmeForward@Gen_002DE910@@QAEXPAXPAUBfmeWhole@@@Z evidence=N:ledger tier=B hypothesis:cohesion
+void SpawnAndFadeNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	doEffectPosition(info, victim->getPosition());
+}
 
 // FUNCTION: BFME2 0x0050B98F size=383 name=?rva0050B98F@Made002CCC2D@@QAEXPBUFadeInputPrefix@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void SpawnAndFadeNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *)
+{
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(m_spawnedObjectName);
+	if (tmpl == NULL)
+		return;
+
+	CreateMask mask;
+	memset(&mask, 0, sizeof(mask));
+	Object *spawned = TheThingFactory->newObject(tmpl, source->getTeam(), &mask, INVALID_ID);
+
+	// The spawn offset is relative to the source's position and facing.
+	Coord3D position = *source->getPosition();
+	Real angle = source->getOrientation();
+	Vector3 offset(m_spawnOffset.x, m_spawnOffset.y, 0.0f);
+	offset.Rotate_Z(sinf(angle), cosf(angle));
+	position.x += offset.X;
+	position.y += offset.Y;
+	position.z = TheTerrainLogic->getLayerHeight(position.x, position.y,
+		PathfindLayerEnum(source->rva0028B511()), NULL, true);
+
+	spawned->setPosition(&position);
+	spawned->setOrientation(angle);
+	source->kill(DAMAGE_UNRESISTABLE, DEATH_FADED);
+	if (spawned->isKindOf(KINDOF_DEPLOYED_MINE))
+		TheAI->pathfinder()->AddObjectToPathfindMap(spawned);
+}
 
