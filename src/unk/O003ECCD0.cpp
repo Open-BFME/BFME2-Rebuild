@@ -5,6 +5,7 @@
 #include <string.h>
 #include "Common/NameKeyGenerator.h"
 #include "Common/Player.h"
+#include "Common/Xfer.h"
 #include "GameLogic/Module/Rva003ECDB7Object.h"
 #include "GameLogic/ThreatFinder.h"
 extern NameKeyGenerator *TheNameKeyGenerator;
@@ -13,8 +14,23 @@ extern NameKeyGenerator *TheNameKeyGenerator;
 // Extent is a hypothesis; only Object VERIFIED establishes recovery.
 // Edges: left=unknown-rows right=unknown-rows
 // FUNCTION: BFME2 0x003ECA81 size=50 name=?rva003ECA81@Rva003ECA4BElement@@QAEPAV1@PBV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+ThreatInfo *ThreatInfo::rva003ECA81(const ThreatInfo *other)
+{
+	m_values[0] += other->m_values[0];
+	for (Int i = 1; i < 17; ++i)
+		m_values[i] += other->m_values[i];
+	return this;
+}
+
 // FUNCTION: BFME2 0x003ECAB3 size=45 name=?rva003ECAB3@Rva003ECA4BElement@@QAEPAV1@M@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x003ECAE0 size=43 name=?rva003ECAE0@Rva003ECA69Element@@QAEXPAVXfer@@@Z evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+void ThreatInfo::rva003ECAE0(Xfer *xfer)
+{
+	*xfer == m_values[0];
+	for (Int i = 1; i < 17; ++i)
+		*xfer == m_values[i];
+}
+
 // FUNCTION: BFME2 0x003ECB0B size=8 name=?clear@ThreatFinderUpdate@@QAEXXZ evidence=P:provisional (wb-file) tier=B hypothesis:mm1-held-object-encloses-unk-file
 // FUNCTION: BFME2 0x003ECB13 size=23 name=?clear@Rva003ECB13Array@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 void Rva003ECB13Array::clear()
