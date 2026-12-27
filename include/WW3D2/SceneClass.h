@@ -85,7 +85,9 @@ public:
 	};
 
 	SceneClass(void);											// 0x00140C60
-	virtual ~SceneClass(void);
+	// No body of its own: retail's deleting destructor 0x00184150 calls the shared one-store
+	// body 0x00724510 (RefCountClass's table back).
+	virtual ~SceneClass(void) {}
 
 	virtual void Add_Render_Object(RenderObjClass *obj);						// 2: 0x00140CD0
 	virtual void Remove_Render_Object(RenderObjClass *obj);					// 3: 0x00140CE0

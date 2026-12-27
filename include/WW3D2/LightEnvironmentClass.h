@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // LightEnvironmentClass.h: WW3D's per-object lighting summary (up to four
 // input lights reduced to output directional lights plus an ambient term).
 //
@@ -73,6 +74,7 @@ public:
 	~LightEnvironmentClass(void);
 
 	void Set_Output_Ambient(Vector3 &color);						// 0x0006E136
+	void Reset(const Vector3 &object_center, const Vector3 &ambient);			// 0x0013F620
 	void Add_Light(const LightClass &light);						// 0x00140770
 	void Pre_Render_Update(const Matrix3D &camera_tm);					// 0x00140A20
 	void Add_Fill_Light(void);								// 0x0013F7E0

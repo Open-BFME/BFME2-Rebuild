@@ -11,6 +11,8 @@
 #include "WW3D2/RenderObjClass.h"
 #include "WW3D2/RenderInfoClass.h"
 #include "WW3D2/CameraClass.h"
+#include "WW3D2/LightClass.h"
+#include "WW3D2/LightEnvironmentClass.h"
 #include "WW3D2/RayCollisionTestClass.h"
 #include "WWLib/chunkio.h"
 
@@ -29,11 +31,6 @@ enum
 	SCENE_MICRO_FOG_END
 };
 
-// The destructor has no body of its own: retail's deleting destructor 0x00184150
-// calls the shared one-store body 0x00724510 (RefCountClass's table back).
-SceneClass::~SceneClass(void)
-{
-}
 // FUNCTION: BFME2 0x00140C60 size=90 name=??0SceneClass@@QAE@XZ evidence=N:ledger
 SceneClass::SceneClass(void) :
 	AmbientLight(0.5f, 0.5f, 0.5f),
@@ -366,6 +363,41 @@ float SimpleSceneClass::Compute_Point_Visibility(RenderInfoClass &rinfo, const V
 }
 
 // FUNCTION: BFME2 0x00141A30 size=384 name=?Customized_Render@SimpleSceneClass@@MAEXAAVRenderInfoClass@@@Z evidence=N:ledger
+void SimpleSceneClass::Customized_Render(RenderInfoClass &rinfo)
+{
+	Visibility_Check(&rinfo.Camera);
+
+	// allow all objects in the update list to do their "every frame" processing
+	RefMultiListIterator<RenderObjClass> it(&UpdateList);
+	for (it.First(); !it.Is_Done(); it.Next())
+		it.Peek_Obj()->On_Frame_Update();
+
+	// Turn off lights in case we have none
+	DXWrapper::Set_Light(0, NULL);
+	DXWrapper::Set_Light(1, NULL);
+	DXWrapper::Set_Light(2, NULL);
+	DXWrapper::Set_Light(3, NULL);
+
+	if (!rinfo.light_environment) {
+		static LightEnvironmentClass lenv;
+
+		lenv.Reset(Vector3(0.0f, 0.0f, 0.0f), AmbientLight);
+
+		for (it.First(&LightList); !it.Is_Done(); it.Next()) {
+			RenderObjClass *robj = it.Peek_Obj();
+			lenv.Add_Light(*static_cast<LightClass *>(robj));
+		}
+		lenv.Pre_Render_Update(rinfo.Camera.Get_Transform());
+
+		rinfo.light_environment = &lenv;
+	}
+
+	for (it.First(&TrackedList); !it.Is_Done(); it.Next()) {
+		RenderObjClass *robj = it.Peek_Obj();
+		if (robj->Is_Really_Visible())
+			robj->Render(rinfo);
+	}
+}
 
 // FUNCTION: BFME2 0x00141BB0 size=61 name=?Post_Render_Processing@SimpleSceneClass@@MAEXAAVRenderInfoClass@@@Z evidence=N:ledger
 void SimpleSceneClass::Post_Render_Processing(RenderInfoClass &rinfo)
