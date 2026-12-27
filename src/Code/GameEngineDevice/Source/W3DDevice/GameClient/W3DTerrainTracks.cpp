@@ -15,10 +15,44 @@
 #include "WW3D2/dxwrapper.h"
 
 // FUNCTION: BFME2 0x00083CB2 size=37 name=?rva00083CB2@Rva00083CB2@@QAEXXZ evidence=?:placeholder tier=B hypothesis:K
+void TerrainTracksRenderObjClass::resetTrack()
+{
+	m_haveAnchor = false;
+	m_haveCap = true;
+	m_topIndex = 0;
+	m_bottomIndex = 0;
+	m_activeEdgeCount = 0;
+	m_totalEdgesAdded = 0;
+	m_ownerDrawable = NULL;
+}
 
 // FUNCTION: BFME2 0x00083CD7 size=18 name=?rva00083CD7@Rva00083CD7Owner@@QAEXPAVRva00083CB2@@@Z evidence=?:placeholder tier=B hypothesis:K
+void TerrainTracksRenderObjClassSystem::unbindTrack(TerrainTracksRenderObjClass *mod)
+{
+	mod->m_bound = false;
+	mod->m_ownerDrawable = NULL;
+}
 
 // FUNCTION: BFME2 0x00083CE9 size=107 name=?releaseTrack@Rva00083CE9Host@@QAEXPAURva00083CE9Node@@@Z evidence=?:placeholder tier=B hypothesis:K
+void TerrainTracksRenderObjClassSystem::releaseTrack(TerrainTracksRenderObjClass *mod)
+{
+	if (!mod)
+		return;
+
+	if (mod->m_nextSystem)
+		mod->m_nextSystem->m_prevSystem = mod->m_prevSystem;
+	if (mod->m_prevSystem)
+		mod->m_prevSystem->m_nextSystem = mod->m_nextSystem;
+	else
+		m_usedModules = mod->m_nextSystem;
+
+	mod->m_prevSystem = NULL;
+	mod->m_nextSystem = m_freeModules;
+	if (m_freeModules)
+		m_freeModules->m_prevSystem = mod;
+	m_freeModules = mod;
+	mod->resetTrack();
+}
 
 // FUNCTION: BFME2 0x00083D54 size=264 name=?ReAcquireResources@TerrainTracksRenderObjClassSystem@@QAEXXZ evidence=N:ledger tier=B hypothesis:name:Z
 
