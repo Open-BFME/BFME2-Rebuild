@@ -8,6 +8,7 @@
 #include "Common/MessageStream.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/MoveToFormationGroupOrder.h"
+#include "GameLogic/Object.h"
 
 // FUNCTION: BFME2 0x00547AAE size=6 name=?getDestination@MoveToFormationGroupOrder@@UAEPAVCoord3D@@H@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Coord3D *MoveToFormationGroupOrder::getDestination(Int index)
@@ -38,6 +39,17 @@ void MoveToFormationGroupOrder::slot07Set(Int value)
 }
 
 // FUNCTION: BFME2 0x00547B17 size=77 name=?Rva00547B17Check@@YA_NPAX0@Z evidence=?:placeholder tier=A
+Bool isFormationMemberAtGoal(const Object *member, const Coord3D *goal)
+{
+	if (!member || member->isEffectivelyDead())
+		return true;
+
+	Real dx = goal->x - member->getPosition()->x;
+	Real dy = goal->y - member->getPosition()->y;
+	if (dy * dy + dx * dx < 400.0f)
+		return true;
+	return false;
+}
 
 // FUNCTION: BFME2 0x00547B64 size=38 name=?getClassName@MoveToFormationGroupOrder@@UAEPBDXZ evidence=N:ledger tier=A
 const char *MoveToFormationGroupOrder::GetSnapshotName() const
