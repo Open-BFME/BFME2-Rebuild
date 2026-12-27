@@ -67,6 +67,13 @@ void StrategicHUD::BuildQueueDetailsMovieClip::Impl::OnBackButtonRollOut(void *)
 // FUNCTION: BFME2 0x005F6B35 size=7 name=?get@Rva005F6B35ByteChaseField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x005F6B74 size=96 name=?Rva005F6B74Format@@YA?AVUnicodeString@@H@Z evidence=?:placeholder tier=B hypothesis:K
+UnicodeString StrategicHUD::Rva005F6B74Format(int quantity)
+{
+	UnicodeString text;
+	if (quantity > 0)
+		text.format(L"%d", quantity);
+	return text;
+}
 
 // FUNCTION: BFME2 0x005F6BD4 size=186 name=?FormatNumTurnsString@StrategicHUD@@YA?AVUnicodeString@@H@Z evidence=N:ledger tier=B hypothesis:K
 UnicodeString StrategicHUD::FormatNumTurnsString(int turns)
