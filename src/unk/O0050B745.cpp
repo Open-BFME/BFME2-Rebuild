@@ -12,7 +12,28 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/HordeContainInterface.h"
 #include "GameLogic/Object.h"
+#include "Common/ThingTemplate.h"
+
 // FUNCTION: BFME2 0x0050B745 size=141 name=?rva0050B745@Made002CCBCA@@UAE_NPBURva0050B7D2Arg@@PAVObject@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+Bool HordeAttackNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
+{
+	if (!WeaponEffectNugget::canAffectObject(info, victim))
+		return false;
+
+	Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+	if (source && source->getContain())
+	{
+		HordeContainInterface *horde = source->rva0028C197();
+		if (horde)
+		{
+			Object *member = source->isKindOf(KINDOF_COMBO_HORDE) ?
+				horde->rva0046CC09() : horde->rva0046D2C3(KINDOF_BANNER);
+			if (member && member->getCurrentWeapon())
+				return const_cast<Weapon &>(*member->getCurrentWeapon()).rva002CCED3(source, victim);
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0050B7D2 size=113 name=?rva0050B7D2@Made002CCBCA@@UAEXPBURva0050B7D2Arg@@H@Z evidence=?:placeholder tier=B hypothesis:cohesion
 void HordeAttackNugget::doEffectObject(const ProjectileNuggetFireInfo *info, Object *victim)
