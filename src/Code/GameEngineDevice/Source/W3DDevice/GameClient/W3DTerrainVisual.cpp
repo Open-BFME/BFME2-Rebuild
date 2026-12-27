@@ -192,11 +192,20 @@ void W3DTerrainVisual::addProp(const ThingTemplate *tTemplate, const Coord3D *po
 			distanceFog = md->DistanceFog;
 		}
 	}
-	if (m_terrainRenderObject && modelName.isNotEmpty())
+	if (m_terrainRenderObject && !modelName.isEmpty())
 		m_terrainRenderObject->addProp(1, *pos, angle, scale, modelName, distanceFog);
 }
 
 // FUNCTION: BFME2 0x000926AC size=64 name=?rva000926AC@W3DTerrainVisual@@UAEXABVAsciiString@@_N0@Z evidence=?:placeholder tier=B hypothesis:cohesion
+// Hands the terrain object the same two texture names, and the first one's flag, that the map file reader gives it.
+void W3DTerrainVisual::rva000926AC(const AsciiString &textureName, bool flag, const AsciiString &secondTextureName)
+{
+	if (m_terrainRenderObject)
+	{
+		m_terrainRenderObject->rva0006ABE7(textureName, flag);
+		m_terrainRenderObject->rva0006ACBD(secondTextureName);
+	}
+}
 
 // FUNCTION: BFME2 0x000926EC size=269 name=?xfer@W3DTerrainVisual@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
