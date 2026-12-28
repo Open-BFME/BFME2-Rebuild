@@ -4,7 +4,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
+#define DEFINE_DEATH_NAMES
+#include "GameLogic/Damage.h"
+#include "Common/INI.h"
+#include "Common/INI/FieldParse.h"
+#include "GameLogic/WeaponEffects/DamageContainedNugget.h"
+
 // FUNCTION: BFME2 0x0050AD97 size=34 name=?Rva0050AD97BuildFieldParse@@YAXAAVMultiIniFieldParse@@@Z evidence=?:placeholder tier=B hypothesis:name:invented
+void buildDamageContainedFieldParse(MultiIniFieldParse &fields)
+{
+	static const FieldParse damageContainedFields[] =
+	{
+		{ "KillCount", INI::parseInt, 0, offsetof(DamageContainedNugget, m_maxContained) },
+		{ "KillKindof", KindOfMaskType::parseFromINI, 0, offsetof(DamageContainedNugget, m_kindOfRequired) },
+		{ "KillKindofNot", KindOfMaskType::parseFromINI, 0, offsetof(DamageContainedNugget, m_kindOfForbidden) },
+		{ "DeathType", INI::parseIndexList, TheDeathNames, offsetof(DamageContainedNugget, m_unk0x164) },
+		{ 0, 0, 0, 0 }
+	};
+
+	fields.add(WeaponEffectNugget::getFieldParse());
+	fields.add(damageContainedFields);
+}
 
 // FUNCTION: BFME2 0x0050ADB9 size=53 name=?q4Notify002CC9D4@@YAXPAXPAVMade002CC9D4@@HH@Z evidence=N:ledger tier=B hypothesis:K
 
