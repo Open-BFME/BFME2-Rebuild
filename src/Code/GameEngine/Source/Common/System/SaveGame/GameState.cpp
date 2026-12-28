@@ -30,14 +30,14 @@ const char *SAVE_FILE_EOF = "SG_EOF";
 
 // The save file name suffixes by save mode (this file's pointer cells, 0x009BD03C..0x009BD048;
 // the map has only address names for them).
-const UnsignedShort *SAVE_EXTENSION_CAMPAIGN = (const UnsignedShort *)L".BfME2Campaign";	// 0x009BD03C
-const UnsignedShort *SAVE_EXTENSION_SKIRMISH = (const UnsignedShort *)L".BfME2Skirmish";	// 0x009BD040
-const UnsignedShort *SAVE_EXTENSION_WOTR = (const UnsignedShort *)L".BfME2WotR";	// 0x009BD044
-const UnsignedShort *SAVE_EXTENSION_WOTR_MP = (const UnsignedShort *)L".BfME2WotRMP";	// 0x009BD048
+const UnsignedShort *SAVE_EXTENSION_CAMPAIGN = L".BfME2Campaign";	// 0x009BD03C
+const UnsignedShort *SAVE_EXTENSION_SKIRMISH = L".BfME2Skirmish";	// 0x009BD040
+const UnsignedShort *SAVE_EXTENSION_WOTR = L".BfME2WotR";	// 0x009BD044
+const UnsignedShort *SAVE_EXTENSION_WOTR_MP = L".BfME2WotRMP";	// 0x009BD048
 // The autosave slot's file name base and description (.data 0x009BD04C / 0x009BD050, wide strings from game.dat;
 // names from the data map).
-const UnsignedShort *TheAutoSaveFileNameBase = (const UnsignedShort *)L"00000000";	// 0x009BD04C
-const UnsignedShort *TheAutoSaveDescription = (const UnsignedShort *)L"__AUTO#SAVE__";	// 0x009BD050
+const UnsignedShort *TheAutoSaveFileNameBase = L"00000000";	// 0x009BD04C
+const UnsignedShort *TheAutoSaveDescription = L"__AUTO#SAVE__";	// 0x009BD050
 
 // The game state singleton (retail VA 0x00DFF08C).
 GameState *TheGameState = 0;

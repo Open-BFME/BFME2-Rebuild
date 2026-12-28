@@ -6,7 +6,10 @@
 #include "Common/File.h"
 #include "Common/FileSystem.h"
 #include <algorithm>
+#include <ctype.h>
 #include <string.h>
+#include "debug/Debug.h"
+
 extern bool g_useStringFile;
 extern const char *g_strFile;
 extern const char *g_csfFile;
@@ -35,6 +38,117 @@ int FileInfo::compareTimestamp(const FileInfo &other)
 // FUNCTION: BFME2 0x002E5770 size=33 name=?fetchPtr@GameTextManager@@UAEPAVUnicodeString@@ABVAsciiString@@PA_N@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x002E57C6 size=928 name=?readSTR@GameTextTable@@QAE_NPBD@Z evidence=N:ledger
+// Reads a string file: each entry has a label, a quoted text and END on lines of their own. Lines starting with // are comments.
+bool GameTextTable::readSTR(const char *filename)
+{
+    File *file = TheFileSystem->openFile(filename, File::READ, 0);
+    if (!file) return false;
+    file->deleteOnClose();
+    int size = file->size();
+    char *data = new char[size + 2];
+    file->read(data, size);
+    file->close();
+    data[size] = '\n';
+    data[size + 1] = 0;
+
+    // Count the entries by their END lines. The masks ignore the case. The first one also refuses a
+    // following character with bit 0x40 set, so every letter; the second one refuses anything after END.
+    char *start = data;
+    while (char *stop = strchr(start, '\n')) {
+        while (isspace((unsigned char)*start)) ++start;
+        if (stop - start > 2 && (*(int *)start & 0x40DFDFDF) == 'DNE') ++m_count;
+        start = stop + 1;
+    }
+
+    UnicodeString format(L"%hs");
+    if (m_count) {
+        m_count += 500;
+        m_info = new StringInfo[m_count];
+
+        char *next = data;
+        const char *label = 0;
+        int state = 0;
+        int index = 0;
+        int line = 0;
+        while (char *end = strchr(next, '\n')) {
+            char *text = next;
+            ++line;
+            next = end + 1;
+            if (text == end) continue;
+            *end = 0;
+            while (isspace((unsigned char)*text)) ++text;
+            if (text == end) continue;
+            if (end - text > 1 && *(short *)text == '//') continue;
+            do --end; while (isspace((unsigned char)*end));
+            ++end;
+            *end = 0;
+
+            switch (state) {
+            case 1:
+                if (*text == '"') {
+                    do --end; while (*end != '"');
+                    if (end != text) {
+                        *end = 0;
+                        do ++text; while (isspace((unsigned char)*text));
+                        char *from = strchr(text, '\\');
+                        if (from) {
+                            char *to = from;
+                            while (*from) {
+                                if (*from != '\\') {
+                                    *to = *from;
+                                } else {
+                                    ++from;
+                                    switch (*from) {
+                                    case 0: --from; break;
+                                    case '"': *to = '"'; break;
+                                    case '\'': *to = '\''; break;
+                                    case '?': *to = '?'; break;
+                                    case '\\': *to = '\\'; break;
+                                    case 'n': *to = '\n'; break;
+                                    case 't': *to = '\t'; break;
+                                    }
+                                }
+                                ++from;
+                                ++to;
+                            }
+                            *to = 0;
+                        }
+                        m_info[index].text.format(&format, text);
+                        state = 2;
+                        break;
+                    }
+                    Debug::SkipNext(true);
+                    theDebug->SkipNext();
+                    Debug &report = theDebug->CrashBegin(0, 0, 0);
+                    report << Debug::Format("End quotes missing for string '%s' in file '%s', line %d", label, filename, line);
+                    report.CrashDone(1);
+                }
+                --index;
+                // No text: the line should be END, and the entry is dropped.
+            case 2:
+                if (end - text > 2 && (*(int *)text & 0xFFDFDFDF) == 'DNE') {
+                    state = 0;
+                    ++index;
+                } else {
+                    Debug::SkipNext(true);
+                    theDebug->SkipNext();
+                    Debug &report = theDebug->CrashBegin(0, 0, 0);
+                    report << Debug::Format("Unrecognized text or missing 'END' tag for string '%s' in file '%s', line %d", label, filename, line);
+                    report.CrashDone(1);
+                }
+                break;
+            case 0:
+                m_info[index].label = text;
+                label = text;
+                state = 1;
+                break;
+            }
+        }
+        m_count = index;
+    }
+    delete[] data;
+    return m_count > 0;
+}
 
 // FUNCTION: BFME2 0x002E5C15 size=76 name=?Rva002E5C15LowerBound@@YAPAUStringLookUp@@PAU1@0ABQBDURva002E5C15Comp@@H@Z evidence=?:placeholder
 
