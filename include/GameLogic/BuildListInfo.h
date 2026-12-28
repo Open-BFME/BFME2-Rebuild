@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // BuildListInfo: one entry of a side's build list (SidesInfo +0, Player +0x278,
 // AISideBuildList), chained through +0x2C. A Snapshot. SIZE 0x80.
 // Retail evidence: SidesInfo's copy 0x0032C6AD allocates 0x80 bytes per entry; the
@@ -34,6 +35,8 @@ public:
 	BuildListInfo *duplicate();
 	AsciiString getScript() const;
 	AsciiString getTemplateName() const;				// out of line in retail (the shared 27-byte copy of the +0x08 string, folded with Bridge::getBridgeTemplateName)
+	Bool getUnsellable() { return m_unsellable; }
+	AsciiString rva00564DF2() const;						// returns m_buildingName: Zero Hour's getBuildingName
 	void setBuildingName(AsciiString name);				// 0x0032A438 (m_buildingName = name; the map spells it ?rva0032A438@Rva0032A438@@QAEXVAsciiString@@@Z; callers 0x0032CF16, 0x0032F22D, 0x0032F6BC are the build list parsers)
 	void setTemplateName(AsciiString name);
 	void setLocation(Coord3D location) { m_location = location; }	// Zero Hour's
