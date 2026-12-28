@@ -67,4 +67,6 @@ public:
 typedef char VictorySystemSize[sizeof(VictorySystem)==0x140?1:-1];
 typedef char VictorySystemCellSizeOffset[offsetof(VictorySystem,m_cellSize)==0x10?1:-1];
 typedef char VictorySystemInitializedOffset[offsetof(VictorySystem,m_initialized)==0x134?1:-1];
+
+extern VictorySystem *TheVictorySystem;
 #endif

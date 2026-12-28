@@ -23,6 +23,34 @@
 #include "GameClient/MapMetaData.h"
 #include "GameClient/ControlBar.h"
 #include "Common/GameEngine.h"
+#include "Common/GameAudio.h"
+#include "Common/GameStateMap.h"
+#include "Common/PlayerList.h"
+#include "Common/Radar.h"
+#include "Common/Team.h"
+#include "Common/TeamFactory.h"
+#include "Common/VictorySystem.h"
+#include "GameClient/GameClient.h"
+#include "GameClient/InGameUI.h"
+#include "GameClient/ObjectivesMenu.h"
+#include "GameClient/ParticleSys.h"
+#include "GameClient/RadarWindowOverrideSource.h"
+#include "GameClient/SpellStore.h"
+#include "GameClient/View.h"
+#include "GameClient/W3DTerrainVisual.h"
+#include "GameLogic/AiOrdersManager.h"
+#include "GameLogic/BfmeTaintManager.h"
+#include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/GhostObjectManager.h"
+#include "GameLogic/GlobalWeatherSystem.h"
+#include "GameLogic/MineshaftPortalNetworkManager.h"
+#include "GameLogic/MissionObjectiveTracker.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/ScriptEngine.h"
+#include "GameLogic/SidesList.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+#include "GameLogic/TerrainLogic.h"
+#include "collisionmanager/CollisionManager.h"
 
 // The end-of-file token (.data 0x009BD038, a pointer to "SG_EOF" in game.dat): the block list's end marker
 // (used at lines below as the save token and the load loop's stop token).
@@ -875,6 +903,68 @@ GameState::~GameState()
 }
 
 // FUNCTION: BFME2 0x002DE641 size=2137 name=?init@GameState@@UAEXXZ evidence=N:ledger tier=A
+void GameState::init()
+{
+	addSnapshotBlock("CHUNK_LivingWorldLogic", TheLivingWorldLogic, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Audio", TheAudio, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_GameState", TheGameState, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Campaign", TheLinearCampaignManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Palantir", theRadarWindowOverrideSource, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_GameStateMap", TheGameStateMap, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_TerrainLogic", TheTerrainLogic, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_TeamFactory", TheTeamFactory, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Players", ThePlayerList, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_GameLogic", TheGameLogic, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Radar", TheRadar, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_ScriptEngine", TheScriptEngine, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_SidesList", TheSidesList, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_TacticalView", TheTacticalView, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_GameClient", TheGameClient, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_InGameUI", TheInGameUI, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Partition", ThePartitionManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Shroud", TheShroudManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_Collision", TheCollisionManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_ParticleSystem", TheParticleSystemManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_TerrainVisual", TheTerrainVisual, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_GhostObject", TheGhostObjectManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_VictorySystem", TheVictorySystem, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_TaintManager", TheTaintManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_WeatherSystem", TheGlobalWeatherSystem, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_SkirmishAISystem", TheSkirmishAIManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_MineshaftPortalNetworkManager", TheMineshaftPortalNetworkManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_AiOrdersManager", TheAiOrdersManager, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_SpellStore", Rva0043CCC2Get(), SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_ObjectivesMenu", Rva004E4312GetRoute(), SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_MissionObjectives", TheMissionObjectiveTracker, SNAPSHOT_SAVELOAD);
+	addSnapshotBlock("CHUNK_FireLogicSystem", TheFireLogicSystem, SNAPSHOT_SAVELOAD);
+
+	addSnapshotBlock("CHUNK_TeamFactory", TheTeamFactory, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_Players", ThePlayerList, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_GameLogic", TheGameLogic, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_ScriptEngine", TheScriptEngine, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_SidesList", TheSidesList, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_Partition", ThePartitionManager, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_Shroud", TheShroudManager, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_Collision", TheCollisionManager, SNAPSHOT_TYPE_1);
+	addSnapshotBlock("CHUNK_SkirmishAISystem", TheSkirmishAIManager, SNAPSHOT_TYPE_1);
+
+	addSnapshotBlock("CHUNK_LivingWorldLogic", TheLivingWorldLogic, SNAPSHOT_TYPE_3);
+	addSnapshotBlock("CHUNK_Audio", TheAudio, SNAPSHOT_TYPE_3);
+	addSnapshotBlock("CHUNK_GameState", TheGameState, SNAPSHOT_TYPE_3);
+	addSnapshotBlock("CHUNK_Campaign", TheLinearCampaignManager, SNAPSHOT_TYPE_3);
+	addSnapshotBlock("CHUNK_Palantir", theRadarWindowOverrideSource, SNAPSHOT_TYPE_3);
+	addSnapshotBlock("CHUNK_GameStateMap", TheGameStateMap, SNAPSHOT_TYPE_3);
+	addSnapshotBlock("CHUNK_GameLogic", TheGameLogic, SNAPSHOT_TYPE_3);
+
+	addSnapshotBlock("CHUNK_LivingWorldLogic", TheLivingWorldLogic, SNAPSHOT_TYPE_4);
+	addSnapshotBlock("CHUNK_Audio", TheAudio, SNAPSHOT_TYPE_4);
+	addSnapshotBlock("CHUNK_GameState", TheGameState, SNAPSHOT_TYPE_4);
+	addSnapshotBlock("CHUNK_Campaign", TheLinearCampaignManager, SNAPSHOT_TYPE_4);
+	addSnapshotBlock("CHUNK_GameStateMap", TheGameStateMap, SNAPSHOT_TYPE_4);
+	addSnapshotBlock("CHUNK_GameLogic", TheGameLogic, SNAPSHOT_TYPE_4);
+
+	m_unk0xE18 = false;
+}
 
 // FUNCTION: BFME2 0x002DEE9A size=41 name=?reset@GameState@@UAEXXZ evidence=N:ledger tier=A
 void GameState::reset()

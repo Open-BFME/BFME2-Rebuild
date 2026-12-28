@@ -85,4 +85,6 @@ private:
 	UnsignedByte m_unkA0[4];		// +0xA0
 };
 
+extern FireLogicSystem *TheFireLogicSystem;
+
 #endif

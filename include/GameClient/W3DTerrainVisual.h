@@ -2,14 +2,16 @@
 // W3DTerrainVisual.h: the W3D terrain visual (TheTerrainVisual), promoted from its Draft.
 // Target facts: the virtual order is the table the constructor stores at offset 0; each slot is
 // confirmed by its retail target. Slots whose real name is unknown are named after their retail target,
-// and their parameters stay undeclared until a caller or body shows them. The base classes and the
-// object size are not established yet; the methods read the terrain render object at offset 20 and the
-// logic height map at offset 28.
+// and their parameters stay undeclared until a caller or body shows them. The base
+// constructor 0x002DAB18 stores Snapshot's table at +0 and builds SubsystemInterface at +4; only Snapshot is
+// declared so far. The object size is not established yet; the methods read the terrain render object at
+// offset 20 and the logic height map at offset 28.
 #pragma once
 #ifndef BFME2_W3DTERRAINVISUAL_H
 #define BFME2_W3DTERRAINVISUAL_H
 
 #include "Common/GameType.h"
+#include "Common/Snapshot.h"
 
 class AsciiString;
 class BaseHeightMapRenderObjClass;
@@ -30,7 +32,7 @@ class WaterWaveArea;
 class WorldHeightMap;
 class Xfer;
 
-class W3DTerrainVisual
+class W3DTerrainVisual : public Snapshot
 {
 public:
 	virtual ~W3DTerrainVisual();	// slot 0

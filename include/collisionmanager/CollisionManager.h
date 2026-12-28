@@ -5,7 +5,11 @@
 #ifndef BFME2_COLLISIONMANAGER_H
 #define BFME2_COLLISIONMANAGER_H
 
-class CollisionManager
+#include "Common/Snapshot.h"
+#include "Common/SubsystemInterface.h"
+
+// The constructor 0x00758250 builds SubsystemInterface at +0 and stores a Snapshot table at +0xC.
+class CollisionManager : public SubsystemInterface, public Snapshot
 {
 public:
 	class Data
@@ -17,5 +21,7 @@ public:
 		void makeDirty();
 	};
 };
+
+extern CollisionManager *TheCollisionManager;
 
 #endif

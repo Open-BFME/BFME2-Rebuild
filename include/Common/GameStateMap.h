@@ -20,3 +20,5 @@ protected:
     virtual void loadPostProcess();
     virtual void xfer(Xfer *xfer);
 };
+
+extern GameStateMap *TheGameStateMap;

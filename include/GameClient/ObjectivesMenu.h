@@ -11,4 +11,6 @@ protected:
 	virtual const char *GetSnapshotName() const;	// slot 2
 };
 
+ObjectivesMenu *Rva004E4312GetRoute();	// returns the static ObjectivesMenu at VA 0x00E0445C
+
 #endif

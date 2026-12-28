@@ -12,3 +12,5 @@ protected:
 private:
 	bool m_opened;  // +0x04
 };
+
+SpellStore *Rva0043CCC2Get();	// returns the static SpellStore at VA 0x00E03318

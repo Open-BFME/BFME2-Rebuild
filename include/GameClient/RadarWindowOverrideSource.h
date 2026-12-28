@@ -3,10 +3,12 @@
 // "ControlBar.wnd:LeftHUD" (Radar::newMap 0x002D7B6B, ControlBar::reset and update test the global too).
 // The accessors read the flags and input window from the owned AptPalantir.
 #include "Common/GameType.h"
+#include "Common/Snapshot.h"
+#include "Common/SubsystemInterface.h"
 class AptPalantir;
 class GameWindow;
 
-class RadarWindowOverrideSource
+class RadarWindowOverrideSource : public SubsystemInterface, public Snapshot
 {
 public:
 	bool hasOverrideWindow() const;
@@ -24,8 +26,7 @@ public:
 	Real *getRadarViewBoxCorner(Int corner);
 	Bool isScrollShown() const;	// 0x002D3627: outside the living world, the sidebar's scroll flag (the map names it LivingWorld::check)
 private:
-	UnsignedByte m_unrecoveredPrefix[16];
-	AptPalantir *m_palantir;
+	AptPalantir *m_palantir;	// +0x10
 };
 
 extern RadarWindowOverrideSource *theRadarWindowOverrideSource;
