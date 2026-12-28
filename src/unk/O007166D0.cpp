@@ -5,11 +5,27 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=no-edge-evidence right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented, hypothesis:padding
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "WWMath/Matrix4.h"
 
 int operator==(const Matrix4x4 &a, const Matrix4x4 &b);
 
 // FUNCTION: BFME2 0x007166D0 size=226 name=??8@YAHABVMatrix4x4@@0@Z evidence=N:ledger tier=B hypothesis:name:invented
+int operator==(const Matrix4x4 &a, const Matrix4x4 &b)
+{
+	FloatBitsPointer left, right;
+	left.real = &a[0].X;
+	right.real = &b[0].X;
+
+	int diff = 0;
+	for (int row = 0; row < 4; ++row) {
+		diff |= *left.bits++ ^ *right.bits++;
+		diff |= *left.bits++ ^ *right.bits++;
+		diff |= *left.bits++ ^ *right.bits++;
+		diff |= *left.bits++ ^ *right.bits++;
+	}
+	return !diff;
+}
 
 // FUNCTION: BFME2 0x007167C0 size=26 name=??9@YAHABVMatrix4x4@@0@Z evidence=N:ledger tier=B hypothesis:K
 int operator!=(const Matrix4x4 &a, const Matrix4x4 &b)
