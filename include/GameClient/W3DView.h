@@ -395,7 +395,7 @@ public:
 	virtual void slot116(Int unk, ObjectID id, Bool enable, Bool snap);	// slot 116, 0x0008ADEA: starts or stops following an object
 	virtual void slot119();	// slot 119, 0x00087642
 	virtual void slot125();	// slot 125, 0x00087952
-	virtual void slot126();	// slot 126, 0x0008BD27
+	virtual Real slot126();	// slot 126, 0x0008BD27: returns m_fxPitch
 	virtual Bool slot130();	// slot 130, 0x0008BCF4
 	virtual void slot131(Bool value);	// slot 131, 0x0008BCE7
 	virtual Bool slot137(const AsciiString &name);	// slot 137, 0x000879A9: asks the camera settings to move to the named trigger area

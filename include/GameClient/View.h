@@ -203,9 +203,9 @@ public:
 	virtual void slot121();	// slot 121, target 0x0008BBB8: sets the first two ints of the ICoord3D at +0x8C to -1
 	virtual Bool slot122();	// slot 122, target 0x0008BBC7: true when neither of those two ints is -1
 	virtual ICoord3D *slot123(ICoord3D *out);	// slot 123, target 0x0008BBE0: copies the ICoord3D at +0x8C into *out and returns out
-	virtual void slot124();	// slot 124, target 0x0047A69C (name and signature not evidenced)
+	virtual void slot124(Real value);	// slot 124, target 0x0047A69C (a shared `ret 4` stub, in W3DView too); LookAtTranslator::translateGameMessage passes slot 126's value plus a step (name not evidenced)
 	virtual void slot125();	// slot 125, target 0x0047A69C (name and signature not evidenced)
-	virtual void slot126();	// slot 126, target 0x004647D1 (name and signature not evidenced)
+	virtual Real slot126();	// slot 126, target 0x004647D1; W3DView returns m_fxPitch (name not evidenced)
 	virtual void slot127(Real value);	// slot 127, target 0x0008BBF6 (name and signature not evidenced)
 	virtual void slot128();	// slot 128, target 0x0008BC2B: zeroes the float at +0x98
 	virtual Real slot129();	// slot 129, target 0x0008BC37: returns the float at +0x98
