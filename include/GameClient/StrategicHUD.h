@@ -3,6 +3,7 @@
 class LivingWorldBattle;
 class AptLoadMovieFrame;
 class AptPlayer;
+class InGameHelpBox;
 class InGameHelpBoxMovieClip;
 class Rva00577DE1OwningCell;
 class Rva0057C04F;
@@ -29,7 +30,11 @@ class ChecklistUIImpl;
 class EndTurnButtonImpl;
 class SelectionDetailsUIImpl;
 class StatsDisplayImpl;
-class Palantir;
+class Palantir
+{
+public:
+	void rva005785A2(InGameHelpBox *helpBox);
+};
 
 // Owning pointer to a panel that is destroyed when its Apt movie unloads.
 template <class T>
@@ -82,6 +87,7 @@ public:
 	void OnClosed(const char *path);
 	void OnChecklistUnloaded(const char *path);
 	void OnEndTurnButtonUnloaded(const char *path);
+	void OnHelpBoxUnloaded(const char *path);
 	void OnNewTurnIndicatorUnloaded(const char *path);
 	void OnRadialMenuStageUnloaded(const char *path);
 	void OnPalantirUnloaded(const char *path);
@@ -92,7 +98,7 @@ public:
 	int m_level;                                // Apt level shown and hidden by the HUD
 	int m_state;                                // one of State
 	int m_unk0C[3];
-	InGameHelpBoxMovieClip *m_helpBox;
+	OwnedPanel<InGameHelpBoxMovieClip> m_helpBox;
 	AptLoadMovieFrame *m_loadDialogFrame;
 	OwnedPanel<Rva00577DE1OwningCell> m_radialMenuStage;
 	OwnedPanel<Palantir> m_palantir;

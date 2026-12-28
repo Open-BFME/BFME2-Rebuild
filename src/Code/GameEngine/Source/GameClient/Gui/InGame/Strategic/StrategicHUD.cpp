@@ -10,6 +10,7 @@
 #include "GameClient/StrategicHUD.h"
 #include "GameClient/EndTurnButtonImpl.h"
 #include "GameClient/SelectionDetailsUIImpl.h"
+#include "GameClient/StatsDisplayImpl.h"
 
 using namespace StrategicHUD;
 
@@ -125,7 +126,7 @@ EndTurnButtonImpl *HUD::GetEndTurnButton() const
 // FUNCTION: BFME2 0x0042D6B4 size=6 name=?get@Rva0042D6B4PtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 InGameHelpBoxMovieClip *HUD::GetHelpBox() const
 {
-	return m_impl->m_helpBox;
+	return m_impl->m_helpBox.get();
 }
 
 // FUNCTION: BFME2 0x0042D6BA size=6 name=?get@Rva0042D6BAPtrChaseField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
@@ -240,6 +241,14 @@ void HUD::Impl::OnEndTurnButtonUnloaded(const char *)
 // FUNCTION: BFME2 0x0042DB21 size=184 name=?OnHelpBoxLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0042DBD9 size=43 name=?OnHelpBoxUnloaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
+void HUD::Impl::OnHelpBoxUnloaded(const char *)
+{
+	m_helpBox.clear();
+	if (m_palantir.get())
+		m_palantir.get()->rva005785A2(0);
+	if (m_statsDisplay.get())
+		m_statsDisplay.get()->SetHelpBox(0);
+}
 
 // FUNCTION: BFME2 0x0042DC04 size=148 name=?OnLoadDialogFrameLoaded@Impl@HUD@StrategicHUD@@QAEXPBD@Z evidence=N:ledger tier=B hypothesis:K
 
