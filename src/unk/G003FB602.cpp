@@ -50,10 +50,12 @@ void LivingWorldVisual::setPositionInternal(const Coord3D &pos)
 }
 
 // FUNCTION: BFME2 0x003FB793 size=52 name=?rva003FB793@Rva003F936EHost@@QAEXPAUVec3@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
-void LivingWorldVisual::getPosition(Vector3 *pos)
+void LivingWorldVisual::getPosition(Coord3D *pos)
 {
-	if (m_renderObj)
-		*pos = m_renderObj->Get_Transform().Get_Translation();
+	if (m_renderObj) {
+		Vector3 position = m_renderObj->Get_Transform().Get_Translation();
+		pos->set(position.X, position.Y, position.Z);
+	}
 }
 
 // FUNCTION: BFME2 0x003FB7C7 size=20 name=?rva003FB7C7@Rva003FB7C7@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit

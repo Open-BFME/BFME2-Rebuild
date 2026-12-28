@@ -37,7 +37,7 @@ public:
 	RenderObjClass *createPickboxObject(const AsciiString *name);
 	void setAnimationMode(int mode);
 	void setOpacity(float opacity);
-	void getPosition(Vector3 *pos);
+	void getPosition(Coord3D *pos);
 	void hideSubObjects();
 	void fadeIn(int duration, int delay);
 	void fadeOut(int duration, int delay);
