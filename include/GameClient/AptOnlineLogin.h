@@ -14,9 +14,12 @@ public:
 	void GameSpy(const char *);
 	void ServiceTerms(const char *);
 	void CancelLogin(const char *);
+	void AcceptLocale(const char *);
 };
 
-class AptOnlineLogin : public AptOnlineScreen
+// The panel itself. The ledger has some of its Apt callbacks under AptOnline::Login and some under this class;
+// deriving one from the other is only this header's way to express that.
+class AptOnlineLogin : public AptOnline::Login
 {
 public:
 	explicit AptOnlineLogin(AptOnline *screen);
@@ -34,14 +37,19 @@ public:
 	void OnAccountDeleted(bool success);
 	void StartRequest(bool deleteNickname);
 	void DeleteNickname();
+	UnicodeString rva0056EB15();	// 0x0056EB15: the e-mail address
+	bool rva0056F495(const UnicodeString &nickname);	// 0x0056F495: sets the nickname box unless it has that text
 
 private:
+	friend class AptOnline::Login;	// AcceptLocale reads the country list and stores the locale
+
 	UnicodeString GetNickname();
 	bool SetEmail(const UnicodeString &email);
 	UnicodeString GetPassword();
 	bool SetPassword(const UnicodeString &password, bool remember);
 	bool IsRegistered();
 	bool UpdateButtons();
+	void rva0056DCBF(bool enable);	// 0x0056DCBF
 	void RestoreLastLogin();
 
 	GameSpyLoginPreferences m_preferences;
@@ -60,11 +68,14 @@ private:
 	bool m_unk0xCD;
 	bool m_unk0xCE;
 	bool m_unk0xCF;
-	unsigned char m_unk0xD0[2];
+	bool m_unk0xD0;	// passed to StartRequest
+	bool m_unk0xD1;
 	bool m_unk0xD2;
-	unsigned int m_unk0xD4;
+	int m_unk0xD4;	// the locale
 	AsciiString m_unk0xD8;
 	bool m_unk0xDC;
 };
 
 typedef char AptOnlineLoginSizeCheck[sizeof(AptOnlineLogin) == 0xE0 ? 1 : -1];
+
+extern bool g_Va00E062F0;	// set when a locale is accepted without a selection

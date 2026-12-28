@@ -1,6 +1,7 @@
 // cl: /O1 /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_MALLOC /D_STLP_USE_STATIC_LIB /D_STLP_BFME_COPY_TRIVIAL_EXTERN /D_STLP_NO_EXCEPTIONS
 // stlport46
 // bfmealloc_alloconly
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include <new>
 #include "Common/GameSpyLoginPreferences.h"
 
@@ -102,6 +103,13 @@ void GameSpyLoginPreferences::deleteEmail(AsciiString email)
 }
 
 // FUNCTION: BFME2 0x005CACDE size=245 name=?rva005CACDE@GameSpyLoginPreferences@@QAEXVAsciiString@@000@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void GameSpyLoginPreferences::addLogin(AsciiString email, AsciiString nick, AsciiString password, AsciiString date)
+{
+	if (_STL::find(m_nicknamesByEmail[email].begin(), m_nicknamesByEmail[email].end(), nick) == m_nicknamesByEmail[email].end())
+		m_nicknamesByEmail[email].push_back(nick);
+	m_passwordsByEmail[email] = password;
+	m_unk0x20[email] = date;
+}
 
 // FUNCTION: BFME2 0x005CADD3 size=49 name=?deleteNick@GameSpyLoginPreferences@@QAEXABVAsciiString@@0@Z evidence=N:ledger tier=B hypothesis:cohesion
 void GameSpyLoginPreferences::deleteNick(const AsciiString &email, const AsciiString &nickname)

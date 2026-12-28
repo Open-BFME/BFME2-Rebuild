@@ -15,6 +15,7 @@ public:
 	virtual bool load(AsciiString filename);
 
 	AsciiString getPasswordForEmail(AsciiString email);
+	void addLogin(AsciiString email, AsciiString nick, AsciiString password, AsciiString date);	// 0x005CACDE
 	void setLastEmail(const AsciiString &email);
 	void deleteEmail(AsciiString email);
 	void deleteNick(const AsciiString &email, const AsciiString &nickname);

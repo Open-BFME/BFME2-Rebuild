@@ -1,5 +1,6 @@
 // platformsdk
 // cl: /O1
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameClient/AptOnlineLogin.h"
 #include "Common/BigObfuscation.h"
 #include "GameClient/GadgetCheckBox.h"
@@ -7,6 +8,9 @@
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/Keyboard.h"
 #include "GameClient/KeyDefs.h"
+#include "GameClient/AptPlayer.h"
+#include "GameClient/GadgetListBox.h"
+#include "Common/GameSpyMiscPreferences.h"
 
 void Rva00516E92Enable();
 #include "Common/UnicodeString.h"
@@ -117,6 +121,17 @@ UnicodeString AptOnlineLogin::GetNickname()
 }
 
 // FUNCTION: BFME2 0x0056EB15 size=140 name=?rva0056EB15@Rva0056EBA1@@QAE?AVUnicodeString@@XZ evidence=?:placeholder tier=A
+// The address in the e-mail box, without surrounding whitespace.
+UnicodeString AptOnlineLogin::rva0056EB15()
+{
+	UnicodeString email = UnicodeString::TheEmptyString;
+	if (m_emailCombo)
+	{
+		email = GadgetComboBoxGetText(m_emailCombo);
+		email.trim();
+	}
+	return email;
+}
 
 // FUNCTION: BFME2 0x0056EBA1 size=47 name=?rva0056EBA1@Rva0056EBA1@@QAE_NABVUnicodeString@@@Z evidence=?:placeholder tier=A
 bool AptOnlineLogin::SetEmail(const UnicodeString &email)
@@ -422,6 +437,17 @@ BigObfLoginContext *BigObfLoginContext::rva0056F3B1(Int *first, Int *second)
 }
 
 // FUNCTION: BFME2 0x0056F495 size=110 name=?rva0056F495@Rva0056EA91@@QAE_NABVUnicodeString@@@Z evidence=?:placeholder tier=A
+bool AptOnlineLogin::rva0056F495(const UnicodeString &nickname)
+{
+	bool textWasSet = false;
+	UnicodeString current = GetNickname();
+	if (current.compare(nickname) != 0 && m_nicknameCombo)
+	{
+		GadgetComboBoxSetText(m_nicknameCombo, nickname);
+		textWasSet = true;
+	}
+	return textWasSet;
+}
 
 // FUNCTION: BFME2 0x0056F52C size=89 name=?bfmeHash0002BB70@@YAIII@Z evidence=N:ledger tier=A
 UnsignedInt bfmeHash0002BB70(UnsignedInt value, UnsignedInt key)
@@ -808,6 +834,23 @@ void AptOnlineLogin::Update()
 // FUNCTION: BFME2 0x00571C9D size=2260 name=?rva00571C9D@AptOnlineLogin@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00572571 size=193 name=?AcceptLocale@Login@AptOnline@@QAEXPBD@Z evidence=N:ledger tier=A
+void AptOnline::Login::AcceptLocale(const char *)
+{
+	AptOnlineLogin *login = static_cast<AptOnlineLogin *>(this);
+	int selected = -1;
+	GadgetListBoxGetSelected(login->m_countryList, &selected);
+	if (selected >= 0)
+	{
+		login->m_unk0xD4 = PtrToInt(GadgetListBoxGetItemData(login->m_countryList, selected, 0));
+		GameSpyMiscPreferences prefs;
+		prefs.setLocale(login->m_unk0xD4);
+		prefs.write();
+	}
+	else
+		g_Va00E062F0 = true;
+	g_bfmeAptWindowManager->invoke(m_screen->m_callbackOwner, "CallChild", 1, "DoCloseLocale", 0, 0, 0, 0);
+	TheAptOnlineLogin->StartRequest(login->m_unk0xD0);
+}
 
 // FUNCTION: BFME2 0x00572632 size=310 name=?rva00572632@AptOnlineLogin@@QAEXPBD@Z evidence=?:placeholder tier=B hypothesis:K
 
