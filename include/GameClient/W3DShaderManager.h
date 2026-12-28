@@ -146,6 +146,9 @@ protected:
 	static ChipsetType m_currentChipset;
 };
 
+// Zero Hour's wrapper for GameLODManager (0x000768F5): calls the member of the same name.
+bool testMinimumRequirements(ChipsetType *videoChipType, CpuType *cpuType, int *cpuFreq, unsigned __int64 *numRAM, float *intBenchIndex, float *floatBenchIndex, float *memBenchIndex);
+
 // Screen filters (Zero Hour w3dshadermanager.h). BFME 2 adds a trailing Coord2D pointer to postRender.
 enum CustomScenePassModes
 {

@@ -3,6 +3,7 @@
 #include "Common/GameType.h"
 class AsciiString;
 class OptionPreferences;
+enum CpuType;
 // The texture reduction and mesh cache settings; W3DScene reads the texture reduction.
 extern int LODTextureReduction;
 extern unsigned char LODMeshCacheSetting;
@@ -27,11 +28,12 @@ class GameLODManager {
 public:
     void rva00202058(OptionPreferences *prefs);	// Loads the custom static level from the preferences
     void rva00202244(int level, OptionPreferences *out);	// Fills the preferences with the settings of a static detail level (AptOptions 0x0051889D)
+    void init(int staticLevel);			// Reads the LOD settings and presets, measures the machine; applies the preferred static level when staticLevel is -1
     LODPresetInfo *newLODPreset(StaticGameLODLevel);
     const char *getDynamicGameLODLevelName(DynamicGameLODLevel);
     const char *getAudioLODLevelName(int);
     int findAudioLODLevel() const;
-    struct BenchProfile { int m_cpuType; int m_mhz; float m_intBenchIndex; float m_floatBenchIndex; float m_memBenchIndex; };
+    struct BenchProfile { CpuType m_cpuType; int m_mhz; float m_intBenchIndex; float m_floatBenchIndex; float m_memBenchIndex; };
     BenchProfile *newBenchProfile();		// (map class RetailBenchProfileAllocator): the next of sixteen records at +0x1628 (count at +0x17C0), or 0
     int rva00202613(float fps);			// The highest dynamic level whose MinimumFPS is below fps, else 0
     void rva00202633(int level);		// Copies dynamic record `level` into the current settings
@@ -90,9 +92,14 @@ public:
     int m_numLevelPresets[5];
     Int m_numBenchProfiles;			// +0x17C0, 0x0020200D compares and increments it.
     Int m_idealDetailLevel;			// +0x17C4, AptOptions warns above this level at 0x00518FEA.
-    unsigned char m_unk0x17c8[0x10];
+    unsigned char m_unk0x17c8[4];
+    CpuType m_cpuType;				// +0x17CC init: testMinimumRequirements fills +0x17CC, +0x17D0 and +0x17D8
+    unsigned __int64 m_numRAM;		// +0x17D0 in bytes
     int m_cpuFreq; // 0x002026A0 compares +0x17D8 with +0x17F0.
-    unsigned char m_unk0x17dc[0x10];
+    float m_unk0x17dc;				// +0x17DC Zero Hour's m_intBenchIndex: the benchmark results init compares with the profiles
+    float m_floatBenchIndex;		// +0x17E0
+    float m_memBenchIndex;			// +0x17E4
+    float m_compositeBenchIndex;	// +0x17E8 init: the integer index plus the float index
     int m_reallyLowMHz;
     int m_audioLowMHz;
 };
