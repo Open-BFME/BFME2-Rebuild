@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // GameState.h: the save-game subsystem (global TheGameState): it owns the lists of
 // Snapshot objects that a save writes, plus the save-file info record.
 // SIZE 0xE1C. Target facts (retail game.dat):
@@ -194,6 +195,7 @@ public:
 	Bool doesSaveGameExist(UnicodeString fileName);							// 0x002DCCFB (map: Rva002DCCFB): the save file exists in the save directory
 	Bool hasEnoughSaveDiskSpace() const;							// 0x002DC681 (map: rva002DC681@Rva002DC267): the save directory's volume has room for a save
 	Bool isInSaveDirectory(const UnicodeString &path) const;				// 0x002DC7C1 (map: Rva002DC7C1)
+	SaveGameInfo *getSaveGameInfo() { return &m_saveGameInfo; }
 	Bool getSaveGameInfoFromFile(UnicodeString fileName, SaveGameInfo *info);	// 0x002DEEC3
 	Int determineCurrentGameSaveFileMode();									// the save mode of the game being played
 	UnicodeString rva002DD282(Int mode);								// the default save file name of a save mode

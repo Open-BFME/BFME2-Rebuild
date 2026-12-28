@@ -170,6 +170,8 @@ public:
 	void xferObjectTOC(Xfer *xfer);	// 0x00245F79
 	void QueueForNotifyPathfindCellChanged(Object *obj);	// 0x00241C25
 	void SwapObjectIDs(Object *a, Object *b);	// 0x00242BB4
+	void loadMapINI(AsciiString mapName);
+	void rva0023E628(AsciiString mapName);	// loads the map's ambientlightmap.tga, or frees the old light map if there is none
 	void formatPlayerStartWaypointName(AsciiString *out);	// 0x0024822B
 	void bfmePopulateGameReport(GameInfo *info, Int *slotNum);	// 0x00247378
 	void DoExitMap(Bool selfDestruct);	// 0x0023D0E3

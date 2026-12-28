@@ -232,8 +232,84 @@ void checkForDuplicateColors(GameInfo *game)
 // FUNCTION: BFME2 0x0023E323 size=171 name=?rva0023E323@Rva0023E323@@QAEHMH@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0023E3CE size=602 name=?loadMapINI@GameLogic@@QAEXVAsciiString@@@Z evidence=N:ledger tier=A
+// Loads the settings and strings that lie beside a map: map.ini, solo.ini and map.str.
+void GameLogic::loadMapINI(AsciiString mapName)
+{
+	if (!TheMapCache)
+		return;	// it knows the map directories
+
+	char filename[_MAX_PATH];
+	char fullFledgeFilename[_MAX_PATH];
+
+	memset(filename, 0, _MAX_PATH);
+	strcpy(filename, mapName.str());
+
+	// A map in the save directory was unpacked from a saved game; its files lie beside the original map.
+	if (TheGameState->isInSaveDirectory(UnicodeString(AsciiString(filename))))
+		strcpy(filename, TheGameState->getSaveGameInfo()->m_unk0x8.str());
+
+	int length = strlen(filename);
+	if (length < 4)
+		return;
+
+	// Back up over the ".map" extension to the last directory separator.
+	char *extension = filename + length - 4;
+	while ((extension > filename) && (*extension != '\\') && (*extension != '/'))
+		--extension;
+	*extension = 0;
+
+	sprintf(fullFledgeFilename, "%s\\map.ini", filename);
+	if (TheFileSystem->doesFileExist(fullFledgeFilename))
+	{
+		INI ini;
+		ini.loadFile(AsciiString(fullFledgeFilename), INI_LOAD_CREATE_OVERRIDES, NULL);
+	}
+
+	sprintf(fullFledgeFilename, "%s\\solo.ini", filename);
+	if (TheFileSystem->doesFileExist(fullFledgeFilename))
+	{
+		INI ini;
+		ini.loadFile(AsciiString(fullFledgeFilename), INI_LOAD_CREATE_OVERRIDES, NULL);
+	}
+
+	sprintf(fullFledgeFilename, "%s\\map.str", filename);
+	if (TheFileSystem->doesFileExist(fullFledgeFilename))
+		TheGameText->initMapStringFile(fullFledgeFilename);
+}
 
 // FUNCTION: BFME2 0x0023E628 size=396 name=?rva0023E628@GameLogic@@QAEXVAsciiString@@@Z evidence=?:placeholder tier=A
+// Loads the ambient light map that lies beside a map, or drops the old one if there is none.
+void GameLogic::rva0023E628(AsciiString mapName)
+{
+	if (!TheMapCache)
+		return;	// it knows the map directories
+
+	char filename[_MAX_PATH];
+	char fullFledgeFilename[_MAX_PATH];
+
+	memset(filename, 0, _MAX_PATH);
+	strcpy(filename, mapName.str());
+
+	// A map in the save directory was unpacked from a saved game; its files lie beside the original map.
+	if (TheGameState->isInSaveDirectory(UnicodeString(AsciiString(filename))))
+		strcpy(filename, TheGameState->getSaveGameInfo()->m_unk0x8.str());
+
+	int length = strlen(filename);
+	if (length < 4)
+		return;
+
+	// Back up over the ".map" extension to the last directory separator.
+	char *extension = filename + length - 4;
+	while ((extension > filename) && (*extension != '\\') && (*extension != '/'))
+		--extension;
+	*extension = 0;
+
+	sprintf(fullFledgeFilename, "%s\\ambientlightmap.tga", filename);
+	if (TheFileSystem->doesFileExist(fullFledgeFilename))
+		TheTerrainLogic->LoadAmbientLightmap(fullFledgeFilename);
+	else
+		TheTerrainLogic->freeAmbientLightmap();
+}
 
 // FUNCTION: BFME2 0x0023E7B4 size=37 name=?rva0023E7B4@Rva0023E7B4@@QAEPAXG@Z evidence=?:placeholder tier=A
 
