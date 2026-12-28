@@ -7,6 +7,9 @@
 #include "Common/BitFlags.h"
 #include "GameLogic/ObjectFilter.h"
 
+class Xfer;
+void XferWaypointID(Xfer *xfer, Int *id);	// 0x00305C62
+
 #pragma pack(push, 1)
 class Waypoint
 {
