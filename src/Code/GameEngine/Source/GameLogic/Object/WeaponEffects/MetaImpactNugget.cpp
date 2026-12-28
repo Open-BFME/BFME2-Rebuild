@@ -5,10 +5,18 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/WeaponEffects/MetaImpactNugget.h"
 #include "Common/BitFlags.h"
+#include "Common/Coord3DLengthInline.h"
 #include "GameLogic/Object.h"
 #include "Common/ThingTemplate.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/BodyModule.h"
+#include "GameLogic/ObjectIterator.h"
+#include "GameLogic/PartitionFilterRejectByKindOf.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/WeaponEffects/ProjectileNuggetFireInfo.h"
+#include "Lib/trig.h"
+#include "WWMath/Matrix3D.h"
+#include "WWMath/Vector3.h"
 
 extern KindOfMaskType KINDOFMASK_NONE;
 
@@ -58,6 +66,56 @@ Bool MetaImpactNugget::canAffectObject(const ProjectileNuggetFireInfo *info, Obj
 // FUNCTION: BFME2 0x0050A1E9 size=434 name=?rva0050A1E9@Made002CC8A4@@QAEXPAXPAVObject@@@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0050A4A2 size=751 name=?rva0050A4A2@Made002CC8A4@@UAEXPAXPBUCoord3D@@@Z evidence=?:placeholder
+void MetaImpactNugget::doEffectPosition(const ProjectileNuggetFireInfo *info, const Coord3D *pos)
+{
+	if (!info || !pos)
+		return;
+
+	Real radius = m_shockWaveRadius;
+	if (radius < 1.0f)
+		radius = 1.0f;
+	PartitionFilterRejectByKindOf filter(KindOfMaskType(KindOfMaskType::kInit, KINDOF_INERT), KINDOFMASK_NONE);
+	Bool cyclone = m_cyclonicFactor != 0.0f;
+	ObjectIterator iter = ThePartitionManager->iterateObjectsInRange(pos, radius, cyclone ? 1 : 3, &filter, 0);
+	Object *victim;
+	while ((victim = iter.next()) != NULL)
+	{
+		if (!canAffectObject(info, victim))
+			continue;
+
+		if (m_shockWaveArc < 3.1415927f)
+		{
+			// Only victims inside (or outside) the arc that points away from the source.
+			Coord3D toVictim;
+			toVictim.set(victim->getPosition());
+			toVictim.sub(pos);
+			Object *source = TheGameLogic->findObjectByID(info->m_sourceID);
+			if (!source)
+				continue;
+
+			Coord3D fromSource;
+			fromSource.set(pos);
+			fromSource.sub(source->getPosition());
+			Vector3 arcDirection(fromSource.x, fromSource.y, fromSource.z);
+			if (fromSource.length() == 0.0f)
+				arcDirection = source->getTransformMatrix()->Get_X_Vector();
+
+			Vector3 victimDirection(toVictim.x, toVictim.y, toVictim.z);
+			arcDirection.Normalize();
+			victimDirection.Normalize();
+			Real cosAngle = Vector3::Dot_Product(victimDirection, arcDirection);
+			Bool inArc = cosAngle >= Cos(m_shockWaveArc);
+			if (!inArc)
+			{
+				if (!m_shockWaveArcInverted)
+					continue;
+			}
+			else if (m_shockWaveArcInverted)
+				continue;
+		}
+		slot15(info, victim);
+	}
+}
 
 // The comdat row 0x0050A39B; parseMetaImpactNugget (Weapon.cpp) is its caller.
 MetaImpactNugget::MetaImpactNugget()
