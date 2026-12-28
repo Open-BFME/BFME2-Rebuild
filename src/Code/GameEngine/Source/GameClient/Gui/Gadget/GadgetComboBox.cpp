@@ -20,6 +20,8 @@
 #include "Common/GameAudio.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/MiscAudio.h"
+#include "GameClient/BfmeAptGameWindow.h"
+#include "GameClient/Image.h"
 
 static inline GadgetComboBoxData *getComboBoxData(GameWindow *window)
 {
@@ -410,11 +412,36 @@ void OnComboBoxClick(GameWindow *comboBox)
 // FUNCTION: BFME2 0x00322C25 size=252 name=?GadgetComboBoxInput@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=A
 enum
 {
+	GWM_DESTROY = 2,
 	GWM_WHEEL_DOWN = 19,
 	GWM_WHEEL_UP = 20,
 	GWM_CHAR = 21,
+	GWM_INPUT_FOCUS = 23,
+	GWM_STATUS_CHANGED = 28,
 	GGM_LEFT_DRAG = 0x4000,
-	GWS_MOUSE_TRACK = 0x400
+	GGM_SET_LABEL = 0x4001,
+	GGM_FOCUS_CHANGE = 0x4003,
+	GGM_RESIZED = 0x4004,
+	GGM_CLOSE = 0x4005,
+	GBM_SELECTED = 0x4008,
+	GLM_SELECTED = 0x4014,
+	GCM_ADD_ENTRY = 0x4022,
+	GCM_SET_ENTRY_TEXT = 0x4023,
+	GCM_DEL_ENTRY = 0x4024,
+	GCM_DEL_ALL = 0x4025,
+	GCM_SELECTED = 0x4026,
+	GCM_GET_TEXT = 0x4027,
+	GCM_SET_TEXT = 0x4028,
+	GCM_GET_ITEM_DATA = 0x402A,
+	GCM_SET_ITEM_DATA = 0x402B,
+	GCM_GET_SELECTION = 0x402C,
+	GCM_SET_SELECTION = 0x402D,
+	GCM_UPDATE_TEXT = 0x402E,
+	GEM_EDIT_DONE = 0x4031,
+	GEM_UPDATE_TEXT = 0x4032,
+	GWS_MOUSE_TRACK = 0x400,
+	WIN_STATUS_ENABLED = 0x8,
+	WIN_STATE_HILITED = 0x2
 };
 
 void OnComboBoxClick(GameWindow *window);
@@ -487,16 +514,340 @@ int GadgetComboBoxAddEntry(GameWindow *comboBox, UnicodeString text, int color)
 {
 	if (comboBox == 0)
 		return -1;
-	return (int)TheWindowManager->winSendSystemMsg(comboBox, 0x4022, (unsigned int)&text, color);
+	return TheWindowManager->winSendSystemMsg(comboBox, 0x4022, (unsigned int)&text, color);
 }
 
 // FUNCTION: BFME2 0x00322E19 size=84 name=?Rva00322E19Add@@YAHPAVGameWindow@@VUnicodeString@@H@Z evidence=?:placeholder tier=A
-int Rva00322E19Add(GameWindow *comboBox, UnicodeString text, int color)
+int Rva00322E19Add(GameWindow *comboBox, UnicodeString text, int index)
 {
 	if (comboBox == 0)
 		return -1;
-	return (int)TheWindowManager->winSendSystemMsg(comboBox, 0x4023, (unsigned int)&text, color);
+	return TheWindowManager->winSendSystemMsg(comboBox, 0x4023, (unsigned int)&text, index);
 }
 
 // FUNCTION: BFME2 0x00322E6D size=1803 name=?GadgetComboBoxSystem@@YA?AW4WindowMsgHandledType@@PAVGameWindow@@III@Z evidence=N:ledger tier=A
+WindowMsgHandledType GadgetComboBoxSystem(GameWindow *window, unsigned int msg, unsigned int mData1, unsigned int mData2)
+{
+	WinInstanceData *instData = window->winGetInstanceData();
+	GadgetComboBoxData *comboData = getComboBoxData(window);
+	switch (msg)
+	{
+		case GGM_SET_LABEL:
+		{
+			WindowMsgReply label;
+			label.data = mData1;
+			instData->setText(*label.text);
+			break;
+		}
+		case GCM_GET_TEXT:
+		{
+			WindowMsgReply reply;
+			reply.data = mData2;
+			if (comboData->m_editBox)
+				*reply.textReply = GadgetTextEntryGetText(comboData->m_editBox);
+			break;
+		}
+		case GCM_SET_TEXT:
+		{
+			WindowMsgReply label;
+			label.data = mData1;
+			if (comboData->m_editBox)
+				GadgetTextEntrySetText(comboData->m_editBox, *label.text);
+			break;
+		}
+		case GEM_UPDATE_TEXT:
+		{
+			TheWindowManager->winSendSystemMsg(window->winGetOwner(), GCM_UPDATE_TEXT, (unsigned int)window, 0);
+			if (comboData->m_listBox)
+			{
+				GadgetListBoxSetSelected(comboData->m_listBox, -1);
+				Rva003229C5Hide(window);
+			}
+			break;
+		}
+		// if we get sent an edit done message from the text box, let's notify the parent
+		case GEM_EDIT_DONE:
+		{
+			WindowMsgReply source;
+			source.data = mData1;
+			if (source.control == comboData->m_editBox)
+			{
+				Rva003229C5Hide(window);
+				TheWindowManager->winSendSystemMsg(window->winGetOwner(), GCM_SELECTED, (unsigned int)window, -1);
+				TheWindowManager->winNextTab(window);
+			}
+			break;
+		}
+		// Set the selection in the listbox, this will trigger the listbox selected message
+		// which will set the edit box.
+		case GCM_SET_SELECTION:
+		{
+			GameWindow *listBox = GadgetComboBoxGetListBox(window);
+			if (listBox)
+			{
+				if (!listBox->winIsHidden() && mData2 == true)
+					comboData->m_dontHide = true;
+				GadgetListBoxSetSelected(listBox, (int)mData1);
+			}
+			break;
+		}
+		case GCM_GET_SELECTION:
+		{
+			WindowMsgReply reply;
+			reply.data = mData2;
+			if (comboData->m_listBox)
+				GadgetListBoxGetSelected(comboData->m_listBox, reply.selected);
+			else
+				*reply.selected = -1;
+			break;
+		}
+		case GCM_SET_ITEM_DATA:
+		{
+			WindowMsgReply value;
+			value.data = mData2;
+			if (comboData->m_listBox)
+				GadgetListBoxSetItemData(comboData->m_listBox, value.itemData, (int)mData1, 0);
+			break;
+		}
+		case GCM_GET_ITEM_DATA:
+		{
+			WindowMsgReply reply;
+			reply.data = mData2;
+			if (comboData->m_listBox)
+				*reply.itemData = (unsigned int)GadgetListBoxGetItemData(comboData->m_listBox, (int)mData1, 0);
+			break;
+		}
+		// Pass onto the parent window the selection the listbox just made
+		case GLM_SELECTED:
+		{
+			WindowMsgReply source;
+			source.data = mData1;
+			if (source.control == comboData->m_listBox)
+			{
+				if (comboData->m_dontHide == true)
+					comboData->m_dontHide = false;
+				else
+					Rva003229C5Hide(window);
 
+				// Nothing was actually selected
+				if (mData2 == -1)
+					break;
+
+				// Grab the text that was selected
+				UnicodeString tempUString;
+				int color;
+				tempUString = GadgetListBoxGetTextAndColor(comboData->m_listBox, &color, mData2, 0);
+				GadgetTextEntrySetTextColor(comboData->m_editBox, color);
+				GadgetTextEntrySetText(comboData->m_editBox, tempUString);
+				TheWindowManager->winSendSystemMsg(window->winGetOwner(), GCM_SELECTED, (unsigned int)window, 0);
+			}
+			break;
+		}
+		case GGM_LEFT_DRAG:
+			break;
+		// Sent after winEnable and winHide. A combo box with a choice of one has nothing to drop down
+		case GWM_STATUS_CHANGED:
+		{
+			if (comboData->m_length <= 1)
+				comboData->m_dropDownButton->winEnable(false);
+			break;
+		}
+		case GCM_DEL_ALL:
+		{
+			if (comboData->m_listBox)
+				GadgetListBoxReset(comboData->m_listBox);
+			if (comboData->m_editBox)
+				GadgetTextEntrySetText(comboData->m_editBox, UnicodeString::TheEmptyString);
+			comboData->m_length = 0;
+			comboData->m_dropDownButton->winEnable(false);
+			break;
+		}
+		case GCM_DEL_ENTRY:
+			break;
+		case GGM_CLOSE:
+		{
+			Rva003229C5Hide(window);
+			break;
+		}
+		case GCM_ADD_ENTRY:
+		{
+			GameWindow *listBox = GadgetComboBoxGetListBox(window);
+			GadgetListBoxData *listData = getListboxData(listBox);
+			int addedIndex = -1;
+			if (listBox)
+			{
+				// Increase our internal entry count
+				comboData->m_length++;
+				// If we've exceeded the set list length, resize it to twice the size
+				if (comboData->m_length >= listData->m_listLength)
+					GadgetListBoxSetListLength(listBox, listData->m_listLength * 2);
+				// Add the entry to the listbox
+				WindowMsgReply entry;
+				entry.data = mData1;
+				addedIndex = GadgetListBoxAddEntryText(listBox, *entry.text, mData2, -1, 0, true);
+
+				// Now resize the list box
+				ICoord2D winSize;
+				ICoord2D newSize;
+				ICoord2D editBoxSize;
+				int listX;
+				int multiplier;
+				WinInstanceData *listInstData = listBox->winGetInstanceData();
+				GameWindow *editBox = GadgetComboBoxGetEditBox(window);
+				window->winGetSize(&winSize.x, &winSize.y);
+				editBox->winGetSize(&editBoxSize.x, &editBoxSize.y);
+				// If the listbox has less entries than the max display, size it smaller
+				if (comboData->m_length <= comboData->m_maxDisplay)
+				{
+					multiplier = comboData->m_length;
+					listX = winSize.x + 16;
+					if (listData->m_upButton)
+						listData->m_upButton->winHide(true);
+					if (listData->m_downButton)
+						listData->m_downButton->winHide(true);
+					if (listData->m_slider)
+						listData->m_slider->winHide(true);
+				}
+				else
+				{
+					multiplier = comboData->m_maxDisplay;
+					listX = winSize.x;
+					if (listData->m_upButton)
+						listData->m_upButton->winHide(false);
+					if (listData->m_downButton)
+						listData->m_downButton->winHide(false);
+					if (listData->m_slider)
+						listData->m_slider->winHide(false);
+				}
+				newSize.y = TheWindowManager->winFontHeight(listInstData->getFont()) * multiplier + multiplier * 2 + 4;
+				listBox->winSetPosition(0, editBoxSize.y);
+				listBox->winSetSize(listX, newSize.y);
+				if (listBox->winGetStatus() & WIN_STATUS_ENABLED)
+					comboData->m_dropDownButton->winEnable(comboData->m_length > 1);
+			}
+			return (WindowMsgHandledType)addedIndex;
+		}
+		// Replace the text of an entry, and the shown text too when that entry or none is selected
+		case GCM_SET_ENTRY_TEXT:
+		{
+			GameWindow *listBox = GadgetComboBoxGetListBox(window);
+			if (listBox)
+			{
+				GadgetListBoxData *listData = getListboxData(listBox);
+				if (listData)
+				{
+					int color;
+					UnicodeString oldText = GadgetListBoxGetTextAndColor(listBox, &color, mData2, 0);
+					WindowMsgReply entry;
+					entry.data = mData1;
+					if (*entry.text != oldText)
+						GadgetListBoxAddEntryText(listBox, *entry.text, color, mData2, 0, true);
+					int selected = 0;
+					GadgetListBoxGetSelected(listBox, &selected);
+					if (selected == (int)mData2 || selected < 0)
+						GadgetTextEntrySetText(GadgetComboBoxGetEditBox(window), *entry.text);
+				}
+			}
+			return MSG_HANDLED;
+		}
+		case GWM_CREATE:
+			break;
+		case GGM_RESIZED:
+		{
+			int width = (int)mData1;
+			int height = (int)mData2;
+			ICoord2D dropDownSize;
+
+			// get needed window sizes
+			comboData->m_dropDownButton->winGetSize(&dropDownSize.x, &dropDownSize.y);
+
+			GameWindow *listBox = GadgetComboBoxGetListBox(window);
+			if (listBox->winIsHidden())
+			{
+				if (listBox)
+					listBox->winSetSize(width, height);
+
+				if (comboData->m_dropDownButton)
+				{
+					// keep the proportions of the button's image
+					const Image *image = comboData->m_dropDownButton->m_instData.m_enabledDrawData[0].image;
+					if (image)
+					{
+						dropDownSize.x = image->getImageWidth();
+						dropDownSize.y = image->getImageHeight();
+						float scale = (float)height / dropDownSize.y;
+						dropDownSize.x = dropDownSize.x * scale;
+						dropDownSize.y = dropDownSize.y * scale;
+					}
+					comboData->m_dropDownButton->winSetPosition(width - dropDownSize.x, 0);
+					comboData->m_dropDownButton->winSetSize(dropDownSize.x, dropDownSize.y);
+				}
+
+				if (comboData->m_editBox)
+				{
+					comboData->m_editBox->winSetPosition(0, 0);
+					comboData->m_editBox->winSetSize(width - dropDownSize.x, height);
+				}
+			}
+			break;
+		}
+		case GWM_DESTROY:
+		{
+			// if we are transitioning screens, close all combo boxes
+			if (TheWindowManager)
+				TheWindowManager->winSetLoneWindow(NULL);
+			if (comboData)
+			{
+				delete comboData;
+				comboData = NULL;
+			}
+			break;
+		}
+		case GWM_INPUT_FOCUS:
+		{
+			// If we're losing focus
+			if (mData1 == false)
+				instData->m_state &= ~WIN_STATE_HILITED;
+			else
+				instData->m_state |= WIN_STATE_HILITED;
+
+			TheWindowManager->winSendSystemMsg(window->winGetOwner(), GGM_FOCUS_CHANGE, mData1, window->winGetWindowId());
+
+			bool wantsFocus = false;
+			GameWindow *editBox = GadgetComboBoxGetEditBox(window);
+			// we need to tell the text entry box to take the focus.
+			TheWindowManager->winSendSystemMsg(editBox, GWM_INPUT_FOCUS, mData1, (unsigned int)&wantsFocus);
+
+			WindowMsgReply reply;
+			reply.data = mData2;
+			*reply.takesFocus = true;
+			break;
+		}
+		// Without the focus the text entry shows the start of its text
+		case GGM_FOCUS_CHANGE:
+		{
+			GameWindow *editBox = GadgetComboBoxGetEditBox(window);
+			if ((int)mData2 == editBox->winGetWindowId())
+			{
+				GadgetTextEntryData *entryData = getTextEntryData(editBox);
+				if (mData1 == 0)
+					entryData->m_drawTextFromStart = true;
+				else
+					entryData->m_drawTextFromStart = false;
+			}
+			break;
+		}
+		case GBM_SELECTED:
+		{
+			// See if the drop down button was selected
+			WindowMsgReply source;
+			source.data = mData1;
+			if (source.control == comboData->m_dropDownButton)
+				OnComboBoxClick(window);
+			break;
+		}
+		default:
+			return MSG_IGNORED;
+	}
+	return MSG_HANDLED;
+}

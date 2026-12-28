@@ -23,8 +23,8 @@
 class UnicodeString;
 
 // A system message argument: a plain value, the control window a gadget
-// message came from, the text a set-label message carries, or for the focus
-// and window queries the address the handler answers through.
+// message came from, the text a set-label message carries, the data of a
+// list entry, or for a query the address the handler answers through.
 union WindowMsgReply
 {
 	unsigned int data;
@@ -32,6 +32,9 @@ union WindowMsgReply
 	const UnicodeString *text;
 	bool *takesFocus;
 	GameWindow **window;
+	UnicodeString *textReply;
+	int *selected;
+	unsigned int *itemData;
 };
 
 class _bfme_AptGameWindow : public GameWindow, public AptCallbackHost
