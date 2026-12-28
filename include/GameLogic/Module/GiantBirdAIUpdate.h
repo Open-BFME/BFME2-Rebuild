@@ -112,6 +112,7 @@ public:
 	void setUnk0x4B8Bit5(Bool value);							// 0x0036940A (role name)
 	void setUnk0x4B8Bit6(Bool value);							// 0x003685C1 (role name)
 	void setUnk0x4B8Bit7(Bool value);							// 0x00368654 (role name)
+	Real getUnk0x538() const { return m_unk0x538; }				// reach (role name)
 
 protected:
 	virtual ~GiantBirdAIUpdate();

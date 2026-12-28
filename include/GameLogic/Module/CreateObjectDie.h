@@ -8,6 +8,7 @@
 #define BFME2_CREATEOBJECTDIE_H
 
 #include "GameLogic/Module/DieModule.h"
+#include "GameLogic/Module/CreateObjectDieModuleData.h"
 
 class CreateObjectDie : public DieModule
 {
@@ -20,6 +21,7 @@ public:
 	virtual const char *GetSnapshotName() const;   // 0x00485956 (literal class-name getter)
 
 	static NameKeyType rva0004859EA();
+	const CreateObjectDieModuleData *getCreateObjectDieModuleData() const { return static_cast<const CreateObjectDieModuleData *>(m_moduleData); }
 
 protected:
 	virtual ~CreateObjectDie();
