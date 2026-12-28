@@ -6,6 +6,8 @@
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
 #include "WW3D2/RenderObjClass.h"
+#include "Common/QuadStrip2D.h"
+
 // FUNCTION: BFME2 0x0030BBB4 size=20 name=?rva0030BBB4@Rva0030BBB4@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030BBC8 size=29 name=?rva0030BBC8@Rva0030BBC8@@QAEXM@Z evidence=?:placeholder tier=B hypothesis:K
@@ -25,8 +27,22 @@
 // FUNCTION: BFME2 0x0030BCAE size=4 name=?slot2@Rva0030C1FCOwner@@UBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0030BCBF size=73 name=?Rva0030BCBFEqual@@YA_NABUBfmeE16@@0@Z evidence=?:placeholder tier=B hypothesis:K
+static inline bool sameQuadCorners(const BfmePod16 &a, const BfmePod16 &b)
+{
+	return a.lo.x == b.lo.x && a.lo.y == b.lo.y &&
+		a.hi.x == b.hi.x && a.hi.y == b.hi.y;
+}
+
+bool operator==(const BfmePod16 &a, const BfmePod16 &b)
+{
+	return sameQuadCorners(a, b);
+}
 
 // FUNCTION: BFME2 0x0030BD08 size=83 name=?Rva0030BD08NotEqual@@YA_NABUBfmeE16@@0@Z evidence=?:placeholder tier=B hypothesis:K
+bool operator!=(const BfmePod16 &a, const BfmePod16 &b)
+{
+	return !sameQuadCorners(a, b);
+}
 
 // FUNCTION: BFME2 0x0030BD5B size=41 name=?rva0030BD5B@Rva0030BDEE@@QAEXPBURGBColor@@@Z evidence=?:placeholder tier=B hypothesis:K
 
