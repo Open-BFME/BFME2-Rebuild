@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // ShaderClass.h: WW3D2's packed render-state word (shader.h).
 // Target facts: four bytes (Line3DClass keeps one at +0xCC and assigns presets
 // with a single dword move); the presets are static members (data symbols
@@ -69,10 +70,10 @@ public:
 	enum SrcBlendFuncType { SRCBLEND_ZERO = 0, SRCBLEND_ONE, SRCBLEND_SRC_ALPHA, SRCBLEND_ONE_MINUS_SRC_ALPHA };
 	enum TexturingType { TEXTURING_DISABLE = 0, TEXTURING_ENABLE };
 	enum NPatchEnableType { NPATCH_DISABLE = 0, NPATCH_ENABLE };
-	enum AlphaTestType { ALPHATEST_DISABLE = 0, ALPHATEST_ENABLE };
+	enum AlphaTestType { ALPHATEST_DISABLE = 0, ALPHATEST_ENABLE, ALPHATEST_UNK2 };	// BFME2 has a second enabled value; Apply gives it the reference value 1
 	enum CullModeType { CULL_MODE_DISABLE = 0, CULL_MODE_ENABLE };
-	enum DetailColorFuncType { DETAILCOLOR_DISABLE = 0, DETAILCOLOR_DETAIL, DETAILCOLOR_SCALE, DETAILCOLOR_INVSCALE, DETAILCOLOR_ADD, DETAILCOLOR_SUB, DETAILCOLOR_SUBR, DETAILCOLOR_BLEND, DETAILCOLOR_DETAILBLEND, DETAILCOLOR_ADDSIGNED, DETAILCOLOR_ADDSIGNED2X, DETAILCOLOR_SCALE2X, DETAILCOLOR_MODALPHAADDCOLOR };
-	enum DetailAlphaFuncType { DETAILALPHA_DISABLE = 0 };
+	enum DetailColorFuncType { DETAILCOLOR_DISABLE = 0, DETAILCOLOR_DETAIL, DETAILCOLOR_SCALE, DETAILCOLOR_INVSCALE, DETAILCOLOR_ADD, DETAILCOLOR_SUB, DETAILCOLOR_SUBR, DETAILCOLOR_BLEND, DETAILCOLOR_DETAILBLEND, DETAILCOLOR_ADDSIGNED, DETAILCOLOR_ADDSIGNED2X, DETAILCOLOR_SCALE2X, DETAILCOLOR_MODALPHAADDCOLOR, DETAILCOLOR_HOUSECOLOR };
+	enum DetailAlphaFuncType { DETAILALPHA_DISABLE = 0, DETAILALPHA_DETAIL, DETAILALPHA_SCALE, DETAILALPHA_INVSCALE };
 
 	ShaderClass() : ShaderBits(0x0010441B) {}
 	ShaderClass(const unsigned int bits) { ShaderBits = bits; }
@@ -163,12 +164,19 @@ private:
 		ShaderBits |= value << shift;
 	}
 
+	void Apply(void);
+
 	friend class DXWrapper;	// Set_Shader 0x000662E5 tests ShaderDirty
 protected:
 	unsigned long ShaderBits;		// +0x0
 	static bool ShaderDirty;		// RVA 0x009B621C (.data)
+	static unsigned long CurrentShader;	// the bits the last Apply set
 };
 // SIZE 0x4
 typedef char ShaderClassSize[(sizeof(ShaderClass) == 4) ? 1 : -1];
+
+// Apply uses this alpha test reference instead of its own while the override is on.
+extern unsigned char ShaderAlphaReference;
+extern bool ShaderAlphaReferenceOverride;
 
 #endif

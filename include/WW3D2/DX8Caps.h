@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // DX8Caps.h: the capabilities the renderer probed from the device (Zero Hour's dx8caps.h). Only the members with a verified
 // reader are declared; the rest is opaque storage until a body needs it.
 // Target facts (retail game.dat): SIZE 0x2E4 (StringClass members inside). The D3D caps copy sits at +0x08 (the
@@ -175,6 +176,7 @@ public:
 	bool Support_ModAlphaAddClr() const { return SupportModAlphaAddClr; }
 	bool Is_Fog_Allowed() const { return IsFogAllowed; }
 	unsigned Get_Vendor() const { return VendorId; }
+	unsigned Get_Device() const { return DeviceId; }
 	unsigned Get_Raw_Device_ID() const { return RawDeviceId; }
 	int Get_Max_Textures_Per_Pass() const { return MaxTexturesPerPass; }	// +0x2B0 (Release_Refs 0x0012D3D0 reads it through the current caps)
 	bool Support_Texture_Format(WW3DFormat format) const
