@@ -37,6 +37,11 @@ void GiantBirdNormalFlightState::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0055CB5D size=216 name=?Rva0055CB5DWriteHeader@@YAXPBXPAVFile@@PAI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055CC35 size=186 name=?writeINI@PointEmissionVolumeModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055CCEF size=55 name=?Rva0055CCEFIsZero@@YAHABURGBColor@@@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Int isZeroVector(const Coord3D &v)
+{
+	return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f;
+}
+
 // FUNCTION: BFME2 0x0055CD26 size=18 name=?parse@LineEmissionVolumeModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void FXParticleSystem::LineEmissionVolumeModuleTemplate::parse(INI *ini)
 {
