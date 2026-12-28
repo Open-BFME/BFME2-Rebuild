@@ -130,6 +130,10 @@ public:
 	Int getXExtent() const { return m_width; }
 	Int getYExtent() const { return m_height; }
 	Int getBorderSize() const { return m_borderSize; }
+	Int getDrawOrgX() const { return m_drawOriginX; }
+	Int getDrawOrgY() const { return m_drawOriginY; }
+	Int getDrawWidth() const { return m_drawWidthX; }
+	Int getDrawHeight() const { return m_drawHeightY; }
 	Int getDataSize() const { return m_dataSize; }
 	UnsignedShort *getDataPtr() const { return m_data; }
 

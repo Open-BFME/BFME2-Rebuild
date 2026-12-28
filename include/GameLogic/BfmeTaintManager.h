@@ -96,6 +96,7 @@ public:
 	virtual void update();
 
 	void rva006C0800(void (*callback)(int, int, int));
+	void rva006C0820();
 	UnsignedByte rva006C0840(Int x, Int y);
 	Int rva006C0850(const BfmePointFC *point, Int *ownerID);
 	void bfmeApplyCircleWorld(const BfmePointFC *center, float radius, int strength,

@@ -43,6 +43,9 @@ public:
 	};
 	enum { MAX_TEXTURE_STAGES = 16 };
 
+	FilterType Get_Mag_Filter(void) const { return TextureMagFilter; }
+	void Set_Min_Filter(FilterType filter) { TextureMinFilter = filter; }
+	void Set_Mag_Filter(FilterType filter) { TextureMagFilter = filter; }
 	void Set_Mip_Mapping(FilterType type);							// 0x0013ED10
 
 	static void _Set_Default_Min_Filter(FilterType filter);			// 0x0013ED20

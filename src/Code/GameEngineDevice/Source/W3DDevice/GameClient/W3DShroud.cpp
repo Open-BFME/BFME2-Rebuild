@@ -1,4 +1,15 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1
+// dxsdk
+#include <d3d9.h>
+#include <math.h>
+#include <string.h>
+#include "GameClient/BaseHeightMapRenderObjClass.h"
+#include "GameClient/WorldHeightMap.h"
+#include "GameLogic/BfmeTaintManager.h"
+#include "WW3D2/dxwrapper.h"
+#include "WW3D2/DX8DeviceLock.h"
+#include "WWMath/FloatToLong.h"
 #include "GameClient/W3DShroud.h"
 #include "GameClient/W3DShaderManager.h"
 #include "WW3D2/RenderingMethod.h"
@@ -9,6 +20,9 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:Z
+
+#define REAL_TO_INT_CEIL(x) (Float_To_Long(ceilf(x)))
+#define REAL_TO_INT_FLOOR(x) (Float_To_Long(floorf(x)))
 
 inline const Int &Min(const Int &a, const Int &b) { return a < b ? a : b; }
 inline const Int &Max(const Int &a, const Int &b) { return a < b ? b : a; }
@@ -218,6 +232,62 @@ void W3DTaint::fillTaintData(UnsignedByte level)
 // FUNCTION: BFME2 0x00073950 size=110 name=?rva00073950@Rva00073950@@QAEXEPAX@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000739BE size=576 name=?init@W3DTaint@@QAEXPAVWorldHeightMap@@MM@Z evidence=N:ledger tier=B hypothesis:K
+void W3DTaint::init(WorldHeightMap *pMap, Real worldCellSizeX, Real worldCellSizeY)
+{
+	UnsignedInt dstTextureWidth = 0;
+	UnsignedInt dstTextureHeight = 0;
+	m_cellWidth = worldCellSizeX;
+	m_cellHeight = worldCellSizeY;
+
+	//Precompute a bounding box for entire taint layer
+	if (pMap)
+	{
+		m_numCellsX = REAL_TO_INT_CEIL((Real)(pMap->getXExtent() - 1 - pMap->getBorderSize() * 2) * MAP_XY_FACTOR / m_cellWidth);
+		m_numCellsY = REAL_TO_INT_CEIL((Real)(pMap->getYExtent() - 1 - pMap->getBorderSize() * 2) * MAP_XY_FACTOR / m_cellHeight);
+
+		//Maximum visible cells will depend on maximum drawable terrain size plus 1 for partial cells (since
+		//taint cells are larger than terrain cells).
+		dstTextureWidth = m_unk08[0] = REAL_TO_INT_FLOOR((Real)(pMap->getDrawWidth() - 1) * MAP_XY_FACTOR / m_cellWidth) + 1;
+		dstTextureHeight = m_unk08[1] = REAL_TO_INT_FLOOR((Real)(pMap->getDrawHeight() - 1) * MAP_XY_FACTOR / m_cellHeight) + 1;
+
+		dstTextureWidth = m_numCellsX;
+		dstTextureHeight = m_numCellsY;
+		dstTextureWidth += 2;	//enlarge by 2 pixels so we can have a border color all the way around.
+		dstTextureHeight += 2;
+
+		DX8DeviceLock deviceLock;
+		DXWrapper::AdjustTextureSize(dstTextureWidth, dstTextureHeight);
+	}
+
+	m_currentTaintData = new UnsignedByte[m_numCellsX * m_numCellsY];
+	m_unk0x3C = new UnsignedByte[m_numCellsX * m_numCellsY];
+	//Start with the neutral level everywhere
+	memset(m_unk0x3C, 0x80, m_numCellsX * m_numCellsY);
+	memset(m_currentTaintData, 0x80, m_numCellsX * m_numCellsY);
+
+	if (TheWritableGlobalData && TheWritableGlobalData->m_taintOn)
+	{
+		m_finalTaintData = new UnsignedInt[m_numCellsX * m_numCellsY];
+		memset(m_finalTaintData, 0, m_numCellsX * m_numCellsY * sizeof(UnsignedInt));
+	}
+
+	if (TheWritableGlobalData && TheWritableGlobalData->m_taintOn)
+		fillTaintData(TheWritableGlobalData->m_taintAlpha);	//initialize taint to a known value
+
+	if (dstTextureWidth != m_textureWidth || dstTextureHeight != m_textureHeight)
+		ReleaseResources();	//need a new sized taint texture
+
+	if (!m_unk1C.Has_Factory())
+	{
+		m_textureWidth = dstTextureWidth;
+		m_textureHeight = dstTextureHeight;
+		ReAcquireResources();	//allocate video memory surface
+	}
+
+	//Force a refresh of taint data since the level arrays were just created.
+	if (TheWritableGlobalData && TheWritableGlobalData->m_taintOn && TheTaintManager)
+		TheTaintManager->rva006C0820();
+}
 
 // FUNCTION: BFME2 0x00073BFE size=124 name=??1W3DTaint@@QAE@XZ evidence=N:ledger tier=B hypothesis:K
 
@@ -234,4 +304,76 @@ void W3DTaint::fillTaintData(UnsignedByte level)
 // FUNCTION: BFME2 0x000741C0 size=514 name=?rva000741C0@W3DTaint@@QAEXPAUtagRECT@@@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x000743C2 size=605 name=?render@W3DTaint@@QAEXPAVCameraClass@@@Z evidence=N:ledger tier=B hypothesis:K
+void W3DTaint::render(CameraClass *cam)
+{
+	if (!m_finalTaintData || !m_unk1C.Has_Factory())
+		return; //no colour array (after a reset, or init ran with TaintOn off) or no texture (after ReleaseResources)
+
+	if (DXWrapper::_Get_D3D_Device8() && DXWrapper::_Get_D3D_Device8()->TestCooperativeLevel() != D3D_OK)
+		return;	//device not ready to render anything
+
+	if (TheWritableGlobalData && TheWritableGlobalData->m_taintOn != m_unk34)
+	{
+		//taint state has changed since last time the taint layer was initialized
+		rva00073C7A();
+		ReleaseResources();
+		init(TheTerrainRenderObject->getMap(), m_cellWidth, m_cellHeight);
+		if (TheTaintManager)
+			TheTaintManager->rva006C0820();
+		m_unk34 = TheWritableGlobalData->m_taintOn;
+		m_clearDstTexture = TRUE;
+		if (!m_finalTaintData)
+			return;
+	}
+
+	WorldHeightMap *hm = TheTerrainRenderObject->getMap();
+	Int visStartX = REAL_TO_INT_FLOOR((Real)(hm->getDrawOrgX() - hm->getBorderSize()) * MAP_XY_FACTOR / m_cellWidth);	//start of rendered heightmap rectangle
+	Int visStartY = REAL_TO_INT_FLOOR((Real)(hm->getDrawOrgY() - hm->getBorderSize()) * MAP_XY_FACTOR / m_cellHeight);
+
+	//The whole map is always updated
+	visStartX = 0;
+	visStartY = 0;
+
+	Int visEndX = visStartX + REAL_TO_INT_FLOOR((Real)(hm->getDrawWidth() - 1) * MAP_XY_FACTOR / m_cellWidth) + 1;	//size of rendered heightmap rectangle
+	Int visEndY = visStartY + REAL_TO_INT_FLOOR((Real)(hm->getDrawHeight() - 1) * MAP_XY_FACTOR / m_cellHeight) + 1;
+
+	visEndX = m_numCellsX;
+	visEndY = m_numCellsY;
+
+	m_drawOriginX = (Real)visStartX * m_cellWidth;
+	m_drawOriginY = (Real)visStartY * m_cellHeight;
+
+	if (m_unk1C.Get_Filter().Get_Mag_Filter() != m_unk28)
+	{
+		m_unk1C.Get_Filter().Set_Mag_Filter(m_unk28);
+		m_unk1C.Get_Filter().Set_Min_Filter(m_unk28);
+	}
+
+	//Update video memory texture with sysmem copy
+	SurfaceClass destSurface = m_unk1C.Get_Surface_Level();
+
+	RECT srcRect;	//only passed on, the callee does not read it
+	rva000741C0(&srcRect);
+
+	if (m_clearDstTexture)
+	{	//we need to clear unused parts of the destination texture to a known color
+		//in order to keep border of map in the correct state.
+		m_clearDstTexture = FALSE;	//only need to do this once.
+		fillBorderTaintData(m_borderTaintLevel, &destSurface);
+	}
+
+	{
+		//first row/column is reserved for border.
+		Int pitch;
+		UnsignedInt *src = m_finalTaintData;
+		UnsignedByte *dst = destSurface.Lock(&pitch, 1, 1, visEndX + 1, visEndY + 1);
+		for (Int y = 0; y < visEndY; y++)
+		{
+			memcpy(dst, src, visEndX * sizeof(UnsignedInt));
+			src += m_numCellsX;
+			dst += pitch;
+		}
+	}
+	destSurface.Unlock();
+}
 

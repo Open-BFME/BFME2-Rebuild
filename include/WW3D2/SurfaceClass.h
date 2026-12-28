@@ -27,6 +27,8 @@ public:
 
 	void Get_Description(SurfaceDescription &description);
 	IDirect3DSurface9 *Peek_Surface() const { return m_surface; }
+	unsigned char *Lock(int *pitch, int left, int top, int right, int bottom);
+	void Unlock();
 	unsigned GetSurfaceMemoryUsage() const;
 	void DrawPixel(unsigned x, unsigned y, unsigned color);
 	void TintSurface(float red, float green, float blue);

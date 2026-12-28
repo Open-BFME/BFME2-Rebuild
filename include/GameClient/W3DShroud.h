@@ -9,6 +9,13 @@
 
 #include "Common/GameType.h"
 #include "WW3D2/MaterialPassClass.h"
+#include "WW3D2/SurfaceClass.h"
+#include "WW3D2/TextureBaseClass.h"
+#include "WW3D2/TextureFilterClass.h"
+
+class CameraClass;
+class WorldHeightMap;
+struct tagRECT;
 
 // Retail 0x0006E29F installs table 0x007C6244 and clears the bool at +0x38.
 class W3DShroudMaterialPassClass : public MaterialPassClass
@@ -49,6 +56,12 @@ protected:
 class W3DTaint
 {
 public:
+	void init(WorldHeightMap *pMap, Real worldCellSizeX, Real worldCellSizeY);
+	void rva00073C7A();						// Zero Hour: reset
+	void ReleaseResources(void);
+	Bool ReAcquireResources(void);
+	void render(CameraClass *cam);
+	void rva000741C0(tagRECT *rect);			// Zero Hour: interpolateFogLevels
 	void setBorderTaintLevel(UnsignedByte level);
 	void fillTaintData(UnsignedByte level);
 	Real getCellWidth() const { return m_cellWidth; }
@@ -59,22 +72,25 @@ public:
 	Real getDrawOriginY() const { return m_drawOriginY; }
 
 protected:
+	void fillBorderTaintData(UnsignedByte level, SurfaceClass *pDestSurface);
+
 	Int m_numCellsX;							// +0x00
 	Int m_numCellsY;							// +0x04
-	Byte m_unk08[8];							// +0x08
+	Int m_unk08[2];								// +0x08 the most cells the drawn terrain shows (Zero Hour: m_numMaxVisibleCellsX and Y)
 	Real m_cellWidth;							// +0x10
 	Real m_cellHeight;							// +0x14
 	UnsignedInt *m_finalTaintData;				// +0x18
-	Byte m_unk1C[4];							// +0x1C
+	TextureClass m_unk1C;						// +0x1C the texture in video memory (Zero Hour: m_pDstTexture)
 	Int m_textureWidth;							// +0x20
 	Int m_textureHeight;						// +0x24
-	Byte m_unk28[4];							// +0x28
+	TextureFilterClass::FilterType m_unk28;		// +0x28 its filter (Zero Hour: m_shroudFilter)
 	Real m_drawOriginX;							// +0x2C
 	Real m_drawOriginY;							// +0x30
-	Byte m_unk34[1];							// +0x34
+	Bool m_unk34;								// +0x34 the TaintOn setting of the last render (Zero Hour: m_drawFogOfWar)
 	Bool m_clearDstTexture;						// +0x35
 	UnsignedByte m_borderTaintLevel;			// +0x36
 	UnsignedByte *m_currentTaintData;			// +0x38
+	UnsignedByte *m_unk0x3C;					// +0x3C the levels rva000741C0 moves towards m_currentTaintData
 };
 
 #endif
