@@ -44,6 +44,9 @@ public:
 		void OnShown(const char *);								// 0x0054C91D
 		void OnHiding(const char *);							// 0x0054C92F
 		void hide(int);									// 0x0054C99A
+		void show(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
+			AptRef<Callback> onPhase);
+		bool configure(int type, const UnicodeString &title, const UnicodeString &message);
 		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton);	// 0x0054D222
 		bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
 			AptRef<Callback> onPhase);							// 0x0054D438
@@ -58,6 +61,9 @@ public:
 	AptMessageBoxMovieClip(int movieType, const AsciiString &movieName);
 	virtual ~AptMessageBoxMovieClip();
 
+	void show(int type, const UnicodeString &title, const UnicodeString &message);
+	void show(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
+		AptRef<Callback> onPhase);
 	bool prompt(int type, const UnicodeString &title, const UnicodeString &message, AptRef<Callback> onButton,
 		AptRef<Callback> onPhase);								// 0x0054D4CD
 

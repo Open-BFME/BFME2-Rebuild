@@ -84,13 +84,31 @@ void AptMessageBoxMovieClip::dismiss(int hideNow)
 // FUNCTION: BFME2 0x0054D12A size=248 name=?configure@Rva0054D222Prompt@@AAE_NHABVUnicodeString@@0@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0054D222 size=100 name=?prompt@Rva0054D222Prompt@@QAE_NHABVUnicodeString@@0UTreeHintRef00217D4C@@@Z evidence=?:placeholder tier=B hypothesis:K
-
+bool AptMessageBoxMovieClip::Impl::prompt(int type, const UnicodeString &title, const UnicodeString &message,
+	AptRef<Callback> onButton)
+{
+	if (configure(type, title, message))
+	{
+		m_buttonSlot = onButton;
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0054D2DD size=43 name=?method@Rva0054D2DDTarget@@QAEXHABVUnicodeString@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMessageBoxMovieClip::show(int type, const UnicodeString &title, const UnicodeString &message)
+{
+	m_impl->show(type, title, message, AptRef<Callback>(), AptRef<Callback>());
+}
 
 // FUNCTION: BFME2 0x0054D308 size=90 name=?Rva0054D308@Rva0054D2CF@@QAEXHABVUnicodeString@@0VRva0023E8D8@@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-shared-data
 
 // FUNCTION: BFME2 0x0054D362 size=119 name=?method@Rva0054D2DDTarget@@QAEXHABVUnicodeString@@0UTreeHintRef00217D4C@@1@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
+void AptMessageBoxMovieClip::show(int type, const UnicodeString &title, const UnicodeString &message,
+	AptRef<Callback> onButton, AptRef<Callback> onPhase)
+{
+	m_impl->show(type, title, message, onButton, onPhase);
+}
 
 // FUNCTION: BFME2 0x0054D3D9 size=8 name=?configure@Rva0054D3E1Prompt@@QAE_NHABVUnicodeString@@0@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-shared-data
 
