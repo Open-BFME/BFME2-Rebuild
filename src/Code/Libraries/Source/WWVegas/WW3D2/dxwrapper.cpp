@@ -10,6 +10,7 @@
 #include <d3dx9tex.h>
 #include <dxerr9.h>
 #include "WW3D2/DX8Caps.h"
+#include "WW3D2/DX8WebBrowser.h"
 #include "WW3D2/dxwrapper.h"
 #include "WW3D2/W3DRadarResetSurface.h"
 #include "WW3D2/SurfaceClassInline.h"
@@ -71,8 +72,14 @@ void _bfme_debugRecordCallsite(int kind);
 // The map's own identity for 0x00176DD0 (a debug hook the scene calls bracket Direct3D calls with).
 void bfmeDebugTouch009588e0(void);
 void bfmeEvictManagedResources(void);
+extern "C" void msleep(unsigned long msec);	// 0x0060A830 (GameSpy's; Zero Hour calls ThreadClass::Sleep_Ms here)
 static unsigned ClampedPowerOfTwo009056F0(unsigned dimension, unsigned maximum);	// 0x0011E650 (the ledger's spelling)
 void bfmeSetProjectionDepthBias(float bias);	// 0x0011F1C0 (the depth-bias setter the BFME 2 Direct3D 9 device uses in place of D3DRS_ZBIAS)
+
+// End_Scene's own counter; Zero Hour has none.
+static unsigned EndSceneStatInterval = 1;	// 0x00DB5FE4: End_Scene saves and clears the count every so many frames
+static unsigned EndSceneStatCount = 0;		// 0x00DEDAC8 (only End_Scene touches it; nothing in retail counts it up)
+static unsigned EndSceneStatLastCount = 0;	// 0x00DEDACC (written, never read)
 
 // Retail's present parameters (0x00DED5B8; the ledger's ?_PresentParameters@@3U_D3DPRESENT_PARAMETERS@@A). Only BackBufferCount (+0xC) is read here.
 // This unit's statics (Zero Hour's dx8wrapper.cpp keeps all four file-static; .bss, retail address order; witnessed by
@@ -2279,6 +2286,53 @@ bool DXWrapper::Set_Device_Resolution(int width, int height, int bits, int windo
 }
 
 // FUNCTION: BFME2 0x00122BE0 size=521 name=?End_Scene@DXWrapper@@SAX_N@Z evidence=N:ledger tier=A
+void DXWrapper::End_Scene(bool flip_frames)
+{
+	if (flip_frames && FrameCount % EndSceneStatInterval == 0) {
+		EndSceneStatLastCount = EndSceneStatCount;
+		EndSceneStatCount = 0;
+	}
+
+	D3DDevice->EndScene();
+	number_of_DX8_calls++;
+
+	DX8WebBrowser::Render(0);
+
+	if (flip_frames) {
+		HRESULT hr = D3DDevice->Present(NULL, NULL, NULL, NULL);
+		number_of_DX8_calls++;
+
+		if (SUCCEEDED(hr)) {
+			IsDeviceLost = false;
+			FrameCount++;
+		}
+		else {
+			IsDeviceLost = true;
+		}
+
+		// If the device was lost we need to check for cooperative level and possibly reset the device.
+		if (hr == D3DERR_DEVICELOST) {
+			hr = D3DDevice->TestCooperativeLevel();
+			if (hr == D3DERR_DEVICENOTRESET) {
+				Reset_Device();
+			}
+			else {
+				// Sleep if not active.
+				msleep(200);
+			}
+		}
+		else if (hr != D3D_OK) {
+			Log_DX8_ErrorCode(hr);
+		}
+	}
+
+	// Each frame, release all of the buffers and textures.
+	Set_Vertex_Buffer(NULL);
+	Set_Index_Buffer(NULL, 0);
+	for (int i = 0; i < CurrentCaps->Get_Max_Textures_Per_Pass(); ++i) Set_Texture(i, TextureClass());
+	Set_Material_Inline(NULL);
+	Light_Environment = NULL;
+}
 
 // FUNCTION: BFME2 0x00122DF0 size=168 name=?Flip_To_Primary@DXWrapper@@SAXXZ evidence=N:ledger tier=A
 void DXWrapper::Flip_To_Primary(void)
