@@ -12,6 +12,7 @@
 #include "WW3D2/MeshClass.h"
 #include "WW3D2/MeshModelClass.h"
 #include "WW3D2/inttest.h"
+#include "WW3D2/RayCollisionTestClass.h"
 #include "WW3D2/MaterialInfoClass.h"
 #include "WW3D2/ShaderClass.h"
 #include "WW3D2/w3d_file.h"
@@ -427,6 +428,52 @@ void MeshClass::Scale(float sx, float sy, float sz)
 // FUNCTION: BFME2 0x0014A880 size=2482 name=?Render_With_FX_Material@MeshClass@@QAEXVRva00087A93@@H@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0014B240 size=928 name=?Cast_Ray@MeshClass@@UAE_NAAVRayCollisionTestClass@@@Z evidence=N:ledger tier=A
+bool MeshClass::Cast_Ray(RayCollisionTestClass &raytest)
+{
+	if ((Get_Collision_Type() & raytest.CollisionType) == 0) return false;
+	// Lets the selection filter out headlight beams and the like while trees stay selectable.
+	if (raytest.CheckTranslucent && Is_Alpha() != 0) return false;
+	if (Is_Hidden() && !raytest.CheckHidden) return false;
+	if (Is_Animation_Hidden()) return false;
+	if (raytest.Result->StartBad) return false;
+
+	Matrix3D world_to_obj;
+	Matrix3D world;
+	world = Get_Transform();
+
+	// An aligned or oriented mesh is turned towards the ray.
+	if (Model->Get_Flag(MeshModelClass::ALIGNED)) {
+		Vector3 mesh_position;
+		world.Get_Translation(&mesh_position);
+		world.Obj_Look_At(mesh_position, mesh_position - raytest.Ray.Dir, 0.0f);
+	} else if (Model->Get_Flag(MeshModelClass::ORIENTED)) {
+		Vector3 mesh_position;
+		world.Get_Translation(&mesh_position);
+		world.Obj_Look_At(mesh_position, raytest.Ray.P0, 0.0f);
+	}
+
+	world.Get_Inverse(world_to_obj);
+	RayCollisionTestClass objray(raytest, world_to_obj);
+
+	// BFME2 skips a mesh whose box extent is shorter than this.
+	AABoxClass box;
+	Model->Get_Bounding_Box(&box);
+	float extent2 = box.Extent.Length2();
+	if (extent2 < 7.667f * 7.667f) return false;
+
+	bool hit = Model->Cast_Ray(objray);
+
+	// Carry the result back into the original space.
+	if (hit) {
+		raytest.CollidedRenderObj = this;
+		Matrix3D::Rotate_Vector(world, raytest.Result->Normal, &(raytest.Result->Normal));
+		if (raytest.Result->ComputeContactPoint) {
+			Matrix3D::Transform_Vector(world, raytest.Result->ContactPoint, &(raytest.Result->ContactPoint));
+		}
+	}
+
+	return hit;
+}
 
 
 OBBoxIntersectionTestClass::OBBoxIntersectionTestClass

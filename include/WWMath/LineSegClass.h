@@ -17,6 +17,7 @@ class LineSegClass
 public:
 	LineSegClass(void) {}
 	LineSegClass(const Vector3 &p0, const Vector3 &p1) : P0(p0), P1(p1) { recalculate(); }
+	LineSegClass(const LineSegClass &that, const Matrix3D &tm) { Set(that, tm); }
 
 	// Zero Hour's lineseg.h inlines; retail keeps COMDAT copies at 0x0006BEF9 (Set), 0x0006A1E4 (recalculate)
 	// and 0x0013B0A0 (Compute_Point).

@@ -13,11 +13,13 @@
 #include "WW3D2/coltype.h"
 
 class RenderObjClass;
+class Matrix3D;
 
 class CollisionTestClass
 {
 public:
 	CollisionTestClass(CastResultStruct *res, int collision_type) : Result(res), CollisionType(collision_type), CollidedRenderObj(0) {}
+	CollisionTestClass(const CollisionTestClass &that) : Result(that.Result), CollisionType(that.CollisionType), CollidedRenderObj(that.CollidedRenderObj) {}
 
 	CastResultStruct *Result;		// +0x00
 	int CollisionType;			// +0x04
@@ -31,6 +33,9 @@ public:
 
 	RayCollisionTestClass(const LineSegClass &ray, CastResultStruct *res, int collision_type = COLL_TYPE_0, bool check_translucent = false, bool check_hidden = false)
 		: CollisionTestClass(res, collision_type), Ray(ray), CheckTranslucent(check_translucent), CheckHidden(check_hidden), StopAtFirstHit(false) {}
+	// The same test in another space. BFME2's own flag, StopAtFirstHit, starts cleared.
+	RayCollisionTestClass(const RayCollisionTestClass &raytest, const Matrix3D &tm)
+		: CollisionTestClass(raytest), Ray(raytest.Ray, tm), CheckTranslucent(raytest.CheckTranslucent), CheckHidden(raytest.CheckHidden), StopAtFirstHit(false) {}
 
 	LineSegClass Ray;		// +0x0C
 	bool CheckTranslucent;		// +0x40
