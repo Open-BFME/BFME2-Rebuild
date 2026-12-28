@@ -21,6 +21,10 @@ class INI;
 class MultiIniFieldParse;
 class FXList;
 class Player;
+class Coord3D;
+class Object;
+class ThingTemplate;
+enum LegalBuildCode;
 
 // One PreBuiltList entry: a template name and a foundation index.
 struct CastlePreBuiltEntry
@@ -57,6 +61,8 @@ public:
 	// The name key of the castle template this side unpacks (CastleToUnpackForFaction), or of "kq" when the
 	// side has no entry or there is no player.
 	NameKeyType getCastleTemplateKey(Player *player) const;
+	// 0x003955AF, named after the TheBuildAssistant function it forwards to with bit 0x100 set in the options.
+	LegalBuildCode isLocationLegalToBuild(const Coord3D *pos, const ThingTemplate *tmpl, Real angle, UnsignedInt options, Object *builder) const;
 
 	Real m_repairHealthPercentPerSecond;					// +0x08 RepairHealthPercentPerSecond
 	Int m_buildVariation;									// +0x0C BuildVariation

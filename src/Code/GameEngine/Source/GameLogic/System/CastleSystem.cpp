@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1 /GX /D_BFME_RETAIL_TREE_INSERT_LAYOUT /D_STLP_USE_STATIC_LIB -Ireference/shims/bfmealloc_alloconly
 // stlport46
 #include <vector>
@@ -42,8 +43,13 @@
 #include "GameLogic/FireLogicSystem.h"
 #include "Common/ThingFactory.h"
 #include "Common/Team.h"
+#include <math.h>
+#include "GameClient/GameClient.h"
+#include "GameLogic/Module/ExitInterface.h"
+#include "GameLogic/Module/BodyModule.h"
 
 extern FireLogicSystem *TheFireLogicSystem;
+Real normalizeAngle(Real angle);
 
 // Retail releases every container buffer through the game's own deallocator, an
 // out-of-line function the compiler cannot see through, so ~CastleBehavior frees
@@ -393,6 +399,106 @@ Bool CastleBehavior::rva003962E7(Int key, Int)
 }
 
 // FUNCTION: BFME2 0x00396311 size=1041 name=?buildCastleStructure@CastleBehavior@@QAEPAVObject@@PAVBuildListInfo@@_N@Z evidence=N:ledger
+Object *CastleBehavior::buildCastleStructure(BuildListInfo *info, Bool flag)
+{
+	const CastleBehaviorModuleData *data = getCastleBehaviorModuleData();
+	AsciiString name = info->getTemplateName();
+	if (name.isEmpty())
+		return NULL;
+	const ThingTemplate *tmpl = TheThingFactory->findTemplate(name);
+	if (tmpl == NULL)
+		return NULL;
+	if (tmpl->isKindOf(KINDOF_OPTIMIZED_PROP))
+		return NULL;
+	if (tmpl->isKindOf(KINDOF_WALK_ON_TOP_OF_WALL))
+		m_44 = true;
+
+	Player *player = getObject()->getControllingPlayer();
+	if (!const_cast<ObjectFilter &>(data->m_filter30).testTemplate(tmpl, NULL, NULL))
+		player = ThePlayerList->getNeutralPlayer();
+	if (player == NULL)
+		return NULL;
+
+	Coord3D pos;
+	Vector3 location(info->m_location.x, info->m_location.y, info->m_location.z);
+	Matrix3D::Transform_Vector(*getObject()->getTransformMatrix(), location, &location);
+	pos.x = location.X;
+	pos.y = location.Y;
+	pos.z = location.Z;
+	Real angle = getObject()->getOrientation();
+	Real localAngle = info->m_angle;
+	angle += localAngle;
+	angle = normalizeAngle(angle);
+	if (!tmpl->isKindOf(KINDOF_COMMANDCENTER)
+		&& getCastleBehaviorModuleData()->isLocationLegalToBuild(&pos, tmpl, angle, 5, getObject()) != 0)
+		return NULL;
+
+	Object *object = rva00456134(getObject(), tmpl, &pos, angle, player, flag);
+	if (object != NULL)
+	{
+		if (tmpl->isKindOf(KINDOF_COMMANDCENTER) && data->m_transferFoundationHealthToCastleUponUnpack && getObject() != NULL)
+		{
+			// the castle takes over the damage its foundation had
+			BodyModuleInterface *foundationBody = getObject()->getBodyModule();
+			BodyModuleInterface *body = object->getBodyModule();
+			if (foundationBody != NULL && body != NULL)
+			{
+				DamageInfo damageInfo;
+				Real ratio = foundationBody->getHealthRatio();
+				damageInfo.in.m_sourceID = INVALID_ID;
+				damageInfo.in.m_amount = body->getMaxHealth() * (1.0f - ratio);
+				damageInfo.in.m_damageFXOverride = DAMAGEFX_UNDEFINED;
+				damageInfo.in.m_damageType = DAMAGE_UNRESISTABLE;
+				damageInfo.in.m_deathType = DEATH_NORMAL;
+				damageInfo.in.m_unk0x24 = 2.0f;
+				body->attemptDamage(&damageInfo);
+			}
+		}
+
+		info->m_unk0x48 = object->getID();
+		info->m_unk0x4C = TheGameLogic->getFrame() + 1;
+		if (TheWritableGlobalData->m_debugAI)
+		{
+			// the message is put together, but the debug window gets the bare template name
+			AsciiString message;
+			message.concat(name);
+			message.concat(" - Building completed.");
+			TheScriptEngine->AppendDebugMessage(name, false);
+		}
+		TheScriptEngine->addObjectToCache(object, AsciiString(""));
+
+		if (!flag)
+		{
+			// it fades in, and cannot attack until update() clears the status
+			Real fadeTime = getCastleBehaviorModuleData()->m_fadeTime;
+			UnsignedInt frames = (Int)(BfmeClientFramesPerSecond * fadeTime);
+			object->getDrawable()->fadeIn(frames);
+			object->setSpecialModelConditionState(MODELCONDITION_JUST_BUILT, frames);
+			object->setStatus(OBJECT_STATUS_NO_ATTACK, true);
+			object->getDrawable()->rva00274176(false);
+		}
+
+		ExitInterface *exitInterface = object->getObjectExitInterface();
+		if (exitInterface != NULL)
+		{
+			Bool gotOffset = false;
+			if (fabs(info->m_rallyPointOffset.x) > 1.0f || fabs(info->m_rallyPointOffset.y) > 1.0f)
+				gotOffset = true;
+			Coord3D rallyPoint;
+			if (!exitInterface->getNaturalRallyPoint(rallyPoint, true))
+				rallyPoint = info->m_location;
+			if (gotOffset)
+			{
+				rallyPoint.x += info->m_rallyPointOffset.x;
+				rallyPoint.y += info->m_rallyPointOffset.y;
+				exitInterface->setRallyPoint(&rallyPoint);
+			}
+		}
+		if (flag)
+			object->rva0028CBFD();
+	}
+	return object;
+}
 
 // FUNCTION: BFME2 0x00396722 size=131 name=?rva00396722@Rva00396722@@QAE_NPAX@Z evidence=?:placeholder
 Bool CastleBehavior::isPartOfCastle(ObjectID id)

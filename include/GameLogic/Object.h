@@ -613,6 +613,7 @@ public:
 	void rva0028CFB2(const int *clear, const int *set);
 	void rva0028CFB2(const ModelConditionFlags &clear, const ModelConditionFlags &set);	// the same call with Zero Hour's typed flag sets
 	void rva0028AE6D();
+	void rva0028CBFD();						// 0x0028CBFD: onBuildComplete on the create modules of the object, then slot 1 of the interfaces the client modules of its drawable return
 	// Ends every disabled type whose timer has run out, and clears the model condition the first type sets.
 	void checkDisabledStatus();
 	// Tests one DisabledType bit of m_disabledMask out of line; the placeholder name is the ledger's.
