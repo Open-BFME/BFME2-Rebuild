@@ -205,4 +205,10 @@ public:
 	virtual void set(UnsignedByte value) = 0;										// slot 0x188, 0x0038612C (the ledger's name)
 };
 
+// Finds the local address of this PC's connection to the chat server; the address is in network byte order.
+Bool GetLocalChatConnectionAddress(AsciiString serverName, UnsignedShort serverPort, UnsignedInt &localIP);
+
+// Defined in the GameSpy SDK's chatSocket.c (chat.h does not declare it): the local address new chat connections bind to.
+extern "C" void chatSetLocalIP(unsigned int ip);
+
 #endif

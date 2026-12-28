@@ -16,6 +16,9 @@ extern "C" int (__cdecl *__imp__isdigit)(int);
 #include "qr2regkeys.h"
 #include "GameNetwork/GameSpy/PeerThread.h"
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
+#include "GameNetwork/GameSpy/PeerDefs.h"
+#include "GameNetwork/GameSpy/PersistentStorageThread.h"
+#include "Common/OptionPreferences.h"
 static void getPlayerInfo(PeerThreadClass *peerThread, PEER peer, const char *nick, Int &id, UnsignedInt &IP,
 	_STL::string &locale, Int &wins, Int &losses, Int &rankPoints, Int &side, Int &preorder,
 	RoomType roomType, Int &flags, Int &rank1v1, Int &rank2v2, Int &bSide);
@@ -612,6 +615,9 @@ void GameSpyPeerMessageQueue::startThread()
 
 // FUNCTION: BFME2 0x0038B4D7 size=260 name=?doCDKeyAuthentication@@YA?AW4SerialAuthResult@@PAX@Z evidence=N:ledger tier=A
 
+static char s_loginTextA[256];
+static char s_loginTextB[256];
+static UnsignedInt localIP = 0;
 static Int matchbotProfileID = 0;
 
 // FUNCTION: BFME2 0x0038B5DB size=230 name=?quickmatchEnumPlayersCallback@@YAXPAXHW4RoomType@@HPBDH0@Z evidence=N:ledger tier=A
@@ -688,6 +694,48 @@ void listGroupRoomsCallback(PEER peer, int success, int groupID, SBServer server
 
 
 // FUNCTION: BFME2 0x0038B9F8 size=504 name=?connectCallback@PeerThreadClass@@QAEXPAXH@Z evidence=N:ledger tier=A
+void PeerThreadClass::connectCallback(PEER peer, int success)
+{
+	PeerResponse resp;
+	if (!success)
+	{
+		resp.peerResponseType = PeerResponse::PEERRESPONSE_DISCONNECT;
+		resp.discon.reason = DISCONNECT_COULDNOTCONNECT;
+		resp.player.loginComplete = false;
+		TheGameSpyPeerMessageQueue->addResponse(resp);
+		return;
+	}
+
+	m_isConnected = true;
+	resp.peerResponseType = PeerResponse::PEERRESPONSE_LOGIN;
+	resp.player.profileID = m_profileID;
+	resp.nick = m_loginName;
+	Bool foundLocalIP = GetLocalChatConnectionAddress("peerchat.gamespy.com", 6667, localIP);
+	chatSetLocalIP(localIP);
+	if (!foundLocalIP)
+	{
+		OptionPreferences prefs;
+		localIP = htonl(prefs.getOnlineIPAddress());
+	}
+	UnsignedInt publicIP = peerGetPublicIP(peer);
+	resp.player.internalIP = ntohl(localIP);
+	resp.player.externalIP = ntohl(publicIP);
+	strcpy(resp.player.loginTextA, s_loginTextB);
+	strcpy(resp.player.loginTextB, s_loginTextA);
+	resp.player.loginComplete = true;
+	TheGameSpyPeerMessageQueue->addResponse(resp);
+
+	BfmeOpaqueOwnedRecord1432 psReq;
+	psReq.requestType = BfmeOpaqueOwnedRecord1432::PSREQUEST_READPLAYERSTATS;
+	psReq.m_unk0x04 = 3;
+	psReq.player.setID(m_profileID);
+	psReq.nick = m_originalName;
+	psReq.email = m_email;
+	psReq.password = m_password;
+	TheGameSpyPSMessageQueue->addRequest(psReq);
+
+	peerListGroupRooms(peer, "\\roomType", (peerListGroupRoomsCallback)listGroupRoomsCallback, this, PEERTrue);
+}
 
 // FUNCTION: BFME2 0x0038BBF0 size=384 name=?nickErrorCallback@PeerThreadClass@@QAEXPAXHPBD@Z evidence=N:ledger tier=A
 void PeerThreadClass::nickErrorCallback(PEER peer, Int type, const char *nick)

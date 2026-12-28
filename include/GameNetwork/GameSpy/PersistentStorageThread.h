@@ -14,6 +14,7 @@
 #include "WWLib/thread.h"
 #include "WWLib/mutex.h"
 #include "Common/StlMap.h"
+#include "GameNetwork/GameSpy/PersistentStorageDefs.h"
 
 // What preAuthCDCallback 0x00552C9E fills for the caller waiting on the CD-key login (success, done, profile id).
 struct CDAuthInfo
@@ -47,5 +48,46 @@ public:
 	MutexClass *m_queueMutex;					// +0x68
 };
 typedef char PSThreadClassSize[(sizeof(PSThreadClass) == 0x6C) ? 1 : -1];
+
+// Zero Hour's PSRequest, in its member order, named as the ledger names its constructor and destructor.
+struct BfmeOpaqueOwnedRecord1432
+{
+	BfmeOpaqueOwnedRecord1432();
+	~BfmeOpaqueOwnedRecord1432();
+
+	enum
+	{
+		PSREQUEST_READPLAYERSTATS = 0
+	};
+
+	Int requestType;
+	Int m_unk0x04;	// which data: 1 or 2 the persistent data with that index, 3 both; a read also gets the "\\preorder" key with 0 or 3
+	PSPlayerStats player;
+	_STL::string cdkey;
+	_STL::string nick;
+	_STL::string password;
+	_STL::string email;
+	Bool addDiscon;
+	Bool addDesync;
+	unsigned char m_pad582[2];
+	Int lastHouse;
+	unsigned char m_unk0x588[4];
+	_STL::string results;
+};
+typedef char PSRequestSize[(sizeof(BfmeOpaqueOwnedRecord1432) == 0x598) ? 1 : -1];
+
+// The queue to the statistics thread, up to the last slot used so far; Zero Hour's interface continues with getRequest.
+class GameSpyPSMessageQueueInterface
+{
+public:
+	virtual ~GameSpyPSMessageQueueInterface();
+	virtual void startThread() = 0;
+	virtual void endThread() = 0;
+	virtual Bool isThreadRunning() = 0;
+
+	virtual void addRequest(const BfmeOpaqueOwnedRecord1432 &req) = 0;
+};
+
+extern GameSpyPSMessageQueueInterface *TheGameSpyPSMessageQueue;
 
 #endif
