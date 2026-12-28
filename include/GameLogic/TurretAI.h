@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // TurretAI.h: one turret's controller (an AIUpdateInterface owns up to one), its parsed data and its state machine.
 // Target facts (retail game.dat 1.06). Zero Hour's TurretAI.h is the name donor; every layout fact is read from the binary:
 //  - TurretAI (constructor 0x004D85B6 (owner, data, whichTurret), SIZE 0x40; the owner allocates 0x40 bytes): Snapshot at +0x00
@@ -207,6 +208,7 @@ public:
 	Real getTurretPitch() const { return m_pitch; }
 	const TurretAIData *getData() const { return m_data; }
 	Object *getOwner() const { return m_owner; }
+	Bool isForceAttacking() const { return m_isForceAttacking; }
 	Bool isTurretEnabled() const { return m_enabled; }						// AIUpdateInterface::isTurretEnabled 0x00262683 returns the byte
 	Real getTurretFireAngleSweepForWeaponSlot(WeaponSlotType slot) const;	// 0x004D81B6
 	Real getTurretSweepSpeedModifierForWeaponSlot(WeaponSlotType slot) const;	// 0x004D81C4
@@ -242,6 +244,7 @@ protected:
 	virtual void xfer(Xfer *xfer);											// 0x004D7FAD
 
 	friend class TurretStateMachine;	// clear/resetToDefaultState/setState stamp m_sleepUntil (0x004D853F, 0x004D855B, 0x004D8578)
+	friend class TurretAIAimTurretState;	// update 0x004D8EAC uses the sweep, idle-mood and victim-team members directly
 	friend class AIUpdateInterface;	// ~AIUpdateInterface 0x0026E836 deletes its turret through the deleting destructor (Zero Hour's deleteInstance, `::delete` here)
 	void stopRotOrPitchSound();												// 0x004D82F6 (the map spells it public)
 private:

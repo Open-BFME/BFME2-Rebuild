@@ -189,12 +189,6 @@ static Bool isSystemMessage(const GameMessage *msg)
 }
 
 
-enum AbleToAttackType
-{
-    ATTACK_NEW_TARGET,
-    ATTACK_NEW_TARGET_FORCED
-};
-
 enum CommandEvaluateType
 {
     DO_COMMAND,
