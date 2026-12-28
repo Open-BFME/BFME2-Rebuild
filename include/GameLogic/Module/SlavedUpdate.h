@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // SlavedUpdate.h: the SlavedUpdate module. SIZE 0x48 (ModuleFactory operator new).
 // Target facts: the constructor 0x004A18C5 calls UpdateModule first; it stores the
 // tables 0x00C6F248 at +0x20, 0x00C51F1C at +0x0, 0x00C51E60 at +0xC, 0x00C51E54 at +0x10, 0x00C51E30 at +0x20. Members are what xfer (0x004A1B54) transfers after UpdateModule::xfer,
@@ -100,6 +101,10 @@ public:
 	void endRepair();
 	void setRepairState(RepairStates state);
 	void setRepairModelConditionStates(ModelConditionFlagType flag);
+	void doAttackLogic(const Object *target);
+	void doScoutLogic(const Coord3D *mastersDestination);
+	void doGuardLogic(Coord3D *pinnedPosition, Bool plainMove);	// plainMove (our name): move instead of attack-move (0x004A20F7)
+	void doRepairLogic();
 	void moveToNewRepairSpot();							// (Zero Hour's name): a new spot within the repair range of the master
 
 protected:
