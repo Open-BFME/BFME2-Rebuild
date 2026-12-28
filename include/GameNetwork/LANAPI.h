@@ -374,5 +374,7 @@ Bool ParseGameOptionsString(LANGameInfo *game, AsciiString options, const void *
 UnsignedInt ResolveIP(AsciiString host);							// 0x00581339 (the map has no better name)
 
 extern LANAPI *TheLAN;																	// VA 0x00DFE958
+extern Bool LANbuttonPushed;															// VA 0x00E03364
+extern Bool LANSocketErrorDetected;														// VA 0x00E03365
 
 #endif

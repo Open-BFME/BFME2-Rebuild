@@ -12,6 +12,7 @@
 struct BfmeNetAddress
 {
 	BfmeNetAddress() : m_ip(0), m_port(0) {}
+	BfmeNetAddress(UnsignedInt ip, UnsignedShort port) : m_ip(ip), m_port(port) {}
 	Bool Rva00248CDD(const BfmeNetAddress *other) const;	// 0x00248CDD (the addresses differ; the map has no better name)
 	Bool Rva00248CBF(const BfmeNetAddress *other) const;	// 0x00248CBF (both fields equal; the map has no better name)
 

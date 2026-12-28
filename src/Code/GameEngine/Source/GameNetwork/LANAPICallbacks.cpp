@@ -25,7 +25,6 @@
 #include "GameLogic/LivingWorldLogic.h"
 #include "GameLogic/LivingWorldManager.h"
 extern GameTextInterface *TheGameText;
-extern bool LANbuttonPushed;	// VA 0x00E03364
 void Rva00381900(Int);
 void Rva00381C82AddChatText(Int window, const UnicodeString &text, Int color);	// 0x00381C82 (adds a line to a chat window; the map has no better name)
 extern const Int chatActionColor;									// RVA 0x009BA754
