@@ -22,6 +22,19 @@ Display *TheDisplay;	// VA 0x00DFE9D8
 #include "Common/GlobalData.h"
 
 #include <windows.h>
+#include <mmsystem.h>
+
+// The movie frame statistics.
+VideoStreamInterface *MovieFrameStream;	// VA 0x00DFE9D0
+bool MovieFrameTrace;	// VA 0x00DFE9D4
+LARGE_INTEGER g_00DFE9E0;	// VA 0x00DFE9E0: the performance counter's frequency
+__int64 MovieFramePrevious;	// VA 0x00DFE9E8
+__int64 MovieFrameCurrent;	// VA 0x00DFE9F0
+__int64 MovieFrameElapsed;	// VA 0x00DFEA00
+double MovieFrameSum;	// VA 0x00DFEA08
+double g_bfmeVM0Scale;	// VA 0x00DFEA10
+int MovieFrameCount;	// VA 0x00DFEA18
+int MovieFrameDropped;	// VA 0x00DFEA20
 void NetworkDebugDisplay(DebugDisplayInterface *, void *, FILE *);
 
 // FUNCTION: BFME2 0x0025C262 size=278 name=?setDisplayMode@Display@@UAE_NIII_N@Z evidence=N:ledger tier=B hypothesis:cohesion
@@ -89,6 +102,78 @@ int Display::rva0025C4A4(int flag)
 }
 
 // FUNCTION: BFME2 0x0025C4F3 size=458 name=?update@Display@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
+void Display::update()
+{
+	if (field38 && !field44)
+	{
+		MovieFrameStream = field38;
+		MovieFrameElapsed = MovieFrameCurrent - MovieFramePrevious;
+
+		int status = field38->update(field3C);
+		if (status & 4)
+			MovieFrameDropped++;
+
+		rva0025C3AA();
+
+		if (MovieFrameTrace)
+		{
+			// the previous time is overwritten first, so this always adds 0
+			MovieFramePrevious = MovieFrameCurrent;
+			MovieFrameSum += MovieFrameCurrent - MovieFramePrevious;
+			if (MovieFrameCount++ > 30)
+			{
+				char buffer[40];
+				g_bfmeVM0Scale = 1.0 / 30.0 / g_00DFE9E0.QuadPart * 1000.0;
+				sprintf(buffer, "Avg frame time %4.4f\n", g_bfmeVM0Scale * MovieFrameSum);
+				OutputDebugString(buffer);
+				MovieFrameSum = 0.0;
+				MovieFrameCount = 0;
+			}
+		}
+
+		if (status & 2)
+		{
+			if (fieldE4 >= 0 || fieldE0 >= 0)
+			{
+				if (fieldEC == 0)
+					fieldEC = timeGetTime();
+				if (fieldE8 + fieldE0 < timeGetTime() && fieldEC + fieldE4 < timeGetTime())
+				{
+					fieldE0 = -1;
+					fieldE4 = -1;
+					fieldE8 = 0;
+					fieldEC = 0;
+				}
+			}
+			else
+			{
+				field5C = true;
+				if (field3C & 0x80)
+				{
+					if (field3C & 0x200000)
+					{
+						if (field110 <= 0)
+						{
+							float opacity = field38->streamSlot18() - 0.05f;
+							if (opacity <= 0.0f)
+								stopMovie();
+							else
+								field38->streamSlot17(opacity);
+						}
+						else
+						{
+							field110--;
+						}
+					}
+				}
+				else
+				{
+					stopMovie();
+				}
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x0025C6BD size=37 name=?setDebugDisplayCallback@Display@@UAEXP6AXPAVDebugDisplayInterface@@PAXPAU_iobuf@@@Z1@Z evidence=N:ledger tier=B hypothesis:cohesion
 void Display::setDebugDisplayCallback(DebugDisplayCallback *callback, void *userData)
@@ -219,8 +304,8 @@ void Display::rva0025D19E()
 	fieldCC = 0.0f;
 	if (!fieldD0.isEmpty())
 		fieldD0 = AsciiString::TheEmptyString;
-	fieldE4 = (unsigned int)-1;
-	fieldE0 = (unsigned int)-1;
+	fieldE4 = -1;
+	fieldE0 = -1;
 }
 
 // FUNCTION: BFME2 0x0025D205 size=241 name=?rva0025D205@W3DDisplay@@QAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
