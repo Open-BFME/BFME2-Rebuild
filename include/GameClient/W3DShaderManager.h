@@ -187,12 +187,29 @@ protected:
 // Zero Hour's W3DFilters: the filter table W3DShaderManager owns (one entry per FilterTypes).
 extern W3DFilterInterface *W3DFilters[];
 
+// The screen-space quad's vertex of ScreenBWFilter and ScreenMotionBlurFilter (FVF XYZRHW | DIFFUSE | TEX1), 0x1C bytes.
+struct TransLitTexVertex
+{
+	TransLitTexVertex();
+	struct Position
+	{
+		float x, y, z, rhw;
+		Position() {}
+		Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
+	} p;
+	unsigned long color;
+	float u, v;
+};
+
+inline TransLitTexVertex::TransLitTexVertex() {}
+
 class ScreenBWFilter : public W3DFilterInterface
 {
 public:
 	virtual Int init(void);
 	virtual Int shutdown(void);
 	virtual Bool preRender(Bool &skipRender, CustomScenePassModes &scenePassMode);
+	virtual Bool postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *displaySize);
 	static void setFadeParameters(Int fadeFrames, Int direction)
 	{
 		m_curFadeFrame = 0;
@@ -228,19 +245,6 @@ public:
 	static void setZoomToPos(const Coord3D *pos);
 
 protected:
-	struct TransLitTexVertex
-	{
-		TransLitTexVertex();
-		struct Position
-		{
-			float x, y, z, rhw;
-			Position() {}
-			Position(float px, float py, float pz, float prhw) : x(px), y(py), z(pz), rhw(prhw) {}
-		} p;
-		unsigned long color;
-		float u, v;
-	};
-
 	enum
 	{
 		MAX_COUNT = 60,
@@ -257,8 +261,6 @@ protected:
 	static Coord3D m_zoomToPos;
 	static Bool m_zoomToValid;
 };
-
-inline ScreenMotionBlurFilter::TransLitTexVertex::TransLitTexVertex() {}
 
 // Fades from the previous view to the current one through a mask texture. All state is static.
 class ScreenCrossFadeFilter : public W3DFilterInterface

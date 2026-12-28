@@ -45,6 +45,47 @@ Bool ScreenBWFilter::preRender(Bool &skipRender, CustomScenePassModes &scenePass
 // FUNCTION: BFME2 0x000FBA20 size=42 name=?init@ScreenBWFilterDOT3@@UAEHXZ evidence=N:ledger tier=B hypothesis:Z
 
 // FUNCTION: BFME2 0x000FBA57 size=528 name=?rva000FBA57@Rva000FBA4A@@UAE_NHHHPAVCoord2D@@@Z evidence=?:placeholder tier=B hypothesis:Z
+Bool ScreenBWFilter::postRender(FilterModes mode, Coord2D &scrollDelta, Bool &doExtraRender, Coord2D *displaySize)
+{
+	IDirect3DTexture9 *tex = W3DShaderManager::endRenderToTexture();
+	if (!tex)
+		return false;
+	if (!set(mode))
+		return false;
+
+	IDirect3DDevice9 *pDev = DXWrapper::_Get_D3D_Device8();
+	TransLitTexVertex v[4];
+	Int xpos, ypos, width, height;
+
+	DXWrapper::Set_Texture(0, tex);
+	TheTacticalView->getOrigin(&xpos, &ypos);
+	width = TheTacticalView->getWidth();
+	height = TheTacticalView->getHeight();
+
+	v[0].p = TransLitTexVertex::Position(xpos + width - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+	v[0].u = (Real)(xpos + width) / displaySize->x;
+	v[0].v = (Real)(ypos + height) / displaySize->y;
+	v[1].p = TransLitTexVertex::Position(xpos + width - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+	v[1].u = (Real)(xpos + width) / displaySize->x;
+	v[1].v = (Real)(ypos) / displaySize->y;
+	v[2].p = TransLitTexVertex::Position(xpos - 0.5f, ypos + height - 0.5f, 0.0f, 1.0f);
+	v[2].u = (Real)(xpos) / displaySize->x;
+	v[2].v = (Real)(ypos + height) / displaySize->y;
+	v[3].p = TransLitTexVertex::Position(xpos - 0.5f, ypos - 0.5f, 0.0f, 1.0f);
+	v[3].u = (Real)(xpos) / displaySize->x;
+	v[3].v = (Real)(ypos) / displaySize->y;
+	v[0].color = 0xffffffff;
+	v[1].color = 0xffffffff;
+	v[2].color = 0xffffffff;
+	v[3].color = 0xffffffff;
+
+	DXWrapper::_Get_D3D_Device8()->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+	++number_of_DX8_calls;
+	pDev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, v, sizeof(TransLitTexVertex));
+
+	reset();
+	return true;
+}
 
 // FUNCTION: BFME2 0x000FBC67 size=997 name=?set@ScreenBWFilter@@MAEHW4FilterModes@@@Z evidence=N:ledger tier=B hypothesis:Z
 Int ScreenBWFilter::set(FilterModes mode)
@@ -157,6 +198,13 @@ Int ScreenBWFilter::set(FilterModes mode)
 // FUNCTION: BFME2 0x000FC63D size=631 name=?set@Rva000FC63DFilter@@MAEHW4FilterModes@@@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x000FC8B4 size=79 name=?reset@Rva000FC63DFilter@@MAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
+void ScreenBWFilter::reset(void)
+{
+	DXWrapper::Set_Texture(0, 0);
+	DXWrapper::_Get_D3D_Device8()->SetPixelShader(NULL);
+	++number_of_DX8_calls;
+	DXWrapper::Invalidate_Cached_Render_States();
+}
 
 // FUNCTION: BFME2 0x000FC903 size=25 name=?bfmeDropDF@BfmeThingDF@@QAEHXZ evidence=N:ledger tier=B hypothesis:cohesion
 Int ScreenBWFilter::shutdown(void)
