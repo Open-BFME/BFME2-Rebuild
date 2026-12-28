@@ -1,9 +1,12 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
 // object=G00380200 name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "Common/SciencePurchasePointTracker.h"
 #include "Common/Xfer.h"
 #include "GameLogic/RankInfoStore.h"
+#include "WWMath/FloatToLong.h"
+#include <math.h>
 
 extern RankInfoStore *TheRankInfoStore;
 
@@ -46,6 +49,40 @@ void SciencePurchasePointTracker::resetRank()
 }
 // FUNCTION: BFME2 0x003802DF size=157 name=?getRankLevelLimit@SciencePurchasePointTracker@@QAEHXZ evidence=X:map request tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0038037C size=221 name=?rva0038037C@SciencePurchasePointTracker@@UAE_NH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
+Bool SciencePurchasePointTracker::setRankLevel(Int rankLevel)
+{
+	if (rankLevel < 1)
+		rankLevel = 1;
+	else if (rankLevel > TheRankInfoStore->getRankLevelCount())
+		rankLevel = TheRankInfoStore->getRankLevelCount();
+
+	Int limit = getRankLevelLimit();
+	if (rankLevel > limit)
+		rankLevel = limit;
+	if (rankLevel == m_rankLevel)
+		return false;
+	if (rankLevel < m_rankLevel)
+		resetRank();
+
+	for (Int level = m_rankLevel + 1; level <= rankLevel; ++level)
+	{
+		RankInfo *rank = TheRankInfoStore->getRankInfo(level);
+		if (!rank)
+			continue;
+
+		Int requiredPoints = rank->getFactionValue(*getFactionName());
+		m_sciencePurchasePoints += rank->m_sciencePurchasePointsGranted;
+		if (m_sciencePurchasePoints < 0)
+			m_sciencePurchasePoints = 0;
+		if (Float_To_Long(floor(m_skillPoints)) < requiredPoints)
+			m_skillPoints = (Real)requiredPoints;
+		grantRankBonuses(rank);
+	}
+	m_rankLevel = rankLevel;
+	refreshRankLimits();
+	return true;
+}
+
 // FUNCTION: BFME2 0x00380459 size=64 name=?rva00380459@SciencePurchasePointTracker@@QAEHH@Z evidence=X:proven (wb-assert|wb-file) tier=B hypothesis:mm1-gap-unit
 Int SciencePurchasePointTracker::getRankLevelForSciencePoints(Int points)
 {
