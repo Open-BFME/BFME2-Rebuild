@@ -6,6 +6,7 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=rests-on:name+veto right=rests-on:name; proof_first=false
 // Hypothesis rules: hypothesis:Z, hypothesis:name:Z, hypothesis:padding
+#include "WWMath/AABoxInline.h"
 #include <stddef.h>
 #include "WW3D2/CompositeRenderObjClass.h"
 #include "WWMath/wwmath.h"
