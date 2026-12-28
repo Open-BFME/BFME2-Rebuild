@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #pragma once
 #ifndef BFME2_NBENCH_NBENCH1_H
 #define BFME2_NBENCH_NBENCH1_H
@@ -186,5 +187,16 @@ extern char *bfme_nnet_data_part2;
 extern char *wordcatarray[];
 extern huff_node *hufftree;
 extern long plaintextlen;
+
+/* The driver. Zero Hour declares it in Benchmark/benchmark.h. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int RunBenchmark(int argc, char *argv[], float *floatIndex, float *intIndex, float *memIndex);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

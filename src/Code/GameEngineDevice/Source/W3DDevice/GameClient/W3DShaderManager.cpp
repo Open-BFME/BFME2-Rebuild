@@ -24,12 +24,11 @@
 #include "WWLib/wwstring.h"
 #include "WWMath/Vector2.h"
 #include "WWMath/Vector3.h"
+#include "nbench/nbench1.h"
 #include <d3d9.h>
 
 extern template void _STL::vector<Vector3>::push_back(const Vector3 &);
 extern template Vector3 *_STL::vector<Vector3>::erase(Vector3 *, Vector3 *);
-
-extern "C" void RunBenchmark(int argc, char *argv[], float *floatIndex, float *intIndex, float *memIndex);
 
 extern W3DShaderInterface **MasterShaderList[];
 extern W3DFilterInterface **MasterFilterList[];
