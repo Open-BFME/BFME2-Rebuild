@@ -4,6 +4,8 @@
 #include "WWMath/Matrix3D.h"
 #include "GameClient/FXParticleSystem/OrthoEmissionVelocity.h"
 #include "GameClient/FXParticleSystem/OrthoEmissionVelocityModule.h"
+#include "GameClient/FXParticleSystem/SphericalEmissionVelocity.h"
+#include "GameClient/FXParticleSystem/CylindricalEmissionVelocity.h"
 #include "Common/Xfer.h"
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
@@ -84,5 +86,26 @@ void FXParticleSystem::OrthoEmissionVelocityModule::xfer(Xfer *xfer)
 // FUNCTION: BFME2 0x0055E891 size=216 name=?Rva0055E891WriteVelocityHeader@@YAXPBXPAVFile@@PAI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055E969 size=275 name=?writeINI@OrthoEmissionVelocityModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055EA7C size=18 name=?parse@SphericalEmissionVelocityModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::SphericalEmissionVelocityModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "Speed", INI::parseGameClientRandomVariable, 0, offsetof(SphericalEmissionVelocityModuleTemplate, m_speed) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, dataFieldParse);
+}
 // FUNCTION: BFME2 0x0055EAAD size=197 name=?writeINI@SphericalEmissionVelocityModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0055EB72 size=18 name=?parse@CylindricalEmissionVelocityModuleTemplate@FXParticleSystem@@QAEXPAVINI@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+void FXParticleSystem::CylindricalEmissionVelocityModuleTemplate::parse(INI *ini)
+{
+	static const FieldParse dataFieldParse[] =
+	{
+		{ "Radial", INI::parseGameClientRandomVariable, 0, offsetof(CylindricalEmissionVelocityModuleTemplate, m_radial) },
+		{ "Normal", INI::parseGameClientRandomVariable, 0, offsetof(CylindricalEmissionVelocityModuleTemplate, m_normal) },
+		{ 0, 0, 0, 0 }
+	};
+
+	ini->initFromINI(this, dataFieldParse);
+}
