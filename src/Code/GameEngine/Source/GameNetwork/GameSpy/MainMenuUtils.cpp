@@ -10,10 +10,17 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <string>
+#include "Common/File.h"
+#include "Common/FileSystem.h"
 #include "Common/GameEngine.h"
+#include "Common/GlobalData.h"
 #include "GameNetwork/DownloadManager.h"
+#include "GameClient/GameText.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WindowLayout.h"
+#include "GameClient/WindowMessageBoxData.h"
+#include "GameLogic/ScriptEngine.h"
+#include "GameNetwork/GameSpy/PeerDefs.h"
 // The GameSpy HTTP SDK's callback types, under ghttp.h's own names and guard; the SDK folder is not on this unit's include path.
 #ifndef _GHTTP_H_
 typedef int GHTTPRequest;
@@ -198,6 +205,63 @@ bool hasWriteAccess(void)
 }
 
 // FUNCTION: BFME2 0x005BC887 size=473 name=?startOnline@@YAXXZ evidence=N:ledger tier=A
+void startOnline(void)
+{
+	checkingForPatchBeforeGameSpy = FALSE;
+
+	if (patchCheckWindowShown)
+	{
+		HidePatchCheckWindow();
+		patchCheckWindowShown = FALSE;
+	}
+
+	if (cantConnectBeforeOnline)
+	{
+		MessageBoxOk(TheGameText->fetch("GUI:CannotConnectToServservTitle"),
+			TheGameText->fetch("GUI:CannotConnectToServserv"),
+			noPatchBeforeOnlineCallback);
+		Rva00516E92Enable();
+		return;
+	}
+
+	if (queuedDownloads.size())
+	{
+		if (!hasWriteAccess())
+		{
+			MessageBoxOk(TheGameText->fetch("GUI:Error"),
+				TheGameText->fetch("GUI:MustHaveAdminRights"),
+				noPatchBeforeOnlineCallback);
+		}
+		else if (mustDownloadPatch)
+		{
+			MessageBoxOkCancel(TheGameText->fetch("GUI:PatchAvailable"),
+				TheGameText->fetch("GUI:MustPatchForOnline"),
+				patchBeforeOnlineCallback, noPatchBeforeOnlineCallback);
+		}
+		else
+		{
+			MessageBoxYesNo(TheGameText->fetch("GUI:PatchAvailable"),
+				TheGameText->fetch("GUI:CanPatchForOnline"),
+				patchBeforeOnlineCallback, noPatchBeforeOnlineCallback);
+		}
+		Rva00516E92Enable();
+		return;
+	}
+
+	TheScriptEngine->rva00357DD2(AsciiString(TheShellHookNames[9]));	// "ShellMainMenuOnlinePushed"
+
+	SetUpGameSpy(MOTDBuffer, configBuffer);
+	if (MOTDBuffer)
+	{
+		delete[] MOTDBuffer;
+		MOTDBuffer = NULL;
+	}
+	if (configBuffer)
+	{
+		delete[] configBuffer;
+		configBuffer = NULL;
+	}
+}
 
 // FUNCTION: BFME2 0x005BCA60 size=145 name=?motdCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A
 GHTTPBool motdCallback(GHTTPRequest request, GHTTPResult result, char *buffer, GHTTPByteCount bufferLen, LPVOID param)
@@ -237,6 +301,65 @@ GHTTPBool motdCallback(GHTTPRequest request, GHTTPResult result, char *buffer, G
 }
 
 // FUNCTION: BFME2 0x005BCAF1 size=390 name=?configCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A
+GHTTPBool configCallback(GHTTPRequest request, GHTTPResult result, char *buffer, GHTTPByteCount bufferLen, LPVOID param)
+{
+	Int run = (Int)param;
+	if (run != timeThroughOnline)
+	{
+		return GHTTPTrue;
+	}
+
+	if (configBuffer)
+	{
+		delete[] configBuffer;
+		configBuffer = NULL;
+	}
+
+	if (result != GHTTPSuccess || bufferLen < 100)
+	{
+		if (!checkingForPatchBeforeGameSpy)
+			return GHTTPTrue;
+		--checksLeftBeforeOnline;
+		if (patchCheckWindowShown && !checksLeftBeforeOnline)
+		{
+			HidePatchCheckWindow();
+			patchCheckWindowShown = FALSE;
+		}
+		cantConnectBeforeOnline = TRUE;
+		if (!checksLeftBeforeOnline)
+		{
+			startOnline();
+		}
+		return GHTTPTrue;
+	}
+
+	configBuffer = new char[(size_t)bufferLen];
+	memcpy(configBuffer, buffer, (size_t)bufferLen);
+	configBuffer[bufferLen - 1] = 0;
+
+	AsciiString fname;
+	fname.format("%s%s\\Config.txt", TheWritableGlobalData->rva002360DE().str(), "Online Files");
+	File *fp = TheFileSystem->openFile(fname.str(), File::WRITE | File::CREATE | File::BINARY);
+	if (fp)
+	{
+		fp->write(configBuffer, (Int)bufferLen);
+		fp->close();
+	}
+
+	--checksLeftBeforeOnline;
+	if (patchCheckWindowShown && !checksLeftBeforeOnline)
+	{
+		HidePatchCheckWindow();
+		patchCheckWindowShown = FALSE;
+	}
+
+	if (!checksLeftBeforeOnline)
+	{
+		startOnline();
+	}
+
+	return GHTTPTrue;
+}
 
 // FUNCTION: BFME2 0x005BCC77 size=900 name=?configHeadCallback@@YA?AW4GHTTPBool@@HW4GHTTPResult@@PAD_JPAX@Z evidence=N:ledger tier=A
 

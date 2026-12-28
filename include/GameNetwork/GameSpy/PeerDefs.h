@@ -205,4 +205,6 @@ public:
 	virtual void set(UnsignedByte value) = 0;										// slot 0x188, 0x0038612C (the ledger's name)
 };
 
+void SetUpGameSpy(const char *motdBuffer, const char *configBuffer);
+
 #endif

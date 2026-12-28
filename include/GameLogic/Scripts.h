@@ -148,4 +148,7 @@ class ObjectTypes;
 // list ScriptEngine::getObjectTypes finds. cdecl, 0x00566E6C.
 void Script_objectTypesFromParam(Parameter *pTypeParm, ObjectTypes *outObjectTypes);
 
+// The UI hook names the shell passes to the script engine (Scripts.cpp).
+extern char *TheShellHookNames[];
+
 #endif

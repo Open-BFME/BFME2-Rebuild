@@ -1,6 +1,9 @@
 #pragma once
 typedef void (*GameWinMsgBoxFunc)();
 class UnicodeString;
+void MessageBoxOk(UnicodeString title, UnicodeString message, GameWinMsgBoxFunc okCallback);	// 0x0044C0A8
+void MessageBoxOkCancel(UnicodeString title, UnicodeString message, GameWinMsgBoxFunc okCallback, GameWinMsgBoxFunc cancelCallback);	// 0x0044C146
+void MessageBoxYesNo(UnicodeString title, UnicodeString message, GameWinMsgBoxFunc yesCallback, GameWinMsgBoxFunc noCallback);	// 0x0044BFE9
 void GSMessageBoxOk(UnicodeString title, UnicodeString message, GameWinMsgBoxFunc okCallback);
 void GSMessageBoxYesNo(UnicodeString title, UnicodeString message, GameWinMsgBoxFunc yesCallback, GameWinMsgBoxFunc noCallback);
 enum { MSG_BOX_YES=1, MSG_BOX_NO=2, MSG_BOX_CANCEL=4, MSG_BOX_OK=8 };
