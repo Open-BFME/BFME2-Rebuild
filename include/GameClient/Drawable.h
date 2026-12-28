@@ -39,6 +39,7 @@
 #include "GameClient/DrawableInterpolationHistory.h"
 #include "WWMath/Matrix3D.h"
 enum DrawableStatus;
+enum WeaponSlotType;
 class ClientUpdateModule;
 class Image;
 class AudioEventInfoRef;
@@ -265,6 +266,7 @@ public:
  // positions from a named pristine bone and returns how many it wrote.
  Int getPristineBonePositions(const char *boneName, Int startIndex, Coord3D *positions,
   Matrix3D *transforms, Int maxBones, Int unused) const;
+ Bool getProjectileLaunchOffset(WeaponSlotType slot, Int specificBarrel, Matrix3D *launchPos, WhichTurretType turret, Coord3D *turretRotPos, Coord3D *turretPitchPos) const;
 
  DrawModule **getDrawModules() const;							// 0x002B224B, +0x14C
  void xferDrawableModules(Xfer *xfer);
