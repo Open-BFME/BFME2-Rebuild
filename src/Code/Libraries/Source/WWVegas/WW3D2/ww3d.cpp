@@ -21,6 +21,7 @@
 #include "WW3D2/DX8DeviceLock.h"
 #include "WW3D2/MeshModelClass.h"
 #include "WW3D2/StaticSortListClass.h"
+#include "WW3D2/SceneClass.h"
 #include "WW3D2/RenderInfoClass.h"
 #include "WW3D2/SortingRendererClass.h"
 #include "WW3D2/VertexBufferClass.h"
@@ -30,7 +31,9 @@
 #include "WW3D2/FXShaderRenderer.h"
 #include <mmsystem.h>
 #include "WWLib/targa.h"
+#include "debug/Debug.h"
 #include <stdio.h>
+#include <string.h>
 #include <math.h>
 
 // The render window handle (the data ledger's g_WW3D_Hwnd, 0x009EC408).
@@ -77,6 +80,11 @@ bool WW3D::SnapshotActivated = false;										// 0x00DEC3FD
 bool WW3D::IsColoringEnabled = false;										// 0x00DEC405
 int WW3D::TextureReductionFactor = 0;										// 0x00DEC40C
 bool WW3D::Lite = false;												// 0x00DEC411
+
+// The frames left to log and the part of the renderer to log. The handler of the "ww3d" debug commands
+// (0x00117DC0, not written yet) sets both for "sceneanalyst".
+static int SceneAnalystFrames = 0;											// 0x00DEC414
+static char SceneAnalystFilter[128];										// 0x00DEC418
 
 // FUNCTION: BFME2 0x00116E10 size=10 name=?Activate_Snapshot@WW3D@@SAX_N@Z evidence=N:ledger tier=B hypothesis:Z
 void WW3D::Activate_Snapshot(bool b)
@@ -221,6 +229,39 @@ void WW3D::Set_Texture_Filter(int texture_filter)
 }
 
 // FUNCTION: BFME2 0x001172B0 size=317 name=?Prepare_Render_New_Frame@WW3D@@SA_NXZ evidence=N:ledger tier=A
+bool WW3D::Prepare_Render_New_Frame(void)
+{
+	// Skip this frame while the device is lost; reset it once it can be reset.
+	HRESULT hr;
+	if (DXWrapper::_Get_D3D_Device8() && (hr = DXWrapper::_Get_D3D_Device8()->TestCooperativeLevel()) != D3D_OK) {
+		if (hr == D3DERR_DEVICELOST) {
+			return false;
+		}
+		if (hr == D3DERR_DEVICENOTRESET) {
+			DXWrapper::Reset_Device();
+		}
+		return false;
+	}
+
+	Debug_Statistics::Begin_Statistics();
+
+	if (SceneAnalystFrames > 0) {
+		--SceneAnalystFrames;
+		char command[192];
+		if (SceneAnalystFrames <= 0) {
+			theDebug->Command("debug.add l - SceneAnalystFrame");
+			strcpy(command, "debug.add l - SceneAnalyst");
+			strcat(command, SceneAnalystFilter);
+			theDebug->Command(command);
+		} else {
+			strcpy(command, "debug.add l + SceneAnalyst");
+			strcat(command, SceneAnalystFilter);
+			theDebug->Command(command);
+			theDebug->Command("debug.add l + SceneAnalystFrame");
+		}
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x001173F0 size=22 name=?rva001173f0@@YAXI@Z evidence=?:placeholder tier=A
 void rva001173f0(unsigned int)
@@ -673,6 +714,45 @@ bool WW3D::Begin_Render(bool clear, bool clearz, const Vector3 &color, float des
 }
 
 // FUNCTION: BFME2 0x001182A0 size=399 name=?Rva001182A0@@YA_NPAXAAVRenderInfoClass@@@Z evidence=?:placeholder tier=B hypothesis:Z
+bool WW3D::Render(SceneClass *scene, RenderInfoClass &rinfo)
+{
+	if (!IsInitted) {
+		return true;
+	}
+
+	rinfo.Camera.On_Frame_Update();
+	rinfo.Camera.Apply();
+
+	switch (scene->Get_Polygon_Mode()) {
+		case SceneClass::POINT:
+			DXWrapper::Set_DX8_Render_State(D3DRS_FILLMODE, D3DFILL_POINT);
+			break;
+		case SceneClass::LINE:
+			DXWrapper::Set_DX8_Render_State(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
+			break;
+		case SceneClass::FILL:
+			DXWrapper::Set_DX8_Render_State(D3DRS_FILLMODE, D3DFILL_SOLID);
+			break;
+	}
+
+	// Set the global ambient light value here. If the scene is using the LightEnvironment system
+	// this setting will get overriden.
+	// Retail has DXWrapper::Set_Ambient expanded in place here.
+	const Vector3 &ambient = scene->Get_Ambient_Light();
+	DXWrapper::Ambient_Color = ambient;
+	DXWrapper::Set_DX8_Render_State(D3DRS_AMBIENT, DXWrapper::Convert_Color(ambient, 0.0f));
+
+	TheDX8MeshRenderer->Set_Camera(&rinfo.Camera);
+	scene->Render(rinfo);
+
+	TheDX8MeshRenderer->Flush();
+	TheFXShaderRenderer->Flush();
+	Render_And_Clear_Static_Sort_Lists(rinfo);
+	SortingRendererClass::Flush();
+	TheDX8MeshRenderer->Clear_Pending_Delete_Lists();
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x00118430 size=156 name=?Render@WW3D@@SA_NAAVRenderObjClass@@AAVRenderInfoClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 bool WW3D::Render(RenderObjClass &obj, RenderInfoClass &rinfo)
@@ -749,6 +829,15 @@ bool WW3D::Toggle_Movie_Capture(const char *filename_base, float frame_rate, int
 }
 
 // FUNCTION: BFME2 0x00118660 size=155 name=?Rva00118660Call@@YA_NPAX0@Z evidence=?:placeholder tier=B hypothesis:Z
+bool WW3D::Render(SceneClass *scene, CameraClass *camera)
+{
+	if (!IsInitted) {
+		return true;
+	}
+
+	RenderInfoClass rinfo(*camera);
+	return Render(scene, rinfo);
+}
 
 // FUNCTION: BFME2 0x00118700 size=96 name=?Render@WW3D@@SA_NABVLayerClass@@@Z evidence=N:ledger tier=B hypothesis:Z
 

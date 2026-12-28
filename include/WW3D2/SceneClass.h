@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // SceneClass.h: WW3D's abstract scene (a ref-counted container of render
 // objects with ambient light and fog settings) and its iterator interface.
 //
@@ -105,6 +106,7 @@ public:
 	virtual void Register(RenderObjClass *obj, RegType for_what) = 0;				// 14
 	virtual void Unregister(RenderObjClass *obj, RegType for_what) = 0;			// 15
 
+	PolyRenderType Get_Polygon_Mode(void) { return PolyRenderMode; }
 	void Set_Extra_Pass_Polygon_Mode(ExtraPassPolyRenderType mode) { ExtraPassPolyRenderMode = mode; }
 
 	virtual float Compute_Point_Visibility(RenderInfoClass &rinfo, const Vector3 &point);	// 16: 0x00140CC0
@@ -117,13 +119,15 @@ public:
 	virtual void Load(ChunkLoadClass &cload);							// 21: 0x00140DC0
 
 protected:
+	friend class WW3D;
+
 	virtual void Render(RenderInfoClass &rinfo);						// 22: 0x00141170
 	virtual void Customized_Render(RenderInfoClass &rinfo) = 0;				// 23
 	virtual void Pre_Render_Processing(RenderInfoClass &rinfo) {}				// 24: 0x0047A69C
 	virtual void Post_Render_Processing(RenderInfoClass &rinfo) {}				// 25: 0x00180FD0
 
 	Vector3 AmbientLight;			// +0x08
-	int PolyRenderMode;			// +0x14: a PolyRenderType
+	PolyRenderType PolyRenderMode;		// +0x14
 	int ExtraPassPolyRenderMode;		// +0x18
 	bool FogEnabled;			// +0x1C
 	Vector3 FogColor;			// +0x20

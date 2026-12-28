@@ -37,6 +37,7 @@ public:
 	};
 
 	static bool Render(SceneClass *scene, CameraClass *camera);		// 0x00118660
+	static bool Render(SceneClass *scene, RenderInfoClass &rinfo);	// 0x001182A0
 	static bool Render(RenderObjClass &obj, RenderInfoClass &rinfo);
 	static bool Set_Render_Device(int dev = -1, int resx = -1, int resy = -1, int bits = -1, int windowed = -1, bool resize_window = false, bool reset_device = false, bool restore_assets = true);	// 0x00116F10
 	static bool Set_Next_Render_Device(void);					// 0x00116F50
@@ -67,6 +68,7 @@ public:
 	// DX8MeshRendererClass::Request_Log_Statistics 0x00143D00 reads it.
 	static int Get_Frame_Count(void) { return FrameCount; }
 	static bool Is_Rendering(void) { return IsRendering; }
+	static bool Prepare_Render_New_Frame(void);					// 0x001172B0
 	static bool Begin_Render(bool clear, bool clearz, const Vector3 &color, float dest_alpha = 0.0f);
 	static void Update_Movie_Capture(void);
 	static bool End_Render(bool flip_frame = true);				// 0x00117410
