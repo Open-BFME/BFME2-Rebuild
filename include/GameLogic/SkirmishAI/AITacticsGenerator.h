@@ -2,6 +2,7 @@
 
 #include "Common/Vector.h"
 
+class AsciiString;
 class AITactic;
 class AITarget;
 class Player;
@@ -24,6 +25,9 @@ public:
 
 private:
     void updateTactics();
+    AITactic *createOffensiveTactic(const AsciiString &name);
+    AITactic *createDefensiveTactic(const AsciiString &name);
+    AITactic *createExpansionTactic(const AsciiString &name);
 
     Player *m_player;
     _STL::vector<AITactic *> m_offensivePrototypes; // 0x00505E5D
