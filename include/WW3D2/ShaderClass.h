@@ -164,6 +164,7 @@ private:
 	}
 
 	friend class DXWrapper;	// Set_Shader 0x000662E5 tests ShaderDirty
+	void Apply();	// DXWrapper::Apply_Render_State_Changes sends the bits to the device through it
 protected:
 	unsigned long ShaderBits;		// +0x0
 	static bool ShaderDirty;		// RVA 0x009B621C (.data)

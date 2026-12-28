@@ -151,6 +151,7 @@ public:
 
 private:
 	friend class MaterialInfoClass;
+	friend class DXWrapper;
 
 	void Reset_Mapper_Stages(void)
 	{
