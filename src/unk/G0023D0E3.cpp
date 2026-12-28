@@ -60,7 +60,21 @@ PlayerLeaveStatus *GameLogic::getPlayerLeaveStatus(Int playerIndex)
 }
 
 // FUNCTION: BFME2 0x0023D229 size=35 name=?Set@Rva0023D229@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameLogic::recordPlayerDefeatFrame(Int playerIndex)
+{
+	if (playerIndex < 0 || playerIndex >= 8)
+		return;
+	m_playerLeaveStatus[playerIndex].m_unk8 = TheGameLogic->getFrame();
+}
+
 // FUNCTION: BFME2 0x0023D24C size=35 name=?rva0023D24C@Rva0023D229@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void GameLogic::recordPlayerVictoryFrame(Int playerIndex)
+{
+	if (playerIndex < 0 || playerIndex >= 8)
+		return;
+	m_playerLeaveStatus[playerIndex].m_unkC = TheGameLogic->getFrame();
+}
+
 // FUNCTION: BFME2 0x0023D26F size=48 name=?rva0023D26F@GameLogic@@QAEX_N@Z evidence=S:strong (caller-this+position) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0023D29F size=57 name=?sendEndSessionMsg@GameLogic@@QAEXXZ evidence=S:strong (caller-this+position+layout) tier=B hypothesis:mm1-gap-unit
 void GameLogic::sendEndSessionMsg()
