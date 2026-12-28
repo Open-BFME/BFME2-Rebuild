@@ -12,6 +12,7 @@
 #include "GameLogic/Module/UpdateModule.h"
 #include "Common/Coord2D.h"
 #include "Common/BitFlags.h"
+#include "GameLogic/LargeGroupAudio.h"
 
 class Thing;
 class ModuleData;
@@ -20,38 +21,12 @@ class Xfer;
 // UpdateModule ends at 0x20; this class's members follow it.
 typedef char LargeGroupAudioUpdate_base_size[(sizeof(UpdateModule) == 0x20) ? 1 : -1];
 
-// The position pair the subject interface returns by value (the ledger spells the type by address).
-struct Rva004ABA81Pair
-{
-	Rva004ABA81Pair(const float &xValue, const float &yValue) : x(xValue), y(yValue) {}
-	float x;	// 0x0
-	float y;	// 0x4
-};
-
 // The +0x20 interface (pure table of two slots).
 class LargeGroupAudioControl
 {
 public:
 	virtual void rva004ABA71() = 0;												// 0
 	virtual void rva004ABA79() = 0;												// 1
-};
-
-// The +0x24 interface the large-group audio system reads (pure table, destructor in slot 11).
-class LargeGroupAudioSubject
-{
-public:
-	virtual Rva004ABA81Pair rva004ABA81() const = 0;							// 0
-	virtual Rva004ABA81Pair getPosition() const = 0;							// 1
-	virtual const BitFlags<591> &getRecordedModelConditions() const = 0;		// 2
-	virtual Int rva004ABAAA() const = 0;										// 3
-	virtual const BitFlags<101> &getRecordedStatusBits() const = 0;				// 4
-	virtual Int rva004ABAB3() const = 0;										// 5
-	virtual UnsignedShort getUnitWeight() = 0;									// 6
-	virtual Int get() const = 0;												// 7
-	virtual Bool rva004ABACB() = 0;												// 8
-	virtual Bool getRecordedNeutralControlled() const = 0;						// 9
-	virtual Int getRecordedFrame() const = 0;									// 10
-	virtual ~LargeGroupAudioSubject() {}										// 11
 };
 
 class LargeGroupAudioUpdate : public UpdateModule, public LargeGroupAudioControl, public LargeGroupAudioSubject
@@ -73,11 +48,11 @@ public:
 	virtual Rva004ABA81Pair rva004ABA81() const;
 	virtual Rva004ABA81Pair getPosition() const;
 	virtual const BitFlags<591> &getRecordedModelConditions() const;
-	virtual Int rva004ABAAA() const;
+	virtual const BitFlags<591> &rva004ABAAA() const;
 	virtual const BitFlags<101> &getRecordedStatusBits() const;
-	virtual Int rva004ABAB3() const;
+	virtual const BitFlags<101> &rva004ABAB3() const;
 	virtual UnsignedShort getUnitWeight();
-	virtual Int get() const;
+	virtual LargeGroupAudioKeyMap *get() const;
 	virtual Bool rva004ABACB();
 	virtual Bool getRecordedNeutralControlled() const;
 	virtual Int getRecordedFrame() const;

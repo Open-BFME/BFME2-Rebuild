@@ -48,6 +48,8 @@ public:
 
 	// The footprint radius around the owner's center, offset included (calcBoundingStuff calls it per shape).
 	Real rva0087ED00() const;
+	// Moves a position by the shape's offset, turned by the owner's angle.
+	void bfmeApplyVNB(Coord3D *position, Real angle);
 
 	// Zero Hour's GeometryInfo::getMaxHeightBelowPosition, per shape (0x006BD8A0 inlines it into its loop).
 	Real getMaxHeightBelowPosition() const

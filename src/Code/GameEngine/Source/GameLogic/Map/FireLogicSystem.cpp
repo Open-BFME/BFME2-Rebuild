@@ -1,11 +1,16 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // cl: /O1
 #include <math.h>
 #include "Common/INI.h"
 #include "WWMath/FloatToLong.h"
 #include "Common/ThingTemplate.h"
+#include "Common/Xfer.h"
 #include "GameLogic/FireLogicSystem.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/LargeGroupAudio.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/TerrainLogic.h"
+#include "Lib/trig.h"
 #include "Common/Region3D.h"
 #include "GameLogic/Map/PolygonTrigger.h"
 
@@ -21,13 +26,49 @@ void rva002D7B50(int a, int b);
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:cohesion, hypothesis:padding
 // FUNCTION: BFME2 0x00285672 size=42 name=?rva00285672@Rva00285672@@QBE_NABV1@@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+bool Rva00285672::rva00285672(const Rva00285672 &other) const
+{
+	if (m_pos.x < other.m_pos.x)
+		return true;
+	if (m_pos.x > other.m_pos.x)
+		return false;
+	return m_pos.y < other.m_pos.y;
+}
+
 // FUNCTION: BFME2 0x0028569C size=7 name=?get@Rva0028569CDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002856A3 size=13 name=?set@Rva002856A3DwordSlot@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002856B0 size=7 name=?get@Rva002856B0DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002856B7 size=15 name=?rva002856B7@Rva0028565F@@QBE_NH@Z evidence=?:placeholder tier=B hypothesis:mm1-contiguity-callers
 // FUNCTION: BFME2 0x002856CF size=40 name=?rva002856CF@Rva002856CFHost@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void Rva00285BEC::rva002856CF()
+{
+	if (m_unk10 == -1 && TheLargeGroupAudio->m_pad3C >= -1)
+	{
+		TheLargeGroupAudio->updateSubject(this);
+		m_unk10 = TheGameLogic->getFrame();
+	}
+}
+
 // FUNCTION: BFME2 0x00285708 size=34 name=?rva00285708@Rva00285708Host@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void Rva00285BEC::rva00285708()
+{
+	if (m_unk10 == -1)
+	{
+		TheLargeGroupAudio->registerSubject(this);
+		m_unk10 = TheGameLogic->getFrame();
+	}
+}
+
 // FUNCTION: BFME2 0x0028572A size=27 name=?rva0028572A@Rva0028572AHost@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers
+void Rva00285BEC::rva0028572A()
+{
+	if (m_unk10 != -1)
+	{
+		TheLargeGroupAudio->rva0020D959(this);
+		m_unk10 = -1;
+	}
+}
+
 // FUNCTION: BFME2 0x00285745 size=6 name=?GetSnapshotName@Rva00285BECSnapshotBase@@UBEPBDXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028574B size=21 name=?registerAndIncrement@Rva0028574BModulePrefix@@QAEXXZ evidence=?:placeholder tier=A
@@ -68,6 +109,14 @@ void FireLogicSystem::ResetCellToOriginalFlammability(Int x, Int y)
 }
 
 // FUNCTION: BFME2 0x00285860 size=133 name=?rva00285860@Rva002E6EFFGrid@@QAEIPBURva002E6EFFPosition@@@Z evidence=?:placeholder tier=A
+UnsignedInt FireLogicSystem::rva00285860(const Coord3D *pos)
+{
+	Int x = Float_To_Long((float)floor((pos->x + 0.5f) * 0.1f));
+	Int y = Float_To_Long((float)floor((pos->y + 0.5f) * 0.1f));
+	if (x >= 0 && x < m_numRows && y >= 0 && y < m_numCols)
+		return m_cells[x][y].m_unk6;
+	return 0;
+}
 
 // FUNCTION: BFME2 0x002858E5 size=195 name=?rva002858E5@Rva002858E5@@QAE_NPAMPAH1111@Z evidence=?:placeholder tier=A
 
@@ -255,18 +304,139 @@ void FireLogicSystem::ChangeFuelInArea(Real *pos, Real radius, Int fuel, Int bur
 }
 
 // FUNCTION: BFME2 0x0028661C size=17 name=?erase@Rva00286214@@QAEXURva002860CFIterator@@@Z evidence=?:placeholder tier=A
+inline void Rva00286214::erase(Rva002860CFIterator position)
+{
+	rva002860CF(position);
+}
 
 // FUNCTION: BFME2 0x0028667F size=20 name=?rva0028667F@Rva00286214@@QAE?AURva0028667FIterator@@PBVRva00285672@@@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002866B5 size=189 name=?rva002866B5@Rva002866B5@@QAEPAVCoord3D@@PAU2@PBU2@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 
 // FUNCTION: BFME2 0x00286772 size=163 name=?rva00286772@FireLogicSystem@@QAE_NPBVPolygonTrigger@@H@Z evidence=?:placeholder tier=A
+Bool FireLogicSystem::rva00286772(const PolygonTrigger *trigger, Int burnRate)
+{
+	ElevatedAreaPolygon *polygon = const_cast<ElevatedAreaPolygon *>(&trigger->m_polygon);
+	Region2D bounds = polygon->rva0030B6E3();
+	for (Rva002860CFIterator it = m_unk84.first(); !(it == m_unk84.last()); ++it)
+	{
+		Real x = it->m_pos.x;
+		if (bounds.lo.x > x || x > bounds.hi.x)
+			continue;
+		Real y = it->m_pos.y;
+		if (bounds.lo.y > y || y > bounds.hi.y)
+			continue;
+		Coord3D pos(x, y, 0.0f);
+		Int rate = rva00285860(&pos);
+		if (rate >= burnRate && rva00285B66(&it->m_pos, polygon))
+			return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0028688A size=146 name=?rva0028688A@Rva0028688A@@QAE?AURva0028688AIter@@PAURva0028688ANode@@0ABURva0028688AKey@@0@Z evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00286926 size=398 name=?ChangeBurnRate@FireLogicSystem@@QAEXHHHH_N@Z evidence=N:ledger tier=A
+void FireLogicSystem::ChangeBurnRate(Int left, Int right, Int y, Int delta, Bool onlyBurning)
+{
+	if (y < 0 || y >= m_numCols)
+		return;
+	if (left >= m_numRows || right < 0)
+		return;
+	if (left < 0)
+		left = 0;
+	if (right >= m_numRows)
+		right = m_numRows - 1;
+	while (left <= right)
+	{
+		FireCell &cell = m_cells[left][y];
+		if (onlyBurning && cell.m_unk6 < 1)
+		{
+			++left;
+			continue;
+		}
+		if (TheTerrainLogic->isUnderwater((left + 0.5) * 10.0, (y + 0.5) * 10.0, 0, 0, 0))
+		{
+			cell.m_unk6 = 0;
+		}
+		else if (delta > 0)
+		{
+			if (cell.m_unk6 == 0)
+				cell.m_flag30 = 1;
+			Int rate = cell.m_unk6 + delta;
+			cell.m_unk6 = rate > 0xFFFF ? 0xFFFF : rate;
+		}
+		else if (cell.m_unk6 > 0)
+		{
+			if (cell.m_unk6 <= -delta)
+			{
+				if (!cell.m_flag30)
+				{
+					Rva00285BEC key(left * 10 + 5, y * 10 + 5);
+					Rva002860CFIterator burning = m_unk84.rva00286214(&key);
+					if (!(burning == m_unk84.last()))
+						m_unk84.erase(burning);
+				}
+				cell.m_flag30 = 0;
+				cell.m_unk6 = 0;
+			}
+			else
+				cell.m_unk6 += delta;
+		}
+		++left;
+	}
+}
 
 // FUNCTION: BFME2 0x00286AB4 size=528 name=?ChangeBurnRate@FireLogicSystem@@QAEXPBVCoord3D@@0MHHHH_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void FireLogicSystem::ChangeBurnRate(const Coord3D *pos, const Coord3D *dir, Real threshold, Int left, Int right, Int y, Int delta, Bool onlyBurning)
+{
+	if (y < 0 || y >= m_numCols)
+		return;
+	if (left >= m_numRows || right < 0)
+		return;
+	if (left < 0)
+		left = 0;
+	if (right >= m_numRows)
+		right = m_numRows - 1;
+	Coord3D offset((left + 0.5) * 10.0, (y + 0.5) * 10.0, 0.0f);
+	offset.sub(pos);
+	for (; left <= right; ++left, offset.x += 10.0f)
+	{
+		FireCell &cell = m_cells[left][y];
+		if (onlyBurning && cell.m_unk6 < 1)
+			continue;
+		if (threshold > dir->x * offset.x + dir->y * offset.y + dir->z * offset.z)
+			continue;
+		if (TheTerrainLogic->isUnderwater((left + 0.5) * 10.0, (y + 0.5) * 10.0, 0, 0, 0))
+		{
+			cell.m_unk6 = 0;
+		}
+		else if (delta > 0)
+		{
+			if (cell.m_unk6 == 0)
+				cell.m_flag30 = 1;
+			Int rate = cell.m_unk6 + delta;
+			cell.m_unk6 = rate > 0xFFFF ? 0xFFFF : rate;
+		}
+		else if (cell.m_unk6 > 0)
+		{
+			if (cell.m_unk6 <= -delta)
+			{
+				if (!cell.m_flag30)
+				{
+					Rva00285BEC key(left * 10 + 5, y * 10 + 5);
+					Rva002860CFIterator burning = m_unk84.rva00286214(&key);
+					if (!(burning == m_unk84.last()))
+						m_unk84.erase(burning);
+				}
+				cell.m_flag30 = 0;
+				cell.m_unk6 = 0;
+			}
+			else
+				cell.m_unk6 += delta;
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00286CC4 size=138 name=?rva00286CC4@FireLogicSystem@@QAEXXZ evidence=?:placeholder tier=A
 
@@ -368,6 +538,33 @@ void FireLogicSystem::ChangeBurnRateInArea(const Coord3D *pos, Real radius, Int 
 }
 
 // FUNCTION: BFME2 0x002872BA size=293 name=?rva002872BA@FireLogicSystem@@QAEXPBVPolygonTrigger@@H_N@Z evidence=?:placeholder tier=A
+void FireLogicSystem::rva002872BA(const PolygonTrigger *trigger, Int delta, Bool onlyBurning)
+{
+	if (delta == 0)
+		return;
+	ElevatedAreaPolygon *polygon = const_cast<ElevatedAreaPolygon *>(&trigger->m_polygon);
+	Region2D bounds = polygon->rva0030B6E3();
+	Int left = Float_To_Long((float)floor(bounds.lo.x * 0.1f + 0.5));
+	Int right = Float_To_Long((float)floor(bounds.hi.x * 0.1f + 0.5));
+	Int bottom = Float_To_Long((float)floor(bounds.lo.y * 0.1f + 0.5));
+	Int top = Float_To_Long((float)floor(bounds.hi.y * 0.1f + 0.5));
+	for (Int x = left; x <= right; ++x)
+	{
+		Int y = bottom;
+		if (y <= top)
+		{
+			ICoord2D point;
+			point.x = x * 10 + 5;
+			do
+			{
+				point.y = y * 10 + 5;
+				if (rva00285B66(&point, polygon))
+					ChangeBurnRate(x, x, y, delta, onlyBurning);
+				++y;
+			} while (y <= top);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x002873DF size=314 name=?ChangeBurnRateInArea@FireLogicSystem@@QAEXPBVCoord3D@@M0MH_N@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 void FireLogicSystem::ChangeBurnRateInArea(const Coord3D *pos, Real radius, const Coord3D *dir, Real threshold, Int delta, Bool onlyBurning)
@@ -419,8 +616,164 @@ void FireLogicSystem::rva00287519(Int burnRate)
 }
 
 // FUNCTION: BFME2 0x00287552 size=1496 name=?rva00287552@FireLogicSystem@@QAEXPAURva00287C21Other@@H@Z evidence=?:placeholder tier=A
+void FireLogicSystem::setObjectRegistered(Object *obj, Bool registered)
+{
+	if (obj->getTemplate()->isKindOf(KINDOF_PROJECTILE))
+	{
+		obj->m_49c = registered ? 0 : -1;
+		return;
+	}
+
+	if (!registered)
+	{
+		FireCellObject *link = obj->m_4a0;
+		while (link)
+		{
+			FireCellObject *next = link->m_nextCell;
+			rva00286D4E(obj->getID(), link->m_x, link->m_y, false);
+			link = next;
+		}
+		obj->m_4a0 = NULL;
+		obj->m_49c = -1;
+		return;
+	}
+
+	const Coord3D *objPos = obj->getPosition();
+	if (objPos->x == 0.0f && objPos->y == 0.0f)
+	{
+		obj->m_49c = 0;
+		return;
+	}
+
+	Bool isSmall = false;
+	if (!obj->getTemplate()->isKindOf(KINDOF_IMMOBILE))
+	{
+		if (obj->getGeometryInfo()->m_isSmall)
+			isSmall = true;
+		if (obj->getGeometryInfo()->getMajorRadius() < 30.0f)
+			isSmall = true;
+	}
+
+	if (isSmall)
+	{
+		Int cellY = Float_To_Long((float)floor(objPos->y * 0.1f + 0.5f));
+		Int cellX = Float_To_Long((float)floor(objPos->x * 0.1f + 0.5f));
+		obj->m_4a0 = rva00286D4E(obj->getID(), cellX, cellY, true);
+		obj->m_49c = obj->m_4a0 != NULL;
+		return;
+	}
+
+	Int count = 0;
+	FireCellObject *links = NULL;
+	Real angle = obj->getOrientation();
+	Coord3D pos = *obj->getPosition();
+	for (Int shapeIndex = 0; shapeIndex < obj->getGeometryInfo()->getNumShapes(); ++shapeIndex)
+	{
+		GeometryShape *shape = obj->getGeometryInfo()->getGeometryShape(shapeIndex);
+		if (!shape->m_flag || shape->m_offsetZ > 10.0f)
+			continue;
+
+		Coord3D center = pos;
+		Real c = Cos(angle);
+		Real s = Sin(angle);
+		shape->bfmeApplyVNB(&center, angle);
+
+		switch (shape->m_type)
+		{
+			case GEOMETRY_BOX:
+			{
+				Real halfsizeX = shape->m_majorRadius;
+				Real halfsizeY = shape->m_minorRadius;
+
+				const Real STEP_SIZE = 5.0f;
+				Real ydx = s * STEP_SIZE;
+				Real ydy = -c * STEP_SIZE;
+				Real xdx = c * STEP_SIZE;
+				Real xdy = s * STEP_SIZE;
+
+				Int numStepsX = Float_To_Long((float)ceil(2.0f * halfsizeX / STEP_SIZE));
+				Int numStepsY = Float_To_Long((float)ceil(2.0f * halfsizeY / STEP_SIZE));
+
+				Real tl_x = center.x - halfsizeX * c - halfsizeY * s;
+				Real tl_y = center.y + halfsizeY * c - halfsizeX * s;
+
+				for (Int iy = 0; iy < numStepsY; ++iy, tl_x += ydx, tl_y += ydy)
+				{
+					Real x = tl_x;
+					Real y = tl_y;
+					for (Int ix = 0; ix < numStepsX; ++ix, x += xdx, y += xdy)
+					{
+						Int cx = Float_To_Long((float)floor((x + 0.5f) * 0.1f));
+						Int cy = Float_To_Long((float)floor((y + 0.5f) * 0.1f));
+						FireCellObject *link = rva00286D4E(obj->getID(), cx, cy, true);
+						if (link)
+						{
+							++count;
+							link->m_nextCell = links;
+							links = link;
+							if (obj->getTemplate()->isKindOf(KINDOF_IMMOBILE))
+								ChangeCellToObjectFlammability(cx, cy, obj->getTemplate());
+						}
+					}
+				}
+				break;
+			}
+
+			case GEOMETRY_SPHERE:	// not quite right, but close enough
+			case GEOMETRY_CYLINDER:
+			{
+				ICoord2D topLeft, bottomRight;
+				Coord2D cellCenter, delta;
+				Real radius = shape->m_majorRadius;
+				Real r2, size;
+
+				topLeft.x = Float_To_Long((float)floor(0.5f + (center.x - radius) * 0.1f)) - 1;
+				topLeft.y = Float_To_Long((float)floor(0.5f + (center.y - radius) * 0.1f)) - 1;
+				size = radius * 0.1f;
+				cellCenter.x = center.x * 0.1f;
+				cellCenter.y = center.y * 0.1f;
+
+				size += 0.4f;
+				r2 = size * size;
+
+				bottomRight.x = topLeft.x + 2 * size + 2;
+				bottomRight.y = topLeft.y + 2 * size + 2;
+
+				for (Int j = topLeft.y; j < bottomRight.y; j++)
+				{
+					for (Int i = topLeft.x; i < bottomRight.x; i++)
+					{
+						delta.x = i + 0.5f - cellCenter.x;
+						delta.y = j + 0.5f - cellCenter.y;
+
+						if (delta.x * delta.x + delta.y * delta.y <= r2)
+						{
+							FireCellObject *link = rva00286D4E(obj->getID(), i, j, true);
+							if (link)
+							{
+								++count;
+								link->m_nextCell = links;
+								links = link;
+								if (obj->getTemplate()->isKindOf(KINDOF_IMMOBILE))
+									ChangeCellToObjectFlammability(i, j, obj->getTemplate());
+							}
+						}
+					}
+				}
+				break;
+			}
+		}
+	}
+	obj->m_4a0 = links;
+	obj->m_49c = count;
+}
 
 // FUNCTION: BFME2 0x00287B2A size=35 name=?rva00287B2A@Rva00286214@@QAE?AURva00287B2AResult@@PBVRva00285672@@@Z evidence=?:placeholder tier=A
+BurningCellInsertResult Rva00286214::rva00287B2A(const Rva00285672 *key)
+{
+	BurningCellInsertResult result = rva00286E33(*key);
+	return BurningCellInsertResult(result.first, result.second);
+}
 
 // FUNCTION: BFME2 0x00287C21 size=24 name=?RegisterObject@FireLogicSystem@@QAEXPAURva00287C21Other@@@Z evidence=N:ledger tier=A
 void FireLogicSystem::RegisterObject(Object *obj)
@@ -437,6 +790,69 @@ void FireLogicSystem::UnregisterObject(Object *obj)
 }
 
 // FUNCTION: BFME2 0x00287C51 size=805 name=?xfer@FireLogicSystem@@UAEXPAVXfer@@@Z evidence=N:ledger tier=A
+void FireLogicSystem::xfer(Xfer *xfer)
+{
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	Int numRows = m_numRows;
+	Int numCols = m_numCols;
+	*xfer == numRows == numCols;
+	if (numRows != m_numRows || numCols != m_numCols)
+		return;
+	if (version.m_minimum < 2 && xfer->IsLoading())
+		m_unk84.clear();
+	*xfer == m_unk80;
+	for (Int x = 0; x < m_numRows; ++x)
+	{
+		m_cells[x] = &m_storage[m_numCols * x];
+		for (Int y = 0; y < m_numCols; ++y)
+		{
+			FireCell &cell = m_cells[x][y];
+			xfer->XferEnum("CellFireFuelStatus", &cell.m_unk0, sizeof(cell.m_unk0));
+			*xfer == cell.m_fuel == cell.m_unk6;
+			UnsignedShort burnLimit = cell.m_burnLimit;
+			UnsignedShort field8 = cell.m_field8;
+			UnsignedShort field12 = cell.m_field12;
+			UnsignedByte flag30 = cell.m_flag30;
+			UnsignedByte flag31 = cell.m_flag31;
+			*xfer == burnLimit == field8 == field12 == flag30 == flag31;
+			cell.m_burnLimit = burnLimit;
+			cell.m_field8 = field8;
+			cell.m_field12 = field12;
+			cell.m_flag30 = flag30;
+			cell.m_flag31 = flag31;
+			if (version.m_minimum < 2 && cell.m_unk6 > 0 && xfer->IsLoading())
+				m_unk84.insert(Rva00285BEC(x * 10 + 5, y * 10 + 5));
+		}
+	}
+	if (version.m_minimum >= 2)
+	{
+		if (xfer->IsLoading())
+		{
+			m_unk84.clear();
+			Int count = 0;
+			*xfer == count;
+			for (Int i = 0; i < count; ++i)
+			{
+				ICoord2D pos;
+				pos.x = 0;
+				pos.y = 0;
+				*xfer == pos;
+				m_unk84.insert(Rva00285BEC(pos.x, pos.y));
+			}
+		}
+		else
+		{
+			Int count = m_unk84.size();
+			*xfer == count;
+			for (Rva002860CFIterator it = m_unk84.first(); !(it == m_unk84.last()); ++it)
+			{
+				ICoord2D pos = it->m_pos;
+				*xfer == pos;
+			}
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x00287FAD size=1599 name=?update@FireLogicSystem@@UAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 

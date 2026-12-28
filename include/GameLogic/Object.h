@@ -49,6 +49,7 @@ class AIGroup;
 struct CreateMask;
 class Xfer;
 class UpgradeTemplate;
+struct FireCellObject;
 class ObjectGuardingHelper;
 class SpecialPowerModuleInterface;
 class UnpauseSpecialPowerUpgrade;
@@ -830,7 +831,7 @@ public:
 	unsigned char m_494[4];							// 0x494 AsciiString
 	int m_498;										// 0x498
 	int m_49c;										// 0x49C
-	int m_4a0;										// 0x4A0
+	FireCellObject *m_4a0;							// 0x4A0 the fire cells the object covers, linked through m_nextCell
 	_STL::vector<NameKeyType> m_createAHeroSpecialPowerUpgradeKeys;	// 0x4A4 the module tags of the object's create-a-hero special power upgrades
 	Bool m_isPhantomStructureInert;	// 0x4B0 DozerAIUpdate sets this when making a phantom structure inert and clears it when reactivating it.
 	_STL::vector<StealthUpdate *> m_stealthUpdates;	// 0x4B4 rva0028F4BC 0x0028F4BC walks [+0x4B4, +0x4B8) and calls StealthUpdate::hasRequiredUpgrades 0x00373EC6 on each non-null element
