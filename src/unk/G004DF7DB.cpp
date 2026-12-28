@@ -31,5 +31,21 @@ UpdateSleepTime ObjectRepulsorHelper::update()
 	return UPDATE_SLEEP_FOREVER;
 }
 // FUNCTION: BFME2 0x004DF8D8 size=133 name=?Rva004DF8D8Test@@YA_NPBUVec2@@00MMMM@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+Bool isWithinDirectionalRange(const Coord3D *target, const Coord3D *origin, const Coord3D *direction,
+	Real range, Real lateralScale, Real rearScale, Real combinedRadii)
+{
+	const Real dx = target->x - origin->x;
+	const Real dy = target->y - origin->y;
+	Real forward = direction->x * dx + direction->y * dy;
+	const Real lateral = (direction->y * dx - direction->x * dy) / lateralScale;
+	if (forward < 0.0f)
+		forward /= rearScale;
+
+	const Real radius = range + combinedRadii;
+	if (lateral * lateral + forward * forward < radius * radius)
+		return TRUE;
+	return FALSE;
+}
+
 // FUNCTION: BFME2 0x004DF95D size=35 name=?rva004DF95D@Rva004DF95DOwner@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x004DF980 size=3 name=?get@Rva004DF980@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
