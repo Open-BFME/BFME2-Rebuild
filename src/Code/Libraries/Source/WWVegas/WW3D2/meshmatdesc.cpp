@@ -16,6 +16,7 @@
 #include "WW3D2/TexBufferClass.h"
 #include "WW3D2/UVBufferClass.h"
 #include "WW3D2/VertexMaterialClass.h"
+#include "WW3D2/FXShaderSetup.h"
 #include "WW3D2/dxwrapper.h"
 #include "WW3D2/DX8Caps.h"
 #include "WW3D2/WW3D.h"
@@ -783,6 +784,59 @@ void MeshMatDescClass::Post_Load_Process(bool lighting_enabled,MeshModelClass *p
 }
 
 // FUNCTION: BFME2 0x0015CAE0 size=430 name=?Compute_Ram_Size@MeshMatDescClass@@QAEHXZ evidence=N:ledger tier=A
+// The description's own size plus its arrays, its materials and its FX shaders.
+int MeshMatDescClass::Compute_Ram_Size(void)
+{
+	int i;
+	int size = sizeof(MeshMatDescClass);
+
+	for (i = 0; i < MAX_UV_ARRAYS; i++) {
+		if (UV[i] != NULL) {
+			size += UV[i]->Get_Count() * sizeof(Vector2);
+		}
+	}
+	for (i = 0; i < MAX_COLOR_ARRAYS; i++) {
+		if (ColorArray[i] != NULL) {
+			size += ColorArray[i]->Get_Count() * sizeof(unsigned int);
+		}
+	}
+
+	for (int pass = 0; pass < MAX_PASSES; pass++) {
+		if (Material[pass] != NULL) {
+			size += Material[pass]->Compute_Ram_Size();
+		}
+		for (int stage = 0; stage < MAX_TEX_STAGES; stage++) {
+			if (TextureArray[pass][stage] != NULL) {
+				size += TextureArray[pass][stage]->Get_Count() * sizeof(TextureAsset);
+			}
+		}
+		if (MaterialArray[pass] != NULL) {
+			size += MaterialArray[pass]->Get_Count() * sizeof(VertexMaterialClass *);
+			for (i = 0; i < MaterialArray[pass]->Get_Count(); i++) {
+				VertexMaterialClass *material = MaterialArray[pass]->Get_Element(i);
+				if (material != NULL) {
+					size += material->Compute_Ram_Size();
+					material->Release_Ref();
+				}
+			}
+		}
+		if (ShaderArray[pass] != NULL) {
+			size += ShaderArray[pass]->Get_Count() * sizeof(ShaderClass);
+		}
+		if (Field_108[pass] != NULL) {
+			size += Field_108[pass]->Get_Count() * sizeof(RefCountClass *);
+			for (i = 0; i < Field_108[pass]->Get_Count(); i++) {
+				RefCountClass *object = Field_108[pass]->Get_Element(i);
+				if (object != NULL) {
+					size += static_cast<FXShaderSetup *>(object)->rva00151FA8();
+					object->Release_Ref();
+				}
+			}
+		}
+	}
+
+	return size;
+}
 
 // FUNCTION: BFME2 0x0015D080 size=62 name=??0TexBufferClass@@QAE@HPBD@Z evidence=N:ledger tier=A
 TexBufferClass::TexBufferClass(int count, const char *msg) :

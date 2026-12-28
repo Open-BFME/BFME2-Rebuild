@@ -156,6 +156,14 @@ void FXShaderSetup::End_Rendering()
 // FUNCTION: BFME2 0x00151EE2 size=198 name=?Begin_Rendering@FXShaderSetup@@UAE_NPAIH@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00151FA8 size=34 name=?rva00151FA8@Rva00151FA8@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
+// The object, its two vectors and a fixed 0x2800 bytes (nothing here says what that part stands for).
+int FXShaderSetup::rva00151FA8() const
+{
+	int size = sizeof(FXShaderSetup) + 0x2800;
+	size += Parameters.size() * sizeof(FXShaderParameter);
+	size += TextureBindings.size() * sizeof(TextureBinding);
+	return size;
+}
 
 // FUNCTION: BFME2 0x001520B4 size=100 name=??BRva000B6AA9Rec@@QAE?AVAsciiString@@XZ evidence=N:ledger tier=B hypothesis:K
 
