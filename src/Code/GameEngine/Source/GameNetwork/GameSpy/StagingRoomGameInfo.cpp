@@ -3,6 +3,7 @@
 // Portions derived from Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 #include "GameNetwork/GameSpy/StagingRoomGameInfo.h"
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
+#include "GameNetwork/GameSpy/ThreadUtils.h"
 #include "GameClient/Image.h"
 #include "Common/Xfer.h"
 #include "GameNetwork/NAT.h"
@@ -22,9 +23,6 @@ extern "C" void __cdecl FreeGame(statsgame_s *game);
 extern int g_currentAptOnlineCustomMatch;
 extern LivingWorldManager *TheLivingWorldManager;
 extern LivingWorldLogic *TheLivingWorldLogic;
-enum GameSpyBuddyStatus { GAMESPY_BUDDY_STATUS_LOADING = 4 };
-void updateBuddyStatus(GameSpyBuddyStatus status, Int unused, _STL::string location);		// 0x003896E7
-_STL::string WideCharStringToMultiByte(const WideChar *text);							// 0x003289AC
 Bool DoAnyHeroTransfer();																// 0x0044C3D4
 Bool DoAnyMapTransfers(GameInfo *game);													// 0x0044D06D
 void GSMessageBoxOk(UnicodeString title, UnicodeString message, void (*okFunc)());	// 0x00548C59
@@ -257,7 +255,7 @@ void GameSpyStagingRoom::launchWOTRMPGame()
 
 	InitGameLogicRandom(m_seed);
 
-	updateBuddyStatus(GAMESPY_BUDDY_STATUS_LOADING, 0, WideCharStringToMultiByte(TheGameSpyGame->GameInfo::getGameName().str()));
+	updateBuddyStatus(BUDDY_LOADING, 0, WideCharStringToMultiByte(TheGameSpyGame->GameInfo::getGameName().str()));
 
 	if (TheNAT)
 	{

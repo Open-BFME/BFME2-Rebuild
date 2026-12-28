@@ -320,9 +320,10 @@ enum SerialAuthResult
 
 struct _SBServer;
 
-// The rooms a GameSpy peer is in: the SDK's RoomType (peer.h declares the same anonymous enum under this typedef name; a file that
-// includes peer.h first has it already).
+// The SDK's peer handle and the rooms a GameSpy peer is in (peer.h declares both under these typedef names; a file that
+// includes peer.h first has them already).
 #ifndef _PEER_H_
+typedef void *PEER;
 typedef enum
 {
 	TitleRoom,
@@ -357,14 +358,17 @@ public:
 	Bool getUnk0x15C();													// 0x00388880
 	Int getUnk0x144();													// 0x00388887 (m_unk0x130[5])
 	Int getUnk0x290();													// 0x003888A1
+	_STL::wstring getLocalStagingServerName() { return m_localStagingServerName; }
 
-	void nickErrorCallback(void *peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
-	void stopHostingAlready(void *peer);								// 0x0038D526
+	void nickErrorCallback(PEER peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
+	void stopHostingAlready(PEER peer);								// 0x0038D526
 	_SBServer *findServerByID(Int id);									// 0x003896BD
 	Int findServer(_SBServer *server);									// 0x0038A774
 	Int addServerToMap(_SBServer *server);								// 0x00389F4A
 	Int removeServerFromMap(_SBServer *server);							// 0x0038A6DF
-	void getStatsFromRoom(void *peer, RoomType roomType);				// 0x0038E492
+	void getStatsFromRoom(PEER peer, RoomType roomType);				// 0x0038E492
+	void pushStatsToRoom(PEER peer);
+	void pushRanksToRoom(PEER peer);									// role name: sets the local player's two rank keys in both rooms
 	Int lookupStatForPlayer(RoomType roomType, const char *nick, const char *key);	// 0x0038A63C
 	void clearPlayerStats(RoomType roomType);							// 0x0038A6BF
 	void trackStatsForPlayer(RoomType roomType, const char *nick, const char *key, const char *value);	// 0x0038E0C4

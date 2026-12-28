@@ -19,6 +19,7 @@
 #include <vector>
 #include <set>
 #include <list>
+#include <string>
 #include "Common/GameType.h"
 #include "Common/AsciiString.h"
 #include "Common/UnicodeString.h"
@@ -28,6 +29,22 @@ class GameSpyStagingRoom;
 
 typedef _STL::set<AsciiString> IgnoreList;
 typedef _STL::map<Int, AsciiString> SavedIgnoreMap;
+
+// The local player's status as buddies see it (Zero Hour's order; retail passes the lobby, staging and loading values).
+enum GameSpyBuddyStatus
+{
+	BUDDY_OFFLINE,
+	BUDDY_ONLINE,
+	BUDDY_LOBBY,
+	BUDDY_STAGING,
+	BUDDY_LOADING,
+	BUDDY_PLAYING,
+	BUDDY_MATCHING,
+	BUDDY_MAX
+};
+
+// Defined with the peer thread: tells the buddy thread the new status with the group room or the game name.
+void updateBuddyStatus(GameSpyBuddyStatus status, Int groupRoom = 0, _STL::string gameName = "");
 
 class BuddyInfo
 {

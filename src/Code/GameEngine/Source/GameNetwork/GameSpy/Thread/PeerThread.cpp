@@ -16,6 +16,7 @@ extern "C" int (__cdecl *__imp__isdigit)(int);
 #include "qr2regkeys.h"
 #include "GameNetwork/GameSpy/PeerThread.h"
 #include "GameNetwork/GameSpy/GameSpyInfo.h"
+#include "GameNetwork/GameSpy/ThreadUtils.h"
 static void getPlayerInfo(PeerThreadClass *peerThread, PEER peer, const char *nick, Int &id, UnsignedInt &IP,
 	_STL::string &locale, Int &wins, Int &losses, Int &rankPoints, Int &side, Int &preorder,
 	RoomType roomType, Int &flags, Int &rank1v1, Int &rank2v2, Int &bSide);
@@ -1140,6 +1141,57 @@ void PeerThreadClass::getStatsFromRoom(PEER peer, RoomType roomType)
 }
 
 // FUNCTION: BFME2 0x0038E4B9 size=459 name=?joinRoomCallback@@YAXPAXHW4PEERJoinResult@@W4RoomType@@0@Z evidence=N:ledger tier=A
+void joinRoomCallback(PEER peer, int success, PEERJoinResult result, RoomType roomType, void *param)
+{
+	PeerThreadClass *t = static_cast<PeerThreadClass *>(param);
+	if (!t)
+		return;
+
+	if (success)
+	{
+		t->pushStatsToRoom(peer);
+		t->pushRanksToRoom(peer);
+		t->getStatsFromRoom(peer, roomType);
+	}
+
+	switch (roomType)
+	{
+		case GroupRoom:
+			{
+				t->clearPlayerStats(GroupRoom);
+				PeerResponse resp;
+				resp.peerResponseType = PeerResponse::PEERRESPONSE_JOINGROUPROOM;
+				resp.joinGroupRoom.id = t->m_unk0x290;
+				resp.joinGroupRoom.ok = success;
+				TheGameSpyPeerMessageQueue->addResponse(resp);
+				t->roomJoined(success == PEERTrue);
+				if (!t->getQMGroupRoom() || t->getQMGroupRoom() != t->m_unk0x290)
+				{
+					updateBuddyStatus(BUDDY_LOBBY, t->m_unk0x290);
+				}
+			}
+			break;
+		case StagingRoom:
+			{
+				t->clearPlayerStats(StagingRoom);
+				PeerResponse resp;
+				resp.peerResponseType = PeerResponse::PEERRESPONSE_JOINSTAGINGROOM;
+				resp.joinStagingRoom.id = t->m_unk0x290;
+				resp.joinStagingRoom.ok = success;
+				resp.joinStagingRoom.result = result;
+				if (success)
+				{
+					updateBuddyStatus(BUDDY_STAGING, 0, WideCharStringToMultiByte(t->getLocalStagingServerName().c_str()));
+				}
+
+				resp.joinStagingRoom.isHostPresent = FALSE;
+				peerEnumPlayers(peer, StagingRoom, (peerEnumPlayersCallback)stagingRoomPlayerEnum, &resp);
+
+				TheGameSpyPeerMessageQueue->addResponse(resp);
+			}
+			break;
+	}
+}
 
 // FUNCTION: BFME2 0x0038E684 size=1875 name=?doQuickMatch@PeerThreadClass@@AAEXPAX@Z evidence=N:ledger tier=A
 
