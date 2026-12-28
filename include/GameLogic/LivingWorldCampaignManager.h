@@ -10,6 +10,7 @@ class LivingWorldCampaign;
 class LivingWorldCampaignManager
 {
 public:
+	Int GetCampaignIndex(const LivingWorldCampaign *campaign);
 	void *GetCampaign(int index);
 	void StartNewCampaign(Int index);
 	void StartNewCampaign(const AsciiString &name);
