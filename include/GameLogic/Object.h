@@ -265,6 +265,7 @@ public:
 	// The team member list link test (0x0028A6C7): true when this object is the
 	// head or has either link set; Team::loadPostProcess 0x003A2339 calls it.
 	bool dlink_isInList_TeamMemberList(Object *const *listHead) const;
+	Object *dlink_next_TeamMemberList() const;
 	void dlink_prependTo_TeamMemberList(Object **listHead);	// 0x0028A6E7
 	void dlink_removeFrom_TeamMemberList(Object **listHead);	// 0x0028A704
 	void onSelectedByPlayer(Player *player);	// 0x0029041B
