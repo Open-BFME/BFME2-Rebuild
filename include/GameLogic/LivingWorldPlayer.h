@@ -29,6 +29,7 @@ struct LivingWorldPlayerTemplate
 	AsciiString m_armyPortrait;
 };
 
+class GameSlot;
 class LivingWorldArmy;
 class LivingWorldRegion;
 class ThingTemplate;
@@ -71,6 +72,7 @@ public:
 	void addCommandPointBonus(int amount);		// 0x002E07AC: adds to the +0x290 bonus
 	void addCommandPointCap(int amount);			// 0x002E07B9: adds to the +0x294 bonus
 	int getUsedCommandPoints();				// the queued spawn cost plus getArmyCommandPoints
+	GameSlot *rva002E06B8();					// the game slot holding this living world player
 	void OnUnitQueued(SpawnArmy *army);
 	void OnUnitDequeued(SpawnArmy *army);
 	void rva002E10BD(LivingWorldArmy *army);		// 0x002E10BD (LivingWorldLogic::destroyArmy 0x002B5B55 passes the army being destroyed)

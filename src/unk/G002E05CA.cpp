@@ -2,6 +2,7 @@
 #include "Common/Xfer.h"
 #include "GameLogic/LivingWorldPlayer.h"
 #include "GameLogic/LivingWorldLogic.h"
+#include "GameNetwork/GameInfo.h"
 
 extern LivingWorldLogic *TheLivingWorldLogic;
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
@@ -34,6 +35,21 @@ bool LivingWorldPlayer::rva002E0687() const
 }
 // FUNCTION: BFME2 0x002E0699 size=31 name=?GetConflictResolveType@LivingWorldPlayer@@QAEHXZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E06B8 size=55 name=?rva002E06B8@LivingWorldPlayer@@QAEPAVGameSlot@@XZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+GameSlot *LivingWorldPlayer::rva002E06B8()
+{
+	GameInfo *game = TheGameInfo;
+	if (!game)
+		return NULL;
+
+	for (int i = 0; i < MAX_SLOTS; ++i)
+	{
+		GameSlot *slot = game->getSlot(i);
+		if (slot->m_state != SLOT_CLOSED && slot->m_livingWorldPlayerID == m_id)
+			return slot;
+	}
+	return NULL;
+}
+
 // FUNCTION: BFME2 0x002E06EF size=23 name=?rva002E06EF@LivingWorldPlayer@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E0706 size=24 name=??RRva002E0864Cmp@@QBE_NPAX0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x002E071E size=48 name=?rva002E071E@LivingWorldPlayer@@QBE_NPBV1@@Z evidence=P:provisional (wb-file) tier=B hypothesis:mm1-gap-unit
