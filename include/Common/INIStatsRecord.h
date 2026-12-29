@@ -37,6 +37,7 @@ public:
 	INIStatsRecord(const char *filename);
 	void reset();
 	void bfmeDump1191();
+	void rva0050C90D();
 
 private:
 	FILE *m_file;
