@@ -18,9 +18,6 @@ extern int TheDebugCRCUntilFrame;	// 0x00DC1168
 extern int TheCRCValueA;	// 0x00DC116C (the map names it g_value12A6F38)
 extern int NET_CRC_INTERVAL;	// 0x00DBC800
 extern bool BfmeNatTransportContextOption;	// 0x00E02D8C: set by the NAT transport context switch
-extern bool BfmeOverrideStringsOption;
-extern AsciiString BfmeOverrideStringA;
-extern AsciiString BfmeOverrideStringB;
 
 // Command-line state, defined here (retail .data 0x00DC1164..0x00DC1184 in address order; 0x00E02D78..0x00E02D8A in .bss).
 int TheDebugCRCFromFrame = -1;	// 0x00DC1164

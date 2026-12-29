@@ -35,7 +35,7 @@ public:
 	Connection();												// 0x0058BDA0
 	~Connection() { ::delete m_netCommandList; }				// 0x004D060B (emitted in ConnectionManager.cpp: frees the command list, then the name)
 
-	void rva0058BAA7(const NetPacketAddress *address, const UnicodeString &name, Transport *transport);	// (sets up the connection for a peer)
+	void rva0058BAA7(const BfmeNetAddress *address, const UnicodeString &name, Transport *transport);	// (sets up the connection for a peer)
 	void sendNetCommandMsg(NetCommandMsg *msg, UnsignedByte relay);
 	void clearCommandsExceptFrom(Int playerID);
 	UnsignedInt doSend(Bool isInGame);							// (builds packets from the pending commands and queues them on the transport)
