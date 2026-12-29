@@ -18,6 +18,7 @@
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Module/BannerCarrierUpdateModuleData.h"
 
+class Object;
 class Thing;
 class ThingTemplate;
 class ModuleData;
@@ -39,6 +40,8 @@ public:
 	// The map's placeholder name: makes the carrier look like the given template's banner carrier (its condition set
 	// from the module data's list by the template's name) and updates its shroud; HordeContain calls it for a new carrier.
 	void rva00496E05(const ThingTemplate *carrierTemplate, Bool flag);
+	Bool rva00496B48();
+	Bool rva00496BD2(Object *member);	// spawns a banner carrier for the horde the member is in
 
 protected:
 	virtual const char *GetSnapshotName() const;

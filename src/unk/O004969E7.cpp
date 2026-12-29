@@ -10,6 +10,12 @@
 #include "Common/INI.h"
 #include "Common/INI/FieldParse.h"
 #include <string.h>
+#include "Common/ScoreKeeper.h"
+#include "GameLogic/FXList.h"
+#include "GameLogic/Module/ContainModule.h"
+#include "GameLogic/Module/HordeContainInterface.h"
+#include "GameLogic/Object.h"
+#include "Common/Player.h"
 #include "GameLogic/Module/BannerCarrierUpdateModuleData.h"
 // FUNCTION: BFME2 0x004969E7 size=24 name=?rva004969E7@@YA_NPBD@Z evidence=?:placeholder tier=B hypothesis:K
 Bool isBannerCarrierSubObjectShown(const char *token)
@@ -45,6 +51,40 @@ BannerCarrierUpdate::BannerCarrierUpdate(Thing *thing, const ModuleData *moduleD
 // FUNCTION: BFME2 0x00496B48 size=138 name=?rva00496B48@Rva00496B48@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00496BD2 size=214 name=?rva00496BD2@BannerCarrierUpdate@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
+Bool BannerCarrierUpdate::rva00496BD2(Object *member)
+{
+	Object *horde = member->getContainedBy();
+	if (horde)
+	{
+		ContainModuleInterface *contain = horde->getContain();
+		if (contain)
+		{
+			HordeContainInterface *hordeContain = contain->getHordeContainInterface();
+			if (hordeContain)
+			{
+				UnsignedInt total = hordeContain->rva004697CD();
+				if (hordeContain->rva00468F7E() < total && rva00496B48())
+				{
+					ScoreKeeper *keeper = horde->getControllingPlayer()->getScoreKeeper();
+					Bool enabled = keeper->m_enabled;
+					keeper->setEnabled(false);
+					Object *carrier = hordeContain->rva004708BC(member->getTransformMatrix());
+					if (carrier)
+					{
+						const BannerCarrierUpdateModuleData *data = getBannerCarrierUpdateModuleData();
+						carrier->updateShroudNow();
+						if (data->m_unitSpawnFX)
+							FXList::doFXObj(data->m_unitSpawnFX, carrier, NULL);
+						keeper->setEnabled(enabled);
+						return true;
+					}
+					keeper->setEnabled(enabled);
+				}
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00496CA8 size=155 name=?rva00496CA8@Rva00496CA8@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
 
