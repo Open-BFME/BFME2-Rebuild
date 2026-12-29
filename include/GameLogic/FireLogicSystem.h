@@ -72,6 +72,7 @@ public:
 	void rva0028641F(UnsignedInt id, const Coord3D *pos);	// TerrainLogic hands it each tree it removes
 
 private:
+	friend class AIBuildableStructure;
 	void setObjectRegistered(Object *obj, Bool registered);
 
 	FireCellLimits m_limits[4];		// +0x10

@@ -5,19 +5,47 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion, hypothesis:name:invented
+#include <math.h>
+#include "WWMath/FloatToLong.h"
 #include "GameLogic/SkirmishAI/AIBuildableStructure.h"
 #include "Common/BuildAssistant.h"
 #include "Common/Player.h"
 #include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
+#include "GameLogic/FireLogicSystem.h"
 #include "GameLogic/GameLogic.h"
+#include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/ProductionUpdate.h"
 #include "GameLogic/Object.h"
 
+extern FireLogicSystem *TheFireLogicSystem;
+
 // FUNCTION: BFME2 0x00573A35 size=102 name=?Rva00573A35@Rva00573B23@@UAEXPAVXfer@@PAX@Z evidence=?:placeholder tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x00573B5E size=258 name=?rva00573B5E@AIBuildableStructure@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:cohesion
+Bool AIBuildableStructure::rva00573B5E()
+{
+	Coord3D location = getLocation();
+	for (Int dx = -150; dx <= 150; dx += 15)
+	{
+		for (Int dy = -150; dy <= 150; dy += 15)
+		{
+			Coord3D pos;
+			pos.x = location.x + dx;
+			pos.y = location.y + dy;
+			pos.z = TheTerrainLogic->getGroundHeight(pos.x, pos.y);
+			FireLogicSystem *fire = TheFireLogicSystem;
+			Int cellX = Float_To_Long(floor((pos.x + 0.5f) * 0.1f));
+			Int cellY = Float_To_Long(floor((pos.y + 0.5f) * 0.1f));
+			Bool marked = (cellX >= 0 && cellX < fire->m_numRows && cellY >= 0 && cellY < fire->m_numCols)
+				? fire->m_cells[cellX][cellY].m_unk6 > 0 : false;
+			if (marked)
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00573C7C size=127 name=?build@AIBuildableStructure@@UAE_NPAVPlayer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 Bool AIBuildableStructure::build(Player *player)
