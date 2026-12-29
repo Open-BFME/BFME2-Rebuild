@@ -5,7 +5,10 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K, hypothesis:padding
+#include <math.h>
 #include "GameLogic/BfmeThingZU.h"
+#include "GameLogic/PartitionManagerImpl.h"
+#include "WWMath/FloatToLong.h"
 
 // FUNCTION: BFME2 0x00625800 size=61 name=?bfmeUnhookZU@BfmeThingZU@@QAEXXZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers
 void BfmeThingZU::bfmeUnhookZU()
@@ -65,8 +68,26 @@ int rangeDistSq(int lo, int len, int x)
 }
 
 // FUNCTION: BFME2 0x00626FB0 size=100 name=?bfmeIndexER@BfmeHostER@@QAEIM@Z evidence=N:ledger tier=B hypothesis:K
+UnsignedInt PartitionManagerImpl::bfmeIndexER(Real x)
+{
+	Int cell = Float_To_Long(floorf((x - m_extent.lo.x) * m_oneOverSize * m_cellsPerSide));
+	if (cell < 0)
+		return 0;
+	if (cell >= m_cellsPerSide)
+		return m_cellsPerSide - 1;
+	return cell;
+}
 
 // FUNCTION: BFME2 0x00627020 size=101 name=?bfmeIndexES@BfmeHostES@@QAEIM@Z evidence=N:ledger tier=B hypothesis:K
+UnsignedInt PartitionManagerImpl::bfmeIndexES(Real y)
+{
+	Int cell = Float_To_Long(floorf((y - m_extent.lo.y) * m_oneOverSize * m_cellsPerSide));
+	if (cell < 0)
+		return 0;
+	if (cell >= m_cellsPerSide)
+		return m_cellsPerSide - 1;
+	return cell;
+}
 
 // FUNCTION: BFME2 0x00627090 size=64 name=?log2Dword@@YAHI@Z evidence=N:ledger tier=B hypothesis:K
 
