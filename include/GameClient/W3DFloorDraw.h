@@ -27,6 +27,10 @@ public:
 	virtual void reactToTransformChange(const Matrix3D *oldTransform, const Coord3D *oldPosition, Real oldAngle);
 	virtual void updateRecordMatch(const ModelConditionFlags *conditions, int oldRecord, int newRecord);
 
+	void rva000CF2CF();
+	void rva000CF4AE(bool hidden);
+	void rva000CF4C2(bool hidden);
+
 protected:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
