@@ -13,4 +13,4 @@ The nightly job compiles every source file, substitutes each file whose function
 | One-definition census | 1 names defined differently in two files (7,187 files, 6,032 definitions) |
 | Link and play | not live yet: the private game image for this stage is not configured |
 
-Wall time 27.1 min; runner minutes by stage {"compile": 126.6, "hybrid_link": 9.2}.
+Wall time 33.3 min; runner minutes by stage {"compile": 132.6, "publish": 0.0, "hybrid_link": 15.4}.
