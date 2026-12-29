@@ -6,6 +6,7 @@
 // Hypothesis rules: hypothesis:K, hypothesis:name:invented
 #include "Common/INI.h"
 #include "Common/AsciiString.h"
+#include "Common/INI/FieldParse.h"
 #include "GameClient/MappedImageCache.h"
 #include "GameClient/Image.h"
 // FUNCTION: BFME2 0x005EFF68 size=31 name=?Rva005EFF68@@YAXPAVINI@@PAX1PBX@Z evidence=?:placeholder tier=B hypothesis:name:invented
@@ -25,7 +26,50 @@ void Rva005EFF87(INI *ini, void *instance, void *store, const void *userData)
 }
 
 // FUNCTION: BFME2 0x005EFFA6 size=134 name=?rva005EFFA6@MappedImageCache@@UAEXPAVINI@@@Z evidence=?:placeholder tier=B hypothesis:K
+static const MappedImageFieldName s_unitImageFields[] =
+{
+	{ 0, "UnitSoldier" },
+	{ 1, "UnitArcher" },
+	{ 2, "UnitPikemen" },
+	{ 3, "UnitCavalry" },
+	{ 4, "UnitMonster" },
+	{ 5, "UnitHero" },
+	{ 6, "UnitFortress" }
+};
 
+static const MappedImageFieldName s_buildingImageFields[] =
+{
+	{ 1, "BuildingFortress" },
+	{ 2, "BuildingArmory" },
+	{ 3, "BuildingResource" },
+	{ 4, "BuildingBarracks" }
+};
+
+void MappedImageCache::rva005EFFA6(INI *ini)
+{
+	enum
+	{
+		NUM_UNIT_FIELDS = sizeof(s_unitImageFields) / sizeof(s_unitImageFields[0]),
+		NUM_BUILDING_FIELDS = sizeof(s_buildingImageFields) / sizeof(s_buildingImageFields[0])
+	};
+	static FieldParse s_fieldParse[NUM_BUILDING_FIELDS + NUM_UNIT_FIELDS + 1];
+	static bool s_initialized = false;
+
+	if (!s_initialized)
+	{
+		FieldParse *field = s_fieldParse;
+		const MappedImageFieldName *image = s_buildingImageFields;
+		int i;
+		for (i = 0; i < NUM_BUILDING_FIELDS; ++i, ++field, ++image)
+			field->set(image->name, Rva005EFF68, image, 0);
+		image = s_unitImageFields;
+		for (i = 0; i < NUM_UNIT_FIELDS; ++i, ++field, ++image)
+			field->set(image->name, Rva005EFF87, image, 0);
+		field->set(0, 0, 0, 0);
+		s_initialized = true;
+	}
+	ini->initFromINI(this, s_fieldParse);
+}
 
 // FUNCTION: BFME2 0x005F002C size=47 name=?GetTypeImage@StrategicInGameUI@@YAPBVImage@@PAURva005F002CIn@@@Z evidence=N:ledger tier=B hypothesis:mm1-contiguity-class
 

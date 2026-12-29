@@ -6,6 +6,13 @@ class Image;
 class INI;
 class INIParserRegistration;
 
+// One INI key of the image block and the index of the image name it fills.
+struct MappedImageFieldName
+{
+	int index;
+	const char *name;
+};
+
 class MappedImageCache
 {
 public:
