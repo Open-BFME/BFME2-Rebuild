@@ -27,6 +27,7 @@ extern "C" char *__cdecl _mbscpy(char *,const char *);
 #include "GameClient/WindowLayoutInfo.h"
 #include "Common/FunctionLexicon.h"
 #include "Common/File.h"
+#include "GameClient/AptPlayer.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GameWindowCreationData.h"
 #include "GameClient/FontLibrary.h"
@@ -1101,6 +1102,26 @@ Bool parseLayoutBlock(File *inFile, char *buffer, UnsignedInt version, WindowLay
 }
 
 // FUNCTION: BFME2 0x0031742C size=159 name=?load@WindowLayoutInfo@@QAE_NVAsciiString@@@Z evidence=N:ledger
+Bool WindowLayoutInfo::load(AsciiString filename)
+{
+	if (filename.isEmpty())
+		return FALSE;
+
+	GameWindow *window;
+	const char *extension = filename.find('.');
+
+	// Only the name decides: what follows from its first dot must be ".apt" for the Apt player, all else is a window script
+	if (extension && _strcmpi(extension, ".apt") == 0)
+		window = g_bfmeAptWindowManager->WinCreate(&filename, this);
+	else
+		window = TheWindowManager->winCreateFromScript(filename, this, NULL);
+
+	if (window == NULL)
+		return FALSE;
+
+	m_filename = filename;
+	return TRUE;
+}
 
 // FUNCTION: BFME2 0x003174CB size=262 name=?duplicateGadget@GameWindowManager@@QAEPAVGameWindow@@PAV2@H@Z evidence=N:ledger
 

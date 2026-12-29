@@ -17,6 +17,7 @@ class AptTimer;
 class GameWindow;
 class Image;
 class UnicodeString;
+class WindowLayoutInfo;
 struct Coord2D;
 
 // 0x224E10 constructs SubsystemInterface and installs the 21-slot table at
@@ -44,6 +45,7 @@ public:
 
 	static int GetLevelIndex(GameWindow *window);
 
+	GameWindow *WinCreate(const AsciiString *filename, WindowLayoutInfo *info);
 	void *PeekGameWindow(int level);
 	bool ShowLevel(int level);
 	bool isLevelUnloaded(unsigned int level);
