@@ -6,6 +6,14 @@
 #include "GameLogic/Module/AIUpdate.h"
 
 // FUNCTION: BFME2 0x0045F21C size=25 name=?rva0045F21C@StancesBehavior@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+void StancesBehavior::rva0045F21C()
+{
+	if (m_unk0x30 == 3)
+		changeStance(5);
+	else if (m_unk0x30 == 4)
+		changeStance(1);
+}
+
 // FUNCTION: BFME2 0x0045F235 size=91 name=?rva0045F235@StancesBehavior@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 void StancesBehavior::rva0045F235()
 {
