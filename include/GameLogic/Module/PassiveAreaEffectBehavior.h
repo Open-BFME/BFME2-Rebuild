@@ -35,6 +35,11 @@ public:
 	virtual NameKeyType getModuleNameKey() const;
 	virtual ~PassiveAreaEffectBehavior();
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x00484B6B)
+	// This class's own primary slots; update calls 13 when the ping is due and 14 for every object it found.
+	virtual void rva00484C8B();					// slot 13: collects the objects in range
+	virtual void rva004848E6(Object *object);	// slot 14: applies slots 15 and 16 to a living object
+	virtual void rva0048491F(Object *object);	// slot 15: heals
+	virtual void rva00484A08(Object *object);	// slot 16: applies ModifierName and AntiCategories, plays AntiFX
 
 protected:
 	virtual const char *GetSnapshotName() const;
