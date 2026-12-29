@@ -2,6 +2,7 @@
 #include "Draft/FXParticleSystem/GpuDrawModuleInfo.h"
 #include "Draft/FXParticleSystem/LifeEventModuleInfo.h"
 #include "Draft/FXParticleSystem/TerrainCollisionModuleInfo.h"
+#include "GameClient/FXListStore.h"
 
 Xfer &xferRandomVariable(Xfer &xfer, GameClientRandomVariable &variable);
 // Generated from the ledger; map snapshot c591f7146f88c8a8248ebb8ae22f0c978c22aed463db64e05ef57ff0dfae99cc
@@ -53,6 +54,12 @@ void FXParticleSystem::LifeEventModuleInfo::DoXfer(Xfer &xfer)
 // FUNCTION: BFME2 0x00564001 size=91 name=??0LifeEventModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056405C size=144 name=?rva0056405C@Rva0056405C@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056410F size=46 name=?getEventFX@LifeEventModuleInfo@FXParticleSystem@@QAEPBVFXList@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+const FXList *FXParticleSystem::LifeEventModuleInfo::getEventFX()
+{
+	if (m_eventFX == NULL)
+		m_eventFX = TheFXListStore->findFXList(m_eventFXName.str());
+	return m_eventFX;
+}
 // FUNCTION: BFME2 0x00564284 size=216 name=?Rva00564284WriteHeader@@YAXPBXPAVFile@@PAI@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056435C size=258 name=?writeINI@LifeEventModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056445E size=57 name=?DoXfer@TerrainCollisionModuleInfo@FXParticleSystem@@UAEXAAVXfer@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
@@ -70,6 +77,12 @@ void FXParticleSystem::TerrainCollisionModuleInfo::DoXfer(Xfer &xfer)
 // FUNCTION: BFME2 0x0056459E size=96 name=??0TerrainCollisionModuleInfo@FXParticleSystem@@QAE@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x005645FE size=144 name=?rva005645FE@Rva005645FE@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056468E size=46 name=?getEventFX@TerrainCollisionModuleInfo@FXParticleSystem@@QAEPBVFXList@@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+const FXList *FXParticleSystem::TerrainCollisionModuleInfo::getEventFX()
+{
+	if (m_eventFX == NULL)
+		m_eventFX = TheFXListStore->findFXList(m_eventFXName.str());
+	return m_eventFX;
+}
 // FUNCTION: BFME2 0x00564743 size=443 name=?rva00564743@Rva00564743@@QAEXXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0056499B size=285 name=?writeINI@TerrainCollisionModuleTemplate@FXParticleSystem@@UBEXAAVFile@@I@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00564AB8 size=78 name=?rva00564AB8@Rva00564AB8@@QAEXPAVCoord3D@@PBX1@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=B hypothesis:mm1-gap-unit
