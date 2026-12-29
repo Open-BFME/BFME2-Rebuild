@@ -26,6 +26,10 @@
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/DockingDesyncLog.h"
 #include "GameClient/GameClient.h"
+
+// Zero Hour AIPathfind.h: the side of a pathfinding cell.
+static const Real PATHFIND_CELL_SIZE_F = 10.0f;
+
 // FUNCTION: BFME2 0x00542C19 size=11 name=??1AIGuardMachine@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 AIGuardMachine::~AIGuardMachine()
 {
@@ -503,6 +507,51 @@ StateReturnType AIGuardReturnState::update()
 }
 
 // FUNCTION: BFME2 0x00543E5D size=251 name=?update@AIGuardIdleState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
+StateReturnType AIGuardIdleState::update()
+{
+	UnsignedInt now = TheGameLogic->getFrame();
+	if (now < m_nextEnemyScanTime)
+		return (StateReturnType)(m_nextEnemyScanTime - now);
+
+	m_nextEnemyScanTime = now + TheAI->getAiData()->m_guardEnemyScanRate;
+
+	// Check to see if we have created a crate we need to pick up.
+	AIGuardMachine *guard = getGuardMachine();
+	if (guard->getOwner()->getAI()->getCrateID() != INVALID_ID)
+	{
+		guard->setState(AI_GUARD_GET_CRATE);
+		return (StateReturnType)(m_nextEnemyScanTime - now);
+	}
+
+	// if anyone is in the inner area, return success.
+	if (guard->lookForInnerTarget())
+		return STATE_SUCCESS;	// Transitions to AIGuardInnerState.
+
+	// See if the object or team we are guarding moved.
+	Object *targetToGuard = guard->findTargetToGuardByID();
+	Team *teamToGuard = guard->findTeamToGuardByID();
+	if (targetToGuard || teamToGuard)
+	{
+		Coord3D pos;
+		if (targetToGuard)
+			pos = *targetToGuard->getPosition();
+		else
+			teamToGuard->rva0039E5B9(&pos);
+		Real delta = m_guardeePos.x - pos.x;
+		if (delta * delta > 4 * PATHFIND_CELL_SIZE_F * PATHFIND_CELL_SIZE_F)
+		{
+			m_guardeePos = pos;
+			return STATE_FAILURE;	// goes to AIGuardReturnState.
+		}
+		delta = m_guardeePos.y - pos.y;
+		if (delta * delta > 4 * PATHFIND_CELL_SIZE_F * PATHFIND_CELL_SIZE_F)
+		{
+			m_guardeePos = pos;
+			return STATE_FAILURE;	// goes to AIGuardReturnState.
+		}
+	}
+	return (StateReturnType)(m_nextEnemyScanTime - now);
+}
 
 // FUNCTION: BFME2 0x00543F58 size=227 name=?onEnter@AIGuardAttackAggressorState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=B hypothesis:cohesion
 StateReturnType AIGuardAttackAggressorState::onEnter()
