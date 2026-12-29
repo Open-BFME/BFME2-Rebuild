@@ -56,6 +56,9 @@ static const FieldParse s_dozerAIUpdateModuleDataFieldParse[] =
 #include "Common/GameAudio.h"
 #include "Common/Snapshot.h"
 #include "Common/ThingTemplate.h"
+#include "Common/ThingFactory.h"
+#include "Common/CreateMask.h"
+#include "Common/ModelState.h"
 #include "GameLogic/Module/BridgeBehavior.h"
 #include "GameLogic/Module/BridgeTowerBehavior.h"
 #include "GameLogic/Module/BodyModule.h"
@@ -1027,6 +1030,58 @@ DozerAIUpdate::~DozerAIUpdate()
 }
 
 // FUNCTION: BFME2 0x00489F7D size=477 name=?createPhantomStructure@DozerAIUpdate@@UAEXPBVThingTemplate@@PAVPlayer@@PBVCoord3D@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void DozerAIUpdate::createPhantomStructure(const ThingTemplate *what, Player *owningPlayer, const Coord3D *pos, Real angle)
+{
+	if (m_phantomStructureID != INVALID_ID)
+		destroyPhantomStructure();
+
+	CreateMask statusBits;
+	memset(&statusBits, 0, sizeof(statusBits));
+	statusBits.orMask(Rva00391F4E(0, OBJECT_STATUS_PENDING_CONSTRUCTION, OBJECT_STATUS_PHANTOM_STRUCTURE));
+
+	Object *phantom = TheThingFactory->newObject(what, owningPlayer->getDefaultTeam(), &statusBits, INVALID_ID);
+	if (phantom == 0)
+		return;
+
+	phantom->setModelConditionState(MODELCONDITION_PHANTOM_STRUCTURE);
+	phantom->setProducer(getObject());
+	phantom->setBuilder(getObject());
+
+	// a rebuild is free
+	if (m_unk0x40C == false)
+	{
+		Object *producer = getObject();
+		UnsignedInt cost = what->calcCostToBuild(owningPlayer, (Int)producer, -1);
+		owningPlayer->getMoney()->withdraw(cost, owningPlayer->getScoreKeeper(), true);
+		owningPlayer->getScoreKeeper()->addScoredAmount(what, cost);
+		phantom->m_paidBuildCost = cost;
+	}
+
+	phantom->setPosition(pos);
+	phantom->setOrientation(angle);
+	owningPlayer->onStructureCreated(getObject(), phantom);
+	phantom->m_constructionPercent = 0.0f;
+
+	// hide the phantom unless the dozer's player is the local one or an observer
+	Object *builder = getObject();
+	if (!builder->getControllingPlayer()->isLocalPlayer() && !builder->getControllingPlayer()->isPlayerObserver())
+		phantom->getDrawable()->setDrawableHidden(true);
+	else
+		TheInGameUI->addLocalPhantomStructureID(phantom->getID());
+	phantom->getDrawable()->m_unk0xb0 = 0.4f;
+
+	Object *dozer = getObject();
+	m_phantomStructureID = phantom->getID();
+	if (dozer != 0 && dozer->m_armySummaryKey != 0)
+		TheGameLogic->rva0023D0C2(phantom, dozer->m_armySummaryKey);
+	makePhantomStructureInert();
+	if (dozer != 0)
+	{
+		Player *owner = dozer->getControllingPlayer();
+		if (owner != 0)
+			owner->rva002AE3F4(m_phantomStructureID);
+	}
+}
 
 // FUNCTION: BFME2 0x0048A15A size=579 name=?makePhantomStructureReal@DozerAIUpdate@@UAEXXZ evidence=N:ledger tier=A
 void DozerAIUpdate::makePhantomStructureReal()

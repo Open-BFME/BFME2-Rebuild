@@ -255,6 +255,7 @@ public:
 	Bool isSupplySourceSafe(Int minSupplies);	// 0x002A9CA4 (Zero Hour's AI forwarder: the AIPlayer's answer, else true; map placeholder rva002A9CA4)
 	bool rva002A9CB8();	// 0x002A9CB8
 	void removePhantomStructureID(ObjectID objectID); // 0x002ACECC
+	void rva002AE3F4(ObjectID objectID);	// adds the ID to the phantom structures unless it is listed already
 	void onStructureConstructionComplete(Object *, Object *, bool);	// 0x002A9D02
 	bool isLocalPlayer() const;	// 0x002A9D89
 	int getSupplyBoxValue();	// 0x002A9DAC
