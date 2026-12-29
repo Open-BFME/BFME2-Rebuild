@@ -91,6 +91,7 @@ public:
 	void allocateBridgeBuffers(void);
 	void loadBridges(W3DTerrainLogic *pTerrainLogic, Bool saveGame);
 	void addBridge(Vector3 fromLoc, Vector3 toLoc, AsciiString name, W3DTerrainLogic *pTerrainLogic, Dict *props);
+	void rva000DD878(Int);
 	enum { MAX_BRIDGE_VERTEX = 8000,MAX_BRIDGE_INDEX = 2 * MAX_BRIDGE_VERTEX, MAX_BRIDGES = 200 };
 
 protected:
@@ -101,6 +102,8 @@ protected:
 	W3DBridge m_bridges[MAX_BRIDGES];		// +0x10
 	Int m_numBridges;						// +0xD7B0
 	Bool m_initialized;						// +0xD7B4
+	Bool m_unk0xD7B5;						// rva000DD878 starts m_unk0xD7B6 with it
+	Bool m_unk0xD7B6;						// set when the visibility of a bridge changes
 
 	void freeBridgeBuffers(void);			// 0x0074011F
 };

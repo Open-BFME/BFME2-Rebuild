@@ -35,6 +35,14 @@ Bool W3DBridge::cullBridge(CameraClass *camera)
 }
 
 // FUNCTION: BFME2 0x000DD878 size=64 name=?rva000DD878@W3DBridgeBuffer@@QAEXH@Z evidence=?:placeholder tier=B hypothesis:K
+void W3DBridgeBuffer::rva000DD878(Int)
+{
+	m_unk0xD7B6 = m_unk0xD7B5;
+	for (Int i = 0; i < m_numBridges; i++) {
+		if (m_bridges[i].cullBridge(NULL))
+			m_unk0xD7B6 = true;
+	}
+}
 
 // FUNCTION: BFME2 0x000DD8B8 size=144 name=?allocateBridgeBuffers@W3DBridgeBuffer@@QAEXXZ evidence=N:ledger tier=B hypothesis:K
 void W3DBridgeBuffer::allocateBridgeBuffers(void)
