@@ -7,12 +7,19 @@
 // Hypothesis rules: hypothesis:K, hypothesis:cohesion
 #include "GameLogic/LivingWorldCampaignManager.h"
 #include "GameLogic/LivingWorldCampaign.h"
+#include "GameLogic/LivingWorldLogic.h"
 
 // FUNCTION: BFME2 0x003B8B61 size=26 name=?Rva003B8B61Destroy@@YAXPAURva003B8B61Elem@@0H@Z evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003B8B7B size=10 name=?rva003B8B7B@Rva003B0C9F@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x003B8B85 size=37 name=?rva003B8B85@LivingWorldCampaignManager@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:K
+bool LivingWorldCampaignManager::rva003B8B85()
+{
+	if (!TheLivingWorldLogic->m_flagB4)
+		return false;
+	return m_campaigns[m_unk0x10]->m_tutorial != 0;
+}
 
 // FUNCTION: BFME2 0x003B8BAA size=30 name=?rva003B8BAA@LivingWorldCampaignManager@@QAEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 

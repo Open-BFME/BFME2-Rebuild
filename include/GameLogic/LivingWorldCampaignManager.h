@@ -11,10 +11,12 @@ class LivingWorldCampaignManager
 {
 public:
 	void *GetCampaign(int index);
+	bool rva003B8B85();
 	void StartNewCampaign(Int index);
 	void StartNewCampaign(const AsciiString &name);
 
-	UnsignedByte m_unrecoveredPrefix[20];
+	UnsignedByte m_unrecoveredPrefix[16];
+	Int m_unk0x10;						// indexes m_campaigns
 	_STL::vector<LivingWorldCampaign *> m_campaigns;
 	UnsignedByte m_unrecoveredMiddle[12];
 	Bool m_isEvil;
