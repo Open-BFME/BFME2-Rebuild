@@ -57,6 +57,7 @@ public:
     virtual ~Shadow();
 
     void setColor(Int color);
+    Int rva000B22B3() const;
     void setOpacity(Int opacity);
     void setSize(Real width, Real height);
 

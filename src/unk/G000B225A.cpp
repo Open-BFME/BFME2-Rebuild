@@ -3,6 +3,11 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include "WW3D2/Shadow.h"
 #include "WWMath/Matrix3D.h"
+
+// Two of the shadow style bits RadiusDecal parses by name.
+static const Int SHADOW_ALPHA_DECAL_DYNAMIC = 1 << 10;
+static const Int SHADOW_ADDITIVE_DECAL_DYNAMIC = 1 << 11;
+
 // FUNCTION: BFME2 0x000B225A size=4 name=?get@AIAttackMeleeEngageState@@QBEEXZ evidence=S:strong (vtable-slot) tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B225E size=7 name=?get@Rva000B225EDwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B2265 size=7 name=?get@Rva000B2265DwordField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
@@ -15,6 +20,12 @@
 // FUNCTION: BFME2 0x000B22A2 size=7 name=?get@Rva000B22A2ByteField@@QBEEXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B22A9 size=10 name=?rva000B22A9@Rva000B22A9@@QAEXE@Z evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x000B22B3 size=24 name=?rva000B22B3@Shadow@@QBEHXZ evidence=S:strong (caller-this) tier=B hypothesis:mm1-gap-unit
+Int Shadow::rva000B22B3() const
+{
+	if (m_type == SHADOW_ALPHA_DECAL_DYNAMIC || m_type == SHADOW_ADDITIVE_DECAL_DYNAMIC)
+		return 1;
+	return 0;
+}
 // FUNCTION: BFME2 0x000B22CB size=25 name=?setSize@Shadow@@QAEXMM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 void Shadow::setSize(Real width, Real height)
 {
