@@ -417,6 +417,8 @@ public:
 	Rva002390CB rva0027756D(Int damageState);
 	void rva00278440(Int damageState);
 	void rva002784AF();
+	void rva002784EB();
+	void rva0027862C(Bool set);
 
 protected:
 	virtual Drawable *asDrawableMeth() { return this; }				// Thing slot 4

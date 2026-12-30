@@ -2619,6 +2619,14 @@ void Drawable::enableAmbientSoundFromScript(Bool enable)
 }
 
 // FUNCTION: BFME2 0x0027862C size=24 name=?rva0027862C@Drawable@@QAEX_N@Z evidence=?:placeholder tier=A
+void Drawable::rva0027862C(Bool set)
+{
+	if (m_unk0x43D[12] != set)
+	{
+		m_unk0x43D[12] = set;
+		rva002784EB();
+	}
+}
 
 // FUNCTION: BFME2 0x00278644 size=69 name=?setAudible@Drawable@@QAEXXZ evidence=N:ledger tier=A
 
