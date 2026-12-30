@@ -30,3 +30,10 @@ void MeshModelClass::Unregister_For_Rendering(void)
 	}
 }
 // FUNCTION: BFME2 0x00171720 size=55 name=?rva00171720@MeshModelClass@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-gap-unit
+bool MeshModelClass::rva00171720(void)
+{
+	if (CurMatDesc->Has_Pass_Buffer()) {
+		return FXGeometry ? true : false;
+	}
+	return !PolygonRendererList.Is_Empty();
+}

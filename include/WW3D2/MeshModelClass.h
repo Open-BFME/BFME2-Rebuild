@@ -53,6 +53,7 @@ public:
 
 	virtual bool Load_W3D(ChunkLoadClass &cload);					// 2: 0x0018BA10
 
+	bool rva00171720(void);
 	void rva00171780(void);								// 0x00171780
 	void Enable_Alternate_Material_Description(bool onoff);				// 0x00171790
 	bool Is_Alternate_Material_Description_Enabled(void);				// 0x00171830
