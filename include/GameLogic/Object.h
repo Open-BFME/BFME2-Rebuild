@@ -311,6 +311,7 @@ public:
 	Bool didEnter(PolygonTrigger *trigger);		// 0x0028D718
 	Bool didExit(PolygonTrigger *trigger);		// 0x0028D757
 	Real rva002972B1(Real range);			// 0x002972B1 the threat a unit poses within range
+	void rva00295844(Real range);
 	void AddCreateAHeroSpecialPowerUpgrade(UnpauseSpecialPowerUpgrade *upgrade);	// records the upgrade module's tag once
 	// 0x0006F039 (COMDAT in W3DScene.cpp, 17 link referrers): the masked one-bit test of the model
 	// conditions (`and eax,[esi+edx*4+0x10C]; neg; sbb`). Out of line in retail; the map's name
@@ -364,6 +365,14 @@ protected:
 	void setID(ObjectID id);					// 0x0028B532 (IAE): re-keys the GameLogic lookup table
 public:
 	void rva0028B95F();							// 0x0028B95F: sets +0x48C and stamps the frame at +0x490
+	void rva00291080(Bool set);
+	Bool rva0028CC7C(Int value);
+	Int rva0028C173() const;
+	Int rva0028B875() const;
+	Bool rva00291837() const;
+	void rva0028DA67();
+	void rva0028B3D7() const;
+	Bool rva0028AC62() const;
 	void rva0028BA85() const;					// 0x0028BA85: hands +0x45C to every behavior (slot 46)
 	void rva0028BAAE(Int value);				// 0x0028BAAE: stores +0x45C, then rva0028BA85
 	void friend_setUndetectedDefector(Bool set);	// 0x0028AC34: bit 2 of +0x438
@@ -379,6 +388,7 @@ public:
 	Real GetGoalAngle() const;						// 0x0028AD56
 	Int GetGoalLayer() const;						// 0x0028AD6C (1 without a goal record)
 	void rva0028AD7C();								// 0x0028AD7C
+	void rva0028AD8C();
 	Bool GetPathfinderPos(Coord3D *pos) const;		// 0x0028AD9C
 	Bool IsAtGoalPosition() const;					// 0x0028ADB0
 	void restartAllSpecialPowerRecharges() const;						// 0x0028B265: every special power restarts its recharge (1.0f)

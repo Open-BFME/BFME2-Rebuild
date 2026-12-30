@@ -105,6 +105,8 @@ static inline Bool anyIntersectionWith(const DisabledMaskType &mask, const Disab
 	return that.test(&mask);
 }
 
+// The command option bit of TheCommandOptionNames entry ALLOW_ROCK_TARGET.
+enum { COMMAND_OPTION_ALLOW_ROCK_TARGET = 0x00200000 };
 // setDisabled 0x00291C9B disables until this frame.
 enum { FOREVER = 0x3FFFFFFF };
 // healCompletely 0x0028FF9E heals by this amount (float 0x00BFBC84).
@@ -179,6 +181,10 @@ Locomotor *Object::getCurrentLocomotor() const
 }
 
 // FUNCTION: BFME2 0x0028AC62 size=27 name=?rva0028AC62@Object@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Object::rva0028AC62() const
+{
+	return getCurrentLocomotor() ? getCurrentLocomotor()->m_template->m_scalesWalls : false;
+}
 
 // FUNCTION: BFME2 0x0028AC7D size=35 name=?rva0028AC7D@Object@@QBEMXZ evidence=?:placeholder tier=A
 
@@ -268,6 +274,11 @@ void Object::rva0028AD7C()
 }
 
 // FUNCTION: BFME2 0x0028AD8C size=16 name=?rva0028AD8C@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva0028AD8C()
+{
+	if (m_pathfinderPosGoalManager)
+		m_pathfinderPosGoalManager->rva004DDD92();
+}
 
 // FUNCTION: BFME2 0x0028AD9C size=20 name=?GetPathfinderPos@Object@@QBE_NPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Object::GetPathfinderPos(Coord3D *pos) const
@@ -646,6 +657,15 @@ Bool Object::rva0028B3A6() const
 }
 
 // FUNCTION: BFME2 0x0028B3D7 size=58 name=?rva0028B3D7@Object@@QBEXXZ evidence=?:placeholder tier=A
+void Object::rva0028B3D7() const
+{
+	for (BehaviorModule **b = m_behaviors; *b; ++b)
+	{
+		UpgradeModuleInterface *upgrade = (*b)->getUpgrade();
+		if (upgrade && upgrade->isSubObjectsUpgrade())
+			upgrade->forceRefreshUpgrade();
+	}
+}
 
 // FUNCTION: BFME2 0x0028B411 size=52 name=?isInside@Object@@QAE_NPAVPolygonTrigger@@@Z evidence=N:ledger tier=A
 Bool Object::isInside(PolygonTrigger *trigger)
@@ -920,6 +940,21 @@ ObjectID Object::getLastDamageSourceID() const
 }
 
 // FUNCTION: BFME2 0x0028B875 size=49 name=?rva0028B875@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::rva0028B875() const
+{
+	BodyModuleInterface *body = m_body;
+	if (body)
+	{
+		const DamageInfo *damageInfo = body->getLastDamageInfo();
+		if (damageInfo && damageInfo->in.m_sourcePlayerMask)
+		{
+			Player *player = ThePlayerList->getPlayerFromMask(damageInfo->in.m_sourcePlayerMask);
+			if (player)
+				return player->getPlayerIndex();
+		}
+	}
+	return 0;
+}
 
 // FUNCTION: BFME2 0x0028B8A6 size=185 name=?rva0028B8A6@Object@@QAEX_N@Z evidence=?:placeholder tier=A
 
@@ -1261,6 +1296,17 @@ Bool Object::rva0028C15E(Int a, Real *value, Int b, Int c)
 }
 
 // FUNCTION: BFME2 0x0028C173 size=36 name=?rva0028C173@Object@@QBEHXZ evidence=?:placeholder tier=A
+Int Object::rva0028C173() const
+{
+	ContainModuleInterface *contain = m_contain;
+	if (contain)
+	{
+		HordeContainInterface *horde = contain->getHordeContainInterface();
+		if (horde)
+			return horde->rva0046D3FC(0);
+	}
+	return 1;
+}
 
 // FUNCTION: BFME2 0x0028C197 size=18 name=?rva0028C197@Object@@QBEPAXXZ evidence=?:placeholder tier=A
 HordeContainInterface *Object::rva0028C197() const
@@ -1482,6 +1528,17 @@ const char *ObjectWeaponStatusHelper::GetSnapshotName() const
 // FUNCTION: BFME2 0x0028CBFD size=127 name=?rva0028CBFD@Rva0028CBFD@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0028CC7C size=61 name=?rva0028CC7C@Object@@QAE_NH@Z evidence=?:placeholder tier=A
+Bool Object::rva0028CC7C(Int value)
+{
+	if (m_containedBy)
+	{
+		ContainModuleInterface *contain = m_containedBy->m_contain;
+		HordeContainInterface *horde = contain ? contain->getHordeContainInterface() : 0;
+		if (horde && !horde->canEngageInMelee(this, value))
+			return false;
+	}
+	return true;
+}
 
 // FUNCTION: BFME2 0x0028CCB9 size=253 name=?adjustVictim@Object@@QAEPAV1@PAV1@_NH@Z evidence=N:ledger tier=A
 // The horde that holds this object picks the unit that answers an attack by owner; the object itself when it is in no horde.
@@ -1862,6 +1919,15 @@ void Object::rva0028DA28()
 }
 
 // FUNCTION: BFME2 0x0028DA67 size=82 name=?rva0028DA67@Object@@QAEXXZ evidence=?:placeholder tier=A
+void Object::rva0028DA67()
+{
+	if (!m_480 && (getTemplate()->m_commandPoints > 0 || getTemplate()->m_commandPointBonus > 0) &&
+		!testStatus(OBJECT_STATUS_PENDING_CONSTRUCTION) && !testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+	{
+		getControllingPlayer()->addCommandPoints(this);
+		m_480 = true;
+	}
+}
 
 // FUNCTION: BFME2 0x0028DAB9 size=86 name=?rva0028DAB9@Object@@QAEXXZ evidence=?:placeholder tier=A
 void Object::rva0028DAB9()
@@ -2947,6 +3013,15 @@ AsciiString Object::ShroudGetName()
 // FUNCTION: BFME2 0x00290FC9 size=183 name=?bfmeAskBIC@BfmeSubBIC@@QAEHXZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00291080 size=55 name=?rva00291080@Object@@QAEX_N@Z evidence=?:placeholder tier=A
+void Object::rva00291080(Bool set)
+{
+	if (set)
+		setStatus(OBJECT_STATUS_CHANTING, true);
+	else
+		setStatus(OBJECT_STATUS_CHANTING, false);
+	if (m_containedBy && (m_containedBy->getTemplate()->m_kindof.m_bits[KINDOF_HORDE >> 5] & (1u << (KINDOF_HORDE & 31))))
+		m_containedBy->rva00291080(set);
+}
 
 // FUNCTION: BFME2 0x002910B7 size=225 name=?rva002910B7@Rva00291198Host@@QAEXPAURva00291198Dest@@@Z evidence=?:placeholder tier=A
 
@@ -3015,6 +3090,20 @@ void Object::rva0029130C(Int value)
 // FUNCTION: BFME2 0x002917E8 size=79 name=?rva002917E8@Rva002917E8@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00291837 size=60 name=?rva00291837@Object@@QBE_NXZ evidence=?:placeholder tier=A
+Bool Object::rva00291837() const
+{
+	const CommandSet *commandSet = TheControlBar->findCommandSet(*rva00290E67());
+	if (commandSet)
+	{
+		for (Int i = 0; i < 32; i++)
+		{
+			const CommandButton *button = commandSet->getCommandButton(i);
+			if (button && (button->getOptions() & COMMAND_OPTION_ALLOW_ROCK_TARGET))
+				return true;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x00291873 size=163 name=?fireCurrentWeapon@Object@@QAEXPAV1@H@Z evidence=N:ledger tier=A
 void Object::fireCurrentWeapon(Object *target, Int victimID)
@@ -3942,6 +4031,12 @@ void Object::doCommandButtonAtPosition(const CommandButton *commandButton, const
 // FUNCTION: BFME2 0x0029725B size=86 name=?bfmeApplyABG@BfmeK1094@@QAEXPAX0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x002972B1 size=45 name=?rva002972B1@Object@@QAEMM@Z evidence=?:placeholder tier=A
+Real Object::rva002972B1(Real range)
+{
+	if (m_nearbyThreatCacheUntilFrame < TheGameLogic->getFrame())
+		rva00295844(range);
+	return m_cachedNearbyThreat;
+}
 
 // FUNCTION: BFME2 0x002972DE size=130 name=?AddCreateAHeroSpecialPowerUpgrade@Object@@QAEXPAVRva004B555F@@@Z evidence=N:ledger tier=A
 
