@@ -159,6 +159,7 @@ public:
 
 	void Insert(RenderObjClass *obj, int x, int y, int z);		// 0x001415B0
 	void Remove(RenderObjClass *obj);				// 0x00141640
+	void rva00141760(RenderObjClass *obj);
 	void Set_Bounds(const MinMaxAABoxClass &bounds);		// 0x00141F90
 	void Set_Level(unsigned int level);				// 0x00142060
 

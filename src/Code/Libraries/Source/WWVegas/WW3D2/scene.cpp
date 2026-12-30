@@ -329,6 +329,11 @@ void BFME2SceneSpatialIndex::Remove(RenderObjClass *obj)
 // FUNCTION: BFME2 0x001416F0 size=105 name=?update@Gen_00943CF0@@QAEXPAX@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x00141760 size=25 name=?rva00141760@BFME2SceneSpatialIndex@@QAEXPAVRenderObjClass@@@Z evidence=?:placeholder
+void BFME2SceneSpatialIndex::rva00141760(RenderObjClass *obj)
+{
+	if (obj->Get_Spatial_Cell() >= 0)
+		Remove(obj);
+}
 
 // FUNCTION: BFME2 0x00141800 size=46 name=?rva00141800@Rva0006EFC8@@QAEPAXXZ evidence=?:placeholder
 
