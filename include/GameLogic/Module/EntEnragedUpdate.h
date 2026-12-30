@@ -34,6 +34,7 @@ public:
 	virtual const char *GetSnapshotName() const;
 	virtual void xfer(Xfer *xfer);
 	virtual UpdateSleepTime update();	// override: update slot 0 at +0x10 (0x004B2761)
+	bool rva004B266D();
 
 public:
 	UnsignedInt m_unk0x20;                         // +0x20; xfer UnsignedInt

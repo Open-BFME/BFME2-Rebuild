@@ -11,6 +11,11 @@
 #include "Common/INI/FieldParse.h"
 #include "GameLogic/Module/EntEnragedUpdateModuleData.h"
 #include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/Rva00261058.h"
+#include "GameLogic/Rva002614ECFilter.h"
 // FUNCTION: BFME2 0x004B237B size=25 name=??1EntEnragedUpdate@@UAE@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
 EntEnragedUpdate::~EntEnragedUpdate()
 {
@@ -103,5 +108,18 @@ void EntEnragedUpdateModuleData::buildFieldParse(MultiIniFieldParse &parse)
 // FUNCTION: BFME2 0x004B25C9 size=164 name=?rva004B25C9@EntEnragedUpdate@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
 
 // FUNCTION: BFME2 0x004B266D size=153 name=?rva004B266D@EntEnragedUpdate@@QAE_NXZ evidence=?:placeholder tier=B hypothesis:mm1-held-object-encloses-unk-file
+bool EntEnragedUpdate::rva004B266D()
+{
+	const ModuleData *moduleData = getModuleData();
+	const EntEnragedUpdateModuleData *data = static_cast<const EntEnragedUpdateModuleData *>(moduleData);
+	Object *object = getObject();
+
+	Rva00261058 filter(object, false);
+	Rva002614ECFilter hated(&data->m_hatedObjectFilter, object->getControllingPlayer(), true);
+	PartitionFilterAlive alive;
+	filter.And(hated);
+	filter.And(alive);
+	return ThePartitionManager->getClosestObject(object->getPosition(), data->m_scanDistance, 1, &filter) != NULL;
+}
 
 // FUNCTION: BFME2 0x004B2761 size=550 name=?update@EntEnragedUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-held-object-encloses-unk-file
