@@ -28,6 +28,7 @@ public:
 	Bool HasBeenDisplayed(Int index);					// 0x000468AD
 	void SetDisplayedStats(Int index);					// 0x00046973
 	UnsignedInt GetColor(Int index);					// 0x000469CB
+	void rva00046A27();
 
 private:
 	UnsignedByte m_unk0x00[0x14];

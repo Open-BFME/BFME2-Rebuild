@@ -1123,6 +1123,11 @@ UnsignedInt SubTitleManager::GetColor(Int index)
 }
 
 // FUNCTION: BFME2 0x00046A27 size=41 name=?rva00046A27@SubTitleManager@@QAEXXZ evidence=?:placeholder tier=A
+void SubTitleManager::rva00046A27()
+{
+	for (Int i = 0; i < m_list.size(); ++i)
+		m_list[i]->m_displayed = false;
+}
 
 // FUNCTION: BFME2 0x00046A50 size=1594 name=?init@W3DDisplay@@UAEXXZ evidence=N:ledger tier=A
 
