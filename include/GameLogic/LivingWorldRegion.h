@@ -176,7 +176,9 @@ private:
 	unsigned char m_unk0x198[0x19C - 0x198];
 	const Image *m_cachedPortrait;
 	unsigned char m_unk0x1A0[0x1A2 - 0x1A0];
+public:
 	Bool m_flag1A2;
+private:
 	Bool m_builtThisTurn;
 	unsigned char m_unk0x1A4[0x1A8 - 0x1A4];
 	_STL::vector<LivingWorldRegionConnection> m_activeConnections;
