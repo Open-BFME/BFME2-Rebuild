@@ -296,6 +296,35 @@ int AptMapPreview::getViewerSlot()
 }
 
 // FUNCTION: BFME2 0x0057CB7D size=152 name=?IsValidStartPosition@AptMapPreview@@QAE_NH@Z evidence=N:ledger tier=A
+bool AptMapPreview::IsValidStartPosition(int startPos)
+{
+	GameInfoTarget *target = m_target;
+	GameInfo *game = target->get();
+	if (game == 0)
+		return false;
+	switch (m_mode)
+	{
+	case 0:
+		{
+			if ((unsigned int)startPos > 8)
+				return false;
+			const MapMetaData *map = TheMapCache->findMap(game->getMap());
+			if (map == 0)
+				return false;
+			return startPos < map->m_numPlayers;
+		}
+	case 1:
+		{
+			if (startPos == -1 || TheLivingWorldLogic->m_regionManager == 0)
+				return false;
+			LivingWorldRegion *region = TheLivingWorldLogic->m_regionManager->rva0020EAF6(startPos);
+			if (region == 0)
+				return false;
+			return AllowsStartInRegion((int)region) && region->m_flag1A2;
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0057CC70 size=246 name=?v04@Rva0057C50C@@UAEPAXPAX0@Z evidence=?:placeholder tier=A
 
