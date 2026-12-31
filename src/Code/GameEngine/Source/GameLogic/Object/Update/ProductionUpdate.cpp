@@ -40,6 +40,9 @@ static const UnsignedInt activelyConstructing = 73;
 
 extern KindOfMaskType KINDOFMASK_NONE;
 
+// Another unit supplies the append to the pending type names.
+extern template void _STL::vector<AsciiString>::push_back(const AsciiString &);
+
 // FUNCTION: BFME2 0x0049CB82 size=4 name=?get@Rva0049CB82LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0049CB86 size=4 name=?get@Rva0049CB86LeaField@@QBEPAXXZ evidence=?:placeholder tier=B hypothesis:K
@@ -818,6 +821,30 @@ void ProductionUpdate::rva0049E368()
 // FUNCTION: BFME2 0x0049E3B5 size=4969 name=?update@ProductionUpdate@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0049F8A9 size=113 name=?rva0049F8A9@ProductionUpdate@@UAEXPBVThingTemplate@@_N@Z evidence=?:placeholder tier=B hypothesis:cohesion
+void ProductionUpdate::rva0049F8A9(const ThingTemplate *unitType, Bool cancelNow)
+{
+	if (!cancelNow)
+	{
+		m_pendingTypeNames.push_back(unitType->getName());
+		return;
+	}
+
+	// Cancel every unfinished unit of this type.
+	for (ProductionEntry *production = m_productionQueue; production; )
+	{
+		Int type = production->m_unk0x04;
+		if (production->m_unk0x14 < 100.0f && (type == 1 || type == 3) && unitType->isEquivalentTo(production->m_unk0x08))
+		{
+			ProductionEntry *next = production->m_next;
+			pslot10(production->m_unk0x10);
+			production = next;
+		}
+		else
+		{
+			production = production->m_next;
+		}
+	}
+}
 // FUNCTION: BFME2 0x0049F91A size=1192 name=?xfer@ProductionUpdate@@MAEXPAVXfer@@@Z evidence=N:ledger tier=B hypothesis:cohesion
 
 // FUNCTION: BFME2 0x0049FDF9 size=113 name=?Rva0049FDF9Parse@@YAXPAVINI@@PAVProductionUpdateModuleData@@@Z evidence=?:placeholder tier=B hypothesis:K
