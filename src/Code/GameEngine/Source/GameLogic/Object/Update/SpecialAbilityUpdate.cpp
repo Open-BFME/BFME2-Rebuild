@@ -9,6 +9,8 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "Common/SpecialPowerTemplate.h"
 #include "Common/ThingTemplate.h"
+#include "Common/ThingFactory.h"
+#include "Common/CreateMask.h"
 #include "Common/NameKeyGenerator.h"
 #include "Common/GameAudio.h"
 #include "Common/ObjectIDList.h"
@@ -22,7 +24,9 @@
 #include "Common/INIException.h"
 #include "Common/INI/FieldParse.h"
 #include <stddef.h>
+#include <string.h>
 #include "GameLogic/Object.h"
+#include "GameLogic/ExperienceTracker.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/InvisibilityManager.h"
 #include "GameLogic/Module/StealthUpdate.h"
@@ -57,6 +61,9 @@
 #include "GameLogic/Module/Rva00373EC6.h"
 
 extern KindOfMaskType KINDOFMASK_NONE;	// 0x00DFEFA4
+
+// Another unit supplies the append to the special object ids.
+extern template void _STL::list<int>::push_back(const int &);
 
 // 0x00A033D0 (.bss; map: g_00E033D0, read by 0x0044F881 and 0x004502CE): the frame count that times the capture release condition.
 extern Int g_00E033D0;
@@ -910,6 +917,38 @@ bool SpecialAbilityUpdate::continuePreparation()
 }
 
 // FUNCTION: BFME2 0x0044FEB6 size=183 name=?rva0044FEB6@SpecialAbilityUpdate@@QAEPAVObject@@XZ evidence=?:placeholder
+Object *SpecialAbilityUpdate::rva0044FEB6()
+{
+	const SpecialAbilityUpdateModuleData *data = static_cast<const SpecialAbilityUpdateModuleData *>(m_moduleData);
+	Object *specialObject = NULL;
+
+	if (m_specialObjectEntries == data->m_maxSpecialObjects)
+	{
+		// A full set of persistent objects stays, any other set makes room.
+		if (data->m_specialObjectsPersistent)
+			return NULL;
+		killSpecialObjects();
+	}
+
+	const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(data->m_specialObjectName);
+	if (thingTemplate)
+	{
+		CreateMask mask;
+		memset(&mask, 0, sizeof(mask));
+		specialObject = TheThingFactory->newObject(thingTemplate, getObject()->getTeam(), &mask, INVALID_ID);
+		if (specialObject)
+		{
+			m_specialObjectIDList.push_back(specialObject->getID());
+			m_specialObjectEntries++;
+			specialObject->setPosition(getObject()->getPosition());
+
+			ExperienceTracker *tracker = specialObject->getExperienceTracker();
+			if (tracker)
+				tracker->setExperienceSink(getObject()->getID());
+		}
+	}
+	return specialObject;
+}
 
 // FUNCTION: BFME2 0x0044FF6D size=108 name=?aiMoveToPositionSA@AICommandInterface@@QAEXPBUCoord3D@@H@Z evidence=N:ledger
 void AICommandInterface::aiMoveToPositionSA(Coord3D const *pos, int cmdSource)
