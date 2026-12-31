@@ -16,6 +16,7 @@
 #include "Common/PlayerTemplate.h"
 #include "Common/PlayerList.h"
 #include "GameLogic/RankInfo.h"
+#include "GameLogic/RankInfoStore.h"
 #include "GameLogic/Squad.h"
 #include "Common/MessageStream.h"
 #include "GameLogic/AIGroup.h"
@@ -68,6 +69,9 @@ extern const StaticNameKey TheKey_playerFaction;
 #include "GameClient/CommandSet.h"
 #include "GameClient/CommandButton.h"
 #include "Common/ThingFactory.h"
+
+// Another unit supplies the assignment of a science list.
+extern template _STL::vector<ScienceType> &_STL::vector<ScienceType>::operator=(const _STL::vector<ScienceType> &);
 
 Int localApplyBattlePlanBonusesToObject(Object *obj, void *userData);	// 0x002AC7E6, below
 
@@ -2261,6 +2265,31 @@ void Player::addTeamToList(TeamPrototype *proto)
 }
 
 // FUNCTION: BFME2 0x002AE252 size=155 name=?rva002AE252@Player@@QAEXXZ evidence=?:placeholder tier=A
+void Player::rva002AE252()
+{
+	rva002AC673();
+
+	if (m_playerTemplate)
+	{
+		if (TheGameLogic->rva0023C6FD())
+			m_sciences = m_playerTemplate->m_intrinsicSciencesMP;
+		else
+			m_sciences = m_playerTemplate->m_intrinsicSciences;
+	}
+
+	for (Int i = 1; i <= m_rankLevel; ++i)
+	{
+		const RankInfo *rank = TheRankInfoStore->getRankInfo(i);
+		if (rank)
+		{
+			for (_STL::vector<Int>::const_iterator it = rank->m_sciencesGranted.begin(); it != rank->m_sciencesGranted.end(); ++it)
+				addScience((ScienceType)*it);
+		}
+	}
+
+	for (_STL::vector<ScienceType>::const_iterator it = m_sciences.begin(); it != m_sciences.end(); ++it)
+		TheScriptEngine->notifyOfAcquiredScience(m_playerIndex, *it);
+}
 
 // FUNCTION: BFME2 0x002AE2ED size=43 name=?rva002AE2ED@Player@@QAEXPAV1@@Z evidence=?:placeholder tier=A
 void Player::rva002AE2ED(Player *other)
