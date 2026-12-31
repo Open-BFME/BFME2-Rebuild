@@ -1,0 +1,120 @@
+{
+ "census_problems": [
+  "the link census did not measure this run",
+  "the link census names no emission-forcer audit of this run"
+ ],
+ "checks": {
+  "control": "not run",
+  "maps": "not run",
+  "menu": "not run",
+  "save_load": "not run",
+  "starts": "not run"
+ },
+ "commit": "d4b755ce67119375ac0f7d1961fd510738682628",
+ "compile": {
+  "compile_errors": 0,
+  "compiled": 0,
+  "expected_shards": 32,
+  "fastest_shard_s": null,
+  "files": 0,
+  "fully_matching": 0,
+  "per_shard": [],
+  "problem": "expected 32 compile shard summaries from this run; found none",
+  "shards": 0,
+  "slowest_shard_s": null
+ },
+ "compile_ok": false,
+ "control_caught": null,
+ "date": "2026-12-31",
+ "equal_frames": null,
+ "event": "schedule",
+ "files_substituted": null,
+ "frames": {
+  "compared": 0,
+  "equal": 0,
+  "first_divergent": {}
+ },
+ "functions": null,
+ "games_skipped": false,
+ "headline": "compile stage failed: expected 32 compile shard summaries from this run; found none",
+ "hybrid_link": {
+  "base": "hybrid-link-ref-a4df5d39b2",
+  "base_sha256": "1c551831cf4fa3a093dc55bab9e6c700a3fc19d83ca4fb27414e0bb2513b626e",
+  "bridges": null,
+  "candidate_files": null,
+  "duplicates": null,
+  "excluded": null,
+  "files_substituted": null,
+  "first_errors": [],
+  "functions": null,
+  "image": null,
+  "link_seconds": null,
+  "predicted_duplicates": null,
+  "predicted_unresolved": null,
+  "reason": "expected 32 compile shards to link; found 0",
+  "schema": "bfme2-hybrid-link/1",
+  "sha": "d4b755ce67119375ac0f7d1961fd510738682628",
+  "size_check_blocking": null,
+  "status": "not measured",
+  "unresolved": null
+ },
+ "image_manifest_sha256": null,
+ "image_sha256": null,
+ "link": null,
+ "link_census": null,
+ "linking_headline": "referenced",
+ "linking_measured": {
+  "date": "2026-12-30",
+  "reason": "this run measured no linking figure",
+  "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/52853474765",
+  "sha": "d4b755ce67119375ac0f7d1961fd510738682628",
+  "this_run": false
+ },
+ "linking_unit": "names",
+ "menu": null,
+ "odr_census": {
+  "collisions": 1,
+  "definitions": 6032,
+  "file_sha256": "70f02ab845b64a03bacb95b4fa656466a6d276ec7c57082d557cca4b9ec74f47",
+  "files": 7187,
+  "names": [
+   "Rva005EE816"
+  ],
+  "revision": "d4b755ce67119375ac0f7d1961fd510738682628",
+  "run_id": "53047022460",
+  "schema": "bfme2-odr-census/1"
+ },
+ "plan": null,
+ "provided_required_symbols": [
+  8650,
+  13098
+ ],
+ "result": "fail",
+ "run_id": "53047022460",
+ "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/53047022460",
+ "save_load": null,
+ "schema": "bfme2-nightly/1",
+ "sha": "d4b755ce67119375ac0f7d1961fd510738682628",
+ "simulation_equal": null,
+ "size_check": null,
+ "skirmish": null,
+ "stages": {
+  "compile": "failure",
+  "link_and_play": "not live"
+ },
+ "starts": null,
+ "stopped": null,
+ "tests": {},
+ "timings": {
+  "compile_slowest_shard_s": null,
+  "link_and_play": null,
+  "run": {
+   "jobs": 35,
+   "runner_minutes": {
+    "compile": 3.3,
+    "hybrid_link": 0.2
+   },
+   "wall_minutes": 9.7
+  }
+ }
+}
