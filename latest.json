@@ -25,7 +25,7 @@
  },
  "compile_ok": false,
  "control_caught": null,
- "date": "2027-01-01",
+ "date": "2027-01-02",
  "equal_frames": null,
  "event": "schedule",
  "files_substituted": null,
@@ -81,7 +81,7 @@
    "Rva005EE816"
   ],
   "revision": "d4b755ce67119375ac0f7d1961fd510738682628",
-  "run_id": "53209375281",
+  "run_id": "53359132616",
   "schema": "bfme2-odr-census/1"
  },
  "plan": null,
@@ -90,8 +90,8 @@
   13098
  ],
  "result": "fail",
- "run_id": "53209375281",
- "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/53209375281",
+ "run_id": "53359132616",
+ "run_url": "https://github.com/Open-BFME/BFME2-Rebuild/actions/runs/53359132616",
  "save_load": null,
  "schema": "bfme2-nightly/1",
  "sha": "d4b755ce67119375ac0f7d1961fd510738682628",
@@ -111,11 +111,11 @@
   "run": {
    "jobs": 35,
    "runner_minutes": {
-    "compile": 4.4,
-    "hybrid_link": 0.2,
+    "compile": 3.3,
+    "hybrid_link": 0.3,
     "publish": 0.0
    },
-   "wall_minutes": 4.6
+   "wall_minutes": 7.6
   }
  }
 }
